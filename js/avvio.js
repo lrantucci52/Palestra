@@ -1,0 +1,255 @@
+// GymBoard — Avvio: collegamento degli eventi e avvio dell'app (eseguito per ultimo, quando tutte le funzioni esistono)
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+
+// Verifica disponibilità localStorage all'avvio
+(function(){
+  try{localStorage.setItem('__test__','1');localStorage.removeItem('__test__');}
+  catch(e){
+    document.addEventListener('DOMContentLoaded',function(){
+  _initTheme();
+  _initPWA();
+      ping('Memoria non disponibile: i dati non verranno salvati','err');
+    });
+  }
+})();
+load();
+migrateEsDb();
+_lastPreset=S.settings&&S.settings.restTimer?S.settings.restTimer:90;
+_restTotal=_lastPreset;
+_restSec=_lastPreset;
+// ══════════════════════════════════════════
+// CLICK HANDLER — unico punto di controllo
+// ══════════════════════════════════════════
+document.addEventListener('click',function(e){
+  try{
+    // Navigazione — qualunque elemento con data-pg
+    var nav=e.target.closest('[data-pg]');
+    if(nav&&!e.target.closest('[data-a]')){go(nav.dataset.pg);return;}
+    // Color picker
+    var co=e.target.closest('.co');
+    if(co&&co.closest('#g-cpc')){
+      document.querySelectorAll('#g-cpc .co').forEach(function(c){c.classList.remove('sel');});
+      co.classList.add('sel');return;
+    }
+    // Azioni
+    var btn=e.target.closest('[data-a]');if(!btn)return;
+    var a=btn.dataset.a;
+    var id=btn.dataset.id||'';
+    if(navigator.vibrate)navigator.vibrate(6);
+    if(a==='open-giorno'){openGiorno(id);}
+    else if(a==='save-giorno'){saveGiorno();}
+    else if(a==='del-giorno'){delGiorno(id);}
+    else if(a==='open-esercizio'){openEsercizio(btn.dataset.gid||'',id);}
+    else if(a==='save-esercizio'){saveEsercizio();}
+    else if(a==='del-esercizio'){delEsercizio(id);}
+    else if(a==='start-session'){startSession(id);}
+    else if(a==='toggle-set'){toggleSet(+btn.dataset.ei,+btn.dataset.si);}
+    else if(a==='toggle-drop'){toggleDrop(+btn.dataset.ei,+btn.dataset.si,+btn.dataset.di);}
+    else if(a==='toggle-warmup'){toggleWarmupSet(+btn.dataset.ei,+btn.dataset.wi);}
+    else if(a==='add-set'){addSet(+btn.dataset.ei);}
+    else if(a==='end-session'){endSession();}
+    else if(a==='cancel-session'){cancelSession();}
+    else if(a==='save-session'){var _ssBtn=btn;if(!_lockSubmit(_ssBtn))return;saveSession();}
+    else if(a==='rest-toggle'){restToggle();}
+    else if(a==='rest-skip'){restSkip();}
+    else if(a==='rest-preset'){restPreset(+btn.dataset.sec);}
+    else if(a==='rest-plus'){restAdjust(+15);}
+    else if(a==='rest-minus'){restAdjust(-15);}
+    else if(a==='ex-timer-toggle'){stopExTimer(+btn.dataset.ei);}
+    else if(a==='ex-timer-plus'){adjustExTimer(+btn.dataset.ei,+15);}
+    else if(a==='ex-timer-minus'){adjustExTimer(+btn.dataset.ei,-15);}
+    else if(a==='open-storico-detail'){openStoricoDetail(id);}
+    else if(a==='del-sessione'){delSessione(id);}
+    else if(a==='close-mo'){closeMo();}
+    else if(a==='open-settings'){openSettings();renderEsDb();renderPresaDb();}
+    else if(a==='save-settings'){saveSettings();}
+    else if(a==='export-data'){exportData();}
+    else if(a==='open-programmi'){openProgrammi();}
+    else if(a==='switch-programma'){switchProgramma(id);}
+    else if(a==='edit-programma'){closeMo();setTimeout(()=>openEditProgramma(id),50);}
+    else if(a==='add-programma'){closeMo();setTimeout(()=>openEditProgramma(''),50);}
+    else if(a==='save-programma'){saveProgramma();}
+    else if(a==='del-programma'){delProgramma();}
+    else if(a==='export-csv'){exportCSV();}
+    else if(a==='import-data'){document.getElementById('import-file-input').click();}
+    else if(a==='sess-edit-es'){openSessEditEs(+btn.dataset.ei);}
+  }catch(err){console.error('click handler error:',err);}
+});
+// Tab progressi
+document.addEventListener('click',function(e){
+  var tab=e.target.closest('.p-tab');
+  if(!tab)return;
+  var pg=tab.closest('.pg');if(!pg)return;
+  pg.querySelectorAll('.p-tab').forEach(function(t){t.classList.remove('on');t.setAttribute('aria-selected','false');});
+  pg.querySelectorAll('.p-pnl').forEach(function(p){p.classList.remove('on');});
+  tab.classList.add('on');tab.setAttribute('aria-selected','true');
+  var pnl=document.getElementById('pnl-'+tab.dataset.ptab);
+  if(pnl)pnl.classList.add('on');
+  // Lazy render analytics tabs
+  if(tab.dataset.ptab==='volume')renderVolume();
+  else if(tab.dataset.ptab==='frequenza')renderFrequenza();
+  else if(tab.dataset.ptab==='1rm'){var rs=document.getElementById('rm-sel');if(rs&&rs.value)render1RM(rs.value);}
+  else if(tab.dataset.ptab==='heatmap')renderCalendario();
+});
+// Chiudi modal cliccando fuori
+document.querySelectorAll('.mo').forEach(function(m){
+  m.addEventListener('click',function(e){if(e.target===m)closeMo();});
+});
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+try{renderHome();}catch(e){console.error('init error:',e);}
+// Applica il tema salvato e il manifest PWA all'avvio
+try{_initTheme();}catch(e){console.error('theme init:',e);}
+try{_initPWA();}catch(e){console.error('pwa init:',e);}
+// ── Keyboard shortcuts ──
+document.addEventListener('keydown',function(e){
+  // Righe e voci "a pulsante": Invio/Spazio come un tocco
+  if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('role')==='button'){e.preventDefault();e.target.click();return;}
+  // B01: Escape chiude sempre il modal aperto, anche se il focus è su un input
+  if(e.key==='Escape'){var _mo=document.querySelector('.mo.open');if(_mo){e.preventDefault();closeMo();return;}}
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
+  // Esc senza modal aperto
+  if(e.key==='Escape'){closeMo();return;}
+  // Space = play/pause rest timer (solo in sessione)
+  if(e.key===' '&&document.getElementById('pg-session').classList.contains('on')){
+    e.preventDefault();restToggle();return;
+  }
+  // Enter = completa prima serie non completata
+  if(e.key==='Enter'&&document.getElementById('pg-session').classList.contains('on')){
+    e.preventDefault();
+    var firstBtn=document.querySelector('#pg-session [data-a="toggle-set"]:not(.on)');
+    if(firstBtn){firstBtn.click();}
+    return;
+  }
+});
+document.addEventListener('touchstart', _unlockAudioElement, {once: true, passive: true});
+document.addEventListener('click', _unlockAudioElement, {once: true, passive: true});
+// ══ VISIBILITYCHANGE ══
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){
+    // App va in background → salva subito e assicura la notifica di fine recupero
+    quickSaveSession();
+    _ntfySync();
+    return;
+  }
+  // ── App torna in primo piano ──
+  // Aggiorna session timer display subito (sync)
+  if(_sess&&_sessStartTime>0){
+    _sessSec=Math.floor((Date.now()-_sessStartTime)/1000);
+    var _ste=document.getElementById('sess-timer');
+    if(_ste)_ste.textContent=fmtSec(_sessSec);
+  }
+  (function(){
+    // Ricalcola rest bar
+    if(_restRunning&&_restEndTime>0){
+      _restSec=Math.max(0,Math.round((_restEndTime-Date.now())/1000));
+      if(_restSec<=0){
+        _restSec=0;_restRunning=false;
+        clearInterval(_restInterval);_restInterval=null;
+        if(!_ntfyTopic())playBeep();
+        if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
+        ping('Recupero finito');
+      }
+      updateRestBar();
+    }
+    // Ricalcola timer per-esercizio scaduti durante standby
+    if(_exTimers){
+      Object.keys(_exTimers).forEach(function(k){
+        var _t=_exTimers[k];
+        if(!_t||!_t.running)return;
+        _t.sec=Math.max(0,Math.round((_t.endTime-Date.now())/1000));
+        if(_t.sec<=0){
+          _t.sec=0;_t.running=false;
+          clearInterval(_t.interval);_t.interval=null;
+          var _eik=+k;
+          if(_fsMode==='ex'&&_fsEi===_eik){
+            var _fo=document.getElementById('rest-fs-overlay');
+            if(_fo){_fo.remove();_restFullscreenEl=null;document.body.style.overflow='';_fsMode=null;_fsEi=-1;}
+          }
+          if(!_ntfyTopic())playBeep();
+          if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
+          if(_activeExTimerKey===_eik)_activeExTimerKey=null;
+          _releaseWakeLock();
+          updateExTimerDisplay(_eik);
+        } else {
+          updateExTimerDisplay(+k);
+        }
+      });
+      var _activeExKey=Object.keys(_exTimers).find(function(k){return _exTimers[k]&&_exTimers[k].running;});
+      if(_activeExKey!==undefined){
+        var _at=_exTimers[+_activeExKey];
+        _restSec=_at.sec;_restRunning=_at.running;_restEndTime=_at.endTime;
+        updateRestBar();
+      }
+    }
+  })();
+});
+// pagehide: più affidabile di beforeunload su iOS
+window.addEventListener('pagehide',function(){quickSaveSession();});
+// Lancia dopo che la pagina è visibile
+setTimeout(_checkRecovery,800);
+// Listener input file
+document.addEventListener('DOMContentLoaded',function(){
+  var inp=document.getElementById('import-file-input');
+  if(inp)inp.addEventListener('change',function(){
+    if(this.files&&this.files[0])importData(this.files[0]);
+    this.value='';
+  });
+});
+// dopo un trascinamento il dito che si alza non deve aprire l'esercizio
+document.addEventListener('click',function(e){
+  if(Date.now()<_sdBlockClick){e.stopPropagation();e.preventDefault();}
+},true);
+// ══ SWIPE SERIE (destra = completa) ══
+(function(){
+  var _sx=0,_sy=0,_el=null,_locked=false;
+  document.addEventListener('touchstart',function(e){
+    var row=e.target.closest('.set-row-swipe');
+    if(!row){_el=null;return;}
+    _sx=e.touches[0].clientX;_sy=e.touches[0].clientY;
+    _el=row;_locked=false;
+    row.classList.add('swiping');
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!_el)return;
+    var dx=e.touches[0].clientX-_sx;
+    var dy=e.touches[0].clientY-_sy;
+    if(!_locked){
+      if(Math.abs(dy)>Math.abs(dx)){_el.style.transform='';_el=null;return;}
+      _locked=true;
+    }
+    if(dx>0)_el.style.transform='translateX('+Math.min(dx,90)+'px)';
+  },{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(!_el)return;
+    var dx=e.changedTouches[0].clientX-_sx;
+    var row=_el;_el=null;
+    row.classList.remove('swiping');
+    if(dx>60){
+      var ei=parseInt(row.dataset.ei),si=parseInt(row.dataset.si);
+      row.classList.add('swipe-done');
+      setTimeout(function(){row.classList.remove('swipe-done');row.style.transform='';},300);
+      toggleSet(ei,si);
+    } else {
+      row.style.transform='';
+    }
+  },{passive:true});
+})();
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'){
+    var timerOn=_restRunning||Object.keys(_exTimers||{}).some(function(k){return _exTimers[k]&&_exTimers[k].running;});
+    if(timerOn)_acquireWakeLock();
+  }
+});
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();_deferredInstall=e;
+  var btn=document.getElementById('btn-install-pwa-wrap');
+  if(btn)btn.style.display='block';
+});
+window.addEventListener('appinstalled',function(){
+  _deferredInstall=null;
+  var btn=document.getElementById('btn-install-pwa-wrap');
+  if(btn)btn.style.display='none';
+  ping('GymBoard installata','ok');
+});

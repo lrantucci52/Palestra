@@ -1,0 +1,48 @@
+/* GymBoard — Dettagli allenamento e timer a schermo intero.
+   I file css/ vanno caricati in ordine numerico: le regole dopo prevalgono su quelle prima. */
+/* ── Dettagli sessione ── */
+.s-nav-s span+span{margin-left:10px;}
+.ex-sub span+span{margin-left:12px;}
+.ex-title .ok svg.i{width:18px;height:18px;stroke-width:2.6;vertical-align:-2px;}
+.rest-row2{display:flex;align-items:center;gap:8px;margin-top:10px;}
+.rest-row2 .rest-presets{flex:1;margin-top:0;}
+.rest-adj.sm{min-width:34px;width:34px;height:34px;padding:0;border-radius:17px;}
+.rest-adj.sm svg.i{width:15px;height:15px;}
+.stat-u{font-size:15px;font-weight:600;color:var(--mu);}
+.ss-tag svg.i{width:14px;height:14px;}
+
+/* ── Timer a schermo intero ── */
+.fs-ov{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:22px;padding:calc(var(--safe-t) + 72px) 24px calc(var(--safe-b) + 24px);
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;}
+.fs-ov *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.fs-title{overflow-wrap:anywhere;}
+/* telefono in orizzontale / schermi bassi: tutto entra senza toccare il pulsante in alto */
+@media (max-height:520px){
+  .fs-ov{gap:8px;padding-top:calc(var(--safe-t) + 64px);padding-bottom:calc(var(--safe-b) + 12px);}
+  .fs-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw;}
+  .fs-num{font-size:min(30vw,30vh);}
+  .fs-ctrl{margin-top:4px;}
+  .fs-adj{width:52px;height:52px;}
+  .fs-tog{height:52px;min-width:110px;}
+  .fs-skip{min-height:36px;}
+}
+.fs-close{position:absolute;top:calc(var(--safe-t) + 10px);left:50%;transform:translateX(-50%);width:48px;height:48px;border-radius:50%;border:none;
+  background:var(--fill);color:var(--tx);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.fs-close:active{opacity:.6;}
+.fs-close svg.i{width:24px;height:24px;stroke-width:2.6;}
+.fs-title{font-size:17px;font-weight:600;color:var(--mu);text-align:center;max-width:90%;}
+.fs-num{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:min(30vw,128px);font-weight:600;letter-spacing:-.03em;line-height:1;color:var(--tx);}
+.fs-track{width:min(78vw,320px);height:6px;border-radius:3px;background:var(--fill2);overflow:hidden;}
+.fs-fill{height:100%;background:var(--or);border-radius:3px;transition:width .5s linear;}
+.fs-ctrl{display:flex;align-items:center;gap:16px;margin-top:10px;}
+.fs-adj{width:64px;height:64px;border-radius:50%;border:none;background:var(--fill);color:var(--tx);font-size:17px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums;}
+.fs-tog{min-width:120px;height:64px;padding:0 24px;border-radius:32px;border:none;background:var(--or-fill);color:var(--or-tx);font-size:19px;font-weight:600;cursor:pointer;}
+.fs-skip{border:none;background:none;color:var(--or);font-size:17px;cursor:pointer;min-height:44px;padding:0 12px;}
+.fs-adj:active,.fs-tog:active,.fs-skip:active{opacity:.6;}
+
+/* Focus visibile da tastiera */
+:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+.set-inp:focus-visible,.fi:focus-visible,.fsel:focus-visible,.fta:focus-visible{outline:none;}
+
+

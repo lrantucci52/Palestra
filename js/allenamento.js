@@ -1,0 +1,1352 @@
+// GymBoard — Allenamento: sessione, serie, timer di recupero, notifiche ntfy, schermo intero, suono, salvataggio automatico
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+
+// ══════════════════════════════════════════
+// SESSIONE ATTIVA
+// ══════════════════════════════════════════
+let _sess=null,_sessInterval=null,_sessSec=0;
+var _sessStartTime=0,_restEndTime=0;
+let _restInterval=null,_restSec=0,_restTotal=0,_restRunning=false,_lastPreset=0;
+var _exTimers={};
+var _activeExTimerKey=null;
+var _newPRs=[];
+ // PR record globale: popolato da endSession, letto da saveSession
+
+
+function _stopSessionTicker(){
+  try{
+    if(_sessInterval){clearInterval(_sessInterval);_sessInterval=null;}
+  }catch(e){}
+}
+function _syncSessionTimerUI(){
+  try{
+    if(!_sess||!_sessStartTime)return;
+    _sessSec=Math.max(0,Math.floor((Date.now()-_sessStartTime)/1000));
+    var el=document.getElementById('sess-timer');
+    if(el)el.textContent=fmtSec(_sessSec);
+  }catch(e){}
+}
+function _startSessionTicker(){
+  _stopSessionTicker();
+  _syncSessionTimerUI();
+  _sessInterval=setInterval(_syncSessionTimerUI,1000);
+}
+function startSession(gId){
+  try{
+    const g=giornoById(gId);if(!g)return ping('Errore: giorno non trovato, riapri il modale','err');
+    _sessSec=0;
+    clearInterval(_restInterval);_restInterval=null;
+    Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});
+    _restSec=_lastPreset;_restTotal=_lastPreset;_restRunning=false;_exTimers={};_activeExTimerKey=null;
+    const esercizi=[];
+    (g.esercizi||[]).forEach(function(e){
+      const lastSerie=lastSeriePerEs(e.id)||[];
+      const series=[];
+      for(var i=0;i<(e.serie||4);i++){
+        var _dsCfg=e.dropsetConfig&&e.dropsetConfig[i];
+        var _dsEnabled=e.dropset&&(_dsCfg?_dsCfg.enabled:(e.dropsetSerie==='all'||(Array.isArray(e.dropsetSerie)&&e.dropsetSerie.indexOf(i)>=0)));
+        var _dsCnt=_dsCfg?_dsCfg.count:(e.dropsetCount||2);
+        var _drops=_dsEnabled?Array.from({length:_dsCnt},function(){return {peso:'',rep:'',completata:false};}):[]; 
+        series.push({rep:'',peso:'',completata:false,warmup:false,drops:_drops});
+      }
+      var _lastEsData=null;
+      var _sortedSess=_sessByDateDesc();
+      for(var _si=0;_si<_sortedSess.length;_si++){
+        var _se=_sortedSess[_si].esercizi&&_sortedSess[_si].esercizi.find(function(x){return x.esercizioId===e.id;});
+        if(_se){_lastEsData=_se;break;}
+      }
+      var _wuSeries=[];
+      if(e.warmupEnabled&&e.warmupCount>0){
+        for(var wi=0;wi<e.warmupCount;wi++){_wuSeries.push({peso:'',rep:e.warmupRep||'10',completata:false});}
+      }
+      var _lastWuData=_lastEsData&&_lastEsData.warmupSerie?_lastEsData.warmupSerie.filter(function(w){return w.completata;}):[];
+      esercizi.push({
+        esercizioId:e.id,nome:e.nome,presa:e.presa||'',
+        target:{serie:e.serie,rep:e.rep,repMode:e.repMode||'uniform'},
+        lastSerie:lastSerie,serie:series,nota:e.note||'',recupero:e.recupero||0,
+        supersetGroup:e.supersetGroup||'',
+        contrPeak:e.contrPeak||false,
+        contrPeakConfig:e.contrPeakConfig||null,
+        contrPeakSec:e.contrPeakSec||2,
+        contrSerie:e.contrSerie||'all',
+        lastContrPeak:(_lastEsData&&_lastEsData.contrPeak)||false,
+        lastContrPeakSec:(_lastEsData&&_lastEsData.contrPeakSec)||0,
+        dropset:e.dropset||false,dropsetConfig:e.dropsetConfig||null,dropsetCount:e.dropsetCount||2,
+        warmupEnabled:e.warmupEnabled||false,warmupRecupero:e.warmupRecupero||45,
+        warmupPreRest:e.warmupPreRest||90,warmupSerie:_wuSeries,lastWarmupSerie:_lastWuData
+      });
+    });
+    _sess={schedaId:gId,data:today(),esercizi:esercizi};
+    var _sn=document.getElementById('session-note');if(_sn)_sn.value='';
+    closeMo();
+    document.getElementById('pg-session').classList.add('on');
+    renderSessionPage();
+    _stopSessionTicker();
+    _sessStartTime=Date.now();
+    _startSessionTicker();
+    startAutoSave();
+  }catch(err){console.error('startSession:',err);ping('Errore avvio sessione','err');}
+}
+// ── Helpers HTML ──
+function setRowHTML(ei,si,s,lastS,targetRep){
+  var done=!!s.completata;
+  var diff='';
+  if(lastS&&lastS.peso>0&&s.peso!==''&&+s.peso>0){
+    if(+s.peso>+lastS.peso)diff='<span class="up" aria-label="più dell’ultima volta">▲</span>';
+    else if(+s.peso<+lastS.peso)diff='<span class="dn" aria-label="meno dell’ultima volta">▼</span>';
+    else diff='<span class="eq" aria-label="come l’ultima volta">=</span>';
+  }
+  var _cpActive=false,_cpSec=2;
+  if(_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].contrPeak){
+    var _esCP=_sess.esercizi[ei];
+    var _cfg=_esCP.contrPeakConfig&&_esCP.contrPeakConfig[si];
+    if(_cfg){_cpActive=_cfg.enabled!=null?_cfg.enabled:!!_cfg.attiva;_cpSec=(s.contrPeakSecOverride!=null)?s.contrPeakSecOverride:(_cfg.secs||_cfg.sec||2);}
+    else{
+      var _cpApply=(_esCP.contrSerie==='all')||(Array.isArray(_esCP.contrSerie)&&_esCP.contrSerie.indexOf(si+1)>=0);
+      if(_cpApply){_cpActive=true;_cpSec=(s.contrPeakSecOverride!=null)?s.contrPeakSecOverride:_esCP.contrPeakSec;}
+    }
+  }
+  var h='';
+  if(_cpActive&&!done)h+='<div class="cp-hint">'+ic('timer')+'Contrazione di picco '+_cpSec+' s</div>';
+  h+='<div class="set-row-swipe'+(done?' done':'')+(s.warmup?' wu':'')+'" data-ei="'+ei+'" data-si="'+si+'" id="set-row-'+ei+'-'+si+'">'+
+    '<div class="set-n'+(done?' done':'')+'">'+(si+1)+diff+'</div>'+
+    '<input type="number" class="set-inp'+(_cpActive&&!done?' cp':'')+'" value="'+esc(s.peso)+'" placeholder="kg" min="0" step="0.5" inputmode="decimal" aria-label="Peso serie '+(si+1)+'" '+
+      'oninput="updSet('+ei+','+si+',\'peso\',this.value)"'+(done?' disabled':'')+'/>'+
+    '<input type="text" class="set-inp" value="'+esc(s.rep)+'" placeholder="'+esc(targetRep||'rip.')+'" inputmode="text" aria-label="Ripetizioni serie '+(si+1)+'" '+
+      'oninput="updSet('+ei+','+si+',\'rep\',this.value)"'+(done?' disabled':'')+'/>'+
+    '<button class="set-w'+(s.warmup?' on':'')+'" id="wb-'+ei+'-'+si+'" onclick="toggleWarmup('+ei+','+si+')" aria-pressed="'+(s.warmup?'true':'false')+'" aria-label="Serie di riscaldamento"'+(done?' disabled':'')+'>W</button>'+
+    '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-set" data-ei="'+ei+'" data-si="'+si+'" aria-pressed="'+(done?'true':'false')+'" aria-label="Serie '+(si+1)+(done?' fatta':' da fare')+'">'+ic('check')+'</button>'+
+  '</div>';
+  if(s.drops&&s.drops.length){
+    s.drops.forEach(function(d,di){
+      var dDone=!!d.completata,dDis=(dDone||!done);
+      h+='<div class="drop-row" id="drop-row-'+ei+'-'+si+'-'+di+'">'+
+        '<div class="drop-n" aria-label="Drop '+(di+1)+'">↓'+(di+1)+'</div>'+
+        '<input type="number" class="set-inp" value="'+esc(d.peso)+'" placeholder="kg" min="0" step="0.5" inputmode="decimal" aria-label="Peso drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'peso\',this.value)"/>'+
+        '<input type="text" class="set-inp" value="'+esc(d.rep)+'" placeholder="rip." aria-label="Ripetizioni drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'rep\',this.value)"/>'+
+        '<div></div>'+
+        '<button class="set-chk'+(dDone?' on':'')+(!done?' off':'')+'" data-a="toggle-drop" data-ei="'+ei+'" data-si="'+si+'" data-di="'+di+'" aria-label="Drop '+(di+1)+(dDone?' fatto':' da fare')+'">'+ic('check')+'</button>'+
+      '</div>';
+    });
+  }
+  return h;
+}
+function warmupRowHTML(ei,wi,w){
+  var done=!!w.completata;
+  return '<div class="wu-row" id="wu-row-'+ei+'-'+wi+'">'+
+    '<div class="set-n'+(done?' done':'')+'" style="font-size:13px">W'+(wi+1)+'</div>'+
+    '<input type="number" class="set-inp" value="'+esc(w.peso)+'" placeholder="kg" min="0" step="0.5" inputmode="decimal" aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'peso\',this.value)"/>'+
+    '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="rip." aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'rep\',this.value)"/>'+
+    '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-warmup" data-ei="'+ei+'" data-wi="'+wi+'" aria-label="Riscaldamento '+(wi+1)+(done?' fatto':' da fare')+'">'+ic('check')+'</button>'+
+  '</div>';
+}
+function exerciseHTML(e,ei){
+  var done=e.serie.filter(function(s){return s.completata;}).length;
+  var tot=e.serie.length;
+  var allDone=done===tot&&tot>0;
+  var pct=tot>0?Math.round((done/tot)*100):0;
+  var _ssP=e.supersetGroup?_sess.esercizi.find(function(x,xi){return xi!==ei&&x.supersetGroup===e.supersetGroup;}):null;
+  var html=_ssP?'<div class="ss-tag">'+ic('link')+'Superset con '+esc(_ssP.nome)+'</div>':'';
+  html+='<div class="ex-card" id="sess-es-'+ei+'">';
+  // Intestazione
+  var _hasPR=S.pr&&e.esercizioId&&S.pr[e.esercizioId];
+  var _tRepStr=(e.target.repMode==='per_serie'&&e.target.rep&&String(e.target.rep).indexOf(',')>=0)?String(e.target.rep).split(',').join(', '):e.target.rep;
+  html+='<div class="ex-head"><div class="ex-hw">'+
+    '<div class="ex-title">'+(allDone?'<span class="ok">'+ic('check')+'</span> ':'')+esc(e.nome)+(e.presa?'<span class="pill">'+esc(e.presa)+'</span>':'')+'</div>'+
+    '<div class="ex-sub"><span>'+esc(e.target.serie)+' × '+esc(_tRepStr)+'</span>'+(done>0?'<span><b>'+done+' di '+tot+'</b> fatte</span>':'')+
+      (_hasPR?'<span>Record '+fmtKg(S.pr[e.esercizioId].peso)+' kg</span>':'')+'</div>';
+  var pills='';
+  if(e.contrPeak)pills+='<span class="pill gn">'+ic('timer')+'Contrazione '+(e.contrPeakSec||2)+' s</span>';
+  if(e.dropset)pills+='<span class="pill ind">'+ic('down')+'Dropset</span>';
+  if(pills)html+='<div class="pills">'+pills+'</div>';
+  html+='</div><button class="icon-btn" data-a="sess-edit-es" data-ei="'+ei+'" aria-label="Modifica '+esc(e.nome)+'">'+ic('pencil')+'</button></div>';
+  html+='<div class="ex-prog" aria-hidden="true"><div style="width:'+pct+'%"></div></div>';
+  // Ultima volta
+  var _last=(e.lastSerie||[]).filter(function(s){return s&&(s.peso>0||s.rep);});
+  if(_last.length){
+    html+='<div class="ultima-row">Ultima volta: '+_last.map(function(s){return '<b>'+(s.peso>0?fmtKg(s.peso):'–')+'×'+esc(s.rep||'–')+'</b>';}).join(' ')+
+      (e.lastContrPeak?' con contrazione '+e.lastContrPeakSec+' s':'')+'</div>';
+  } else {
+    html+='<div class="ultima-row ultima-prima">Prima volta con questo esercizio</div>';
+  }
+  // Riscaldamento
+  if(e.warmupSerie&&e.warmupSerie.length>0){
+    html+='<div class="wu-box"><div class="wu-h"><span class="wu-t">Riscaldamento</span>';
+    if(e.lastWarmupSerie&&e.lastWarmupSerie.length>0){
+      html+='<span class="wu-last">Ultima volta '+e.lastWarmupSerie.map(function(w){return (w.peso?fmtKg(w.peso):'')+'×'+esc(w.rep);}).join(' ')+'</span>';
+    }
+    html+='</div>';
+    e.warmupSerie.forEach(function(w,wi){html+=warmupRowHTML(ei,wi,w);});
+    html+='</div>';
+  }
+  html+='<div class="set-hdr" aria-hidden="true"><span>Serie</span><span>kg</span><span>Rip.</span><span id="hdr-w-'+ei+'">W</span><span></span></div>';
+  e.serie.forEach(function(s,si){
+    var _tRArr=(e.target&&e.target.repMode==='per_serie'&&e.target.rep)?String(e.target.rep).split(','):null;
+    var _tRThis=_tRArr?(_tRArr[si]||e.target.rep||'')+'':String((e.target&&e.target.rep)||'')+'';
+    html+=setRowHTML(ei,si,s,(e.lastSerie&&e.lastSerie[si])||null,_tRThis.trim());
+  });
+  html+='<button class="add-set" data-a="add-set" data-ei="'+ei+'">'+ic('plus')+'Aggiungi serie</button>';
+  // Timer di recupero dell'esercizio
+  var _et=_exTimers[ei]||{sec:_lastPreset,total:_lastPreset,running:false};
+  var _etDone=_et.sec===0,_etRun=_et.running;
+  var _etPct=_et.total>0?Math.round((_et.sec/_et.total)*100):100;
+  html+='<div class="ex-timer'+(_etDone?' done':_etRun?' run':'')+'" id="ex-timer-'+ei+'">'+
+    '<span class="ext-ic">'+ic('timer')+'</span>'+
+    '<span class="ext-num" id="ext-num-'+ei+'">'+(_etDone?'Vai':fmtSec(_et.sec))+'</span>'+
+    '<div class="ext-track"><div class="ext-fill" id="ext-prog-'+ei+'" style="width:'+_etPct+'%"></div></div>'+
+    '<button class="ext-btn" data-a="ex-timer-minus" data-ei="'+ei+'" aria-label="Meno 15 secondi">−15</button>'+
+    '<button class="ext-btn" data-a="ex-timer-plus" data-ei="'+ei+'" aria-label="Più 15 secondi">+15</button>'+
+    '<button class="ext-btn main" data-a="ex-timer-toggle" data-ei="'+ei+'">'+(_etDone?'Reimposta':_etRun?'Pausa':((_et.sec<_et.total||_activeExTimerKey===ei)?'Riprendi':'Avvia'))+'</button>'+
+  '</div>';
+  html+='<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>';
+  html+='</div>';
+  return html;
+}
+function _restState(){
+  if(_restSec<=0)return 'done';
+  if(_restRunning)return 'running';
+  // fermo a meta': recupero dell'esercizio in pausa, oppure barra con tempo gia' consumato
+  if(_activeExTimerKey!==null&&_exTimers[_activeExTimerKey])return 'paused';
+  return _restSec>=_restTotal?'idle':'paused';
+}
+function _restLabel(st){return st==='done'?'Reimposta':st==='running'?'Pausa':st==='paused'?'Riprendi':'Avvia';}
+function restBarHTML(){
+  var state=_restState();
+  var pct=_restTotal>0?Math.round((_restSec/_restTotal)*100):0;
+  var presets=[30,45,60,90,120,180],labels=['30s','45s','60s','90s','2m','3m'];
+  var ph='';
+  presets.forEach(function(sec,i){ph+='<button class="rest-preset-btn'+(_lastPreset===sec?' sel':'')+'" data-a="rest-preset" data-sec="'+sec+'" aria-label="Recupero '+labels[i]+'">'+labels[i]+'</button>';});
+  return '<div class="rest-bar '+state+'" id="rest-bar">'+
+    '<div class="rest-main">'+
+      '<div class="rest-num '+state+'" id="rest-num" role="timer" aria-label="Recupero">'+fmtSec(Math.max(0,_restSec))+'</div>'+
+      '<div class="rest-actions">'+
+        '<button class="rest-adj" data-a="rest-minus" aria-label="Meno 15 secondi">−15</button>'+
+        '<button class="rest-toggle-btn '+state+'" data-a="rest-toggle">'+_restLabel(state)+'</button>'+
+        '<button class="rest-adj" data-a="rest-plus" aria-label="Più 15 secondi">+15</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="rest-row2">'+
+      '<div class="rest-presets" role="group" aria-label="Durata recupero">'+ph+'</div>'+
+      '<button class="rest-adj sm" data-a="rest-skip" aria-label="Salta il recupero">'+ic('skip')+'</button>'+
+      '<button class="rest-adj sm" onclick="toggleRestFullscreen()" aria-label="Timer a schermo intero">'+ic('expand')+'</button>'+
+    '</div>'+
+    '<div class="rest-prog-track"><div class="rest-prog-fill" id="rest-prog" style="width:'+pct+'%;background:'+(state==='running'?'var(--or)':state==='done'?'var(--gn)':'var(--mu)')+'"></div></div>'+
+  '</div>';
+}
+// ══════════════════════════════════════════
+// PER-EXERCISE TIMER
+// ══════════════════════════════════════════
+// Posizione attuale di un timer (gli esercizi si possono riordinare mentre il recupero scorre)
+function _exKeyOf(t){for(var k in _exTimers){if(_exTimers[k]===t)return +k;}return -1;}
+function startExTimer(ei,secOverride){
+  if(!_sess)return;
+  var _exRec=secOverride||((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset);
+  // ── FIX: ferma TUTTI gli altri timer esercizio attivi (ultimo timer vince) ──
+  Object.keys(_exTimers).forEach(function(k){
+    var _ki=parseInt(k);
+    if(_ki!==ei){
+      var _old=_exTimers[_ki];
+      if(_old&&_old.interval){clearInterval(_old.interval);_old.interval=null;_old.running=false;}
+    }
+  });
+  // Ferma il timer generale se in corso
+  if(_restInterval){clearInterval(_restInterval);_restInterval=null;}
+  if(!_exTimers[ei])_exTimers[ei]={sec:_exRec,total:_exRec,running:false,interval:null,endTime:0};
+  var t=_exTimers[ei];
+  clearInterval(t.interval);t.interval=null;
+  // Reset sempre con il nuovo valore richiesto
+  t.sec=_exRec;t.total=_exRec;
+  t.endTime=Date.now()+(t.sec*1000);t.running=true;
+  _activeExTimerKey=ei;
+  _acquireWakeLock(); // WakeLock: schermo acceso durante timer
+  // Sync rest bar
+  _restSec=t.sec;_restTotal=t.total;_restRunning=true;_restEndTime=t.endTime;
+  updateRestBar();
+  // Apri fullscreen solo se l'impostazione è attiva (mode ex)
+  if(S.settings&&S.settings.fullscreenOnRest){
+    var _eiCap=ei;
+    setTimeout(function(){
+      if(!document.getElementById('rest-fs-overlay'))openTimerFullscreen('ex',_eiCap);
+    },120);
+  }
+  t.interval=setInterval(function(){_exTick(t);},1000);
+  updateExTimerDisplay(ei);
+}
+function _exTick(t){
+  var ei=_exKeyOf(t);
+  if(ei<0){clearInterval(t.interval);t.interval=null;return;} // timer non piu' in uso
+  t.sec=Math.max(0,Math.round((t.endTime-Date.now())/1000));
+  updateExTimerDisplay(ei);
+  _restSec=t.sec;_restRunning=t.running;
+  updateRestBar();
+  _updateRestFullscreen();
+  if(t.sec<=0){
+    t.running=false;clearInterval(t.interval);t.interval=null;
+    if(_activeExTimerKey===ei)_activeExTimerKey=null;
+    _restRunning=false;updateRestBar();
+    if(_fsMode==='ex'&&_fsEi===ei)closeTimerFullscreen();
+    _releaseWakeLock();
+    _timerEndBeep();if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
+    updateExTimerDisplay(ei);
+  }
+}
+function stopExTimer(ei){
+  if(!_exTimers[ei])_exTimers[ei]={sec:_lastPreset,total:_lastPreset,running:false,interval:null,endTime:0};
+  var t=_exTimers[ei];
+  if(t.sec===0){
+    // Reset: riporta valori di default
+    clearInterval(t.interval);t.interval=null;
+    t.sec=_lastPreset;t.total=_lastPreset;t.running=false;
+    _activeExTimerKey=null;
+    _restSec=_lastPreset;_restTotal=_lastPreset;_restRunning=false;
+    updateRestBar();
+  } else if(t.running){
+    // Pausa
+    clearInterval(t.interval);t.interval=null;t.running=false;
+    _restRunning=false;updateRestBar();
+  } else {
+    // Riprendi: ferma timer generale se in corso, poi sincronizza
+    if(_restInterval){clearInterval(_restInterval);_restInterval=null;}
+    t.endTime=Date.now()+(t.sec*1000);t.running=true;
+    _activeExTimerKey=ei;_acquireWakeLock();
+    _restSec=t.sec;_restTotal=t.total;_restRunning=true;_restEndTime=t.endTime;
+    updateRestBar();
+    if(S.settings&&S.settings.fullscreenOnRest){
+      var _eiCap=ei;
+      setTimeout(function(){
+        if(!document.getElementById('rest-fs-overlay'))openTimerFullscreen('ex',_eiCap);
+      },120);
+    }
+    t.interval=setInterval(function(){_exTick(t);},1000);
+  }
+  updateExTimerDisplay(ei);
+  _updateRestFullscreen();
+}
+function adjustExTimer(ei,delta){
+  if(!_exTimers[ei])_exTimers[ei]={sec:_lastPreset,total:_lastPreset,running:false,interval:null,endTime:0};
+  var t=_exTimers[ei];
+  t.sec=Math.max(10,t.sec+delta);
+  if(t.running)t.endTime=Date.now()+(t.sec*1000);
+  // Sync rest bar SEMPRE (sia quando in esecuzione che in pausa)
+  _restSec=t.sec;_restTotal=Math.max(_restTotal,t.sec);
+  if(t.running)_restEndTime=t.endTime;
+  updateRestBar();
+  updateExTimerDisplay(ei);
+  _updateRestFullscreen();
+}
+function updateExTimerDisplay(ei){
+  var el=document.getElementById('ex-timer-'+ei);if(!el)return;
+  var t=_exTimers[ei];if(!t)return;
+  var done=t.sec===0,run=t.running;
+  el.classList.toggle('done',done);el.classList.toggle('run',!done&&run);
+  var numEl=document.getElementById('ext-num-'+ei);
+  var progEl=document.getElementById('ext-prog-'+ei);
+  var btn=el.querySelector('[data-a="ex-timer-toggle"]');
+  if(numEl)numEl.textContent=done?'Vai':fmtSec(t.sec);
+  if(progEl)progEl.style.width=(t.total>0?Math.round((t.sec/t.total)*100):100)+'%';
+  if(btn)btn.textContent=done?'Reimposta':run?'Pausa':((t.sec<t.total||_activeExTimerKey===+ei)?'Riprendi':'Avvia');
+}
+function toggleWarmup(ei,si){
+  if(!_sess)return;
+  var s=_sess.esercizi[ei]&&_sess.esercizi[ei].serie[si];
+  if(!s||s.completata)return;
+  s.warmup=!s.warmup;quickSaveSession();
+  var row=document.getElementById('set-row-'+ei+'-'+si);
+  if(row)row.classList.toggle('wu',s.warmup);
+  var wb=document.getElementById('wb-'+ei+'-'+si);
+  if(wb){wb.classList.toggle('on',s.warmup);wb.setAttribute('aria-pressed',s.warmup?'true':'false');}
+}
+function renderSessionPage(){
+  try{
+    if(!_sess)return;
+    var g=giornoAnyById(_sess.schedaId);
+    var totEs=_sess.esercizi.length;
+    var doneEs=_sess.esercizi.filter(function(e){return e.serie.length>0&&e.serie.every(function(s){return s.completata;});}).length;
+    var headerHTML='<div class="s-top"><div class="s-nav">'+
+      '<button class="btn-tx" data-a="cancel-session">Esci</button>'+
+      '<div class="s-nav-c"><div class="s-nav-t">'+esc((g&&g.nome)||'Allenamento')+'</div>'+
+        '<div class="s-nav-s"><span id="sess-timer">'+fmtSec(_sessSec)+'</span><span>'+doneEs+' di '+totEs+' esercizi</span></div></div>'+
+      '<button class="btn-tx strong" data-a="end-session">Fine</button>'+
+    '</div>'+restBarHTML()+'</div>';
+    var esHTML='<div class="s-body">';
+    _sess.esercizi.forEach(function(e,ei){esHTML+=exerciseHTML(e,ei);});
+    esHTML+='<div class="s-actions">'+
+      '<button class="btn bg2 btn-lg" onclick="openFlyExercise()">'+ic('plus')+'Aggiungi esercizio</button>'+
+      '<button class="btn bp btn-lg" data-a="end-session">Termina allenamento</button></div>';
+    esHTML+='</div>';
+    var content=document.getElementById('session-content');
+    if(content)content.innerHTML=headerHTML+esHTML;
+    _initSessionDrag();
+  }catch(err){console.error('renderSessionPage:',err);}
+}
+// ══════════════════════════════════════════
+// NOTIFICA FINE RECUPERO (ntfy) — suona anche a telefono bloccato
+// ══════════════════════════════════════════
+// iPhone congela le app web a schermo bloccato: il timer interno non puo' suonare.
+// Quando parte un recupero, GymBoard chiede al servizio gratuito ntfy.sh di inviare
+// una notifica all'app ntfy sul telefono all'ora esatta di fine recupero.
+// Se il timer viene messo in pausa, saltato o cambiato, la notifica viene annullata/riprogrammata.
+var NTFY_SERVER='https://ntfy.sh';
+// Come funziona (iPhone congela le app web appena vanno in background, quindi ogni richiesta
+// deve partire mentre GymBoard e' aperta):
+// - quando parte un recupero si programma subito su ntfy un avviso con suono per l'ora di fine;
+// - se il recupero cambia (+15, -15, nuovo recupero) l'avviso viene SOSTITUITO (stesso identificativo
+//   fisso): la sostituzione non lascia tracce;
+// - non si cancella mai (le cancellazioni restano salvate su ntfy e l'app iPhone le mostra come notifiche
+//   in piu'): quando l'avviso non serve piu' (pausa, skip, fine allenamento, fine recupero con l'app
+//   aperta) lo si sostituisce con una versione silenziosa (priorita' 1: niente suono ne' banner).
+var NTFY_SID='gymboard-timer';
+var _ntfy={pending:false,quiet:false,end:0,at:0,topic:'',lastEnd:0,lastQuiet:false};
+var _ntfyQ=Promise.resolve();
+ // richieste in fila, nell'ordine in cui partono
+function _ntfyTopic(){return ((S.settings&&S.settings.ntfyTopic)||'').trim();}
+// Richiesta a ntfy con nuovi tentativi: ntfy.sh risponde 429 se arrivano troppe richieste dallo stesso
+// indirizzo, e in palestra la connessione puo' cadere per un attimo. Se fallisce del tutto lo si dice.
+function _ntfyReq(url,opts){
+  var tries=0;
+  var once=function(){
+    tries++;
+    return fetch(url,Object.assign({keepalive:true},opts||{})).then(function(r){
+      if(r.ok)return r;
+      if((r.status===429||r.status>=500)&&tries<4)return new Promise(function(res){setTimeout(res,2500*tries);}).then(once);
+      throw new Error('HTTP '+r.status);
+    },function(e){
+      if(tries<4)return new Promise(function(res){setTimeout(res,2500*tries);}).then(once);
+      throw e;
+    });
+  };
+  _ntfyQ=_ntfyQ.then(once).catch(function(e){
+    console.warn('ntfy:',e);
+    if(opts&&opts.method==='POST'&&/priority=5/.test(url))ping('Notifica di fine recupero non programmata: controlla la connessione','err');
+  });
+  return _ntfyQ;
+}
+// pubblica (o sostituisce) l'avviso programmato; ntfy accetta ritardi di almeno 10 secondi
+function _ntfyPublish(topic,atSec,prio,msg){
+  var at=Math.max(atSec,Math.ceil(Date.now()/1000)+10);
+  _ntfyReq(NTFY_SERVER+'/'+encodeURIComponent(topic)+'/'+NTFY_SID+'?delay='+at+'&title='+encodeURIComponent('GymBoard')+'&priority='+prio,
+    {method:'POST',body:msg});
+  return at;
+}
+function _ntfySchedule(endMs){
+  var topic=_ntfyTopic();if(!topic)return;
+  if(_ntfy.pending&&_ntfy.topic!==topic)_ntfyCancel();
+  var nome=(_activeExTimerKey!==null&&_sess&&_sess.esercizi[_activeExTimerKey])?_sess.esercizi[_activeExTimerKey].nome:'';
+  var msg=nome?'Recupero finito. Prossima serie: '+nome+'.':'Recupero finito. Tocca alla prossima serie.';
+  _ntfy.at=_ntfyPublish(topic,Math.ceil(endMs/1000),5,msg);
+  _ntfy.pending=true;_ntfy.quiet=false;_ntfy.end=endMs;_ntfy.topic=topic;_ntfy.lastEnd=endMs;_ntfy.lastQuiet=false;
+}
+// l'app e' aperta a fine recupero: suona il bip interno, l'avviso arriva silenzioso
+function _ntfyQuiet(){
+  if(!_ntfy.pending||_ntfy.quiet)return;
+  _ntfyPublish(_ntfy.topic,_ntfy.at,1,'Recupero finito.');
+  _ntfy.quiet=true;_ntfy.lastQuiet=true;
+}
+// il recupero si e' fermato (pausa, skip, fine allenamento): l'avviso non deve suonare
+function _ntfyCancel(){
+  if(!_ntfy.pending)return;
+  if(!_ntfy.quiet)_ntfyPublish(_ntfy.topic,0,1,'Recupero interrotto.');
+  _ntfy.pending=false;_ntfy.quiet=false;_ntfy.end=0;_ntfy.lastEnd=0;
+}
+function _ntfySync(){
+  try{
+    var now=Date.now();
+    if(_ntfy.pending&&_ntfy.end<=now){_ntfy.pending=false;_ntfy.quiet=false;} // ora di fine passata: consegnato
+    var topic=_ntfyTopic();
+    var end=(topic&&_sess&&_restRunning&&_restEndTime>now)?_restEndTime:0;
+    if(!end){if(_ntfy.pending)_ntfyCancel();return;}
+    var same=_ntfy.pending&&Math.abs(_ntfy.end-end)<1500&&_ntfy.topic===topic;
+    var visible=document.visibilityState==='visible';
+    // ultimi secondi con l'app aperta: basta il bip; l'avviso in attesa (anche se per un'ora diversa) diventa silenzioso
+    if(visible&&end-now<=4000){if(_ntfy.pending)_ntfyQuiet();return;}
+    if(!same||_ntfy.quiet)_ntfySchedule(end); // nuovo recupero, tempo cambiato, o app chiusa dopo il silenziamento
+  }catch(e){console.warn('ntfy sync:',e);}
+}
+// Bip di fine recupero: non suona se per questo recupero e' in arrivo la notifica con suono
+function _timerEndBeep(){
+  if(_ntfyTopic()&&_ntfy.lastEnd&&_restEndTime&&Math.abs(_ntfy.lastEnd-_restEndTime)<1500&&!_ntfy.lastQuiet)return;
+  playBeep();
+}
+function ntfyGenTopic(){
+  var inp=document.getElementById('set-ntfy-topic');if(!inp)return;
+  var a=new Uint8Array(9);crypto.getRandomValues(a);
+  inp.value='gymboard-'+Array.from(a,function(b){return (b%36).toString(36);}).join('');
+}
+function ntfyTest(){
+  var inp=document.getElementById('set-ntfy-topic');
+  var topic=((inp&&inp.value)||'').trim();
+  if(!topic)return ping('Inserisci prima il canale','err');
+  fetch(NTFY_SERVER+'/'+encodeURIComponent(topic)+'?title='+encodeURIComponent('GymBoard')+'&priority=5',
+    {method:'POST',body:'Notifica di prova ricevuta: il recupero suoner\u00e0 anche a telefono bloccato.'})
+    .then(function(r){ping(r.ok?'Prova inviata: controlla l\'app ntfy':'Errore ntfy ('+r.status+')',r.ok?'ok':'err');})
+    .catch(function(){ping('Impossibile contattare ntfy.sh (sei online?)','err');});
+}
+function updateRestBar(){
+  _ntfySync();
+  try{
+    var bar=document.getElementById('rest-bar');
+    if(!bar)return;
+    var state=_restState();
+    bar.className='rest-bar '+state;
+    var numEl=document.getElementById('rest-num');
+    if(numEl){numEl.textContent=fmtSec(Math.max(0,_restSec));numEl.className='rest-num '+state;}
+    var pct=_restTotal>0?Math.max(0,Math.round((_restSec/_restTotal)*100)):0;
+    var prog=document.getElementById('rest-prog');
+    if(prog){prog.style.width=pct+'%';prog.style.background=state==='running'?'var(--or)':state==='done'?'var(--gn)':'var(--mu)';}
+    var togBtn=bar.querySelector('[data-a="rest-toggle"]');
+    if(togBtn){togBtn.textContent=_restLabel(state);togBtn.className='rest-toggle-btn '+state;}
+    bar.querySelectorAll('.rest-preset-btn').forEach(function(b){b.classList.toggle('sel',+b.dataset.sec===_lastPreset);});
+    _updateRestFullscreen();
+  }catch(err){}
+}
+function restToggle(){
+  // Se c'è un ex timer attivo (running o in pausa), delega a lui
+  if(_activeExTimerKey!==null&&_exTimers[_activeExTimerKey]){
+    stopExTimer(_activeExTimerKey);
+    return;
+  }
+  if(_restSec<=0){
+    // Reset
+    _restSec=_lastPreset;_restRunning=false;
+    clearInterval(_restInterval);_restInterval=null;
+    updateRestBar();return;
+  }
+  _restRunning=!_restRunning;
+  if(_restRunning){
+    _restEndTime=Date.now()+(_restSec*1000);
+    _acquireWakeLock(); // WakeLock: schermo acceso durante rest
+    clearInterval(_restInterval);
+    // Auto-fullscreen se impostazione attiva (mode rest)
+    if(S.settings&&S.settings.fullscreenOnRest){
+      setTimeout(function(){
+        if(!document.getElementById('rest-fs-overlay'))openTimerFullscreen('rest',-1);
+      },120);
+    }
+    _restInterval=setInterval(function(){
+      _restSec=Math.max(0,Math.round((_restEndTime-Date.now())/1000));
+      if(_restSec<=0){
+        _restSec=0;_restRunning=false;
+        clearInterval(_restInterval);_restInterval=null;
+        // Chiudi overlay FS se era il rest bar
+        if(_fsMode==='rest'||_fsMode===null){var _fo=document.getElementById('rest-fs-overlay');if(_fo){_fo.remove();_restFullscreenEl=null;document.body.style.overflow='';_fsMode=null;_fsEi=-1;}}
+        updateRestBar();
+        _releaseWakeLock(); // WakeLock release
+        _timerEndBeep();
+        if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
+        var bar=document.getElementById('rest-bar');
+        if(bar){bar.classList.add('flash');setTimeout(function(){bar.classList.remove('flash');},900);}
+        ping('Recupero finito');
+      } else { updateRestBar(); }
+    },500);
+  } else {
+    clearInterval(_restInterval);_restInterval=null;
+  }
+  updateRestBar();
+}
+function restPreset(sec){
+  _lastPreset=sec;_restSec=sec;_restTotal=sec;
+  clearInterval(_restInterval);_restInterval=null;_restRunning=false;
+  updateRestBar();
+}
+function restAdjust(delta){
+  // Delega all'ex timer attivo (running o paused) se esiste
+  if(_activeExTimerKey!==null&&_exTimers[_activeExTimerKey]){
+    adjustExTimer(_activeExTimerKey,delta);return;
+  }
+  _restSec=Math.max(5,_restSec+delta);
+  _restTotal=Math.max(_restTotal,_restSec);
+  _restEndTime=Date.now()+(_restSec*1000);
+  if(_restRunning){
+    // Riavvia intervallo dalla nuova posizione — nessuna sovrascrittura possibile
+    clearInterval(_restInterval);
+    _restInterval=setInterval(function(){
+      _restSec=Math.max(0,Math.round((_restEndTime-Date.now())/1000));
+      if(_restSec<=0){
+        _restSec=0;_restRunning=false;
+        clearInterval(_restInterval);_restInterval=null;
+        updateRestBar();_timerEndBeep();
+        if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
+        var bar=document.getElementById('rest-bar');
+        if(bar){bar.classList.add('flash');setTimeout(function(){bar.classList.remove('flash');},900);}
+        ping('Recupero finito');
+      } else {updateRestBar();}
+    },500);
+  }
+  updateRestBar();
+}
+function fmtSecRec(sec){
+  if(!sec||sec==='')return '';
+  var m=Math.floor(sec/60),s=sec%60;
+  return m? m+(s?'\u003A'+s.toString().padStart(2,'0'):' min') : sec+'s';
+}
+// ══ FULLSCREEN TIMER (REST + PER-ESERCIZIO) ══
+var _restFullscreenEl=null;
+var _fsMode=null;
+ // 'rest' | 'ex'
+var _fsEi=-1;
+function closeTimerFullscreen(){
+  var ov=document.getElementById('rest-fs-overlay');
+  if(ov){ov.remove();_restFullscreenEl=null;document.body.style.overflow='';}
+  _fsMode=null;_fsEi=-1;
+}
+function openTimerFullscreen(mode,ei){
+  if(document.getElementById('rest-fs-overlay'))return;
+  _fsMode=mode||'rest';
+  _fsEi=(typeof ei!=='undefined'&&ei>=0)?ei:-1;
+  var isEx=(_fsMode==='ex');
+  var t=isEx&&_fsEi>=0?_exTimers[_fsEi]:null;
+  var curSec=isEx&&t?t.sec:_restSec;
+  var curTotal=isEx&&t?t.total:_restTotal;
+  var isRun=isEx&&t?t.running:_restRunning;
+  var title=isEx&&_sess&&_sess.esercizi[_fsEi]?_sess.esercizi[_fsEi].nome:'Recupero';
+  var pct=curTotal>0?Math.max(0,Math.round((curSec/curTotal)*100)):0;
+  var minFn=isEx?('adjustExTimer('+_fsEi+',-15)'):'restAdjust(-15)';
+  var plusFn=isEx?('adjustExTimer('+_fsEi+',+15)'):'restAdjust(+15)';
+  var togFn=isEx?('stopExTimer('+_fsEi+')'):'restToggle()';
+  var ov=document.createElement('div');
+  ov.id='rest-fs-overlay';
+  ov.className='fs-ov';
+  ov.innerHTML=
+    '<button class="fs-close" onclick="closeTimerFullscreen()" aria-label="Riduci il timer">'+ic('chevdown')+'</button>'+
+    '<div class="fs-title">'+esc(title)+'</div>'+
+    '<div id="rest-fs-num" class="fs-num" role="timer">'+fmtSec(Math.max(0,curSec))+'</div>'+
+    '<div class="fs-track"><div id="rest-fs-prog" class="fs-fill" style="width:'+pct+'%"></div></div>'+
+    '<div class="fs-ctrl">'+
+      '<button class="fs-adj" onclick="'+minFn+'" aria-label="Meno 15 secondi">−15</button>'+
+      '<button class="fs-tog" onclick="'+togFn+'" id="rest-fs-toggle">'+(isRun?'Pausa':'Avvia')+'</button>'+
+      '<button class="fs-adj" onclick="'+plusFn+'" aria-label="Più 15 secondi">+15</button>'+
+    '</div>'+
+    '<button class="fs-skip" onclick="restSkip()">Salta il recupero</button>';
+  // niente zoom nel timer a schermo intero (pizzico a due dita e doppio tocco)
+  ['gesturestart','gesturechange','gestureend'].forEach(function(ev){ov.addEventListener(ev,function(e){e.preventDefault();},{passive:false});});
+  ov.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
+  ov.addEventListener('dblclick',function(e){e.preventDefault();});
+  document.body.appendChild(ov);
+  document.body.style.overflow='hidden';
+  _restFullscreenEl=ov;
+}
+function restSkip(){
+  clearInterval(_restInterval);_restInterval=null;
+  if(_activeExTimerKey!==null&&_exTimers[_activeExTimerKey]){
+    var _skT=_exTimers[_activeExTimerKey];
+    clearInterval(_skT.interval);_skT.interval=null;_skT.running=false;_skT.sec=0;
+    updateExTimerDisplay(_activeExTimerKey);
+    _activeExTimerKey=null;
+  }
+  _releaseWakeLock();
+  _restRunning=false;_restSec=0;
+  updateRestBar();
+  closeTimerFullscreen();
+}
+function toggleRestFullscreen(){
+  if(document.getElementById('rest-fs-overlay')){closeTimerFullscreen();}
+  else{openTimerFullscreen('rest',-1);}
+}
+function _updateRestFullscreen(){
+  if(!_restFullscreenEl)return;
+  var isEx=(_fsMode==='ex');
+  var t=isEx&&_fsEi>=0?_exTimers[_fsEi]:null;
+  var curSec=isEx&&t?t.sec:_restSec;
+  var curTotal=isEx&&t?t.total:_restTotal;
+  var isRun=isEx&&t?t.running:_restRunning;
+  var n=document.getElementById('rest-fs-num');
+  if(n)n.textContent=fmtSec(Math.max(0,curSec));
+  var p=document.getElementById('rest-fs-prog');
+  if(p)p.style.width=(curTotal>0?Math.max(0,Math.round((curSec/curTotal)*100)):0)+'%';
+  var tb=document.getElementById('rest-fs-toggle');
+  // stessa logica della barra del recupero: fermo a meta' = Riprendi (anche dopo un +15)
+  if(tb)tb.textContent=isRun?'Pausa':(curSec<=0?'Fatto':((curSec<curTotal||(isEx?_activeExTimerKey===_fsEi:_restState()==='paused'))?'Riprendi':'Avvia'));
+}
+function updSet(ei,si,field,val){
+  try{if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].serie[si][field]=(field==='peso'?(parseFloat(String(val).replace(',','.'))||0):val);}catch(e){}
+}
+function addSet(ei){
+  if(!_sess)return;
+  const e=_sess.esercizi[ei];if(!e)return;
+  const last=e.serie[e.serie.length-1]||{};
+  e.serie.push({rep:last.rep||'',peso:last.peso||'',completata:false,warmup:false,drops:[]});
+  quickSaveSession();
+  renderSessionPage();
+}
+function toggleSet(ei,si,force){
+  ei=parseInt(ei,10);si=parseInt(si,10);
+  if(!_sess)return;
+  const s=_sess.esercizi[ei]&&_sess.esercizi[ei].serie[si];
+  if(!s)return;
+  // avviso se manca il peso su una serie normale (non per gli esercizi a corpo libero: si puo' confermare)
+  if(!force&&!s.completata&&!s.warmup&&(s.peso===''||s.peso===null||s.peso===undefined||+s.peso<=0)){
+    askChoice('Manca il peso','La serie '+(si+1)+' di '+(_sess.esercizi[ei].nome||'questo esercizio')+' non ha il peso. Vuoi segnarla come fatta lo stesso?',
+      [{label:'Segna come fatta',kind:'',fn:function(){toggleSet(ei,si,true);}},
+       {label:'Annulla',kind:'cancel',fn:null}]);
+    return;
+  }
+  s.completata=!s.completata;
+  // Se la serie viene DE-completata, resetta anche i drops
+  if(!s.completata&&s.drops&&s.drops.length>0){
+    s.drops.forEach(function(d){d.completata=false;});
+  }
+  if(navigator.vibrate)navigator.vibrate(30);
+  quickSaveSession();
+  const _sc=document.getElementById('pg-session');
+  const _sy=_sc?_sc.scrollTop:0;
+  renderSessionPage();
+  if(_sc)_sc.scrollTop=_sy;
+  if(s.completata){
+    var _rec=(_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset;
+    var _shouldExTimer=true;
+    // SUPERSET: avvia il timer per-esercizio solo quando tutti hanno completato la stessa serie
+    var _sGrp=_sess.esercizi[ei]&&_sess.esercizi[ei].supersetGroup;
+    if(_sGrp){
+      var _gIdx=[];
+      _sess.esercizi.forEach(function(e,i2){if(e.supersetGroup===_sGrp)_gIdx.push(i2);});
+      if(_gIdx.length>1){
+        var _cnts=_gIdx.map(function(i2){return _sess.esercizi[i2].serie.filter(function(s){return s.completata;}).length;});
+        var _minC=Math.min.apply(null,_cnts),_maxC=Math.max.apply(null,_cnts);
+        if(_minC!==_maxC)_shouldExTimer=false;
+        else _rec=Math.max.apply(null,_gIdx.map(function(i2){return(_sess.esercizi[i2].recupero>0)?_sess.esercizi[i2].recupero:_lastPreset;}));
+      }
+    }
+    // Se la serie ha drops NON ancora completati → NON avviare timer (partirà dall'ultimo drop)
+    if(_shouldExTimer&&s.drops&&s.drops.length>0){
+      var _allDropsDone=s.drops.every(function(d){return d.completata;});
+      if(!_allDropsDone)_shouldExTimer=false;
+    }
+    // Timer grande (rest bar) NON parte in automatico — solo manuale
+    // Timer per-esercizio parte in automatico
+    if(_shouldExTimer){
+      // FIX4: autoTimerLastEx — check POSIZIONALE (ultimo esercizio + ultima serie per posizione)
+      var _autoOk=true;
+      if(S.settings&&S.settings.autoTimerLastEx===false){
+        // Blocca timer dopo l'ultima serie di QUALSIASI esercizio
+        if(si===_sess.esercizi[ei].serie.length-1)_autoOk=false;
+      }
+      if(_autoOk)startExTimer(ei,_rec);
+    }
+  }
+}
+// ══════════════════════════════════════════
+// FINE SESSIONE
+// ══════════════════════════════════════════
+function endSession(){
+  if(!_sess)return;
+  // Non fermare cronometro/timer/autosalvataggio qui: se l'utente preme "Annulla"
+  // nel riepilogo, la sessione deve continuare. Lo stop avviene in saveSession/cancelSession.
+  closeTimerFullscreen();
+  if(_sessStartTime)_sessSec=Math.max(0,Math.floor((Date.now()-_sessStartTime)/1000));
+  _sess.durata=Math.round(_sessSec/60)||1;
+  const totSerie=_sess.esercizi.reduce(function(a,e){return a+e.serie.filter(function(s){return s.completata;}).length;},0);
+  const totEs=_sess.esercizi.filter(function(e){return e.serie.some(function(s){return s.completata;});}).length;
+  var totVol=0;
+  _sess.esercizi.forEach(function(e){e.serie.forEach(function(s){if(s.completata&&s.peso>0&&!s.warmup){var r=parseInt(s.rep)||0;totVol+=parseFloat(String(s.peso).replace(',','.'))*r;}});});
+  var esRiep='';_newPRs=[];
+  var _sortedPrev=_sessByDateDesc();
+  // Peso massimo dell'ultima volta: prima per codice esercizio, poi per nome (esercizi aggiunti al volo)
+  function _prevMax(e){
+    var nk=(e.nome||'').trim().toLowerCase();
+    for(var k=0;k<_sortedPrev.length;k++){
+      var pe=(_sortedPrev[k].esercizi||[]).find(function(x){return (e.esercizioId&&x.esercizioId===e.esercizioId)||(x.nome||'').trim().toLowerCase()===nk;});
+      if(pe){var pm=Math.max.apply(null,(pe.serie||[]).filter(function(s){return s.completata!==false&&!s.warmup&&+s.peso>0;}).map(function(s){return +s.peso;}).concat([0]));if(pm>0)return pm;}
+    }
+    return null;
+  }
+  _sess.esercizi.forEach(function(e){
+    var cs=e.serie.filter(function(s){return s.completata&&s.peso>0&&!s.warmup;});
+    if(!cs.length)return;
+    var curMax=Math.max.apply(null,cs.map(function(s){return parseFloat(String(s.peso).replace(',','.'))||0;}));
+    var storedPR=S.pr&&S.pr[e.esercizioId]?S.pr[e.esercizioId].peso:null;
+    var _histMax=0,_nk=(e.nome||'').trim().toLowerCase();
+    S.sessioni.forEach(function(ss){(ss.esercizi||[]).forEach(function(x){
+      if((e.esercizioId&&x.esercizioId===e.esercizioId)||(x.nome||'').trim().toLowerCase()===_nk){
+        (x.serie||[]).forEach(function(z){if(z.completata!==false&&!z.warmup&&+z.peso>_histMax)_histMax=+z.peso;});}});});
+    var isPR=curMax>0&&curMax>_histMax&&(storedPR===null||curMax>storedPR);
+    if(isPR)_newPRs.push({id:e.esercizioId,nome:e.nome,peso:curMax});
+    var prevMax=_prevMax(e);
+    var tr;
+    if(prevMax===null)tr='<span class="trend eq">Prima volta</span>';
+    else{var df=+(curMax-prevMax).toFixed(1);
+      tr=df>0?'<span class="trend up">+'+fmtKg(df)+' kg</span>':df<0?'<span class="trend dn">−'+fmtKg(-df)+' kg</span>':'<span class="trend eq">Come l’ultima volta</span>';}
+    var sub=fmtKg(curMax)+' kg il peso massimo';
+    var _objKg=e.obiettivo&&+e.obiettivo>0?+e.obiettivo:null;
+    if(_objKg&&curMax>0){var _pct=Math.round((curMax/_objKg)*100);sub+=_pct>=100?', obiettivo raggiunto':', '+_pct+'% dell’obiettivo di '+fmtKg(_objKg)+' kg';}
+    esRiep+='<div class="cell"><div class="cell-l"><div class="cell-t">'+esc(e.nome)+(isPR&&prevMax!==null?'<span class="pill or">Record</span>':'')+'</div><div class="cell-s">'+sub+'</div></div>'+tr+'</div>';
+  });
+  var _volTxt=totVol>=1000?fmtKg(Math.round(totVol/100)/10)+' t':Math.round(totVol)+' kg';
+  const el=document.getElementById('session-end-summary');
+  if(el)el.innerHTML=
+    '<div class="sum-stats">'+
+      '<div class="stat"><div class="stat-v">'+_sess.durata+'</div><div class="stat-l">Minuti</div></div>'+
+      '<div class="stat"><div class="stat-v">'+totEs+'</div><div class="stat-l">Esercizi</div></div>'+
+      '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
+      (totVol>0?'<div class="stat"><div class="stat-v" style="white-space:nowrap">'+_volTxt.replace(/ (kg|t)$/,'<span class="stat-u"> $1</span>')+'</div><div class="stat-l">Volume</div></div>':'')+
+    '</div>'+
+    (esRiep?'<div class="set-h">Rispetto all’ultima volta</div><div class="cells">'+esRiep+'</div>':'');
+  // FIX5: almeno 1 serie completata per mostrare il modal di salvataggio
+  if(totSerie===0){
+    confirmDel(
+      'Sessione vuota',
+      'Non hai completato nessuna serie. Vuoi salvare comunque?',
+      function(){openMo('mo-session-end');},
+      'Salva comunque'
+    );
+  } else {
+    openMo('mo-session-end');
+  }
+}
+function saveSession(){
+  if(!_sess)return;
+  closeTimerFullscreen();_releaseWakeLock();
+  clearAutoSave();_ntfyCancel();
+  _sess.id=uid();
+  const noteEl=document.getElementById('session-note');
+  _sess.note=(noteEl&&noteEl.value.trim())||'';
+  if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
+  var _prMsg=typeof _newPRs!=='undefined'&&_newPRs.length?(_newPRs.length===1?', 1 nuovo record':', '+_newPRs.length+' nuovi record'):'';_newPRs=[];
+  S.sessioni.push(_sess);
+  save();closeMo();
+  document.getElementById('pg-session').classList.remove('on');
+  _stopSessionTicker();
+  clearInterval(_restInterval);_restInterval=null;
+  _restRunning=false;_restSec=_lastPreset;
+  Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});_exTimers={};
+  _activeExTimerKey=null;_restTotal=_lastPreset;
+  _sess=null;_sessSec=0;_sessStartTime=0;
+  renderAll();ping('Allenamento salvato'+_prMsg);
+  go('storico');
+}
+function cancelSession(){
+  confirmDel('Esci senza salvare','I dati di questa sessione andranno persi.',function(){
+    closeTimerFullscreen();_releaseWakeLock();
+    clearAutoSave();_ntfyCancel();
+    _stopSessionTicker();
+    clearInterval(_restInterval);_restInterval=null;
+    Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});_exTimers={};
+    _activeExTimerKey=null;
+    _restRunning=false;_restSec=_lastPreset;_restTotal=_lastPreset;
+    _newPRs=[];
+    document.getElementById('pg-session').classList.remove('on');
+    _sess=null;_sessSec=0;
+    renderAll();
+  });
+}
+// ══ AUDIO BEEP ══
+// ══ GESTIONE AUDIO OTTIMIZZATA PER SCHERMO ACCESO ══
+var _audioCtx=null;
+var _beepURL=null;
+function _buildBeepURL(){
+  if(_beepURL)return _beepURL;
+  var sr=44100,total=Math.floor(sr*1.65);
+  var pcm=new Int16Array(total);
+  [[0,0.14,880],[0.18,0.14,880],[0.36,0.14,880],[0.60,0.60,1047]].forEach(function(b){
+    var s0=Math.floor(b[0]*sr),ns=Math.floor(b[1]*sr),atk=Math.floor(0.008*sr);
+    for(var i=0;i<ns;i++){
+      if(s0+i>=total)break;
+      var env=i<atk?i/atk:Math.exp(-4.5*(i-atk)/(ns-atk||1));
+      var sine=Math.sin(2*Math.PI*b[2]*i/sr);
+      var v=Math.max(-1,Math.min(1,sine*3.5))*env;
+      pcm[s0+i]=Math.round(v*32767);
+    }
+  });
+  var db=total*2,wav=new ArrayBuffer(44+db),dv=new DataView(wav);
+  var ws=function(o,s){for(var i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));};
+  ws(0,'RIFF');dv.setUint32(4,36+db,true);ws(8,'WAVE');
+  ws(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);
+  dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);
+  dv.setUint16(32,2,true);dv.setUint16(34,16,true);
+  ws(36,'data');dv.setUint32(40,db,true);
+  var wb=new Uint8Array(wav),pb=new Uint8Array(pcm.buffer);
+  for(var i=0;i<pb.length;i++)wb[44+i]=pb[i];
+  var bin='';wb.forEach(function(b){bin+=String.fromCharCode(b);});
+  _beepURL='data:audio/wav;base64,'+btoa(bin);
+  return _beepURL;
+}
+var _gymAudioEl=null;
+function _initForegroundAudio() {
+  if(!_gymAudioEl) {
+    _gymAudioEl = new Audio(_buildBeepURL());
+    _gymAudioEl.id = 'gymBeepAudio';
+    _gymAudioEl.preload = 'auto';
+    _gymAudioEl.playsInline = true;
+    // Permette di mixare il beep con la musica di Spotify senza interromperla
+    if(navigator.audioSession) {
+      try { navigator.audioSession.type = 'ambient'; } catch(e){}
+    }
+    document.body.appendChild(_gymAudioEl);
+  }
+}
+// Su iOS l'audio va "sbloccato" con un tocco dello schermo
+function _unlockAudioElement() {
+  _initForegroundAudio();
+  if(_gymAudioEl && _gymAudioEl.paused) {
+    _gymAudioEl.volume = 0.001; // Muto
+    var p = _gymAudioEl.play();
+    if(p && typeof p.catch === 'function') {
+      p.then(function() {
+        _gymAudioEl.pause();
+        _gymAudioEl.currentTime = 0;
+        _gymAudioEl.volume = Math.max(0, Math.min(1, (S.settings&&S.settings.timerVolume!=null?S.settings.timerVolume:1.0)));
+      }).catch(function(e){});
+    }
+  }
+  if(navigator.audioSession) {
+    try { navigator.audioSession.type = 'ambient'; } catch(e){}
+  }
+}
+function playBeep() {
+  if(navigator.vibrate) navigator.vibrate([150,60,150,60,300]);
+  _initForegroundAudio();
+
+  try {
+    if(navigator.audioSession) {
+      try { navigator.audioSession.type = 'ambient'; } catch(e){}
+    }
+    _gymAudioEl.currentTime = 0;
+    _gymAudioEl.volume = Math.max(0, Math.min(1, (S.settings&&S.settings.timerVolume!=null?S.settings.timerVolume:1.0)));
+    var p = _gymAudioEl.play();
+    if(p && typeof p.catch === 'function') {
+      p.catch(function(e) {
+        _gymAudioEl.load();
+        var retry = _gymAudioEl.play();
+        if(retry && typeof retry.catch === 'function') retry.catch(function(){});
+      });
+    }
+  } catch(e) {}
+}
+// ══ NOTA ESERCIZIO ══
+function updWarmup(ei,wi,field,val){
+  if(!_sess||!_sess.esercizi[ei])return;
+  var _e=_sess.esercizi[ei];
+  if(!_e.warmupSerie||!_e.warmupSerie[wi])return;
+  _e.warmupSerie[wi][field]=(field==='peso'?(parseFloat(String(val).replace(',','.'))||0):val);
+}
+function toggleWarmupSet(ei,wi){
+  if(!_sess||!_sess.esercizi[ei])return;
+  var _e=_sess.esercizi[ei];
+  if(!_e.warmupSerie||!_e.warmupSerie[wi])return;
+  var _w=_e.warmupSerie[wi];
+  var _wasCompleted=_w.completata;
+  _w.completata=!_wasCompleted;
+  if(navigator.vibrate)navigator.vibrate(20);
+  quickSaveSession();
+  // Aggiorna sempre UI preservando scroll
+  var _sc=document.getElementById('pg-session');
+  var _sy=_sc?_sc.scrollTop:0;
+  renderSessionPage();
+  if(_sc)_sc.scrollTop=_sy;
+  // Avvia timer solo se si sta COMPLETANDO (non de-completando)
+  if(!_wasCompleted){
+    var _isLastWu=_e.warmupSerie.every(function(w){return w.completata;});
+    var _timerSec=_isLastWu?(_e.warmupPreRest||90):(_e.warmupRecupero||45);
+    if(_isLastWu){
+      ping('Riscaldamento finito: '+_timerSec+' s di recupero');
+    }
+    startExTimer(ei,_timerSec);
+  }
+}
+function updDrop(ei,si,di,field,val){
+  if(!_sess||!_sess.esercizi[ei])return;
+  var _s=_sess.esercizi[ei].serie[si];
+  if(!_s||!_s.drops||!_s.drops[di])return;
+  _s.drops[di][field]=(field==='peso'?(parseFloat(String(val).replace(',','.'))||0):val);
+}
+function toggleDrop(ei,si,di){
+  if(!_sess||!_sess.esercizi[ei])return;
+  var _s=_sess.esercizi[ei].serie[si];
+  if(!_s||!_s.drops||!_s.drops[di])return;
+  // Impedisci toggle se la serie principale non è completata
+  if(!_s.completata)return;
+  var _wasCompleted=_s.drops[di].completata;
+  _s.drops[di].completata=!_wasCompleted;
+  quickSaveSession();
+  var _allDropsDone=_s.drops.every(function(d){return d.completata;});
+  var _sc2=document.getElementById('pg-session');
+  var _sy2=_sc2?_sc2.scrollTop:0;
+  renderSessionPage();
+  if(_sc2)_sc2.scrollTop=_sy2;
+  // Avvia timer solo se si è COMPLETATO l'ultimo drop (non se si sta de-completando)
+  if(!_wasCompleted&&_allDropsDone){
+    // FIX4: autoTimerLastEx — check POSIZIONALE su ei, si, di
+    var _autoDropOk=true;
+    if(S.settings&&S.settings.autoTimerLastEx===false){
+      // Blocca timer se ultima serie di qualsiasi esercizio (+ ultimo drop)
+      if(si===_sess.esercizi[ei].serie.length-1 && di===_s.drops.length-1)_autoDropOk=false;
+    }
+    if(_autoDropOk){
+      // FIX2: passa il recupero esplicito per il dropset
+      var _dropRec=(_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset;
+      startExTimer(ei,_dropRec);
+      ping('Dropset finito: recupero avviato');
+    }
+  }
+}
+function updEsNote(ei,val){if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].nota=val;}
+// ══ AGGIUNGI ESERCIZIO AL VOLO ══
+function openFlyExercise(){
+  if(!_sess)return;
+  // Apre il modale esercizio in modalità "nuovo esercizio per sessione attiva"
+  var gId=_sess.schedaId||'';
+  openEsercizio(gId,'');
+  // Titolo dedicato
+  var titEl=document.getElementById('es-mo-title');
+  if(titEl)titEl.textContent='Aggiungi al allenamento';
+  // Segna come "nuovo esercizio sessione" con valore speciale -2
+  var sessEiEl=document.getElementById('es-sess-ei');
+  if(sessEiEl)sessEiEl.value='-2';
+  // Nascondi pulsante Elimina
+  var delBtn=document.getElementById('es-del-btn');
+  if(delBtn)delBtn.style.display='none';
+  // Mostra "Salva nel piano"
+  var planWrap=document.getElementById('es-save-plan-wrap');
+  if(planWrap)planWrap.style.display='';
+  var planCb=document.getElementById('es-save-to-plan');
+  if(planCb)planCb.checked=false;
+  // Popola superset con esercizi della sessione corrente (per indice)
+  var ssSel=document.getElementById('es-superset');
+  if(ssSel&&_sess.esercizi){
+    ssSel.innerHTML='<option value="">Nessuno</option>';
+    _sess.esercizi.forEach(function(x,xi){
+      var o=document.createElement('option');
+      o.value=String(xi);
+      o.textContent=x.nome;
+      ssSel.appendChild(o);
+    });
+  }
+  // Apri impostazioni avanzate subito
+  var advSec=document.getElementById('es-adv-section');
+  if(advSec)advSec.style.display='block';
+  var advArrow=document.getElementById('es-adv-arrow');
+  if(advArrow)advArrow.textContent='▲';
+  var advBtn=document.getElementById('es-adv-toggle');
+  if(advBtn)advBtn.style.background='rgba(249,115,22,.1)';
+  // Valori default: 4 serie, 8-10 rep, recupero default
+  var sEl=document.getElementById('es-serie'); if(sEl)sEl.value='4';
+  var rEl=document.getElementById('es-rep'); if(rEl)rEl.value='8-10';
+  _setRecSel('');
+}
+function openSessEditEs(ei){
+  if(!_sess||!_sess.esercizi[ei])return;
+  var e=_sess.esercizi[ei];
+  // Riutilizza openEsercizio come base, poi sovrascrive i campi speciali
+  // Prima imposta giorno-id e id vuoto per entrare in modalità "nuovo esercizio" della scheda
+  var gId=_sess.schedaId||'';
+  openEsercizio(gId,'');  // apre il modale base vuoto
+  // Ora popola manualmente tutti i campi dal esercizio di sessione
+  var nEl=document.getElementById('es-nome'); if(nEl)nEl.value=e.nome||'';
+  var sEl=document.getElementById('es-serie'); if(sEl)sEl.value=(e.target&&e.target.serie)||4;
+  _setRecSel(e.recupero||0);
+  var presaEl=document.getElementById('es-presa'); if(presaEl)presaEl.value=e.presa||'';
+  var obEl=document.getElementById('es-obiettivo'); if(obEl)obEl.value=e.obiettivo||'';
+  var noEl=document.getElementById('es-note'); if(noEl)noEl.value=e.nota||'';
+  // rep mode
+  var repModeEl=document.getElementById('es-rep-mode');
+  var repMode=(e.target&&e.target.repMode)||'uniform';
+  var repVal=(e.target&&e.target.rep)||'8-10';
+  if(repModeEl)repModeEl.value=repMode;
+  var rutTog=document.getElementById('es-rep-uniform-toggle');
+  var rutTrack=document.getElementById('es-rut-track');
+  var rutThumb=document.getElementById('es-rut-thumb');
+  var unifWrap=document.getElementById('es-rep-uniform-wrap');
+  var perWrap=document.getElementById('es-rep-per-serie-wrap');
+  var isPerSerie=(repMode==='per_serie');
+  if(rutTog)rutTog.checked=!isPerSerie;
+  if(rutTrack)rutTrack.style.background=isPerSerie?'rgba(255,255,255,.1)':'var(--ac)';
+  if(rutThumb)rutThumb.style.transform=isPerSerie?'none':'translateX(20px)';
+  if(unifWrap)unifWrap.style.display=isPerSerie?'none':'';
+  var rEl=document.getElementById('es-rep'); if(rEl&&!isPerSerie)rEl.value=repVal;
+  if(perWrap){
+    perWrap.style.display=isPerSerie?'flex':'none';
+    if(isPerSerie){
+      renderRepInputs();
+      var repParts=repVal.split(',').map(function(s){return s.trim();});
+      perWrap.querySelectorAll('input[data-si]').forEach(function(inp){
+        var idx2=parseInt(inp.dataset.si);
+        if(repParts[idx2]!==undefined)inp.value=repParts[idx2];
+      });
+    }
+  }
+  // Contrazione di picco (stesso formato {enabled,secs} usato da scheda e sessione)
+  var cpCb=document.getElementById('es-contr-peak');
+  if(cpCb){
+    cpCb.checked=!!e.contrPeak;
+    var cperDiv=document.getElementById('es-contr-per-serie');
+    if(cperDiv)cperDiv.innerHTML='';
+    togglePeakUI(cpCb);
+    if(e.contrPeak&&cperDiv){
+      cperDiv.querySelectorAll('.per-serie-row').forEach(function(row,si){
+        var cfg=e.contrPeakConfig&&e.contrPeakConfig[si];
+        var en=cfg?(cfg.enabled!=null?cfg.enabled:!!cfg.attiva):true;
+        var sec=cfg?(cfg.secs||cfg.sec||2):(e.contrPeakSec||2);
+        var cb=row.querySelector('input[type=checkbox]');if(cb)cb.checked=en;
+        var inp=row.querySelector('input[type=number]');if(inp)inp.value=sec;
+      });
+    }
+  }
+  // Riscaldamento
+  var wuCb=document.getElementById('es-warmup');
+  if(wuCb){
+    var _wuOnS=!!(e.warmupEnabled||(e.warmupSerie&&e.warmupSerie.length));
+    wuCb.checked=_wuOnS;
+    toggleWarmupUI(wuCb);
+    var _wuArr=e.warmupSerie||[];
+    var wuCount=document.getElementById('es-warmup-count'); if(wuCount)wuCount.value=String(_wuArr.length||e.warmupCount||2);
+    var wuRep=document.getElementById('es-warmup-rep'); if(wuRep)wuRep.value=e.warmupRep||(_wuArr[0]&&_wuArr[0].rep)||'10';
+    var wuRec=document.getElementById('es-warmup-recupero'); if(wuRec)wuRec.value=String(e.warmupRecupero||45);
+    var wuPre=document.getElementById('es-warmup-pre-rest'); if(wuPre)wuPre.value=String(e.warmupPreRest||90);
+  }
+  // Dropset
+  var dsCb=document.getElementById('es-dropset');
+  if(dsCb){
+    dsCb.checked=!!e.dropset;
+    var dsConf=document.getElementById('es-dropset-config');
+    if(dsConf)dsConf.innerHTML='';
+    toggleDropsetUI(dsCb);
+    if(e.dropset&&dsConf){
+      dsConf.querySelectorAll('.per-serie-row').forEach(function(row,si){
+        var cfg=e.dropsetConfig&&e.dropsetConfig[si];
+        var ser=e.serie&&e.serie[si];
+        var en=cfg?cfg.enabled:!!(ser&&ser.drops&&ser.drops.length);
+        var cnt=cfg?(cfg.count||2):((ser&&ser.drops&&ser.drops.length)||e.dropsetCount||2);
+        var cb=row.querySelector('input[type=checkbox]');if(cb)cb.checked=en;
+        var sel=row.querySelector('select');if(sel)sel.value=String(cnt);
+      });
+    }
+  }
+  // Superset — popola la select con gli altri esercizi della sessione
+  var ssSel=document.getElementById('es-superset');
+  if(ssSel&&_sess){
+    ssSel.innerHTML='<option value="">Nessuno</option>';
+    _sess.esercizi.forEach(function(x,xi){
+      if(xi!==ei){
+        var o=document.createElement('option');
+        o.value=xi;
+        o.textContent=x.nome;
+        if(e.supersetGroup&&x.supersetGroup===e.supersetGroup)o.selected=true;
+        ssSel.appendChild(o);
+      }
+    });
+  }
+  // Imposta titolo modale
+  var titEl=document.getElementById('es-mo-title'); if(titEl)titEl.textContent='Modifica esercizio';
+  // Imposta campo sessione
+  var sessEiEl=document.getElementById('es-sess-ei'); if(sessEiEl)sessEiEl.value=String(ei);
+  // Nascondi pulsante elimina (gestito diversamente in sessione)
+  var delBtn=document.getElementById('es-del-btn'); if(delBtn)delBtn.style.display='none';
+  // Mostra toggle "Salva anche nel piano"
+  var planWrap=document.getElementById('es-save-plan-wrap'); if(planWrap)planWrap.style.display='';
+  var planCb=document.getElementById('es-save-to-plan'); if(planCb)planCb.checked=false;
+  // Mostra advanced section
+  var advSec=document.getElementById('es-adv-section'); if(advSec)advSec.style.display='';
+  var advArrow=document.getElementById('es-adv-arrow'); if(advArrow)advArrow.textContent='▲';
+}
+// ══ AUTO-SAVE ══
+var _autoSaveInterval=null;
+function quickSaveSession(){
+  if(!_sess)return;
+  try{localStorage.setItem('gymboard-active',JSON.stringify({sess:_sess,sessSec:_sessSec,sessStartTime:_sessStartTime,savedAt:Date.now()}));}catch(e){}
+}
+function startAutoSave(){
+  clearInterval(_autoSaveInterval);
+  quickSaveSession();
+  _autoSaveInterval=setInterval(quickSaveSession,15000);
+}
+function clearAutoSave(){
+  clearInterval(_autoSaveInterval);_autoSaveInterval=null;
+  try{localStorage.removeItem('gymboard-active');}catch(e){}
+}
+// ══ RECOVERY SESSIONE INTERROTTA ══
+function _checkRecovery(){
+  try{
+    if(_sess)return; // un allenamento e' gia' in corso
+    var raw=localStorage.getItem('gymboard-active');
+    if(!raw)return;
+    var rec=JSON.parse(raw);
+    var minAgo=Math.round((Date.now()-rec.savedAt)/60000);
+    if(!rec.sess||minAgo>=180)return;
+    var g=giornoAnyById(rec.sess.schedaId);
+    var nomeG=(g&&g.nome)||'Sessione';
+    var col=(g&&g.colore)||'#FF9F0A';
+    var d=document.createElement('div');
+    d.id='recovery-banner';
+    d.className='rec-banner';
+    d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Allenamento interrotto');
+    d.innerHTML=
+      '<div class="rec-t"><span class="row-dot" style="background:'+esc(col)+'"></span>Allenamento interrotto</div>'+
+      '<div class="rec-s">'+esc(nomeG)+', salvato '+(minAgo<1?'meno di un minuto fa':minAgo===1?'un minuto fa':minAgo+' minuti fa')+'. Vuoi riprenderlo da dove eri rimasto?</div>'+
+      '<div class="rec-a"><button id="rec-no" class="btn bg2">Ignora</button><button id="rec-yes" class="btn bp">Riprendi</button></div>';
+    document.body.appendChild(d);
+    document.getElementById('rec-yes').onclick=function(){
+      _sess=rec.sess;
+      // usa l'ora di inizio reale: il tempo passato ad app chiusa conta nella durata
+      _sessStartTime=rec.sessStartTime||(Date.now()-(rec.sessSec*1000));
+      _sessSec=Math.max(0,Math.floor((Date.now()-_sessStartTime)/1000));
+      document.getElementById('pg-session').classList.add('on');
+      renderSessionPage();
+      _startSessionTicker();
+      startAutoSave();
+      if(d.parentNode)d.parentNode.removeChild(d);
+    };
+    document.getElementById('rec-no').onclick=function(){
+      clearAutoSave();
+      localStorage.removeItem('gymboard-active');
+      if(d.parentNode)d.parentNode.removeChild(d);
+    };
+  }catch(e){console.error('recovery error',e);}
+}
+// ══════════════════════════════════════════
+// DRAG & DROP ESERCIZI IN SESSIONE
+// ══════════════════════════════════════════
+var _dragState=null;
+function _initSessionDrag(){
+  var pg=document.getElementById('pg-session');
+  if(!pg||pg._dragInit)return;
+  pg._dragInit=true;
+
+  pg.addEventListener('touchstart',function(e){
+    var card=e.target.closest('[id^="sess-es-"]');
+    if(!card||e.target.closest('button,input,textarea,select'))return;
+    var t=e.touches[0];
+    _dragState={
+      card:card,dragging:false,
+      startX:t.clientX,startY:t.clientY,
+      currentEi:-1,ghost:null,
+      holdTimer:setTimeout(function(){_startDrag(card,t.clientX,t.clientY);},400)
+    };
+  },{passive:true});
+
+  pg.addEventListener('touchmove',function(e){
+    if(!_dragState)return;
+    var t=e.touches[0];
+    if(!_dragState.dragging){
+      if(Math.abs(t.clientX-_dragState.startX)>8||Math.abs(t.clientY-_dragState.startY)>8){
+        clearTimeout(_dragState.holdTimer);_dragState=null;
+      }
+      return;
+    }
+    e.preventDefault();
+    _moveDrag(t.clientX,t.clientY);
+  },{passive:false});
+
+  pg.addEventListener('touchend',function(){
+    if(!_dragState)return;
+    clearTimeout(_dragState.holdTimer);
+    if(_dragState.dragging)_endDrag();
+    _dragState=null;
+  },{passive:true});
+
+  pg.addEventListener('touchcancel',function(){
+    if(!_dragState)return;
+    clearTimeout(_dragState.holdTimer);
+    _cleanDrag();_dragState=null;
+  },{passive:true});
+}
+function _startDrag(card,x,y){
+  if(!_dragState)return;
+  _dragState.dragging=true;
+  _dragState.originalEi=parseInt(card.id.replace('sess-es-',''));
+  _dragState.currentEi=_dragState.originalEi;
+  if(navigator.vibrate)navigator.vibrate(40);
+  // Opacità card originale
+  card.style.opacity='0.35';
+  card.style.transform='scale(0.97)';
+  card.style.transition='none';
+  // Ghost
+  var rect=card.getBoundingClientRect();
+  var ghost=card.cloneNode(true);
+  ghost.id='drag-ghost';
+  ghost.style.cssText='position:fixed;z-index:9999;width:'+rect.width+'px;top:'+(y-rect.height/2)+'px;left:'+rect.left+'px;opacity:.92;transform:scale(1.04) rotate(1deg);border-radius:16px;pointer-events:none;box-shadow:0 24px 64px rgba(0,0,0,.85);transition:none;';
+  document.body.appendChild(ghost);
+  _dragState.ghost=ghost;
+  _dragState.offsetY=y-rect.top;
+}
+function _moveDrag(x,y){
+  if(!_dragState||!_dragState.ghost)return;
+  _dragState.ghost.style.top=(y-_dragState.offsetY)+'px';
+  // Trova card sotto il dito
+  var cards=document.querySelectorAll('[id^="sess-es-"]');
+  cards.forEach(function(c){
+    c.style.outline='';c.style.borderColor='';
+    var r=c.getBoundingClientRect();
+    if(y>=r.top&&y<=r.bottom){
+      var ei=parseInt(c.id.replace('sess-es-',''));
+      if(ei!==_dragState.originalEi){
+        c.style.outline='2px solid var(--or)';
+        _dragState.currentEi=ei;
+      }
+    }
+  });
+}
+function _cleanDrag(){
+  if(_dragState&&_dragState.ghost&&_dragState.ghost.parentNode)
+    _dragState.ghost.parentNode.removeChild(_dragState.ghost);
+  if(_dragState&&_dragState.card){
+    _dragState.card.style.opacity='';
+    _dragState.card.style.transform='';
+  }
+  document.querySelectorAll('[id^="sess-es-"]').forEach(function(c){c.style.outline='';});
+}
+function _endDrag(){
+  _cleanDrag();
+  var fromEi=_dragState.originalEi;
+  var toEi=_dragState.currentEi;
+  if(toEi>=0&&toEi!==fromEi&&_sess){
+    var arr=_sess.esercizi;
+    var item=arr.splice(fromEi,1)[0];
+    arr.splice(toEi,0,item);
+    // sposta con l'esercizio anche il suo timer di recupero
+    var ord=arr.map(function(_,i){return i;});ord.splice(toEi,0,ord.splice(fromEi,1)[0]);
+    var nt={};ord.forEach(function(oldI,newI){if(_exTimers[oldI])nt[newI]=_exTimers[oldI];});
+    _exTimers=nt;
+    if(_activeExTimerKey!==null){var na=ord.indexOf(_activeExTimerKey);_activeExTimerKey=na<0?null:na;}
+    if(_fsMode==='ex'&&_fsEi>=0){var nf=ord.indexOf(_fsEi);_fsEi=nf<0?-1:nf;}
+    var sc=document.getElementById('pg-session');
+    var sy=sc?sc.scrollTop:0;
+    quickSaveSession();
+    renderSessionPage();
+    if(sc)sc.scrollTop=sy;
+    ping('Ordine aggiornato');
+  }
+}
+function filterEsDb(inp){
+  var drop=document.getElementById('es-db-drop');
+  if(!inp||!drop)return;
+  var raw=(inp.value||'').trim();
+  // A18: mostra autocomplete solo dopo >=1 carattere
+  if(!raw){drop.style.display='none';return;}
+  var q=raw.toLowerCase();
+  var db=(S.esDb||[]).slice().sort(function(a,b){return a.localeCompare(b);});
+  var matches=db.filter(function(n){return n.toLowerCase().indexOf(q)>=0;});
+  var htm=matches.map(function(n){
+    var esc=n.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    var disp=n.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    return '<div class="esdb-opt" onmousedown="pickEsDb(\''+esc.replace(/"/g,'&quot;')+'\')">'+disp+'</div>';
+  }).join('');
+  // A05: opzione "+ Aggiungi [nome]" se non c'è corrispondenza esatta
+  var exactMatch=db.some(function(n){return n.toLowerCase()===q;});
+  if(exactMatch&&matches.length===1){drop.style.display='none';return;}
+  if(!exactMatch){
+    var esc2=raw.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    var disp2=raw.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    htm+='<div class="esdb-opt-add" onmousedown="pickEsDb(\''+esc2.replace(/"/g,'&quot;')+'\',true)">Aggiungi \u201C'+disp2+'\u201D all\u2019elenco</div>';
+  }
+  if(!htm){drop.style.display='none';return;}
+  drop.innerHTML=htm;
+  drop.style.display='block';
+}
+function hideEsDbDrop(){
+  var d=document.getElementById('es-db-drop');if(d)d.style.display='none';
+}
+// ════════════════════════════════════════════════════════════════
+// WAKE LOCK — schermo acceso durante il timer
+// ════════════════════════════════════════════════════════════════
+var _wakeLock=null;
+function _acquireWakeLock(){
+  if(!('wakeLock' in navigator))return;
+  navigator.wakeLock.request('screen')
+    .then(function(wl){
+      _wakeLock=wl;
+      _wakeLock.addEventListener('release',function(){_wakeLock=null;});
+    })
+    .catch(function(){});
+}
+function _releaseWakeLock(){
+  if(_wakeLock){_wakeLock.release().catch(function(){});_wakeLock=null;}
+}

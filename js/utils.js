@@ -1,0 +1,211 @@
+// GymBoard — Funzioni di base: dialoghi di conferma, icone, date, navigazione, messaggi
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+
+function confirmDel(title,msg,cb,btnLabel){
+  // Salva i modal aperti PRIMA di aprire la confirm (per ripristinarli se si annulla)
+  const _prevOpenModals=[...document.querySelectorAll('.mo.open')].map(function(m){return m.id;});
+  // Chiude tutti i modal aperti così mo-confirm è sempre visibile in cima
+  document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open');});
+  document.getElementById('confirm-title').textContent=title;
+  document.getElementById('confirm-msg').textContent=msg;
+  var _okBtn=document.getElementById('confirm-ok');
+  if(_okBtn){
+    _okBtn.textContent=btnLabel||'Elimina';
+    _okBtn.classList.toggle('destructive',!btnLabel||btnLabel==='Elimina'||btnLabel==='Conferma');
+  }
+  document.getElementById('confirm-ok').onclick=function(){closeMo();cb();};
+  document.getElementById('confirm-cancel').onclick=function(){
+    document.getElementById('mo-confirm').classList.remove('open');
+    // Ripristina i modal che erano aperti prima della confirm
+    _prevOpenModals.forEach(function(mid){
+      if(mid!=='mo-confirm'){var el=document.getElementById(mid);if(el)el.classList.add('open');}
+    });
+  };
+  openMo('mo-confirm');
+}
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+
+// ══════════════════════════════════════════
+// ICONE (tratti semplici, stile SF Symbols) + ESCAPE TESTO
+// ══════════════════════════════════════════
+var _IC={
+  home:'<path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9v10.2c0 .7.6 1.3 1.3 1.3H10v-5.5h4v5.5h3.2c.7 0 1.3-.6 1.3-1.3V9"/>',
+  list:'<rect x="5" y="3.8" width="14" height="17" rx="2.6"/><path d="M9 9h6M9 13h6M9 17h3.5"/>',
+  cal:'<rect x="3.8" y="5" width="16.4" height="15.2" rx="2.6"/><path d="M3.8 10h16.4M8.2 3v4M15.8 3v4"/>',
+  chart:'<path d="M5 20v-6.5M12 20V5M19 20v-10"/>',
+  gear:'<path d="M4 7h9.5M17.5 7H20M4 17h3M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  play:'<path d="M8 5.6v12.8a.9.9 0 0 0 1.4.8l10-6.4a.9.9 0 0 0 0-1.5l-10-6.4a.9.9 0 0 0-1.4.7z" fill="currentColor" stroke="none"/>',
+  chev:'<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
+  chevdown:'<path d="m5.5 9 6.5 6.5L18.5 9"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  pencil:'<path d="M14.5 5.5 18.5 9.5M4.5 19.5l1-4.2L16 4.8a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5z"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  skip:'<path d="M5.5 6.2v11.6l8.5-5.8z" fill="currentColor" stroke="none"/><path d="M17.5 6v12"/>',
+  expand:'<path d="M14.5 4.5h5v5M9.5 19.5h-5v-5M19.5 4.5l-6 6M4.5 19.5l6-6"/>',
+  timer:'<circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.8l2.4 1.6M10 3h4"/>',
+  bolt:'<path d="M13.5 3 5.5 13.5h6l-1 7.5 8-10.5h-6z"/>',
+  scale:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.6 10.6a3.4 3.4 0 0 1 6.8 0"/><path d="m12 10.6 1.3-1.8"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  flame:'<path d="M12 3.2c.6 3.3 4.8 5 4.8 10.1a4.8 4.8 0 0 1-9.6 0c0-2.5 1.4-4 2.5-5.1.3 1.7 1 2.7 2.1 3.1-.2-3 .9-5.6.2-8.1z"/>',
+  down:'<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2c.1.7.6 1.3 1.4 1.3h5.8c.8 0 1.3-.6 1.4-1.3L17.2 7"/>'
+};
+function ic(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(_IC[n]||'')+'</svg>';}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function fmtKg(v){var n=+v;if(!isFinite(n))return '';return (Math.round(n*10)/10).toString().replace('.',',');}
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+// ── Submit lock globale (anti-double-submit) ──
+var _submitLock=false;
+function _lockSubmit(btn){
+  if(_submitLock)return false;
+  _submitLock=true;
+  if(btn){btn.disabled=true;btn._origTxt=btn.textContent;btn.textContent='...';}
+  setTimeout(function(){
+    _submitLock=false;
+    if(btn&&btn._origTxt!==undefined){btn.disabled=false;btn.textContent=btn._origTxt;}
+  },700);
+  return true;
+}
+// Chiave composita esercizio (nome + presa opzionale)
+function esKey(nome,presa){return (nome||'').trim().toLowerCase()+(presa?'|'+(presa||'').trim().toLowerCase():'');}
+function esLabel(nome,presa){return (nome||'').trim()+(presa?' ('+(presa||'').trim()+')':'');}
+// Data locale YYYY-MM-DD (toISOString usa UTC: dopo mezzanotte darebbe il giorno prima)
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+const today=()=>ymd(new Date());
+const fmtSec=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function fmtData(d){
+  try{const dd=new Date(d+'T12:00:00');const g=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];const m=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];return g[dd.getDay()]+' '+dd.getDate()+' '+m[dd.getMonth()];}catch(e){return d;}
+}
+function relDate(ds){
+  var a=new Date(ds+'T12:00:00');var b=new Date();b.setHours(12,0,0,0);
+  var diff=Math.round((b-a)/86400000);
+  if(diff<=0)return 'oggi';if(diff===1)return 'ieri';if(diff<7)return diff+' giorni fa';
+  if(diff<14)return 'una settimana fa';if(diff<30)return Math.floor(diff/7)+' settimane fa';
+  var m=Math.floor(diff/30);return m===1?'un mese fa':m+' mesi fa';
+}
+function getScheda(){
+  if(!S.programmi||!S.programmi.length)return S.scheda||[];
+  var _p=S.programmi.find(p=>p.id===S.programmaAttivoId);
+  return (_p&&_p.scheda)||S.scheda||[];
+}
+function setScheda(val){
+  if(S.programmi&&S.programmi.length){
+    var _p=S.programmi.find(p=>p.id===S.programmaAttivoId);
+    if(_p){_p.scheda=val;S.scheda=val;}
+  }else{S.scheda=val;}
+}
+function giornoById(id){return getScheda().find(g=>g.id===id)||null;}
+// Solo per mostrare lo storico: cerca il giorno anche negli altri programmi
+function giornoAnyById(id){
+  var g=giornoById(id);if(g)return g;
+  for(var i=0;i<(S.programmi||[]).length;i++){var f=(S.programmi[i].scheda||[]).find(x=>x.id===id);if(f)return f;}
+  return null;
+}
+// Sessioni dalla piu' recente: ordinate una sola volta e riusate finche' i dati non cambiano
+// (save() incrementa _dataVer). Array in sola lettura: non modificarlo.
+var _dataVer=0,_sortCache={ref:null,len:-1,ver:-1,arr:[]};
+function _sessByDateDesc(){
+  var c=_sortCache;
+  if(c.ref!==S.sessioni||c.len!==S.sessioni.length||c.ver!==_dataVer){
+    c.arr=S.sessioni.filter(function(s){return s.data;}).sort(function(a,b){return b.data.localeCompare(a.data);});
+    c.ref=S.sessioni;c.len=S.sessioni.length;c.ver=_dataVer;
+  }
+  return c.arr;
+}
+function lastSessForGiorno(gId){
+  return _sessByDateDesc().find(s=>s.schedaId===gId)||null;
+}
+function lastPesoPerEsNome(nomeKey){
+  const sessions=_sessByDateDesc();
+  for(const sess of sessions){
+    const es=sess.esercizi&&sess.esercizi.find(e=>(e.nome||'').trim().toLowerCase()===nomeKey);
+    if(es&&es.serie&&es.serie.length){
+      const pesi=es.serie.filter(s=>s.completata&&!s.warmup&&s.peso>0).map(s=>+s.peso);
+      if(pesi.length)return Math.max(...pesi);
+    }
+  }
+  return null;
+}
+function lastSeriePerEs(esId){
+  const sess=_sessByDateDesc();
+  for(const s of sess){
+    const es=s.esercizi&&s.esercizi.find(e=>e.esercizioId===esId);
+    if(es&&es.serie&&es.serie.length) return es.serie;
+  }
+  return null;
+}
+function streakCount(){
+  // Streak di settimane consecutive con almeno N giorni di allenamento
+  var minDays=(S.settings&&S.settings.streakMinDays)||3;
+  var streak=0;
+  var now=new Date();now.setHours(0,0,0,0);
+  var dow=now.getDay();var daysToMon=(dow===0)?6:dow-1;
+  var monDate=new Date(now);monDate.setDate(now.getDate()-daysToMon);
+  for(var w=0;w<104;w++){
+    var ws=new Date(monDate);ws.setDate(monDate.getDate()-w*7);
+    var we=new Date(ws);we.setDate(ws.getDate()+6);we.setHours(23,59,59,999);
+    var wsStr=ymd(ws);var weStr=ymd(we);
+    var days=new Set(S.sessioni.filter(function(s){return s.data>=wsStr&&s.data<=weStr;}).map(function(s){return s.data;}));
+    if(days.size>=minDays){streak++;}
+    else if(w===0){continue;} // settimana corrente non ancora completa: salta
+    else{break;}
+  }
+  return streak;
+}
+// NAVIGAZIONE
+// ══════════════════════════════════════════
+let curPage='home';
+function go(pg){
+  curPage=pg;
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  const el=document.getElementById('pg-'+pg);
+  if(el)el.classList.add('on');
+  document.querySelectorAll('[data-pg]').forEach(n=>n.classList.toggle('on',n.dataset.pg===pg));
+  if(pg==='home')renderHome();
+  else if(pg==='scheda')renderScheda();
+  else if(pg==='storico')renderStorico();
+  else if(pg==='progressi')renderProgressi();
+}
+function openMo(id){hideUndo();const el=document.getElementById(id);if(el)el.classList.add('open');}
+function closeMo(){
+  // Reset modalità sessione se era aperto in quel contesto
+  var _sei=document.getElementById('es-sess-ei');if(_sei)_sei.value='';
+  var _spw=document.getElementById('es-save-plan-wrap');if(_spw)_spw.style.display='none';
+  document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open');});
+  // B02: shield trasparente 220ms per bloccare click-through
+  var _sh=document.createElement('div');
+  _sh.style.cssText='position:fixed;inset:0;z-index:9998;pointer-events:all;background:transparent;';
+  document.body.appendChild(_sh);
+  setTimeout(function(){if(_sh&&_sh.parentNode)_sh.parentNode.removeChild(_sh);},220);
+}
+function ping(msg,type){
+  const n=document.getElementById('notif');
+  if(!n)return;
+  n.textContent=msg;n.className='notif'+(type?' '+type:'');
+  n.classList.add('show');clearTimeout(n._t);
+  n._t=setTimeout(()=>n.classList.remove('show'),2800);
+}
+function renderAll(){
+  if(curPage==='home')renderHome();
+  else if(curPage==='scheda')renderScheda();
+  else if(curPage==='storico')renderStorico();
+  else if(curPage==='progressi')renderProgressi();
+}
+// Avviso stile iOS con piu' scelte: btns=[{label,kind:'destructive'|'cancel'|'',fn}]
+function askChoice(title,msg,btns){
+  document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open');});
+  document.getElementById('choice-title').textContent=title;
+  document.getElementById('choice-msg').textContent=msg;
+  var acts=document.getElementById('choice-acts');acts.innerHTML='';
+  btns.forEach(function(b){
+    var el=document.createElement('button');el.type='button';el.textContent=b.label;
+    if(b.kind)el.className=b.kind;
+    el.onclick=function(){closeMo();if(b.fn)b.fn();};
+    acts.appendChild(el);
+  });
+  openMo('mo-choice');
+
+}

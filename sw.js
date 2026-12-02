@@ -1,6 +1,10 @@
 // GymBoard service worker: rende l'app disponibile anche senza connessione.
-// Quando si aggiorna l'app, aumentare VERSION così la cache viene rinnovata.
-var VERSION = 'gymboard-v8';
+// AGGIORNAMENTI: quando cambi un file in css/ o js/, aumenta lo stesso numero sia qui (V) sia
+// nei ?v= di Palestra.html. Cosi' il telefono scarica tutti i file nuovi insieme e non mescola versioni.
+var V = '9';
+var VERSION = 'gymboard-v' + V;
+var CSS_FILES = ['01-tema', '02-layout', '03-allenamento', '04-pagine', '05-timer', '06-fogli', '07-dettagli'];
+var JS_FILES = ['utils', 'dati', 'home', 'scheda', 'storico', 'progressi', 'allenamento', 'impostazioni', 'avvio'];
 var APP_FILES = [
   './Palestra.html',
   './manifest.webmanifest',
@@ -8,7 +12,8 @@ var APP_FILES = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   'https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js'
-];
+].concat(CSS_FILES.map(function (f) { return './css/' + f + '.css?v=' + V; }))
+ .concat(JS_FILES.map(function (f) { return './js/' + f + '.js?v=' + V; }));
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();

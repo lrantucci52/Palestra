@@ -1,0 +1,125 @@
+/* GymBoard — Programmi, progressi, storico, elenchi, obiettivo, peso, 1RM, impostazioni, schermi stretti.
+   I file css/ vanno caricati in ordine numerico: le regole dopo prevalgono su quelle prima. */
+/* ── Programmi ── */
+.prog-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border-radius:var(--r);margin-bottom:12px;cursor:pointer;border:none;}
+.prog-bar:active{background:var(--fill2);}
+.prog-ic{width:30px;height:30px;border-radius:8px;background:var(--or-fill);color:var(--or-tx);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.prog-info{flex:1;min-width:0;}.prog-nome{font-size:17px;font-weight:600;}.prog-meta{font-size:13px;color:var(--mu);margin-top:1px;}
+#prog-list-mo .prog-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--fill2);margin-bottom:8px;cursor:pointer;border:none;}
+#prog-list-mo .prog-item.active{box-shadow:inset 0 0 0 2px var(--or);}
+
+/* ── Progressi ── */
+.p-tabs{display:flex;background:var(--fill2);border-radius:9px;padding:2px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none;}
+.p-tabs::-webkit-scrollbar{display:none;}
+.p-tab{flex:1;padding:0 10px;height:32px;border-radius:7px;border:none;background:none;color:var(--tx);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;}
+.p-tab.on{background:var(--c3);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+[data-theme="light"] .p-tab.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.p-pnl{display:none;}.p-pnl.on{display:block;}
+.vol-toggle{display:flex;background:var(--fill2);border-radius:9px;padding:2px;margin-bottom:12px;}
+.vol-btn{flex:1;height:30px;border:none;border-radius:7px;background:none;color:var(--tx);font-size:13px;font-weight:500;cursor:pointer;}
+.vol-btn.on{background:var(--c3);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+[data-theme="light"] .vol-btn.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:15px;font-weight:500;
+  font-variant-numeric:tabular-nums;user-select:none;}
+.cal-day.trained{cursor:pointer;}
+.cal-day.trained:active{transform:scale(.9);}
+.cal-day.today{font-weight:700;}
+.hm-wrap{overflow-x:auto;padding:4px 0 8px;}
+.hm-cell{width:11px;height:11px;border-radius:2px;background:var(--fill2);}
+.hm-cell.t1{background:rgba(48,209,88,.3);}.hm-cell.t2{background:rgba(48,209,88,.55);}.hm-cell.t3{background:rgba(48,209,88,.8);}.hm-cell.t4{background:var(--gn);}
+
+/* ── Storico ── */
+.st-search,.st-filter{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+.st-search .fi{flex:1;}
+.st-filter .fsel{flex:1;}
+
+/* ── Database esercizi / prese ── */
+.esdb-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:200px;overflow-y:auto;}
+.esdb-tag,.presadb-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;background:var(--fill2);
+  border-radius:16px;font-size:15px;color:var(--tx);border:none;}
+.esdb-tag button,.presadb-tag button{width:22px;height:22px;border-radius:50%;border:none;background:var(--fill);color:var(--mu);
+  cursor:pointer;font-size:11px;line-height:1;display:inline-flex;align-items:center;justify-content:center;}
+.esdb-count{font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums;}
+.esdb-empty{font-size:15px;color:var(--mu);margin-top:6px;}
+.esdb-opt,.esdb-opt-add{padding:12px 14px;font-size:17px;cursor:pointer;color:var(--tx);border-bottom:.5px solid var(--sep);}
+.esdb-opt:last-child{border-bottom:none;}
+.esdb-opt:active,.esdb-opt-add:active{background:var(--fill2);}
+.esdb-opt-add{color:var(--or);font-weight:500;border-bottom:none;}
+.esdb-opt-new{color:var(--gn)!important;}
+#es-db-drop,#es-presa-drop{background:var(--c2)!important;border:none!important;border-radius:12px!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important;}
+[data-theme="light"] #es-db-drop,[data-theme="light"] #es-presa-drop{background:#fff!important;box-shadow:0 10px 30px rgba(0,0,0,.14)!important;}
+
+/* ── Obiettivo ── */
+.ob-wrap{margin-top:8px;}
+.ob-label{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-bottom:4px;font-variant-numeric:tabular-nums;}
+.ob-track{height:4px;background:var(--fill2);border-radius:2px;overflow:hidden;}
+.ob-fill{height:100%;border-radius:2px;transition:width .4s;}
+.ob-reached{color:var(--gn)!important;}
+
+/* ── Righe configurazione per serie ── */
+.per-serie-row{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--fill2);border-radius:10px;}
+.per-serie-num{width:28px;height:28px;border-radius:8px;background:var(--fill);color:var(--tx);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;}
+.per-serie-toggle{position:relative;display:inline-block;width:51px;height:31px;flex-shrink:0;cursor:pointer;}
+.per-serie-toggle input{opacity:0;width:0;height:0;position:absolute;}
+.per-serie-track{position:absolute;inset:0;background:var(--fill);border-radius:16px;transition:background .2s;border:none;}
+.per-serie-toggle input:checked~.per-serie-track{background:var(--gn);}
+.per-serie-thumb{position:absolute;top:2px;left:2px;width:27px;height:27px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 2px 6px rgba(0,0,0,.25);}
+.per-serie-toggle input:checked~.per-serie-thumb{transform:translateX(20px);}
+
+/* ── Peso corporeo ── */
+.peso-hist-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 4px 0 16px;position:relative;}
+.peso-hist-row+.peso-hist-row::before{content:'';position:absolute;top:0;right:0;left:16px;border-top:.5px solid var(--sep);}
+.peso-hist-date{font-size:17px;color:var(--tx);font-variant-numeric:tabular-nums;}
+.peso-hist-val{font-size:17px;color:var(--mu);font-variant-numeric:tabular-nums;margin-left:auto;}
+.peso-hist-del{width:36px;height:36px;border:none;background:none;color:var(--mu);cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+.peso-hist-del svg.i{width:15px;height:15px;}
+.peso-hist-del:active{background:var(--fill2);color:var(--rd);}
+.peso-in{display:flex;gap:10px;}
+.peso-in .fi{flex:1;margin:0;}
+.imc-bar{position:relative;height:6px;border-radius:3px;margin:14px 0 6px;
+  /* scala 15-40: 18,5 = 14%, 25 = 40%, 30 = 60% */
+  background:linear-gradient(90deg,#64D2FF 0%,#64D2FF 12%,#30D158 16%,#30D158 38%,#FFD60A 42%,#FFD60A 58%,#FF9F0A 62%,#FF453A 100%);}
+.imc-dot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.4);}
+.imc-scale{position:relative;height:14px;font-size:11px;color:var(--mu);font-variant-numeric:tabular-nums;}
+.imc-scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;}
+.imc-scale span:first-child{transform:none;}
+.imc-scale span:last-child{transform:translateX(-100%);}
+
+/* ── 1RM ── */
+.rm-formula-row{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--fill2);border:none;border-radius:10px;margin-bottom:6px;}
+.rm-formula-name{font-size:15px;color:var(--mu);}
+.rm-formula-val{font-family:var(--font-num);font-size:17px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums;}
+.rm-formula-main{background:var(--or-soft)!important;}
+.rm-formula-main .rm-formula-val{font-size:22px;color:var(--or);}
+.rm-perc-cell{background:var(--fill2);border:none;border-radius:10px;padding:8px 4px;text-align:center;}
+.rm-perc-pct{font-size:12px;color:var(--mu);display:block;margin-bottom:2px;}
+.rm-perc-kg{font-family:var(--font-num);font-size:17px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums;}
+.fab-1rm{display:none!important;}
+
+/* ── Badge programma in Home ── */
+#home-prog-badge{display:none;margin-top:6px;}
+#home-prog-label{font-size:15px;color:var(--mu);}
+
+/* ── Impostazioni ── */
+.settings-section{margin-bottom:20px;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border-radius:12px;margin-bottom:6px;}
+.setting-label{font-size:17px;}
+.setting-sub{font-size:13px;color:var(--mu);margin-top:2px;}
+#btn-install-pwa-wrap{display:none;}
+
+@media(max-width:360px){
+  .pt{font-size:30px;}
+  .rest-num{font-size:30px;min-width:0;}
+  .rest-toggle-btn{min-width:80px;padding:0 12px;}
+  .rest-adj{min-width:40px;height:40px;}
+  .set-hdr,.set-row-swipe,.drop-row{grid-template-columns:28px 1fr 1fr 32px 44px;gap:6px;}
+  .set-hdr{font-size:10px;letter-spacing:0;}
+  .p-tab{font-size:12px;padding:0 3px;}
+  .stat{padding:0 10px;}
+  .stat-v{font-size:24px;}
+}
+/* parole lunghe nelle colonne strette: vanno a capo con il trattino invece di uscire */
+.stat-l,.kl{overflow-wrap:break-word;}
+@media(max-width:360px){.stat-l,.kl{-webkit-hyphens:auto;hyphens:auto;}}
+.btn,.bn-item,.p-tab,.row{touch-action:manipulation;}
+

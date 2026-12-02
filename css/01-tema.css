@@ -1,0 +1,77 @@
+/* GymBoard — Colori del tema (scuro/chiaro), caratteri, icone, base.
+   I file css/ vanno caricati in ordine numerico: le regole dopo prevalgono su quelle prima. */
+
+/* ══════════════════════════════════════════════════════════════
+   GymBoard — stile iOS minimale
+   Colori di sistema Apple (scuro/chiaro), font di sistema, un solo accento.
+   I nomi delle variabili storiche (--card, --mu2, --or…) sono mantenuti:
+   il codice esistente li usa negli stili in linea.
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  color-scheme:dark;
+  --bg:#000000;            /* systemBackground */
+  --sb:#000000;
+  --card:#1C1C1E;          /* secondarySystemBackground */
+  --c2:#2C2C2E;            /* tertiary / fill elevato */
+  --c3:#3A3A3C;
+  --fill:rgba(120,120,128,.24);   /* systemFill: campi, pulsanti grigi */
+  --fill2:rgba(120,120,128,.16);
+  --sep:rgba(84,84,88,.6); /* separator */
+  --bd:rgba(84,84,88,.6);
+  --bd2:rgba(84,84,88,.75);
+  --bd3:rgba(120,120,128,.5);
+  --tx:#FFFFFF;            /* label */
+  --tx2:rgba(235,235,245,.6);  /* secondaryLabel */
+  --tx3:rgba(235,235,245,.38); /* tertiaryLabel (solo decorativo) */
+  --mu:#98989F;            /* grigio secondario: 4,9:1 anche sulle celle dei fogli */
+  --mu2:#98989F;
+  --mu3:#AEAEB2;
+  --or:#FF9F0A;            /* accento: systemOrange (dark) */
+  --or-tx:#1A1000;         /* testo su accento */
+  --or-fill:#FF9F0A;       /* riempimento dei pulsanti */
+  --on-gn:#000000;         /* simbolo su verde */
+  --ind-fill:#5E5CE6;
+  --or-soft:rgba(255,159,10,.16);
+  --ac:#FF9F0A;--ac2:#FF9F0A;--ah:#FFB340;
+  --gn:#30D158;--gn-soft:rgba(48,209,88,.16);
+  --rd:#FF453A;--rd-soft:rgba(255,69,58,.16);
+  --yw:#FFD60A;
+  --ind:#8E8CFF;--ind-soft:rgba(94,92,230,.18);
+  --r:14px;--rs:10px;--rsm:8px;
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  --bot-h:50px;
+  --shadow-card:none;--shadow-hover:none;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Helvetica Neue",Arial,sans-serif;
+  --font-num:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --bar-bg:rgba(22,22,24,.82);
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F2F2F7;--sb:#F2F2F7;--card:#FFFFFF;--c2:#F2F2F7;--c3:#E5E5EA;
+  --fill:rgba(120,120,128,.16);--fill2:rgba(120,120,128,.10);
+  --sep:rgba(60,60,67,.29);--bd:rgba(60,60,67,.18);--bd2:rgba(60,60,67,.29);--bd3:rgba(60,60,67,.36);
+  --tx:#000000;--tx2:rgba(60,60,67,.6);--tx3:rgba(60,60,67,.3);
+  --mu:#6C6C70;--mu2:#6C6C70;--mu3:#3C3C43;
+  --or:#A15000;--or-tx:#1A1000;--or-fill:#FF9500;--or-soft:rgba(161,80,0,.10);
+  --ac:#A15000;--ac2:#A15000;--ah:#A15000;
+  --gn:#1F7A35;--on-gn:#FFFFFF;--ind-fill:#5856D6;--gn-soft:rgba(52,199,89,.16);
+  --rd:#D70015;--rd-soft:rgba(255,59,48,.12);
+  --yw:#B25000;
+  --ind:#5856D6;--ind-soft:rgba(88,86,214,.12);
+  --bar-bg:rgba(249,249,249,.86);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;background:var(--bg);}
+body{
+  background:var(--bg);color:var(--tx);font-family:var(--font);
+  font-size:17px;line-height:1.35;letter-spacing:-.01em;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  min-height:100vh;overflow-x:hidden;
+}
+button,input,select,textarea{font-family:inherit;}
+button{-webkit-tap-highlight-color:transparent;}
+svg.i{width:1em;height:1em;flex-shrink:0;display:inline-block;vertical-align:-.125em;
+  fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;}
+
