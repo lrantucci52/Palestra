@@ -108,7 +108,6 @@ svg.i{width:1em;height:1em;flex-shrink:0;display:inline-block;vertical-align:-.1
 .num{font-family:var(--font-num);font-variant-numeric:tabular-nums;}
 
 /* ── Navigazione: solo tab bar (niente sidebar né hamburger) ── */
-#sb,#mt,#sb-ov{display:none!important;}
 .bot-nav{position:fixed;left:0;right:0;bottom:0;z-index:300;
   background:var(--bar-bg);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
   border-top:.5px solid var(--sep);padding-bottom:var(--safe-b);}
@@ -792,9 +791,6 @@ input[type=number]{-moz-appearance:textfield;}
     <div class="bn-item" data-a="open-settings" role="button" tabindex="0" aria-label="Impostazioni"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9.5M17.5 7H20M4 17h3M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>Impostazioni</span></div>
   </div>
 </nav>
-<!-- Menu laterale non piu' usato: restano gli elementi richiesti da closeSb() -->
-<div id="sb-ov" hidden></div>
-<nav id="sb" hidden></nav>
 <!-- Main -->
 <div id="mn">
   <!-- HOME -->
@@ -1407,17 +1403,6 @@ function lastPesoPerEsNome(nomeKey){
   }
   return null;
 }
-function lastPesoPerEs(esId){
-  const sessions=_sessByDateDesc();
-  for(const sess of sessions){
-    const es=sess.esercizi&&sess.esercizi.find(e=>e.esercizioId===esId);
-    if(es&&es.serie&&es.serie.length){
-      const pesi=es.serie.filter(s=>s.peso>0).map(s=>+s.peso);
-      if(pesi.length)return Math.max(...pesi);
-    }
-  }
-  return null;
-}
 function lastSeriePerEs(esId){
   const sess=_sessByDateDesc();
   for(const s of sess){
@@ -1480,15 +1465,10 @@ function go(pg){
   const el=document.getElementById('pg-'+pg);
   if(el)el.classList.add('on');
   document.querySelectorAll('[data-pg]').forEach(n=>n.classList.toggle('on',n.dataset.pg===pg));
-  closeSb();
   if(pg==='home')renderHome();
   else if(pg==='scheda')renderScheda();
   else if(pg==='storico')renderStorico();
   else if(pg==='progressi')renderProgressi();
-}
-function closeSb(){
-  document.getElementById('sb').classList.remove('open');
-  document.getElementById('sb-ov').classList.remove('show');
 }
 function openMo(id){hideUndo();const el=document.getElementById(id);if(el)el.classList.add('open');}
 function closeMo(){
@@ -1970,10 +1950,11 @@ function renderVolume(){
     var fmt=v=>v>=1000?fmtKg((v/1000).toFixed(1))+'<span class="stat-u"> t</span>':v+'<span class="stat-u"> kg</span>';
     var weekStart=new Date();weekStart.setDate(weekStart.getDate()-weekStart.getDay()+(weekStart.getDay()===0?-6:1));weekStart.setHours(0,0,0,0);
     var weekStartStr=ymd(weekStart);
-    var weekVol=data.filter(d=>d.x>=weekStartStr).reduce((a,d)=>a+d.y,0);
+    // calcolato sui singoli allenamenti: vale in ogni vista (allenamento/settimana/mese)
+    var weekVol=rawData.filter(d=>d.x>=weekStartStr).reduce((a,d)=>a+d.y,0);
     var prevWeekStart=new Date(weekStart);prevWeekStart.setDate(prevWeekStart.getDate()-7);
     var prevWeekStartStr=ymd(prevWeekStart);
-    var prevWeekVol=data.filter(d=>d.x>=prevWeekStartStr&&d.x<weekStartStr).reduce((a,d)=>a+d.y,0);
+    var prevWeekVol=rawData.filter(d=>d.x>=prevWeekStartStr&&d.x<weekStartStr).reduce((a,d)=>a+d.y,0);
     var wDiff=prevWeekVol>0?Math.round((weekVol-prevWeekVol)/prevWeekVol*100):null;
     var wDiffHtml=wDiff!==null?'<span class="trend '+(wDiff>=0?'up':'dn')+'" style="font-size:13px">'+(wDiff>=0?'+':'\u2212')+Math.abs(wDiff)+'% sulla precedente</span>':'';
     var vs=document.getElementById('vol-stats');
@@ -2085,8 +2066,6 @@ function render1RM(esId){
     });
   },50);
 }
-function renderHeatmap(){ renderCalendario(); }
-
 function renderCalendario(){
   var el=document.getElementById('prog-heatmap');if(!el)return;
   var MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -2773,8 +2752,7 @@ function delEsercizio(esId){
 // SESSIONE ATTIVA
 // ══════════════════════════════════════════
 let _sess=null,_sessInterval=null,_sessSec=0;
-var _sessStartTime=0,_restEndTime=0,_flySerieVal=3;
-var _sessRaf=null;
+var _sessStartTime=0,_restEndTime=0;
 let _restInterval=null,_restSec=0,_restTotal=0,_restRunning=false,_lastPreset=0;
 _lastPreset=S.settings&&S.settings.restTimer?S.settings.restTimer:90;
 _restTotal=_lastPreset;_restSec=_lastPreset;
@@ -2786,7 +2764,6 @@ var _newPRs=[]; // PR record globale: popolato da endSession, letto da saveSessi
 function _stopSessionTicker(){
   try{
     if(_sessInterval){clearInterval(_sessInterval);_sessInterval=null;}
-    if(_sessRaf){cancelAnimationFrame(_sessRaf);_sessRaf=null;}
   }catch(e){}
 }
 function _syncSessionTimerUI(){
@@ -3011,6 +2988,8 @@ function restBarHTML(){
 // ══════════════════════════════════════════
 // PER-EXERCISE TIMER
 // ══════════════════════════════════════════
+// Posizione attuale di un timer (gli esercizi si possono riordinare mentre il recupero scorre)
+function _exKeyOf(t){for(var k in _exTimers){if(_exTimers[k]===t)return +k;}return -1;}
 function startExTimer(ei,secOverride){
   if(!_sess)return;
   var _exRec=secOverride||((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset);
@@ -3042,23 +3021,26 @@ function startExTimer(ei,secOverride){
       if(!document.getElementById('rest-fs-overlay'))openTimerFullscreen('ex',_eiCap);
     },120);
   }
-  t.interval=setInterval(function(){
-    t.sec=Math.max(0,Math.round((t.endTime-Date.now())/1000));
-    updateExTimerDisplay(ei);
-    _restSec=t.sec;_restRunning=t.running;
-    updateRestBar();
-    _updateRestFullscreen();
-    if(t.sec<=0){
-      t.running=false;clearInterval(t.interval);t.interval=null;
-      _activeExTimerKey=null;
-      _restRunning=false;updateRestBar();
-      if(_fsMode==='ex'&&_fsEi===ei){var _fo=document.getElementById('rest-fs-overlay');if(_fo){_fo.remove();_restFullscreenEl=null;document.body.style.overflow='';_fsMode=null;_fsEi=-1;}}
-      _releaseWakeLock(); // WakeLock release
-      _timerEndBeep();if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
-      updateExTimerDisplay(ei);
-    }
-  },1000);
+  t.interval=setInterval(function(){_exTick(t);},1000);
   updateExTimerDisplay(ei);
+}
+function _exTick(t){
+  var ei=_exKeyOf(t);
+  if(ei<0){clearInterval(t.interval);t.interval=null;return;} // timer non piu' in uso
+  t.sec=Math.max(0,Math.round((t.endTime-Date.now())/1000));
+  updateExTimerDisplay(ei);
+  _restSec=t.sec;_restRunning=t.running;
+  updateRestBar();
+  _updateRestFullscreen();
+  if(t.sec<=0){
+    t.running=false;clearInterval(t.interval);t.interval=null;
+    if(_activeExTimerKey===ei)_activeExTimerKey=null;
+    _restRunning=false;updateRestBar();
+    if(_fsMode==='ex'&&_fsEi===ei)closeTimerFullscreen();
+    _releaseWakeLock();
+    _timerEndBeep();if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
+    updateExTimerDisplay(ei);
+  }
 }
 function stopExTimer(ei){
   if(!_exTimers[ei])_exTimers[ei]={sec:_lastPreset,total:_lastPreset,running:false,interval:null,endTime:0};
@@ -3087,22 +3069,7 @@ function stopExTimer(ei){
         if(!document.getElementById('rest-fs-overlay'))openTimerFullscreen('ex',_eiCap);
       },120);
     }
-    t.interval=setInterval(function(){
-      t.sec=Math.max(0,Math.round((t.endTime-Date.now())/1000));
-      updateExTimerDisplay(ei);
-      // Sync rest bar ad ogni tick
-      _restSec=t.sec;_restRunning=t.running;
-      updateRestBar();
-      _updateRestFullscreen();
-      if(t.sec<=0){
-        t.running=false;clearInterval(t.interval);t.interval=null;
-        _restRunning=false;updateRestBar();
-        if(_fsMode==='ex'&&_fsEi===ei){var _fo=document.getElementById('rest-fs-overlay');if(_fo){_fo.remove();_restFullscreenEl=null;document.body.style.overflow='';_fsMode=null;_fsEi=-1;}}
-        _activeExTimerKey=null;_releaseWakeLock();
-        _timerEndBeep();if(navigator.vibrate)navigator.vibrate([100,50,200]);
-        updateExTimerDisplay(ei);
-      }
-    },1000);
+    t.interval=setInterval(function(){_exTick(t);},1000);
   }
   updateExTimerDisplay(ei);
   _updateRestFullscreen();
@@ -3420,27 +3387,6 @@ function _updateRestFullscreen(){
   if(tb)tb.textContent=isRun?'Pausa':(curSec<=0?'Fatto':(curSec<curTotal?'Riprendi':'Avvia'));
 }
 
-
-function startAutoRest(lastEsRecupero){
-  clearInterval(_restInterval);_restInterval=null;
-  var sec=lastEsRecupero||_lastPreset;
-  _restSec=sec;_restTotal=sec;_restRunning=true;
-  _restEndTime=Date.now()+(sec*1000);
-  _restInterval=setInterval(function(){
-    _restSec=Math.max(0,Math.round((_restEndTime-Date.now())/1000));
-    if(_restSec<=0){
-      _restSec=0;_restRunning=false;
-      clearInterval(_restInterval);_restInterval=null;
-      updateRestBar();
-      _timerEndBeep();
-      if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
-      var bar=document.getElementById('rest-bar');
-      if(bar){bar.classList.add('flash');setTimeout(function(){bar.classList.remove('flash');},900);}
-      ping('Recupero finito');
-    } else { updateRestBar();_updateRestFullscreen(); }
-  },500);
-  updateRestBar();
-}
 
 function updSet(ei,si,field,val){
   try{if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].serie[si][field]=(field==='peso'?(parseFloat(String(val).replace(',','.'))||0):val);}catch(e){}
@@ -3836,6 +3782,15 @@ function previewVolume(inp){
   S.settings.timerVolume=v;
 }
 function saveSettings(){
+  var _ntS=document.getElementById('set-ntfy-topic');
+  if(_ntS){
+    var _nt=_ntS.value.trim();
+    // ntfy accetta solo lettere, numeri, - e _ (max 64): altrimenti le notifiche fallirebbero in silenzio
+    if(_nt&&!/^[-_A-Za-z0-9]{1,64}$/.test(_nt)){
+      _ntS.classList.add('err');_ntS.focus();setTimeout(function(){_ntS.classList.remove('err');},1600);
+      return ping('Il canale pu\u00f2 contenere solo lettere, numeri, - e _','err');
+    }
+  }
   if(!S.settings)S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
   var nEl=document.getElementById('set-nome');
   var rEl=document.getElementById('set-rest');
@@ -3851,7 +3806,6 @@ function saveSettings(){
   S.settings.streakMinDays=_sdS?+_sdS.value:3;
   var _volS=document.getElementById('set-timer-volume');
   S.settings.timerVolume=_volS?+_volS.value:1.0;
-  var _ntS=document.getElementById('set-ntfy-topic');
   if(_ntS)S.settings.ntfyTopic=_ntS.value.trim();
   _lastPreset=S.settings.restTimer;
   _restTotal=_lastPreset;
@@ -3957,15 +3911,6 @@ function exportData(){
 // ══════════════════════════════════════════
 document.addEventListener('click',function(e){
   try{
-    // Hamburger
-    if(e.target.id==='mt'||e.target.closest('#mt')){
-      var sb=document.getElementById('sb');
-      sb.classList.toggle('open');
-      document.getElementById('sb-ov').classList.toggle('show',sb.classList.contains('open'));
-      return;
-    }
-    // Overlay sidebar
-    if(e.target.id==='sb-ov'){closeSb();return;}
     // Navigazione — qualunque elemento con data-pg
     var nav=e.target.closest('[data-pg]');
     if(nav&&!e.target.closest('[data-a]')){go(nav.dataset.pg);return;}
@@ -4016,21 +3961,7 @@ document.addEventListener('click',function(e){
     else if(a==='del-programma'){delProgramma();}
     else if(a==='export-csv'){exportCSV();}
     else if(a==='import-data'){document.getElementById('import-file-input').click();}
-    else if(a==='fly-sel-serie'){
-      _flySerieVal=+btn.dataset.v||3;
-      document.querySelectorAll('.fly-s-btn').forEach(function(b){
-        var s=+b.dataset.v===_flySerieVal;
-        b.style.borderColor=s?'var(--or)':'var(--bd2)';
-        b.style.background=s?'rgba(249,115,22,.15)':'rgba(255,255,255,.04)';
-        b.style.color=s?'#fdba74':'var(--mu2)';
-      });
-    }
-    else if(a==='add-fly-exercise'){addFlyExercise();}
-    else if(a==='move-es-up'){moveEsercizio(btn.dataset.gid,btn.dataset.id,-1);}
-    else if(a==='move-es-down'){moveEsercizio(btn.dataset.gid,btn.dataset.id,+1);}
     else if(a==='sess-edit-es'){openSessEditEs(+btn.dataset.ei);}
-    else if(a==='move-sess-up'){moveSessEs(+btn.dataset.ei,-1);}
-    else if(a==='move-sess-down'){moveSessEs(+btn.dataset.ei,+1);}
   }catch(err){console.error('click handler error:',err);}
 });
 // Tab progressi
@@ -4047,7 +3978,7 @@ document.addEventListener('click',function(e){
   if(tab.dataset.ptab==='volume')renderVolume();
   else if(tab.dataset.ptab==='frequenza')renderFrequenza();
   else if(tab.dataset.ptab==='1rm'){var rs=document.getElementById('rm-sel');if(rs&&rs.value)render1RM(rs.value);}
-  else if(tab.dataset.ptab==='heatmap')renderHeatmap();
+  else if(tab.dataset.ptab==='heatmap')renderCalendario();
 });
 
 // Chiudi modal cliccando fuori
@@ -4080,7 +4011,7 @@ document.addEventListener('keydown',function(e){
   // Enter = completa prima serie non completata
   if(e.key==='Enter'&&document.getElementById('pg-session').classList.contains('on')){
     e.preventDefault();
-    var firstBtn=document.querySelector('[data-a="toggle-set"]:not([disabled])');
+    var firstBtn=document.querySelector('#pg-session [data-a="toggle-set"]:not(.on)');
     if(firstBtn){firstBtn.click();}
     return;
   }
@@ -4089,9 +4020,6 @@ document.addEventListener('keydown',function(e){
 // ══ AUDIO BEEP ══
 // ══ GESTIONE AUDIO OTTIMIZZATA PER SCHERMO ACCESO ══
 var _audioCtx=null;
-// Il beep usa un elemento <audio>: nessun AudioContext da gestire
-function _getAudioCtx(){return _audioCtx;}
-function _startAudioKeepAlive(){}
 var _beepURL=null;
 function _buildBeepURL(){
   if(_beepURL)return _beepURL;
@@ -4180,7 +4108,6 @@ function playBeep() {
   } catch(e) {}
 }
 
-function _ensureAudioCtx(cb) { if(cb) cb(null); }
 
 
 // ══ NOTA ESERCIZIO ══
@@ -4249,15 +4176,6 @@ function toggleDrop(ei,si,di){
       ping('Dropset finito: recupero avviato');
     }
   }
-}
-function updContrOverride(ei,si,val){
-  if(!_sess||!_sess.esercizi[ei])return;
-  var _s=_sess.esercizi[ei].serie[si];
-  if(!_s)return;
-  var _v=parseInt(val);
-  // Se uguale al default, rimuovi override (ritorna al default)
-  if(_v===_sess.esercizi[ei].contrPeakSec){_s.contrPeakSecOverride=null;}
-  else if(_v>=1&&_v<=30){_s.contrPeakSecOverride=_v;}
 }
 function updEsNote(ei,val){if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].nota=val;}
 
@@ -4420,24 +4338,6 @@ function openSessEditEs(ei){
   var advArrow=document.getElementById('es-adv-arrow'); if(advArrow)advArrow.textContent='▲';
 }
 
-function addFlyExercise(){
-  if(!_sess)return;
-  var inp=document.getElementById('fly-es-nome');
-  if(!inp||!inp.value.trim()){ping('Inserisci il nome','err');return;}
-  var nome=inp.value.trim();
-  var repEl=document.getElementById('fly-es-rep');
-  var repVal=(repEl&&repEl.value.trim())||'10';
-  var serie=[];
-  for(var i=0;i<_flySerieVal;i++)serie.push({rep:repVal,peso:'',completata:false,warmup:false,drops:[]});
-  _sess.esercizi.push({esercizioId:uid(),nome:nome,recupero:0,supersetGroup:'',contrPeak:false,warmupSerie:[],dropset:false,target:{serie:_flySerieVal,rep:repVal},lastSerie:null,serie:serie,nota:''});
-  quickSaveSession();
-  var sc=document.getElementById('pg-session');
-  var sy=sc?sc.scrollTop:0;
-  renderSessionPage();
-  if(sc)sc.scrollTop=sy+600;
-  ping(nome+' aggiunto');
-}
-
 // ══ AUTO-SAVE ══
 var _autoSaveInterval=null;
 function quickSaveSession(){
@@ -4469,7 +4369,7 @@ document.addEventListener('visibilitychange',function(){
     var _ste=document.getElementById('sess-timer');
     if(_ste)_ste.textContent=fmtSec(_sessSec);
   }
-  _ensureAudioCtx(function(ctx){
+  (function(){
     // Ricalcola rest bar
     if(_restRunning&&_restEndTime>0){
       _restSec=Math.max(0,Math.round((_restEndTime-Date.now())/1000));
@@ -4512,7 +4412,7 @@ document.addEventListener('visibilitychange',function(){
         updateRestBar();
       }
     }
-  });
+  })();
 });
 // pagehide: più affidabile di beforeunload su iOS
 window.addEventListener('pagehide',function(){quickSaveSession();});
@@ -4581,6 +4481,7 @@ function importData(file){
           S.peso=data.peso||[];
           S.esDb=data.esDb||[];
           S.presaDb=data.presaDb||[];
+          S.esDbHidden=data.esDbHidden||[];
           save();load();migrateEsDb();
           _lastPreset=S.settings.restTimer||90;_restSec=_lastPreset;_restTotal=_lastPreset;
           renderAll();
@@ -4608,34 +4509,7 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 
 // ══ RIORDINA ESERCIZI IN SCHEDA ══
-function moveEsercizio(gId,esId,dir){
-  var g=giornoById(gId);if(!g||!g.esercizi)return;
-  var idx=g.esercizi.findIndex(function(e){return e.id===esId;});
-  if(idx<0)return;
-  var newIdx=idx+dir;
-  if(newIdx<0||newIdx>=g.esercizi.length)return;
-  var tmp=g.esercizi[idx];
-  g.esercizi[idx]=g.esercizi[newIdx];
-  g.esercizi[newIdx]=tmp;
-  save();renderScheda();
-}
-
 // ══ RIORDINA ESERCIZI IN SESSIONE ══
-function moveSessEs(ei,dir){
-  if(!_sess||!_sess.esercizi)return;
-  var newIdx=ei+dir;
-  if(newIdx<0||newIdx>=_sess.esercizi.length)return;
-  var sc=document.getElementById('pg-session');
-  var sy=sc?sc.scrollTop:0;
-  var tmp=_sess.esercizi[ei];
-  _sess.esercizi[ei]=_sess.esercizi[newIdx];
-  _sess.esercizi[newIdx]=tmp;
-  quickSaveSession();
-  renderSessionPage();
-  if(sc)sc.scrollTop=sy;
-}
-
-
 // ══════════════════════════════════════════
 // RIORDINO ESERCIZI NELLA SCHEDA (tieni premuto e trascina)
 // ══════════════════════════════════════════
@@ -4834,6 +4708,12 @@ function _endDrag(){
     var arr=_sess.esercizi;
     var item=arr.splice(fromEi,1)[0];
     arr.splice(toEi,0,item);
+    // sposta con l'esercizio anche il suo timer di recupero
+    var ord=arr.map(function(_,i){return i;});ord.splice(toEi,0,ord.splice(fromEi,1)[0]);
+    var nt={};ord.forEach(function(oldI,newI){if(_exTimers[oldI])nt[newI]=_exTimers[oldI];});
+    _exTimers=nt;
+    if(_activeExTimerKey!==null){var na=ord.indexOf(_activeExTimerKey);_activeExTimerKey=na<0?null:na;}
+    if(_fsMode==='ex'&&_fsEi>=0){var nf=ord.indexOf(_fsEi);_fsEi=nf<0?-1:nf;}
     var sc=document.getElementById('pg-session');
     var sy=sc?sc.scrollTop:0;
     quickSaveSession();
@@ -5007,9 +4887,10 @@ function addEsDbManual(){
 function clearEsDb(){
   if(!(S.esDb&&S.esDb.length))return ping('Database già vuoto','err');
   confirmDel('Svuota database','Rimuovere tutti i '+S.esDb.length+' esercizi dal database?',function(){
-    S.esDb=[];
-    var dl=document.getElementById('es-db-list');
-    if(dl)dl.innerHTML='';
+    // i nomi svuotati non vengono reinseriti in automatico alla riapertura (lo storico resta)
+    if(!S.esDbHidden)S.esDbHidden=[];
+    S.esDb.forEach(function(n){var k=n.toLowerCase().trim();if(S.esDbHidden.indexOf(k)<0)S.esDbHidden.push(k);});
+    S.esDb=[];_tempEsDb=null;
     save();renderEsDb();ping('Elenco svuotato');
   });
 }
@@ -5122,7 +5003,6 @@ function toggleDropsetUI(cb){
   if(cfg)cfg.style.display=on?'flex':'none';
   if(on)renderDropsetPerSerie();
 }
-function renderDropsetChecks(){renderDropsetPerSerie();}
 function renderDropsetPerSerie(){
   var container=document.getElementById('es-dropset-config');
   if(!container)return;
@@ -5161,7 +5041,6 @@ function togglePeakUI(cb){
   if(on)renderContrPerSerie();
 }
 
-function renderContrCheckboxes(){renderContrPerSerie();}
 function renderContrPerSerie(){
   var container=document.getElementById('es-contr-per-serie');
   if(!container)return;
@@ -5344,9 +5223,6 @@ function _applyTheme(mode){
 function setThemeMode(mode){
   _applyTheme(mode);
   try{if(_themeMode==='auto')localStorage.removeItem('gymboard-theme');else localStorage.setItem('gymboard-theme',_themeMode);}catch(e){}
-}
-function toggleTheme(){ // compatibilita': passa al tema opposto a quello visibile
-  setThemeMode(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light');
 }
 function _initTheme(){
   var saved=null;

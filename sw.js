@@ -1,6 +1,6 @@
 // GymBoard service worker: rende l'app disponibile anche senza connessione.
 // Quando si aggiorna l'app, aumentare VERSION così la cache viene rinnovata.
-var VERSION = 'gymboard-v3';
+var VERSION = 'gymboard-v4';
 var APP_FILES = [
   './Palestra.html',
   './manifest.webmanifest',
