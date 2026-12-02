@@ -2989,7 +2989,7 @@ function startExTimer(ei,secOverride){
       _restRunning=false;updateRestBar();
       if(_fsMode==='ex'&&_fsEi===ei){var _fo=document.getElementById('rest-fs-overlay');if(_fo){_fo.remove();_restFullscreenEl=null;document.body.style.overflow='';_fsMode=null;_fsEi=-1;}}
       _releaseWakeLock(); // WakeLock release
-      playBeep();if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
+      _timerEndBeep();if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
       updateExTimerDisplay(ei);
     }
   },1000);
@@ -3034,7 +3034,7 @@ function stopExTimer(ei){
         _restRunning=false;updateRestBar();
         if(_fsMode==='ex'&&_fsEi===ei){var _fo=document.getElementById('rest-fs-overlay');if(_fo){_fo.remove();_restFullscreenEl=null;document.body.style.overflow='';_fsMode=null;_fsEi=-1;}}
         _activeExTimerKey=null;_releaseWakeLock();
-        playBeep();if(navigator.vibrate)navigator.vibrate([100,50,200]);
+        _timerEndBeep();if(navigator.vibrate)navigator.vibrate([100,50,200]);
         updateExTimerDisplay(ei);
       }
     },1000);
@@ -3121,8 +3121,12 @@ function renderSessionPage(){
 // una notifica all'app ntfy sul telefono all'ora esatta di fine recupero.
 // Se il timer viene messo in pausa, saltato o cambiato, la notifica viene annullata/riprogrammata.
 var NTFY_SERVER='https://ntfy.sh';
-var _ntfy={id:null,end:0,topic:''};
-var _ntfyQ=Promise.resolve(); // richieste in fila: un annullamento non supera mai la sua programmazione
+// Un solo identificativo fisso: programmare di nuovo SOSTITUISCE l'avviso in attesa senza lasciare tracce.
+// (Le cancellazioni esplicite invece restano salvate su ntfy e l'app iPhone le mostra come notifiche
+//  in piu': per questo si annulla solo quando e' davvero necessario.)
+var NTFY_SID='gymboard-timer';
+var _ntfy={pending:false,end:0,topic:'',lastEnd:0};
+var _ntfyQ=Promise.resolve(); // richieste in fila, nell'ordine in cui partono
 function _ntfyTopic(){return ((S.settings&&S.settings.ntfyTopic)||'').trim();}
 function _ntfyReq(url,opts){
   _ntfyQ=_ntfyQ.then(function(){
@@ -3131,34 +3135,44 @@ function _ntfyReq(url,opts){
   return _ntfyQ;
 }
 function _ntfyCancel(){
-  if(!_ntfy.id)return;
-  var url=NTFY_SERVER+'/'+encodeURIComponent(_ntfy.topic)+'/'+_ntfy.id+'/delete';
-  _ntfy.id=null;_ntfy.end=0;
-  _ntfyReq(url); // GET: annulla se programmata, toglie la notifica se gia' arrivata
+  if(!_ntfy.pending)return;
+  _ntfyReq(NTFY_SERVER+'/'+encodeURIComponent(_ntfy.topic)+'/'+NTFY_SID+'/delete');
+  _ntfy.pending=false;_ntfy.end=0;_ntfy.lastEnd=0;
 }
 function _ntfySchedule(endMs){
   var topic=_ntfyTopic();if(!topic)return;
-  if(_ntfy.id)_ntfyCancel();
-  var id='gb'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  if(_ntfy.pending&&_ntfy.topic!==topic)_ntfyCancel();
   // ntfy accetta ritardi di almeno 10 secondi
   var at=Math.max(Math.ceil(endMs/1000),Math.ceil(Date.now()/1000)+10);
   var nome=(_activeExTimerKey!==null&&_sess&&_sess.esercizi[_activeExTimerKey])?_sess.esercizi[_activeExTimerKey].nome:'';
   var msg='Recupero finito'+(nome?' — '+nome:'')+': vai con la prossima serie! 💪';
-  _ntfy.id=id;_ntfy.end=endMs;_ntfy.topic=topic;
-  _ntfyReq(NTFY_SERVER+'/'+encodeURIComponent(topic)+'/'+id+'?delay='+at+'&title='+encodeURIComponent('⏱ GymBoard')+'&priority=5',
+  _ntfy.pending=true;_ntfy.end=endMs;_ntfy.lastEnd=endMs;_ntfy.topic=topic;
+  _ntfyReq(NTFY_SERVER+'/'+encodeURIComponent(topic)+'/'+NTFY_SID+'?delay='+at+'&title='+encodeURIComponent('⏱ GymBoard')+'&priority=5',
     {method:'POST',body:msg});
 }
+// Regole:
+// - app aperta: nessun avviso, suona il bip interno
+// - app in background/telefono bloccato con recupero in corso: si programma l'avviso
+// - avviso gia' programmato e il timer cambia: si sostituisce; se il timer si ferma: si annulla
+// - avviso gia' scaduto (consegnato): nessuna richiesta
 function _ntfySync(){
   try{
-    if(!_ntfyTopic()){if(_ntfy.id)_ntfyCancel();return;}
     var now=Date.now();
-    var end=(_sess&&_restRunning&&_restEndTime>now)?_restEndTime:0;
-    if(!end){if(_ntfy.id)_ntfyCancel();return;}
-    // App aperta e mancano pochi secondi: suona il bip interno, niente notifica doppia
-    if(document.visibilityState==='visible'&&end-now<=4000){if(_ntfy.id)_ntfyCancel();return;}
-    if(_ntfy.id&&Math.abs(_ntfy.end-end)<1500)return; // gia' programmata per quest'ora
-    _ntfySchedule(end);
+    if(_ntfy.pending&&_ntfy.end<=now){_ntfy.pending=false;} // gia' consegnato
+    var topic=_ntfyTopic();
+    var end=(topic&&_sess&&_restRunning&&_restEndTime>now)?_restEndTime:0;
+    if(!end){if(_ntfy.pending)_ntfyCancel();return;}
+    if(_ntfy.pending){
+      if(Math.abs(_ntfy.end-end)>=1500||_ntfy.topic!==topic)_ntfySchedule(end);
+      return;
+    }
+    if(document.visibilityState!=='visible')_ntfySchedule(end);
   }catch(e){console.warn('ntfy sync:',e);}
+}
+// Bip di fine recupero: se per questo recupero e' stata programmata la notifica, suona gia' quella
+function _timerEndBeep(){
+  if(_ntfy.lastEnd&&_restEndTime&&Math.abs(_ntfy.lastEnd-_restEndTime)<1500&&_ntfyTopic())return;
+  playBeep();
 }
 function ntfyGenTopic(){
   var inp=document.getElementById('set-ntfy-topic');if(!inp)return;
@@ -3232,7 +3246,7 @@ function restToggle(){
         if(_fsMode==='rest'||_fsMode===null){var _fo=document.getElementById('rest-fs-overlay');if(_fo){_fo.remove();_restFullscreenEl=null;document.body.style.overflow='';_fsMode=null;_fsEi=-1;}}
         updateRestBar();
         _releaseWakeLock(); // WakeLock release
-        playBeep();
+        _timerEndBeep();
         if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
         var bar=document.getElementById('rest-bar');
         if(bar){bar.classList.add('flash');setTimeout(function(){bar.classList.remove('flash');},900);}
@@ -3265,7 +3279,7 @@ function restAdjust(delta){
       if(_restSec<=0){
         _restSec=0;_restRunning=false;
         clearInterval(_restInterval);_restInterval=null;
-        updateRestBar();playBeep();
+        updateRestBar();_timerEndBeep();
         if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
         var bar=document.getElementById('rest-bar');
         if(bar){bar.classList.add('flash');setTimeout(function(){bar.classList.remove('flash');},900);}
@@ -3373,7 +3387,7 @@ function startAutoRest(lastEsRecupero){
       _restSec=0;_restRunning=false;
       clearInterval(_restInterval);_restInterval=null;
       updateRestBar();
-      playBeep();
+      _timerEndBeep();
       if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
       var bar=document.getElementById('rest-bar');
       if(bar){bar.classList.add('flash');setTimeout(function(){bar.classList.remove('flash');},900);}
