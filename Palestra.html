@@ -4483,18 +4483,24 @@ function importData(file){
       var _v10=data.scheda&&Array.isArray(data.scheda);var _v11=data.programmi&&Array.isArray(data.programmi);if(!_v10&&!_v11)throw new Error('File non valido');
       var nSess=(data.sessioni&&data.sessioni.length)||0;
       var nGiorni=(data.scheda&&data.scheda.length)||(data.programmi&&data.programmi.reduce(function(a,p){return a+((p.scheda&&p.scheda.length)||0);},0))||0;
+      // si sostituisce solo cio' che il file contiene (un backup completo contiene tutto)
+      var _has=function(k){return Object.prototype.hasOwnProperty.call(data,k);};
+      var _keep=[];
+      if(!_has('peso'))_keep.push('le pesate');
+      if(!_has('settings'))_keep.push('le impostazioni');
       confirmDel(
         'Ripristinare il backup?',
-        'Contiene '+nGiorni+' giorni e '+nSess+' allenamenti. I dati attuali verranno sostituiti.',
+        'Contiene '+nGiorni+' giorni e '+nSess+' allenamenti, che sostituiscono scheda e storico attuali.'+
+          (_keep.length?' Restano come sono '+_keep.join(' e ')+'.':' Anche pesate e impostazioni verranno sostituite.'),
         function(){
           if(data.programmi){S.programmi=data.programmi;S.programmaAttivoId=data.programmaAttivoId||data.programmi[0].id;}else{S.programmi=[{id:'p1',nome:'Programma 1',scheda:data.scheda||[]}];S.programmaAttivoId='p1';}S.scheda=getScheda();
           S.sessioni=(data.sessioni||[]).map(function(s){return s.id?s:Object.assign({},s,{id:uid()});});
           if(data.settings)S.settings=data.settings;
-          S.pr=data.pr||{};
-          S.peso=data.peso||[];
-          S.esDb=data.esDb||[];
-          S.presaDb=data.presaDb||[];
-          S.esDbHidden=data.esDbHidden||[];
+          if(_has('pr'))S.pr=data.pr||{};
+          if(_has('peso'))S.peso=data.peso||[];
+          if(_has('esDb'))S.esDb=data.esDb||[];
+          if(_has('presaDb'))S.presaDb=data.presaDb||[];
+          if(_has('esDbHidden'))S.esDbHidden=data.esDbHidden||[];
           save();load();migrateEsDb();
           _lastPreset=S.settings.restTimer||90;_restSec=_lastPreset;_restTotal=_lastPreset;
           renderAll();
