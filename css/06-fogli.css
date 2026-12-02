@@ -66,7 +66,7 @@
 .per-serie-row input[type=number],.per-serie-row select{background:var(--cell)!important;border:none!important;color:var(--tx)!important;
   min-height:36px;border-radius:8px!important;font-size:15px!important;}
 /* Barra Annulla */
-.undo{position:fixed;left:50%;bottom:calc(var(--bot-h) + var(--safe-b) + 12px);transform:translateX(-50%);z-index:9990;
+.undo{position:fixed;left:50%;bottom:calc(var(--bot-h) + var(--nav-b) + 12px);transform:translateX(-50%);z-index:9990;
   width:min(92vw,420px);background:var(--c2);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35);}
 [data-theme="light"] .undo{background:#fff;box-shadow:0 8px 26px rgba(0,0,0,.14);}
 .undo-in{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 16px;}

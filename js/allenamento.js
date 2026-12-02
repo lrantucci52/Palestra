@@ -280,15 +280,18 @@ function _exTick(t){
   _restSec=t.sec;_restRunning=t.running;
   updateRestBar();
   _updateRestFullscreen();
-  if(t.sec<=0){
-    t.running=false;clearInterval(t.interval);t.interval=null;
-    if(_activeExTimerKey===ei)_activeExTimerKey=null;
-    _restRunning=false;updateRestBar();
-    if(_fsMode==='ex'&&_fsEi===ei)closeTimerFullscreen();
-    _releaseWakeLock();
-    _timerEndBeep();if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
-    updateExTimerDisplay(ei);
-  }
+  if(t.sec<=0)_exFinish(t,ei,false);
+}
+// Fine del recupero di un esercizio (a schermo acceso o al ritorno nell'app: stesso comportamento)
+function _exFinish(t,ei,announce){
+  t.sec=0;t.running=false;clearInterval(t.interval);t.interval=null;
+  if(_activeExTimerKey===ei)_activeExTimerKey=null;
+  _restSec=0;_restRunning=false;updateRestBar();
+  if(_fsMode==='ex'&&_fsEi===ei)closeTimerFullscreen();
+  _releaseWakeLock();
+  _timerEndBeep();if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
+  updateExTimerDisplay(ei);
+  if(announce)ping('Recupero finito');
 }
 function stopExTimer(ei){
   if(!_exTimers[ei])_exTimers[ei]={sec:_lastPreset,total:_lastPreset,running:false,interval:null,endTime:0};
@@ -327,10 +330,12 @@ function adjustExTimer(ei,delta){
   var t=_exTimers[ei];
   t.sec=Math.max(10,t.sec+delta);
   if(t.running)t.endTime=Date.now()+(t.sec*1000);
-  // Sync rest bar SEMPRE (sia quando in esecuzione che in pausa)
-  _restSec=t.sec;_restTotal=Math.max(_restTotal,t.sec);
-  if(t.running)_restEndTime=t.endTime;
-  updateRestBar();
+  // La barra in alto segue il recupero in corso: si aggiorna solo se e' questo (o se non ce n'e' un altro)
+  if(_activeExTimerKey===null||_activeExTimerKey===ei){
+    _restSec=t.sec;_restTotal=Math.max(_restTotal,t.sec);
+    if(t.running)_restEndTime=t.endTime;
+    updateRestBar();
+  }
   updateExTimerDisplay(ei);
   _updateRestFullscreen();
 }
@@ -384,8 +389,8 @@ function renderSessionPage(){
 // ══════════════════════════════════════════
 // iPhone congela le app web a schermo bloccato: il timer interno non puo' suonare.
 // Quando parte un recupero, GymBoard chiede al servizio gratuito ntfy.sh di inviare
-// una notifica all'app ntfy sul telefono all'ora esatta di fine recupero.
-// Se il timer viene messo in pausa, saltato o cambiato, la notifica viene annullata/riprogrammata.
+// una notifica con suono all'app ntfy sul telefono alla fine del recupero.
+// Se il timer viene messo in pausa, saltato o cambiato, la notifica viene resa silenziosa o riprogrammata.
 var NTFY_SERVER='https://ntfy.sh';
 // Come funziona (iPhone congela le app web appena vanno in background, quindi ogni richiesta
 // deve partire mentre GymBoard e' aperta):
@@ -394,14 +399,23 @@ var NTFY_SERVER='https://ntfy.sh';
 //   fisso): la sostituzione non lascia tracce;
 // - non si cancella mai (le cancellazioni restano salvate su ntfy e l'app iPhone le mostra come notifiche
 //   in piu'): quando l'avviso non serve piu' (pausa, skip, fine allenamento, fine recupero con l'app
-//   aperta) lo si sostituisce con una versione silenziosa (priorita' 1: niente suono ne' banner).
+//   aperta) lo si sostituisce con una versione silenziosa (priorita' 1: niente suono ne' banner);
+// - l'avviso con suono ha priorita' 5 (massima): suona anche a telefono bloccato e con Full Immersion;
+// - se una richiesta non arriva (connessione assente) la si ripete da sola: appena torna la rete,
+//   ogni 10 s, e comunque quando si blocca il telefono o si cambia app.
 var NTFY_SID='gymboard-timer';
-var _ntfy={pending:false,quiet:false,end:0,at:0,topic:'',lastEnd:0,lastQuiet:false};
+// ntfy.sh invia gli avvisi programmati a scatti di 10 s (misurato: arrivano da 1 a 9 s dopo l'ora chiesta):
+// chiedendolo 5 s prima arriva tra 5 s prima e 5 s dopo la fine del recupero.
+var NTFY_EARLY=5;
+// con l'app aperta l'avviso diventa silenzioso prima che ntfy possa inviarlo (al piu' 5 s prima della fine)
+var NTFY_QUIET_MS=8000;
+var _ntfy={pending:false,quiet:false,end:0,at:0,topic:'',lastEnd:0,lastQuiet:false,
+  gen:0,req:null,failed:false,failedAt:0,warned:0};
 var _ntfyQ=Promise.resolve();
  // richieste in fila, nell'ordine in cui partono
 function _ntfyTopic(){return ((S.settings&&S.settings.ntfyTopic)||'').trim();}
 // Richiesta a ntfy con nuovi tentativi: ntfy.sh risponde 429 se arrivano troppe richieste dallo stesso
-// indirizzo, e in palestra la connessione puo' cadere per un attimo. Se fallisce del tutto lo si dice.
+// indirizzo, e in palestra la connessione puo' cadere per un attimo. Risponde true se e' arrivata.
 function _ntfyReq(url,opts){
   var tries=0;
   var once=function(){
@@ -415,56 +429,77 @@ function _ntfyReq(url,opts){
       throw e;
     });
   };
-  _ntfyQ=_ntfyQ.then(once).catch(function(e){
-    console.warn('ntfy:',e);
-    if(opts&&opts.method==='POST'&&/priority=5/.test(url))ping('Notifica di fine recupero non programmata: controlla la connessione','err');
-  });
+  _ntfyQ=_ntfyQ.then(once).then(function(){return true;},function(e){console.warn('ntfy:',e);return false;});
   return _ntfyQ;
 }
-// pubblica (o sostituisce) l'avviso programmato; ntfy accetta ritardi di almeno 10 secondi
-function _ntfyPublish(topic,atSec,prio,msg){
+// Pubblica (o sostituisce) l'avviso programmato; ntfy accetta ritardi di almeno 10 secondi.
+// Conta solo l'esito dell'ultima richiesta: se non arriva, _ntfyRetry la ripete.
+// kind: 'loud' (avviso con suono), 'quiet' (reso silenzioso), 'stop' (recupero fermato)
+function _ntfyPublish(topic,atSec,prio,msg,kind){
   var at=Math.max(atSec,Math.ceil(Date.now()/1000)+10);
+  var gen=++_ntfy.gen;
+  _ntfy.req={topic:topic,at:atSec,prio:prio,msg:msg,kind:kind};_ntfy.failed=false;
   _ntfyReq(NTFY_SERVER+'/'+encodeURIComponent(topic)+'/'+NTFY_SID+'?delay='+at+'&title='+encodeURIComponent('GymBoard')+'&priority='+prio,
-    {method:'POST',body:msg});
+    {method:'POST',body:msg}).then(function(ok){
+    if(gen!==_ntfy.gen)return; // gia' sostituita da una richiesta piu' recente
+    if(ok){
+      if(prio===5&&_ntfy.warned&&_ntfy.warned===_ntfy.end){_ntfy.warned=0;ping('Notifica di fine recupero programmata','ok');}
+      return;
+    }
+    _ntfy.failed=true;_ntfy.failedAt=Date.now();
+    if(prio===5&&_ntfy.warned!==_ntfy.end){_ntfy.warned=_ntfy.end;ping('Notifica di fine recupero non programmata: riprovo appena torna la connessione','err');}
+  });
   return at;
+}
+// Ripete l'ultima richiesta non arrivata, solo se serve ancora:
+// avviso con suono o silenziamento finche' il recupero non e' finito; "recupero fermato" per 3 minuti.
+function _ntfyRetry(){
+  if(!_ntfy.failed||!_ntfy.req)return;
+  var q=_ntfy.req,live=_ntfy.pending&&_ntfy.end>Date.now();
+  if(q.kind==='stop'?Date.now()-_ntfy.failedAt>180000:!live){_ntfy.failed=false;return;}
+  _ntfyPublish(q.topic,q.at,q.prio,q.msg,q.kind);
 }
 function _ntfySchedule(endMs){
   var topic=_ntfyTopic();if(!topic)return;
   if(_ntfy.pending&&_ntfy.topic!==topic)_ntfyCancel();
   var nome=(_activeExTimerKey!==null&&_sess&&_sess.esercizi[_activeExTimerKey])?_sess.esercizi[_activeExTimerKey].nome:'';
   var msg=nome?'Recupero finito. Prossima serie: '+nome+'.':'Recupero finito. Tocca alla prossima serie.';
-  _ntfy.at=_ntfyPublish(topic,Math.ceil(endMs/1000),5,msg);
+  _ntfy.at=_ntfyPublish(topic,Math.ceil(endMs/1000)-NTFY_EARLY,5,msg,'loud');
   _ntfy.pending=true;_ntfy.quiet=false;_ntfy.end=endMs;_ntfy.topic=topic;_ntfy.lastEnd=endMs;_ntfy.lastQuiet=false;
 }
 // l'app e' aperta a fine recupero: suona il bip interno, l'avviso arriva silenzioso
 function _ntfyQuiet(){
   if(!_ntfy.pending||_ntfy.quiet)return;
-  _ntfyPublish(_ntfy.topic,_ntfy.at,1,'Recupero finito.');
+  _ntfyPublish(_ntfy.topic,_ntfy.at,1,'Recupero finito.','quiet');
   _ntfy.quiet=true;_ntfy.lastQuiet=true;
 }
 // il recupero si e' fermato (pausa, skip, fine allenamento): l'avviso non deve suonare
 function _ntfyCancel(){
   if(!_ntfy.pending)return;
-  if(!_ntfy.quiet)_ntfyPublish(_ntfy.topic,0,1,'Recupero interrotto.');
+  if(!_ntfy.quiet)_ntfyPublish(_ntfy.topic,0,1,'Recupero interrotto.','stop');
   _ntfy.pending=false;_ntfy.quiet=false;_ntfy.end=0;_ntfy.lastEnd=0;
 }
 function _ntfySync(){
   try{
     var now=Date.now();
     if(_ntfy.pending&&_ntfy.end<=now){_ntfy.pending=false;_ntfy.quiet=false;} // ora di fine passata: consegnato
+    // richiesta non arrivata: si ripete ogni 10 s, e subito se l'app sta andando in background
+    if(_ntfy.failed&&(document.visibilityState!=='visible'||now-_ntfy.failedAt>=10000))_ntfyRetry();
     var topic=_ntfyTopic();
     var end=(topic&&_sess&&_restRunning&&_restEndTime>now)?_restEndTime:0;
     if(!end){if(_ntfy.pending)_ntfyCancel();return;}
     var same=_ntfy.pending&&Math.abs(_ntfy.end-end)<1500&&_ntfy.topic===topic;
     var visible=document.visibilityState==='visible';
     // ultimi secondi con l'app aperta: basta il bip; l'avviso in attesa (anche se per un'ora diversa) diventa silenzioso
-    if(visible&&end-now<=4000){if(_ntfy.pending)_ntfyQuiet();return;}
+    if(visible&&end-now<=NTFY_QUIET_MS){if(_ntfy.pending)_ntfyQuiet();return;}
     if(!same||_ntfy.quiet)_ntfySchedule(end); // nuovo recupero, tempo cambiato, o app chiusa dopo il silenziamento
   }catch(e){console.warn('ntfy sync:',e);}
 }
 // Bip di fine recupero: non suona se per questo recupero e' in arrivo la notifica con suono
+// (suona invece se quella notifica non e' riuscita ad arrivare a ntfy)
 function _timerEndBeep(){
-  if(_ntfyTopic()&&_ntfy.lastEnd&&_restEndTime&&Math.abs(_ntfy.lastEnd-_restEndTime)<1500&&!_ntfy.lastQuiet)return;
+  var notifOk=!(_ntfy.failed&&_ntfy.req&&_ntfy.req.kind==='loud');
+  if(_ntfyTopic()&&_ntfy.lastEnd&&_restEndTime&&Math.abs(_ntfy.lastEnd-_restEndTime)<1500&&!_ntfy.lastQuiet&&notifOk)return;
   playBeep();
 }
 function ntfyGenTopic(){
@@ -515,29 +550,13 @@ function restToggle(){
   if(_restRunning){
     _restEndTime=Date.now()+(_restSec*1000);
     _acquireWakeLock(); // WakeLock: schermo acceso durante rest
-    clearInterval(_restInterval);
     // Auto-fullscreen se impostazione attiva (mode rest)
     if(S.settings&&S.settings.fullscreenOnRest){
       setTimeout(function(){
         if(!document.getElementById('rest-fs-overlay'))openTimerFullscreen('rest',-1);
       },120);
     }
-    _restInterval=setInterval(function(){
-      _restSec=Math.max(0,Math.round((_restEndTime-Date.now())/1000));
-      if(_restSec<=0){
-        _restSec=0;_restRunning=false;
-        clearInterval(_restInterval);_restInterval=null;
-        // Chiudi overlay FS se era il rest bar
-        if(_fsMode==='rest'||_fsMode===null){var _fo=document.getElementById('rest-fs-overlay');if(_fo){_fo.remove();_restFullscreenEl=null;document.body.style.overflow='';_fsMode=null;_fsEi=-1;}}
-        updateRestBar();
-        _releaseWakeLock(); // WakeLock release
-        _timerEndBeep();
-        if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
-        var bar=document.getElementById('rest-bar');
-        if(bar){bar.classList.add('flash');setTimeout(function(){bar.classList.remove('flash');},900);}
-        ping('Recupero finito');
-      } else { updateRestBar(); }
-    },500);
+    _restStartInterval();
   } else {
     clearInterval(_restInterval);_restInterval=null;
   }
@@ -556,23 +575,29 @@ function restAdjust(delta){
   _restSec=Math.max(5,_restSec+delta);
   _restTotal=Math.max(_restTotal,_restSec);
   _restEndTime=Date.now()+(_restSec*1000);
-  if(_restRunning){
-    // Riavvia intervallo dalla nuova posizione — nessuna sovrascrittura possibile
-    clearInterval(_restInterval);
-    _restInterval=setInterval(function(){
-      _restSec=Math.max(0,Math.round((_restEndTime-Date.now())/1000));
-      if(_restSec<=0){
-        _restSec=0;_restRunning=false;
-        clearInterval(_restInterval);_restInterval=null;
-        updateRestBar();_timerEndBeep();
-        if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
-        var bar=document.getElementById('rest-bar');
-        if(bar){bar.classList.add('flash');setTimeout(function(){bar.classList.remove('flash');},900);}
-        ping('Recupero finito');
-      } else {updateRestBar();}
-    },500);
-  }
+  if(_restRunning)_restStartInterval(); // riparte dalla nuova ora di fine
   updateRestBar();
+}
+// Recupero generale (barra in alto): conteggio sull'ora di fine, cosi' resta giusto anche se il telefono rallenta
+function _restStartInterval(){
+  clearInterval(_restInterval);
+  _restInterval=setInterval(function(){
+    _restSec=Math.max(0,Math.round((_restEndTime-Date.now())/1000));
+    if(_restSec<=0)_restFinish();else updateRestBar();
+  },500);
+}
+// Fine del recupero generale (a schermo acceso o al ritorno nell'app: stesso comportamento)
+function _restFinish(){
+  _restSec=0;_restRunning=false;
+  clearInterval(_restInterval);_restInterval=null;
+  if(_fsMode==='rest'||_fsMode===null)closeTimerFullscreen();
+  updateRestBar();
+  _releaseWakeLock();
+  _timerEndBeep();
+  if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
+  var bar=document.getElementById('rest-bar');
+  if(bar){bar.classList.add('flash');setTimeout(function(){bar.classList.remove('flash');},900);}
+  ping('Recupero finito');
 }
 function fmtSecRec(sec){
   if(!sec||sec==='')return '';
@@ -607,7 +632,7 @@ function openTimerFullscreen(mode,ei){
   ov.id='rest-fs-overlay';
   ov.className='fs-ov';
   ov.innerHTML=
-    '<button class="fs-close" onclick="closeTimerFullscreen()" aria-label="Riduci il timer">'+ic('chevdown')+'</button>'+
+    '<button class="fs-close" onclick="_fsDismiss()" aria-label="Riduci il timer">'+ic('chevdown')+'</button>'+
     '<div class="fs-title">'+esc(title)+'</div>'+
     '<div id="rest-fs-num" class="fs-num" role="timer">'+fmtSec(Math.max(0,curSec))+'</div>'+
     '<div class="fs-track"><div id="rest-fs-prog" class="fs-fill" style="width:'+pct+'%"></div></div>'+
@@ -619,11 +644,47 @@ function openTimerFullscreen(mode,ei){
     '<button class="fs-skip" onclick="restSkip()">Salta il recupero</button>';
   // niente zoom nel timer a schermo intero (pizzico a due dita e doppio tocco)
   ['gesturestart','gesturechange','gestureend'].forEach(function(ev){ov.addEventListener(ev,function(e){e.preventDefault();},{passive:false});});
-  ov.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
   ov.addEventListener('dblclick',function(e){e.preventDefault();});
+  // trascinando verso il basso il timer si riduce (il recupero continua nella barra in alto)
+  var drag=null,noClickUntil=0;
+  ov.addEventListener('touchstart',function(e){
+    drag=e.touches.length===1?{y:e.touches[0].clientY,dy:0,pts:[]}:null;
+    if(drag)ov.style.transition='none';
+  },{passive:true});
+  ov.addEventListener('touchmove',function(e){
+    e.preventDefault(); // la pagina sotto non scorre
+    if(!drag||e.touches.length!==1){drag=null;ov.style.transform='';return;}
+    drag.dy=Math.max(0,e.touches[0].clientY-drag.y);
+    var now=Date.now();drag.pts.push({dy:drag.dy,t:now});
+    while(drag.pts.length>2&&now-drag.pts[0].t>100)drag.pts.shift(); // velocita' sull'ultimo tratto (circa 0,1 s)
+    ov.style.transform=drag.dy?'translateY('+drag.dy+'px)':'';
+  },{passive:false});
+  var release=function(){
+    if(!drag)return;
+    var dy=drag.dy,p=drag.pts,v=p.length>1?(p[p.length-1].dy-p[0].dy)/Math.max(1,p[p.length-1].t-p[0].t):0;drag=null;
+    if(dy>8)noClickUntil=Date.now()+400; // dopo un trascinamento il dito che si alza non preme pulsanti
+    if(dy>Math.min(140,window.innerHeight*.18)||(dy>40&&v>.5))_fsDismiss(); // abbastanza in basso, o lanciato verso il basso
+    else if(dy){ov.style.transition='transform .3s cubic-bezier(.32,.72,0,1)';ov.style.transform='';}
+  };
+  ov.addEventListener('touchend',release,{passive:true});
+  ov.addEventListener('touchcancel',release,{passive:true});
+  ov.addEventListener('click',function(e){if(Date.now()<noClickUntil){e.stopPropagation();e.preventDefault();}},true);
   document.body.appendChild(ov);
   document.body.style.overflow='hidden';
   _restFullscreenEl=ov;
+}
+// Riduce il timer a schermo intero scorrendo verso il basso (freccia o trascinamento)
+function _fsDismiss(){
+  var ov=_restFullscreenEl;if(!ov)return;
+  var still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(still){closeTimerFullscreen();return;}
+  // chiuso subito (si puo' riaprire anche mentre scende); l'animazione finisce da sola
+  _restFullscreenEl=null;_fsMode=null;_fsEi=-1;document.body.style.overflow='';
+  ov.removeAttribute('id');ov.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id');});
+  ov.style.pointerEvents='none';
+  ov.style.transition='transform .28s cubic-bezier(.32,.72,0,1)';
+  ov.style.transform='translateY(100%)';
+  setTimeout(function(){if(ov.parentNode)ov.parentNode.removeChild(ov);},300);
 }
 function restSkip(){
   clearInterval(_restInterval);_restInterval=null;
@@ -736,8 +797,7 @@ function endSession(){
   _sess.durata=Math.round(_sessSec/60)||1;
   const totSerie=_sess.esercizi.reduce(function(a,e){return a+e.serie.filter(function(s){return s.completata;}).length;},0);
   const totEs=_sess.esercizi.filter(function(e){return e.serie.some(function(s){return s.completata;});}).length;
-  var totVol=0;
-  _sess.esercizi.forEach(function(e){e.serie.forEach(function(s){if(s.completata&&s.peso>0&&!s.warmup){var r=parseInt(s.rep)||0;totVol+=parseFloat(String(s.peso).replace(',','.'))*r;}});});
+  var totVol=sessVolume(_sess); // drop compresi, come in Storico e Progressi
   var esRiep='';_newPRs=[];
   var _sortedPrev=_sessByDateDesc();
   // Peso massimo dell'ultima volta: prima per codice esercizio, poi per nome (esercizi aggiunti al volo)
@@ -811,6 +871,8 @@ function saveSession(){
   _activeExTimerKey=null;_restTotal=_lastPreset;
   _sess=null;_sessSec=0;_sessStartTime=0;
   renderAll();ping('Allenamento salvato'+_prMsg);
+  _pgScroll.storico=0; // l'allenamento appena salvato e' in cima allo Storico
+  if(curPage==='storico')window.scrollTo(0,0);
   go('storico');
 }
 function cancelSession(){
@@ -891,7 +953,8 @@ function _unlockAudioElement() {
     try { navigator.audioSession.type = 'ambient'; } catch(e){}
   }
 }
-function playBeep() {
+// vol: volume da usare (anteprima nelle Impostazioni); senza, quello salvato
+function playBeep(vol) {
   if(navigator.vibrate) navigator.vibrate([150,60,150,60,300]);
   _initForegroundAudio();
 
@@ -900,7 +963,7 @@ function playBeep() {
       try { navigator.audioSession.type = 'ambient'; } catch(e){}
     }
     _gymAudioEl.currentTime = 0;
-    _gymAudioEl.volume = Math.max(0, Math.min(1, (S.settings&&S.settings.timerVolume!=null?S.settings.timerVolume:1.0)));
+    _gymAudioEl.volume = Math.max(0, Math.min(1, (typeof vol==='number'&&isFinite(vol))?vol:(S.settings&&S.settings.timerVolume!=null?S.settings.timerVolume:1.0)));
     var p = _gymAudioEl.play();
     if(p && typeof p.catch === 'function') {
       p.catch(function(e) {

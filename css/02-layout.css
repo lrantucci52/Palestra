@@ -1,21 +1,34 @@
 /* GymBoard — Barra in basso, pagine, titoli, card, liste, statistiche, pulsanti, campi, fogli, messaggi.
    I file css/ vanno caricati in ordine numerico: le regole dopo prevalgono su quelle prima. */
-/* ── Navigazione: solo tab bar (niente sidebar né hamburger) ── */
-.bot-nav{position:fixed;left:0;right:0;bottom:0;z-index:300;
-  background:var(--bar-bg);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
-  border-top:.5px solid var(--sep);padding-bottom:var(--safe-b);}
-.bn-items{display:flex;justify-content:space-around;height:var(--bot-h);max-width:640px;margin:0 auto;}
-.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  color:var(--mu);font-size:10px;font-weight:500;letter-spacing:.01em;cursor:pointer;user-select:none;
-  -webkit-tap-highlight-color:transparent;touch-action:manipulation;}
-.bn-item svg.i{width:25px;height:25px;stroke-width:1.8;}
+/* ── Navigazione: barra in basso a capsula di vetro, sospesa (stile iOS 26) ── */
+.bot-nav{position:fixed;left:16px;right:16px;bottom:var(--nav-b);z-index:300;max-width:480px;margin:0 auto;
+  padding:4px;border-radius:999px;background:var(--glass);border:.5px solid var(--glass-bd);
+  box-shadow:0 10px 34px rgba(0,0,0,.22),inset 0 .5px 0 var(--glass-hi);
+  backdrop-filter:blur(40px) saturate(190%);-webkit-backdrop-filter:blur(40px) saturate(190%);
+  transition:transform .32s cubic-bezier(.32,.72,0,1),opacity .2s;}
+.bn-items{position:relative;display:flex;height:calc(var(--bot-h) - 8px);}
+/* pillola sotto la pagina aperta: scorre da una voce all'altra (--i la imposta go(); 5 voci = 20% l'una) */
+.bn-items::before{content:'';position:absolute;top:0;bottom:0;left:calc(var(--i,0) * 20%);width:20%;
+  border-radius:999px;background:var(--pill);transition:left .42s cubic-bezier(.32,.72,0,1);}
+.bn-item{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border-radius:999px;color:var(--mu);font-size:10px;font-weight:600;letter-spacing:.01em;white-space:nowrap;
+  cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+.bn-item svg.i{width:25px;height:25px;fill:currentColor;stroke:none;transition:transform .15s;}
+.bn-item:active svg.i{transform:scale(.9);}
 .bn-item.on{color:var(--or);}
-.bn-item.on svg.i{stroke-width:2.1;}
+.bn-item:focus-visible{outline:2px solid var(--or);outline-offset:-2px;}
+.bn-item span{max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+/* iPhone stretti (320 px): barra piu' vicina ai bordi e testo appena piu' piccolo, cosi' "Impostazioni" entra */
+@media (max-width:360px){.bot-nav{left:8px;right:8px;padding:3px;}.bn-item{font-size:9.5px;letter-spacing:-.01em;}}
+/* tastiera aperta su un campo della pagina: la barra scende fuori dallo schermo, come nelle app iPhone */
+body.kb-on .bot-nav{transform:translateY(calc(100% + var(--nav-b) + 8px));opacity:0;pointer-events:none;}
+@media (prefers-reduced-motion:reduce){.bot-nav,.bn-items::before,.bn-item svg.i{transition:none;}}
+@media (prefers-reduced-transparency:reduce){.bot-nav{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none;}}
 
 /* ── Pagine ── */
 #mn{width:100%;}
 .pg{display:none;max-width:640px;margin:0 auto;
-  padding:calc(var(--safe-t) + 12px) 16px calc(var(--bot-h) + var(--safe-b) + 28px);}
+  padding:calc(var(--safe-t) + 12px) 16px calc(var(--bot-h) + var(--nav-b) + 28px);}
 .pg.on{display:block;animation:pgIn .2s ease;}
 @keyframes pgIn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
@@ -153,7 +166,7 @@ input[type=number]{-moz-appearance:textfield;}
 .co.sel::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2.5px solid var(--tx);}
 
 /* ── Toast (HUD) ── */
-.notif{position:fixed;left:50%;bottom:calc(var(--bot-h) + var(--safe-b) + 14px);
+.notif{position:fixed;left:50%;bottom:calc(var(--bot-h) + var(--nav-b) + 14px);
   transform:translate(-50%,12px);max-width:calc(100% - 32px);width:max-content;
   background:var(--c2);color:var(--tx);border-radius:14px;padding:12px 16px;
   font-size:15px;font-weight:500;letter-spacing:-.01em;z-index:2000;opacity:0;pointer-events:none;

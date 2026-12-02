@@ -127,16 +127,7 @@ function renderVolume(){
   var el=document.getElementById('vol-content');if(!el)return;
   var rawData=[];
   [...S.sessioni].filter(s=>s.data).sort((a,b)=>a.data.localeCompare(b.data)).forEach(function(sess){
-    var vol=0;
-    (sess.esercizi||[]).forEach(function(e){
-      (e.serie||[]).filter(s=>s.completata&&!s.warmup&&s.peso>0&&s.rep).forEach(function(s){
-        var r=parseFloat(String(s.rep))||0;vol+=+s.peso*r;
-        // Includi drops nel volume
-        if(s.drops&&s.drops.length)(s.drops).filter(function(d){return d.completata&&d.peso>0&&d.rep;}).forEach(function(d){
-          var dr=parseFloat(String(d.rep))||0;vol+=+d.peso*dr;
-        });
-      });
-    });
+    var vol=sessVolume(sess); // drop compresi
     if(vol>0)rawData.push({x:sess.data,y:Math.round(vol)});
   });
   // Aggregate by mode
@@ -153,7 +144,7 @@ function renderVolume(){
     });
     Object.keys(_agg).sort().forEach(function(k){data.push({x:k,y:_agg[k]});});
   }
-  if(!data.length){el.innerHTML='<div class="card"><div class="empty"><div class="et">Ancora nessun volume</div><div class="es">Il volume \u00e8 la somma di peso \u00d7 ripetizioni delle serie fatte. Inserisci entrambi durante l\u2019allenamento.</div></div></div>';return;}
+  if(!data.length){el.innerHTML='<div class="card"><div class="empty"><div class="et">Ancora nessun volume</div><div class="es">Il volume \u00e8 la somma di peso \u00d7 ripetizioni delle serie fatte, drop compresi. Inserisci entrambi durante l\u2019allenamento.</div></div></div>';return;}
   el.innerHTML='<div class="card mb chart-card"><canvas id="vol-chart" aria-label="Grafico del volume"></canvas></div><div id="vol-stats"></div>';
   setTimeout(function(){
     var canvas=document.getElementById('vol-chart');if(!canvas)return;
@@ -304,15 +295,7 @@ function renderCalendario(){
   var now=new Date();
   var monthSessions=S.sessioni.filter(function(s){return s.data.startsWith(monthStr);});
   var monthDays=new Set(monthSessions.map(function(s){return s.data;})).size;
-  var monthVol=Math.round(monthSessions.reduce(function(a,s){
-    if(!s.esercizi)return a;
-    return a+s.esercizi.reduce(function(b,e){
-      return b+(e.serie||[]).filter(function(s2){return s2.completata&&!s2.warmup&&s2.peso>0;}).reduce(function(c,s2){
-        var r=parseFloat(String(s2.rep))||0;
-        return c+s2.peso*r;
-      },0);
-    },0);
-  },0));
+  var monthVol=Math.round(monthSessions.reduce(function(a,s){return a+sessVolume(s);},0));
   var days=[];
   for(var i=0;i<startDow;i++)days.push(null);
   for(var d=1;d<=lastDay.getDate();d++){

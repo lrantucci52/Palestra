@@ -5,9 +5,8 @@
 (function(){
   try{localStorage.setItem('__test__','1');localStorage.removeItem('__test__');}
   catch(e){
+    // tema e installazione si avviano piu' sotto comunque: qui basta l'avviso
     document.addEventListener('DOMContentLoaded',function(){
-  _initTheme();
-  _initPWA();
       ping('Memoria non disponibile: i dati non verranno salvati','err');
     });
   }
@@ -140,51 +139,30 @@ document.addEventListener('visibilitychange',function(){
     var _ste=document.getElementById('sess-timer');
     if(_ste)_ste.textContent=fmtSec(_sessSec);
   }
-  (function(){
-    // Ricalcola rest bar
-    if(_restRunning&&_restEndTime>0){
-      _restSec=Math.max(0,Math.round((_restEndTime-Date.now())/1000));
-      if(_restSec<=0){
-        _restSec=0;_restRunning=false;
-        clearInterval(_restInterval);_restInterval=null;
-        if(!_ntfyTopic())playBeep();
-        if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
-        ping('Recupero finito');
-      }
-      updateRestBar();
-    }
-    // Ricalcola timer per-esercizio scaduti durante standby
-    if(_exTimers){
-      Object.keys(_exTimers).forEach(function(k){
-        var _t=_exTimers[k];
-        if(!_t||!_t.running)return;
-        _t.sec=Math.max(0,Math.round((_t.endTime-Date.now())/1000));
-        if(_t.sec<=0){
-          _t.sec=0;_t.running=false;
-          clearInterval(_t.interval);_t.interval=null;
-          var _eik=+k;
-          if(_fsMode==='ex'&&_fsEi===_eik){
-            var _fo=document.getElementById('rest-fs-overlay');
-            if(_fo){_fo.remove();_restFullscreenEl=null;document.body.style.overflow='';_fsMode=null;_fsEi=-1;}
-          }
-          if(!_ntfyTopic())playBeep();
-          if(navigator.vibrate)navigator.vibrate([100,50,100,50,200]);
-          if(_activeExTimerKey===_eik)_activeExTimerKey=null;
-          _releaseWakeLock();
-          updateExTimerDisplay(_eik);
-        } else {
-          updateExTimerDisplay(+k);
-        }
-      });
-      var _activeExKey=Object.keys(_exTimers).find(function(k){return _exTimers[k]&&_exTimers[k].running;});
-      if(_activeExKey!==undefined){
-        var _at=_exTimers[+_activeExKey];
-        _restSec=_at.sec;_restRunning=_at.running;_restEndTime=_at.endTime;
-        updateRestBar();
-      }
-    }
-  })();
+  // Recuperi finiti mentre l'app era in background (l'iPhone ferma i timer interni):
+  // stessa chiusura che a schermo acceso, con un solo suono e una sola vibrazione
+  var _now=Date.now(),_active=null;
+  Object.keys(_exTimers).forEach(function(k){
+    var _t=_exTimers[k];
+    if(!_t||!_t.running)return;
+    _t.sec=Math.max(0,Math.round((_t.endTime-_now)/1000));
+    if(_t.sec<=0)_exFinish(_t,+k,true);
+    else{updateExTimerDisplay(+k);_active=_t;}
+  });
+  if(_active){
+    _restSec=_active.sec;_restRunning=true;_restEndTime=_active.endTime;
+    updateRestBar();
+  } else if(_restRunning&&_restEndTime>0){
+    _restSec=Math.max(0,Math.round((_restEndTime-_now)/1000));
+    if(_restSec<=0)_restFinish();else updateRestBar();
+  }
 });
+// Tastiera: barra in basso nascosta mentre si scrive in un campo
+document.addEventListener('focusin',function(e){if(_isTyping(e.target))document.body.classList.add('kb-on');});
+document.addEventListener('focusout',_kbCheck);
+document.addEventListener('click',_kbCheck);
+// torna la connessione: ripete subito l'eventuale richiesta a ntfy non arrivata
+window.addEventListener('online',function(){_ntfyRetry();});
 // pagehide: più affidabile di beforeunload su iOS
 window.addEventListener('pagehide',function(){quickSaveSession();});
 // Lancia dopo che la pagina è visibile

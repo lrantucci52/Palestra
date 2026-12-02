@@ -16,6 +16,10 @@
   gap:22px;padding:calc(var(--safe-t) + 72px) 24px calc(var(--safe-b) + 24px);
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;}
 .fs-ov *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+/* entra dal basso e si riduce verso il basso (freccia o trascinamento): l'ombra si vede solo mentre scorre */
+.fs-ov{animation:fsIn .36s cubic-bezier(.32,.72,0,1);box-shadow:0 -10px 30px rgba(0,0,0,.28);}
+@keyframes fsIn{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.fs-ov{animation:none}}
 .fs-title{overflow-wrap:anywhere;}
 /* telefono in orizzontale / schermi bassi: tutto entra senza toccare il pulsante in alto */
 @media (max-height:520px){

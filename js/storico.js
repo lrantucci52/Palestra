@@ -49,7 +49,7 @@ function renderStorico(){
         html+='<h2 class="list-h">'+MM[+p[1]-1]+' '+p[0]+'</h2><div class="list">';
       }
       const totSerie=sess.esercizi?sess.esercizi.reduce(function(a,e){return a+(e.serie?e.serie.filter(function(s){return s.completata;}).length:0);},0):0;
-      const totVol=sess.esercizi?Math.round(sess.esercizi.reduce(function(a,e){return a+(e.serie||[]).filter(function(s){return s.completata&&!s.warmup&&+s.peso>0;}).reduce(function(av,s){var r=parseFloat(s.rep)||0;return av+(+s.peso*r);},0);},0)):0;
+      const totVol=Math.round(sessVolume(sess));
       var dd=new Date(sess.data+'T12:00:00');
       var info=[(sess.durata||0)+' min',totSerie+(totSerie===1?' serie':' serie')];
       if(totVol>0)info.push(totVol>=1000?fmtKg((totVol/1000).toFixed(1))+' t':totVol+' kg');
@@ -84,7 +84,7 @@ function openStoricoDetail(sessId){
     var _GG=['domenica','luned\u00ec','marted\u00ec','mercoled\u00ec','gioved\u00ec','venerd\u00ec','sabato'];
     var _MM=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
     var _dl=_GG[_dd.getDay()]+' '+_dd.getDate()+' '+_MM[_dd.getMonth()]+(_dd.getFullYear()!==new Date().getFullYear()?' '+_dd.getFullYear():'');
-    var _vol=0;(sess.esercizi||[]).forEach(function(e){(e.serie||[]).forEach(function(z){if(z.completata&&!z.warmup&&+z.peso>0)_vol+=(+z.peso)*(parseFloat(z.rep)||0);});});
+    var _vol=sessVolume(sess);
     var _volTxt=_vol>=1000?fmtKg(Math.round(_vol/100)/10)+'<span class="stat-u"> t</span>':Math.round(_vol)+'<span class="stat-u"> kg</span>';
     let html='<div class="det-date">'+_dl.replace(/^./,function(c){return c.toUpperCase();})+', '+relDate(sess.data)+'</div>'+
       '<div class="sum-stats">'+

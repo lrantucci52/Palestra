@@ -48,9 +48,7 @@ function previewVolume(inp){
   var v=+inp.value;
   var lbl=document.getElementById('set-vol-label');
   if(lbl)lbl.textContent=Math.round(v*100)+'%';
-  // Aggiorna subito in memoria (senza salvare) per sentire l'anteprima
-  if(!S.settings)S.settings={};
-  S.settings.timerVolume=v;
+  // l'anteprima suona con playBeep(valore): il volume in uso cambia solo con Salva
 }
 function saveSettings(){
   var _ntS=document.getElementById('set-ntfy-topic');
@@ -220,10 +218,10 @@ function renderEsDb(){
   if(emp)emp.style.display='none';
   list.innerHTML=filtered.map(function(n){
     var useCount=_esDbUseCount(n);
-    var safe=n.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/'/g,'&#39;');
-    var esc=n.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-    return '<span class="esdb-tag">'+safe+(useCount>0?'<span class="esdb-count">in scheda</span>':'')+
-      '<button onclick="delEsDb(\''+esc+'\');event.stopPropagation()" title="Rimuovi">&#x2715;</button></span>';
+    // nome come testo della pagina e come stringa JS dentro onclick (virgolette, apostrofi, < >)
+    var js=esc(n.replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
+    return '<span class="esdb-tag">'+esc(n)+(useCount>0?'<span class="esdb-count">in scheda</span>':'')+
+      '<button onclick="delEsDb(\''+js+'\');event.stopPropagation()" title="Rimuovi" aria-label="Rimuovi '+esc(n)+'">&#x2715;</button></span>';
   }).join('');
 }
 function _esDbUseCount(nome){
@@ -272,7 +270,8 @@ function renderPresaDb(){
   }
   if(emp)emp.style.display='none';
   list.innerHTML=filtered.map(function(n){
-    return '<span class="presadb-tag">'+n+'<button onclick="delPresaDb(\''+n.replace(/'/g,"\\'")+'\')\" title="Rimuovi">&#x2715;</button></span>';
+    var js=esc(n.replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
+    return '<span class="presadb-tag">'+esc(n)+'<button onclick="delPresaDb(\''+js+'\')" title="Rimuovi" aria-label="Rimuovi '+esc(n)+'">&#x2715;</button></span>';
   }).join('');
 }
 function delPresaDb(nome){

@@ -115,6 +115,18 @@ function _sessByDateDesc(){
   }
   return c.arr;
 }
+// Volume (kg x ripetizioni) di un esercizio: serie fatte, non di riscaldamento, piu' i loro drop fatti.
+// Unico calcolo per Storico, Progressi, Calendario e riepilogo: stesso numero ovunque.
+function esVolume(e){
+  var v=0;
+  (e.serie||[]).forEach(function(s){
+    if(!s.completata||s.warmup||!(+s.peso>0))return;
+    v+=(+s.peso)*(parseFloat(s.rep)||0);
+    (s.drops||[]).forEach(function(d){if(d.completata&&+d.peso>0)v+=(+d.peso)*(parseFloat(d.rep)||0);});
+  });
+  return v;
+}
+function sessVolume(sess){return (sess.esercizi||[]).reduce(function(a,e){return a+esVolume(e);},0);}
 function lastSessForGiorno(gId){
   return _sessByDateDesc().find(s=>s.schedaId===gId)||null;
 }
@@ -158,16 +170,35 @@ function streakCount(){
 // NAVIGAZIONE
 // ══════════════════════════════════════════
 let curPage='home';
+// Ogni pagina ricorda dove era stata lasciata (le pagine condividono lo scorrimento della finestra)
+var _pgScroll={};
 function go(pg){
+  var prev=curPage;
+  if(pg!==prev)_pgScroll[prev]=window.scrollY;
   curPage=pg;
   document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
   const el=document.getElementById('pg-'+pg);
   if(el)el.classList.add('on');
   document.querySelectorAll('[data-pg]').forEach(n=>n.classList.toggle('on',n.dataset.pg===pg));
+  // la pillola della barra in basso scorre sotto la voce della pagina aperta
+  var items=[...document.querySelectorAll('.bn-item')],idx=items.findIndex(n=>n.dataset.pg===pg);
+  var bar=document.querySelector('.bn-items');if(bar&&idx>=0)bar.style.setProperty('--i',idx);
   if(pg==='home')renderHome();
   else if(pg==='scheda')renderScheda();
   else if(pg==='storico')renderStorico();
   else if(pg==='progressi')renderProgressi();
+  if(pg!==prev)window.scrollTo(0,_pgScroll[pg]||0);
+  else window.scrollTo({top:0,behavior:'smooth'}); // tocco sulla pagina gia' aperta: torna in cima, come su iPhone
+}
+// Campo visibile in cui si scrive con la tastiera (non interruttori, cursori, pulsanti)
+function _isTyping(el){
+  return !!el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!/^(checkbox|radio|range|button|submit|reset|file|color|image)$/i.test(el.type)))
+    &&el.getClientRects().length>0;
+}
+// Barra in basso nascosta mentre la tastiera e' aperta (ricontrollata dopo ogni tocco: un campo
+// tolto dalla pagina mentre era attivo non avvisa quando perde la tastiera)
+function _kbCheck(){
+  setTimeout(function(){document.body.classList.toggle('kb-on',_isTyping(document.activeElement));},60);
 }
 function openMo(id){hideUndo();const el=document.getElementById(id);if(el)el.classList.add('open');}
 function closeMo(){
@@ -175,6 +206,9 @@ function closeMo(){
   var _sei=document.getElementById('es-sess-ei');if(_sei)_sei.value='';
   var _spw=document.getElementById('es-save-plan-wrap');if(_spw)_spw.style.display='none';
   document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open');});
+  // il campo attivo nel foglio chiuso lascia la tastiera; la barra in basso torna visibile
+  var _ae=document.activeElement;if(_ae&&_ae.closest&&_ae.closest('.mo')&&_ae.blur)_ae.blur();
+  _kbCheck();
   // B02: shield trasparente 220ms per bloccare click-through
   var _sh=document.createElement('div');
   _sh.style.cssText='position:fixed;inset:0;z-index:9998;pointer-events:all;background:transparent;';
