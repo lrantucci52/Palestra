@@ -507,9 +507,13 @@ input[type=number]{-moz-appearance:textfield;}
 .peso-in{display:flex;gap:10px;}
 .peso-in .fi{flex:1;margin:0;}
 .imc-bar{position:relative;height:6px;border-radius:3px;margin:14px 0 6px;
-  background:linear-gradient(90deg,#64D2FF 0%,#30D158 28%,#FFD60A 56%,#FF453A 100%);}
+  /* scala 15-40: 18,5 = 14%, 25 = 40%, 30 = 60% */
+  background:linear-gradient(90deg,#64D2FF 0%,#64D2FF 12%,#30D158 16%,#30D158 38%,#FFD60A 42%,#FFD60A 58%,#FF9F0A 62%,#FF453A 100%);}
 .imc-dot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.4);}
-.imc-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--mu);font-variant-numeric:tabular-nums;}
+.imc-scale{position:relative;height:14px;font-size:11px;color:var(--mu);font-variant-numeric:tabular-nums;}
+.imc-scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;}
+.imc-scale span:first-child{transform:none;}
+.imc-scale span:last-child{transform:translateX(-100%);}
 
 /* ── 1RM ── */
 .rm-formula-row{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--fill2);border:none;border-radius:10px;margin-bottom:6px;}
@@ -545,7 +549,8 @@ input[type=number]{-moz-appearance:textfield;}
   .stat-v{font-size:24px;}
 }
 /* parole lunghe nelle colonne strette: vanno a capo con il trattino invece di uscire */
-.stat-l,.kl{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word;}
+.stat-l,.kl{overflow-wrap:break-word;}
+@media(max-width:360px){.stat-l,.kl{-webkit-hyphens:auto;hyphens:auto;}}
 .btn,.bn-item,.p-tab,.row{touch-action:manipulation;}
 
 /* ── Dettagli sessione ── */
@@ -561,10 +566,24 @@ input[type=number]{-moz-appearance:textfield;}
 
 /* ── Timer a schermo intero ── */
 .fs-ov{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:22px;padding:calc(var(--safe-t) + 24px) 24px calc(var(--safe-b) + 24px);}
-.fs-close{position:absolute;top:calc(var(--safe-t) + 12px);right:16px;width:32px;height:32px;border-radius:50%;border:none;
-  background:var(--fill);color:var(--mu);display:flex;align-items:center;justify-content:center;cursor:pointer;}
-.fs-close svg.i{width:15px;height:15px;stroke-width:2.6;}
+  gap:22px;padding:calc(var(--safe-t) + 72px) 24px calc(var(--safe-b) + 24px);
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;}
+.fs-ov *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.fs-title{overflow-wrap:anywhere;}
+/* telefono in orizzontale / schermi bassi: tutto entra senza toccare il pulsante in alto */
+@media (max-height:520px){
+  .fs-ov{gap:8px;padding-top:calc(var(--safe-t) + 64px);padding-bottom:calc(var(--safe-b) + 12px);}
+  .fs-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw;}
+  .fs-num{font-size:min(30vw,30vh);}
+  .fs-ctrl{margin-top:4px;}
+  .fs-adj{width:52px;height:52px;}
+  .fs-tog{height:52px;min-width:110px;}
+  .fs-skip{min-height:36px;}
+}
+.fs-close{position:absolute;top:calc(var(--safe-t) + 10px);left:50%;transform:translateX(-50%);width:48px;height:48px;border-radius:50%;border:none;
+  background:var(--fill);color:var(--tx);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.fs-close:active{opacity:.6;}
+.fs-close svg.i{width:24px;height:24px;stroke-width:2.6;}
 .fs-title{font-size:17px;font-weight:600;color:var(--mu);text-align:center;max-width:90%;}
 .fs-num{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:min(30vw,128px);font-weight:600;letter-spacing:-.03em;line-height:1;color:var(--tx);}
 .fs-track{width:min(78vw,320px);height:6px;border-radius:3px;background:var(--fill2);overflow:hidden;}
@@ -752,7 +771,7 @@ input[type=number]{-moz-appearance:textfield;}
 #pg-scheda .ph{align-items:center;}
 .p-tab{padding:0 6px;}
 /* Area di tocco minima ~44pt senza cambiare l'aspetto */
-.ext-btn,.rest-adj.sm,.set-w,.icon-btn,.ro-btn,.fs-close,.peso-hist-del{position:relative;}
+.ext-btn,.rest-adj.sm,.set-w,.icon-btn,.ro-btn,.peso-hist-del{position:relative;}
 .ext-btn::after,.rest-adj.sm::after,.set-w::after,.icon-btn::after,.fs-close::after,.peso-hist-del::after{content:'';position:absolute;inset:-5px;}
 .ro-btn::after{content:'';position:absolute;inset:-1px -5px;}
 .ex-timer{gap:10px;}
@@ -1326,6 +1345,7 @@ var _IC={
   gear:'<path d="M4 7h9.5M17.5 7H20M4 17h3M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   play:'<path d="M8 5.6v12.8a.9.9 0 0 0 1.4.8l10-6.4a.9.9 0 0 0 0-1.5l-10-6.4a.9.9 0 0 0-1.4.7z" fill="currentColor" stroke="none"/>',
   chev:'<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
+  chevdown:'<path d="m5.5 9 6.5 6.5L18.5 9"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   pencil:'<path d="M14.5 5.5 18.5 9.5M4.5 19.5l1-4.2L16 4.8a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5z"/>',
   check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
@@ -1544,14 +1564,14 @@ function renderPesoWidget(){
   if(latest){
     h+='<div class="stats" style="padding:16px 0 2px;margin:0 -16px">'+
       '<div class="stat"><div class="stat-v">'+fmtKg(latest.kg)+'<span class="stat-u"> kg</span></div><div class="stat-l">Ultima pesata</div></div>'+
-      '<div class="stat"><div class="stat-v">'+(diff===null?'–':(diff>0?'+':diff<0?'−':'')+fmtKg(Math.abs(diff)))+'</div><div class="stat-l">Dalla precedente</div></div>'+
-      '<div class="stat"><div class="stat-v">'+(imc!==null?fmtKg(imc):'–')+'</div><div class="stat-l">'+(imc!==null?'IMC, '+imcCat.toLowerCase():'IMC')+'</div></div>'+
+      '<div class="stat"><div class="stat-v">'+(diff===null?'–':(diff>0?'+':diff<0?'−':'')+fmtKg(Math.abs(diff)))+'</div><div class="stat-l">Variazione</div></div>'+
+      '<div class="stat"><div class="stat-v">'+(imc!==null?fmtKg(imc):'–')+'</div><div class="stat-l">IMC'+(imc!==null?'<br>'+imcCat.toLowerCase():'')+'</div></div>'+
     '</div>';
     if(sorted.length>1)h+='<div style="position:relative;height:120px;margin-top:14px"><canvas id="peso-chart-canvas"></canvas></div>';
     if(imc!==null){
       var pct=Math.min(98,Math.max(2,((imc-15)/25)*100));
       h+='<div class="imc-bar" role="img" aria-label="IMC '+fmtKg(imc)+'"><div class="imc-dot" style="left:'+pct.toFixed(1)+'%"></div></div>'+
-        '<div class="imc-scale"><span>15</span><span>18,5</span><span>25</span><span>30</span><span>40</span></div>';
+        '<div class="imc-scale" aria-hidden="true">'+[15,18.5,25,30,40].map(function(v){return '<span style="left:'+((v-15)/25*100)+'%">'+fmtKg(v)+'</span>';}).join('')+'</div>';
     } else {
       h+='<div class="list-f" style="margin:12px 0 0">Aggiungi la tua altezza nelle Impostazioni per vedere l’IMC.</div>';
     }
@@ -3377,7 +3397,7 @@ function openTimerFullscreen(mode,ei){
   ov.id='rest-fs-overlay';
   ov.className='fs-ov';
   ov.innerHTML=
-    '<button class="fs-close" onclick="closeTimerFullscreen()" aria-label="Chiudi schermo intero">'+ic('x')+'</button>'+
+    '<button class="fs-close" onclick="closeTimerFullscreen()" aria-label="Riduci il timer">'+ic('chevdown')+'</button>'+
     '<div class="fs-title">'+esc(title)+'</div>'+
     '<div id="rest-fs-num" class="fs-num" role="timer">'+fmtSec(Math.max(0,curSec))+'</div>'+
     '<div class="fs-track"><div id="rest-fs-prog" class="fs-fill" style="width:'+pct+'%"></div></div>'+
@@ -3387,6 +3407,10 @@ function openTimerFullscreen(mode,ei){
       '<button class="fs-adj" onclick="'+plusFn+'" aria-label="Più 15 secondi">+15</button>'+
     '</div>'+
     '<button class="fs-skip" onclick="restSkip()">Salta il recupero</button>';
+  // niente zoom nel timer a schermo intero (pizzico a due dita e doppio tocco)
+  ['gesturestart','gesturechange','gestureend'].forEach(function(ev){ov.addEventListener(ev,function(e){e.preventDefault();},{passive:false});});
+  ov.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
+  ov.addEventListener('dblclick',function(e){e.preventDefault();});
   document.body.appendChild(ov);
   document.body.style.overflow='hidden';
   _restFullscreenEl=ov;
@@ -3423,7 +3447,8 @@ function _updateRestFullscreen(){
   var p=document.getElementById('rest-fs-prog');
   if(p)p.style.width=(curTotal>0?Math.max(0,Math.round((curSec/curTotal)*100)):0)+'%';
   var tb=document.getElementById('rest-fs-toggle');
-  if(tb)tb.textContent=isRun?'Pausa':(curSec<=0?'Fatto':(curSec<curTotal?'Riprendi':'Avvia'));
+  // stessa logica della barra del recupero: fermo a meta' = Riprendi (anche dopo un +15)
+  if(tb)tb.textContent=isRun?'Pausa':(curSec<=0?'Fatto':((curSec<curTotal||(isEx?_activeExTimerKey===_fsEi:_restState()==='paused'))?'Riprendi':'Avvia'));
 }
 
 
