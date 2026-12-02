@@ -3155,57 +3155,83 @@ function renderSessionPage(){
 // una notifica all'app ntfy sul telefono all'ora esatta di fine recupero.
 // Se il timer viene messo in pausa, saltato o cambiato, la notifica viene annullata/riprogrammata.
 var NTFY_SERVER='https://ntfy.sh';
-// Un solo identificativo fisso: programmare di nuovo SOSTITUISCE l'avviso in attesa senza lasciare tracce.
-// (Le cancellazioni esplicite invece restano salvate su ntfy e l'app iPhone le mostra come notifiche
-//  in piu': per questo si annulla solo quando e' davvero necessario.)
+// Come funziona (iPhone congela le app web appena vanno in background, quindi ogni richiesta
+// deve partire mentre GymBoard e' aperta):
+// - quando parte un recupero si programma subito su ntfy un avviso con suono per l'ora di fine;
+// - se il recupero cambia (+15, -15, nuovo recupero) l'avviso viene SOSTITUITO (stesso identificativo
+//   fisso): la sostituzione non lascia tracce;
+// - non si cancella mai (le cancellazioni restano salvate su ntfy e l'app iPhone le mostra come notifiche
+//   in piu'): quando l'avviso non serve piu' (pausa, skip, fine allenamento, fine recupero con l'app
+//   aperta) lo si sostituisce con una versione silenziosa (priorita' 1: niente suono ne' banner).
 var NTFY_SID='gymboard-timer';
-var _ntfy={pending:false,end:0,topic:'',lastEnd:0};
+var _ntfy={pending:false,quiet:false,end:0,at:0,topic:'',lastEnd:0,lastQuiet:false};
 var _ntfyQ=Promise.resolve(); // richieste in fila, nell'ordine in cui partono
 function _ntfyTopic(){return ((S.settings&&S.settings.ntfyTopic)||'').trim();}
+// Richiesta a ntfy con nuovi tentativi: ntfy.sh risponde 429 se arrivano troppe richieste dallo stesso
+// indirizzo, e in palestra la connessione puo' cadere per un attimo. Se fallisce del tutto lo si dice.
 function _ntfyReq(url,opts){
-  _ntfyQ=_ntfyQ.then(function(){
-    return fetch(url,Object.assign({keepalive:true},opts||{})).catch(function(e){console.warn('ntfy:',e);});
+  var tries=0;
+  var once=function(){
+    tries++;
+    return fetch(url,Object.assign({keepalive:true},opts||{})).then(function(r){
+      if(r.ok)return r;
+      if((r.status===429||r.status>=500)&&tries<4)return new Promise(function(res){setTimeout(res,2500*tries);}).then(once);
+      throw new Error('HTTP '+r.status);
+    },function(e){
+      if(tries<4)return new Promise(function(res){setTimeout(res,2500*tries);}).then(once);
+      throw e;
+    });
+  };
+  _ntfyQ=_ntfyQ.then(once).catch(function(e){
+    console.warn('ntfy:',e);
+    if(opts&&opts.method==='POST'&&/priority=5/.test(url))ping('Notifica di fine recupero non programmata: controlla la connessione','err');
   });
   return _ntfyQ;
 }
-function _ntfyCancel(){
-  if(!_ntfy.pending)return;
-  _ntfyReq(NTFY_SERVER+'/'+encodeURIComponent(_ntfy.topic)+'/'+NTFY_SID+'/delete');
-  _ntfy.pending=false;_ntfy.end=0;_ntfy.lastEnd=0;
+// pubblica (o sostituisce) l'avviso programmato; ntfy accetta ritardi di almeno 10 secondi
+function _ntfyPublish(topic,atSec,prio,msg){
+  var at=Math.max(atSec,Math.ceil(Date.now()/1000)+10);
+  _ntfyReq(NTFY_SERVER+'/'+encodeURIComponent(topic)+'/'+NTFY_SID+'?delay='+at+'&title='+encodeURIComponent('GymBoard')+'&priority='+prio,
+    {method:'POST',body:msg});
+  return at;
 }
 function _ntfySchedule(endMs){
   var topic=_ntfyTopic();if(!topic)return;
   if(_ntfy.pending&&_ntfy.topic!==topic)_ntfyCancel();
-  // ntfy accetta ritardi di almeno 10 secondi
-  var at=Math.max(Math.ceil(endMs/1000),Math.ceil(Date.now()/1000)+10);
   var nome=(_activeExTimerKey!==null&&_sess&&_sess.esercizi[_activeExTimerKey])?_sess.esercizi[_activeExTimerKey].nome:'';
   var msg=nome?'Recupero finito. Prossima serie: '+nome+'.':'Recupero finito. Tocca alla prossima serie.';
-  _ntfy.pending=true;_ntfy.end=endMs;_ntfy.lastEnd=endMs;_ntfy.topic=topic;
-  _ntfyReq(NTFY_SERVER+'/'+encodeURIComponent(topic)+'/'+NTFY_SID+'?delay='+at+'&title='+encodeURIComponent('GymBoard')+'&priority=5',
-    {method:'POST',body:msg});
+  _ntfy.at=_ntfyPublish(topic,Math.ceil(endMs/1000),5,msg);
+  _ntfy.pending=true;_ntfy.quiet=false;_ntfy.end=endMs;_ntfy.topic=topic;_ntfy.lastEnd=endMs;_ntfy.lastQuiet=false;
 }
-// Regole:
-// - app aperta: nessun avviso, suona il bip interno
-// - app in background/telefono bloccato con recupero in corso: si programma l'avviso
-// - avviso gia' programmato e il timer cambia: si sostituisce; se il timer si ferma: si annulla
-// - avviso gia' scaduto (consegnato): nessuna richiesta
+// l'app e' aperta a fine recupero: suona il bip interno, l'avviso arriva silenzioso
+function _ntfyQuiet(){
+  if(!_ntfy.pending||_ntfy.quiet)return;
+  _ntfyPublish(_ntfy.topic,_ntfy.at,1,'Recupero finito.');
+  _ntfy.quiet=true;_ntfy.lastQuiet=true;
+}
+// il recupero si e' fermato (pausa, skip, fine allenamento): l'avviso non deve suonare
+function _ntfyCancel(){
+  if(!_ntfy.pending)return;
+  if(!_ntfy.quiet)_ntfyPublish(_ntfy.topic,0,1,'Recupero interrotto.');
+  _ntfy.pending=false;_ntfy.quiet=false;_ntfy.end=0;_ntfy.lastEnd=0;
+}
 function _ntfySync(){
   try{
     var now=Date.now();
-    if(_ntfy.pending&&_ntfy.end<=now){_ntfy.pending=false;} // gia' consegnato
+    if(_ntfy.pending&&_ntfy.end<=now){_ntfy.pending=false;_ntfy.quiet=false;} // ora di fine passata: consegnato
     var topic=_ntfyTopic();
     var end=(topic&&_sess&&_restRunning&&_restEndTime>now)?_restEndTime:0;
     if(!end){if(_ntfy.pending)_ntfyCancel();return;}
-    if(_ntfy.pending){
-      if(Math.abs(_ntfy.end-end)>=1500||_ntfy.topic!==topic)_ntfySchedule(end);
-      return;
-    }
-    if(document.visibilityState!=='visible')_ntfySchedule(end);
+    var same=_ntfy.pending&&Math.abs(_ntfy.end-end)<1500&&_ntfy.topic===topic;
+    var visible=document.visibilityState==='visible';
+    // ultimi secondi con l'app aperta: basta il bip; l'avviso in attesa (anche se per un'ora diversa) diventa silenzioso
+    if(visible&&end-now<=4000){if(_ntfy.pending)_ntfyQuiet();return;}
+    if(!same||_ntfy.quiet)_ntfySchedule(end); // nuovo recupero, tempo cambiato, o app chiusa dopo il silenziamento
   }catch(e){console.warn('ntfy sync:',e);}
 }
-// Bip di fine recupero: se per questo recupero e' stata programmata la notifica, suona gia' quella
+// Bip di fine recupero: non suona se per questo recupero e' in arrivo la notifica con suono
 function _timerEndBeep(){
-  if(_ntfy.lastEnd&&_restEndTime&&Math.abs(_ntfy.lastEnd-_restEndTime)<1500&&_ntfyTopic())return;
+  if(_ntfyTopic()&&_ntfy.lastEnd&&_restEndTime&&Math.abs(_ntfy.lastEnd-_restEndTime)<1500&&!_ntfy.lastQuiet)return;
   playBeep();
 }
 function ntfyGenTopic(){
