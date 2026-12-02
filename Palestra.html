@@ -535,10 +535,17 @@ input[type=number]{-moz-appearance:textfield;}
 
 @media(max-width:360px){
   .pt{font-size:30px;}
-  .rest-num{font-size:34px;min-width:88px;}
-  .rest-toggle-btn{min-width:84px;}
-  .set-hdr,.set-row-swipe,.drop-row{grid-template-columns:26px 1fr 1fr 32px 44px;gap:6px;}
+  .rest-num{font-size:30px;min-width:0;}
+  .rest-toggle-btn{min-width:80px;padding:0 12px;}
+  .rest-adj{min-width:40px;height:40px;}
+  .set-hdr,.set-row-swipe,.drop-row{grid-template-columns:28px 1fr 1fr 32px 44px;gap:6px;}
+  .set-hdr{font-size:10px;letter-spacing:0;}
+  .p-tab{font-size:12px;padding:0 3px;}
+  .stat{padding:0 10px;}
+  .stat-v{font-size:24px;}
 }
+/* parole lunghe nelle colonne strette: vanno a capo con il trattino invece di uscire */
+.stat-l,.kl{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word;}
 .btn,.bn-item,.p-tab,.row{touch-action:manipulation;}
 
 /* ── Dettagli sessione ── */
@@ -887,7 +894,7 @@ input[type=number]{-moz-appearance:textfield;}
   <div class="mb2">
     <div class="sh-h"><button class="sh-l" data-a="close-mo">Annulla</button><div class="sh-t" id="giorno-mo-title">Nuovo giorno</div><button class="sh-r" data-a="save-giorno">Salva</button></div>
     <div class="fl"><label class="flb" for="g-nome">Nome</label>
-      <input class="fi" id="g-nome" placeholder="Es. Giorno A — Push" autocomplete="off"/>
+      <input type="text" class="fi" id="g-nome" placeholder="Es. Giorno A — Push" autocomplete="off"/>
     </div>
     <div class="fl"><span class="flb">Colore</span>
       <div class="cpc" id="g-cpc" role="radiogroup" aria-label="Colore del giorno">
@@ -913,7 +920,7 @@ input[type=number]{-moz-appearance:textfield;}
   <div class="mb2">
     <div class="sh-h"><button class="sh-l" data-a="close-mo">Annulla</button><div class="sh-t" id="es-mo-title">Nuovo esercizio</div><button class="sh-r" data-a="save-esercizio">Salva</button></div>
     <div class="fl" style="position:relative" id="es-nome-wrap"><label class="flb" for="es-nome">Nome</label>
-      <input class="fi" id="es-nome" placeholder="Es. Panca piana" autocomplete="off"
+      <input type="text" class="fi" id="es-nome" placeholder="Es. Panca piana" autocomplete="off"
         oninput="filterEsDb(this)" onfocus="filterEsDb(this)"
         onblur="setTimeout(hideEsDbDrop,180)"
         onkeydown="if(event.key==='Escape'){event.preventDefault();hideEsDbDrop();}">
@@ -924,7 +931,7 @@ input[type=number]{-moz-appearance:textfield;}
         <input class="fi" id="es-serie" type="number" placeholder="4" min="1" inputmode="numeric" oninput="onSerieChange()"/>
       </div>
       <div class="fl" id="es-rep-uniform-wrap"><label class="flb" for="es-rep">Ripetizioni</label>
-        <input class="fi" id="es-rep" placeholder="8-10"/>
+        <input type="text" class="fi" id="es-rep" placeholder="8-10"/>
       </div>
     </div>
     <div class="fl"><label class="flb" for="es-recupero">Recupero</label>
@@ -935,13 +942,13 @@ input[type=number]{-moz-appearance:textfield;}
     </button>
     <div id="es-adv-section" style="display:none">
       <div class="fl" style="position:relative"><label class="flb" for="es-presa">Presa</label>
-        <input class="fi" id="es-presa" placeholder="Facoltativa, es. presa larga, manubri" autocomplete="off" oninput="filterPresaDb(this)" onfocus="filterPresaDb(this)" onblur="setTimeout(hidePresaDrop,180)" onkeydown="if(event.key==='Escape'){event.preventDefault();hidePresaDrop();}">
+        <input type="text" class="fi" id="es-presa" placeholder="Facoltativa, es. presa larga, manubri" autocomplete="off" oninput="filterPresaDb(this)" onfocus="filterPresaDb(this)" onblur="setTimeout(hidePresaDrop,180)" onkeydown="if(event.key==='Escape'){event.preventDefault();hidePresaDrop();}">
         <div id="es-presa-drop" class="ac-drop" style="display:none"></div>
         <div class="hint">Con la stessa presa i progressi finiscono nello stesso grafico; con una presa diversa l'esercizio viene seguito a parte.</div>
       </div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Stesse ripetizioni in ogni serie</div><div class="cell-s">Disattiva per indicarle serie per serie</div></div>
-          <label class="sw"><input type="checkbox" id="es-rep-uniform-toggle" checked onchange="toggleRepMode(this)"/><span class="sw-track" id="es-rut-track"></span><span class="sw-thumb" id="es-rut-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="es-rep-uniform-toggle" aria-label="Stesse ripetizioni in ogni serie" checked onchange="toggleRepMode(this)"/><span class="sw-track" id="es-rut-track"></span><span class="sw-thumb" id="es-rut-thumb"></span></label></div>
       </div>
       <input type="hidden" id="es-rep-mode" value="uniform"/>
       <div id="es-rep-per-serie-wrap" class="per-wrap" style="display:none"></div>
@@ -950,7 +957,7 @@ input[type=number]{-moz-appearance:textfield;}
           <input class="fi" id="es-obiettivo" type="number" placeholder="Facoltativo" min="0" step="0.5" inputmode="decimal"/>
         </div>
         <div class="fl"><label class="flb" for="es-note">Nota</label>
-          <input class="fi" id="es-note" placeholder="Es. busto a 45°"/>
+          <input type="text" class="fi" id="es-note" placeholder="Es. busto a 45°"/>
         </div>
       </div>
       <div class="fl"><label class="flb" for="es-superset">Superset con</label>
@@ -959,12 +966,12 @@ input[type=number]{-moz-appearance:textfield;}
       </div>
       <div class="cells" id="es-contr-wrap">
         <div class="cell"><div class="cell-l"><div class="cell-t">Contrazione di picco</div><div class="cell-s">Tieni il muscolo contratto per qualche secondo a ogni ripetizione</div></div>
-          <label class="sw"><input type="checkbox" id="es-contr-peak" onchange="togglePeakUI(this)"/><span class="sw-track" id="es-cp-track"></span><span class="sw-thumb" id="es-cp-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="es-contr-peak" aria-label="Contrazione di picco" onchange="togglePeakUI(this)"/><span class="sw-track" id="es-cp-track"></span><span class="sw-thumb" id="es-cp-thumb"></span></label></div>
         <div id="es-contr-per-serie" class="per-wrap in-cell" style="display:none"></div>
       </div>
       <div class="cells" id="es-warmup-wrap">
         <div class="cell"><div class="cell-l"><div class="cell-t">Serie di riscaldamento</div><div class="cell-s">Prima delle serie vere, non contano nel volume</div></div>
-          <label class="sw"><input type="checkbox" id="es-warmup" onchange="toggleWarmupUI(this)"/><span class="sw-track" id="es-wu-track"></span><span class="sw-thumb" id="es-wu-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="es-warmup" aria-label="Serie di riscaldamento" onchange="toggleWarmupUI(this)"/><span class="sw-track" id="es-wu-track"></span><span class="sw-thumb" id="es-wu-thumb"></span></label></div>
         <div id="es-warmup-config" class="in-cell" style="display:none;flex-direction:column;gap:0">
           <div class="fgr">
             <div class="fl"><label class="flb" for="es-warmup-count">Quante</label>
@@ -984,7 +991,7 @@ input[type=number]{-moz-appearance:textfield;}
       </div>
       <div class="cells" id="es-dropset-wrap">
         <div class="cell"><div class="cell-l"><div class="cell-t">Dropset</div><div class="cell-s">Abbassi il peso e continui subito; il recupero parte dopo l'ultimo drop</div></div>
-          <label class="sw"><input type="checkbox" id="es-dropset" onchange="toggleDropsetUI(this)"/><span class="sw-track" id="es-ds-track"></span><span class="sw-thumb" id="es-ds-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="es-dropset" aria-label="Dropset" onchange="toggleDropsetUI(this)"/><span class="sw-track" id="es-ds-track"></span><span class="sw-thumb" id="es-ds-thumb"></span></label></div>
         <div id="es-dropset-config" class="per-wrap in-cell" style="display:none"></div>
       </div>
     </div>
@@ -993,7 +1000,7 @@ input[type=number]{-moz-appearance:textfield;}
     <input type="hidden" id="es-sess-ei" value=""/>
     <div id="es-save-plan-wrap" class="cells" style="display:none">
       <div class="cell"><div class="cell-l"><div class="cell-t">Salva anche nella scheda</div><div class="cell-s">Se lo lasci spento, la modifica vale solo per questo allenamento</div></div>
-        <label class="sw"><input type="checkbox" id="es-save-to-plan"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <label class="sw"><input type="checkbox" id="es-save-to-plan" aria-label="Salva anche nella scheda"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
     </div>
     <button class="btn-del" id="es-del-btn" data-a="del-esercizio" data-id="" style="display:none">Elimina esercizio</button>
   </div>
@@ -1055,7 +1062,7 @@ input[type=number]{-moz-appearance:textfield;}
     <div class="set-h">Profilo</div>
     <div class="fgr">
       <div class="fl"><label class="flb" for="set-nome">Nome</label>
-        <input class="fi" id="set-nome" placeholder="Come ti chiami" autocomplete="given-name"/></div>
+        <input type="text" class="fi" id="set-nome" placeholder="Come ti chiami" autocomplete="given-name"/></div>
       <div class="fl"><label class="flb" for="set-altezza">Altezza (cm)</label>
         <input class="fi" id="set-altezza" type="number" placeholder="Es. 178" min="100" max="250" inputmode="numeric"/></div>
     </div>
@@ -1067,9 +1074,9 @@ input[type=number]{-moz-appearance:textfield;}
       </select></div>
     <div class="cells">
       <div class="cell"><div class="cell-l"><div class="cell-t">Recupero anche dopo l'ultima serie</div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
-        <label class="sw"><input type="checkbox" id="set-timer-last"/><span class="sw-track" id="set-tl-track"></span><span class="sw-thumb" id="set-tl-thumb"></span></label></div>
+        <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l&#39;ultima serie"/><span class="sw-track" id="set-tl-track"></span><span class="sw-thumb" id="set-tl-thumb"></span></label></div>
       <div class="cell"><div class="cell-l"><div class="cell-t">Timer a schermo intero</div><div class="cell-s">Ingrandisce il recupero a ogni serie</div></div>
-        <label class="sw"><input type="checkbox" id="set-fullscreen-rest"/><span class="sw-track" id="set-fs-track"></span><span class="sw-thumb" id="set-fs-thumb"></span></label></div>
+        <label class="sw"><input type="checkbox" id="set-fullscreen-rest" aria-label="Timer a schermo intero"/><span class="sw-track" id="set-fs-track"></span><span class="sw-thumb" id="set-fs-thumb"></span></label></div>
     </div>
     <div class="fl"><label class="flb" for="set-streak-days">Settimana valida per la serie se ti alleni almeno</label>
       <select class="fsel" id="set-streak-days">
@@ -1085,7 +1092,7 @@ input[type=number]{-moz-appearance:textfield;}
     <div class="set-h">Notifica a telefono bloccato</div>
     <div class="fl"><label class="flb" for="set-ntfy-topic">Canale ntfy</label>
       <div class="inline">
-        <input class="fi" id="set-ntfy-topic" placeholder="Es. gymboard-x7k2…" autocomplete="off" autocapitalize="off" spellcheck="false"/>
+        <input type="text" class="fi" id="set-ntfy-topic" placeholder="Es. gymboard-x7k2…" autocomplete="off" autocapitalize="off" spellcheck="false"/>
         <button class="btn bg2" type="button" onclick="ntfyGenTopic()">Genera</button>
       </div>
       <button class="btn bg2 btn-lg" type="button" onclick="ntfyTest()" style="margin-top:10px">Invia una notifica di prova</button>
@@ -1113,21 +1120,21 @@ input[type=number]{-moz-appearance:textfield;}
     <div class="hint">Il backup contiene scheda, storico, pesate e impostazioni. Fallo ogni tanto.</div>
 
     <div class="set-h">Esercizi salvati</div>
-    <input id="esdb-search-inp" class="fi" placeholder="Cerca" oninput="renderEsDb()" autocomplete="off" aria-label="Cerca tra gli esercizi salvati"/>
+    <input type="text" id="esdb-search-inp" class="fi" placeholder="Cerca" oninput="renderEsDb()" autocomplete="off" aria-label="Cerca tra gli esercizi salvati"/>
     <div id="esdb-list" class="esdb-list"></div>
     <div id="esdb-empty" class="esdb-empty" style="display:none">Nessun esercizio salvato.</div>
     <div class="inline" style="margin-top:10px">
-      <input id="esdb-add-inp" class="fi" placeholder="Aggiungi un esercizio" onkeydown="if(event.key==='Enter')addEsDbManual()" autocomplete="off" aria-label="Nuovo esercizio"/>
+      <input type="text" id="esdb-add-inp" class="fi" placeholder="Aggiungi un esercizio" onkeydown="if(event.key==='Enter')addEsDbManual()" autocomplete="off" aria-label="Nuovo esercizio"/>
       <button class="btn bg2" onclick="addEsDbManual()">Aggiungi</button>
     </div>
     <button class="btn-tx-del" onclick="clearEsDb()">Svuota l'elenco</button>
 
     <div class="set-h">Prese salvate</div>
-    <input class="fi" id="presadb-search-inp" placeholder="Cerca" oninput="renderPresaDb()" autocomplete="off" aria-label="Cerca tra le prese salvate"/>
+    <input type="text" class="fi" id="presadb-search-inp" placeholder="Cerca" oninput="renderPresaDb()" autocomplete="off" aria-label="Cerca tra le prese salvate"/>
     <div id="presadb-list" class="esdb-list"></div>
     <div id="presadb-empty" class="esdb-empty" style="display:none">Nessuna presa salvata. Si aggiungono da sole quando salvi un esercizio con una presa.</div>
     <div id="presadb-add-wrap" class="inline" style="margin-top:10px">
-      <input id="presadb-add-inp" class="fi" placeholder="Aggiungi una presa" onkeydown="if(event.key==='Enter')addPresaDbManual()" autocomplete="off" aria-label="Nuova presa"/>
+      <input type="text" id="presadb-add-inp" class="fi" placeholder="Aggiungi una presa" onkeydown="if(event.key==='Enter')addPresaDbManual()" autocomplete="off" aria-label="Nuova presa"/>
       <button class="btn bg2" onclick="addPresaDbManual()">Aggiungi</button>
     </div>
     <button class="btn-tx-del" onclick="clearPresaDb()">Svuota l'elenco</button>
@@ -1147,7 +1154,7 @@ input[type=number]{-moz-appearance:textfield;}
   <div class="mb2">
     <div class="sh-h"><button class="sh-l" data-a="close-mo">Annulla</button><div class="sh-t" id="new-prog-title">Nuovo programma</div><button class="sh-r" data-a="save-programma">Salva</button></div>
     <div class="fl"><label class="flb" for="new-prog-nome">Nome</label>
-      <input class="fi" id="new-prog-nome" placeholder="Es. Forza, Ipertrofia, Definizione" autocomplete="off">
+      <input type="text" class="fi" id="new-prog-nome" placeholder="Es. Forza, Ipertrofia, Definizione" autocomplete="off">
     </div>
     <input type="hidden" id="new-prog-id">
     <button class="btn-del" id="del-prog-btn" data-a="del-programma" style="display:none">Elimina programma</button>
@@ -1378,6 +1385,12 @@ function setScheda(val){
   }else{S.scheda=val;}
 }
 function giornoById(id){return getScheda().find(g=>g.id===id)||null;}
+// Solo per mostrare lo storico: cerca il giorno anche negli altri programmi
+function giornoAnyById(id){
+  var g=giornoById(id);if(g)return g;
+  for(var i=0;i<(S.programmi||[]).length;i++){var f=(S.programmi[i].scheda||[]).find(x=>x.id===id);if(f)return f;}
+  return null;
+}
 // Sessioni dalla piu' recente: ordinate una sola volta e riusate finche' i dati non cambiano
 // (save() incrementa _dataVer). Array in sola lettura: non modificarlo.
 var _dataVer=0,_sortCache={ref:null,len:-1,ver:-1,arr:[]};
@@ -1756,7 +1769,7 @@ function renderStorico(){
     const MM=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
     const WD=['dom','lun','mar','mer','gio','ven','sab'];
     sorted.forEach(function(sess){
-      const g=giornoById(sess.schedaId);const col=(g&&g.colore)||'#FF9F0A';
+      const g=giornoAnyById(sess.schedaId);const col=(g&&g.colore)||'#FF9F0A';
       const mese=sess.data.slice(0,7);
       if(mese!==lastMese){
         if(lastMese)html+='</div>';
@@ -2106,7 +2119,7 @@ function renderCalendario(){
     var isToday=d.date===todayStr;
     var isFuture=d.date>todayStr;
     if(hasSess){
-      var g=giornoById(d.sessions[0].schedaId);
+      var g=giornoAnyById(d.sessions[0].schedaId);
       var col=(g&&g.colore)||'#FF9F0A';
       var multi=d.sessions.length>1?'<span class="cal-multi" aria-hidden="true"></span>':'';
       return '<div class="cal-day trained'+(isToday?' today':'')+'" role="button" tabindex="0" aria-label="'+d.day+', '+esc((g&&g.nome)||'allenamento')+'" style="--dc:'+esc(col)+'" onclick="openStoricoDetail(\''+d.sessions[0].id+'\')">'+d.day+multi+'</div>';
@@ -3113,7 +3126,7 @@ function toggleWarmup(ei,si){
 function renderSessionPage(){
   try{
     if(!_sess)return;
-    var g=giornoById(_sess.schedaId);
+    var g=giornoAnyById(_sess.schedaId);
     var totEs=_sess.esercizi.length;
     var doneEs=_sess.esercizi.filter(function(e){return e.serie.length>0&&e.serie.every(function(s){return s.completata;});}).length;
     var headerHTML='<div class="s-top"><div class="s-nav">'+
@@ -3567,7 +3580,7 @@ function cancelSession(){
 function openStoricoDetail(sessId){
   try{
     const sess=S.sessioni.find(function(s){return s.id===sessId;});if(!sess)return;
-    const g=giornoById(sess.schedaId);
+    const g=giornoAnyById(sess.schedaId);
     const titEl=document.getElementById('storico-detail-title');
     if(titEl)titEl.textContent=(g&&g.nome)||'Allenamento';
     const delBtn=document.getElementById('storico-del-btn');
@@ -3623,7 +3636,7 @@ function delSessione(id){
   var _sessBackup=JSON.parse(JSON.stringify(S.sessioni[_sessIdx]));
   // Costruisci etichetta leggibile per il messaggio
   var _d=_sessBackup.data?new Date(_sessBackup.data).toLocaleDateString('it-IT',{day:'2-digit',month:'short'}):'sessione';
-  var _g=giornoById(_sessBackup.schedaId);
+  var _g=giornoAnyById(_sessBackup.schedaId);
   var _label=(_g?_g.nome:(_sessBackup.nomeGiorno||_sessBackup.schedaNome||'Sessione'))+' del '+_d;
   // BUG 4: chiedi conferma prima di eliminare
   confirmDel(
@@ -3874,7 +3887,7 @@ function exportCSV(){
   try{
     var rows=[['Data','Giorno','Esercizio','Serie','Peso(kg)','Rep','Warmup','Completata']];
     S.sessioni.forEach(function(sess){
-      var gNome=(giornoById(sess.schedaId)&&giornoById(sess.schedaId).nome)||'';
+      var gNome=(giornoAnyById(sess.schedaId)||{}).nome||'';
       (sess.esercizi||[]).forEach(function(e){
         (e.serie||[]).forEach(function(s,si){
           rows.push([
@@ -4426,7 +4439,7 @@ function _checkRecovery(){
     var rec=JSON.parse(raw);
     var minAgo=Math.round((Date.now()-rec.savedAt)/60000);
     if(!rec.sess||minAgo>=180)return;
-    var g=giornoById(rec.sess.schedaId);
+    var g=giornoAnyById(rec.sess.schedaId);
     var nomeG=(g&&g.nome)||'Sessione';
     var col=(g&&g.colore)||'#FF9F0A';
     var d=document.createElement('div');
@@ -5332,7 +5345,7 @@ function installPWA(){
   <div class="mb2">
     <div class="sh-h"><span></span><div class="sh-t">Calcolatore massimale</div><button class="sh-r" data-a="close-mo">Fine</button></div>
     <div class="fl"><label class="flb" for="rm-calc-nome">Esercizio</label>
-      <input class="fi" id="rm-calc-nome" placeholder="Facoltativo, per confrontarlo con lo storico" autocomplete="off"/></div>
+      <input type="text" class="fi" id="rm-calc-nome" placeholder="Facoltativo, per confrontarlo con lo storico" autocomplete="off"/></div>
     <div class="fgr">
       <div class="fl"><label class="flb" for="rm-calc-peso">Peso (kg)</label>
         <input class="fi" id="rm-calc-peso" type="number" min="1" max="1000" step="0.5" placeholder="100" inputmode="decimal" onkeydown="if(event.key==='Enter')calcola1RM()"/></div>
