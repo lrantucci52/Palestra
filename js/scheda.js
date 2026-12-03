@@ -145,13 +145,9 @@ function openEsercizio(gId,esId){
   if(_rmHidEl)_rmHidEl.value=_repMode;
   var _isPerSerie=(_repMode==='per_serie');
   var _rutTog=document.getElementById('es-rep-uniform-toggle');
-  var _rutTrack=document.getElementById('es-rut-track');
-  var _rutThumb=document.getElementById('es-rut-thumb');
   var _unifWrap=document.getElementById('es-rep-uniform-wrap');
   var _perWrap=document.getElementById('es-rep-per-serie-wrap');
   if(_rutTog)_rutTog.checked=!_isPerSerie;
-  if(_rutTrack)_rutTrack.style.background=_isPerSerie?'rgba(255,255,255,.1)':'var(--ac)';
-  if(_rutThumb)_rutThumb.style.transform=_isPerSerie?'none':'translateX(20px)';
   if(_unifWrap)_unifWrap.style.display=_isPerSerie?'none':'';
   if(_perWrap){_perWrap.style.display=_isPerSerie?'flex':'none';_perWrap.innerHTML='';}
   if(_isPerSerie){
@@ -182,9 +178,6 @@ function openEsercizio(gId,esId){
   if(_cpCb){
     var _cpOn=!!(es&&es.contrPeak);
     _cpCb.checked=_cpOn;
-    var _cpt=document.getElementById('es-cp-track'),_cph=document.getElementById('es-cp-thumb');
-    if(_cpt)_cpt.style.background=_cpOn?'var(--or)':'rgba(255,255,255,.1)';
-    if(_cph)_cph.style.transform=_cpOn?'translateX(20px)':'none';
     var _cpPerDiv=document.getElementById('es-contr-per-serie');
     if(_cpPerDiv){
       _cpPerDiv.style.display=_cpOn?'flex':'none';
@@ -213,9 +206,6 @@ function openEsercizio(gId,esId){
   if(_wuCb){
     var _wuOn=!!(es&&es.warmupEnabled);
     _wuCb.checked=_wuOn;
-    var _wut=document.getElementById('es-wu-track'),_wuh=document.getElementById('es-wu-thumb');
-    if(_wut)_wut.style.background=_wuOn?'#f59e0b':'rgba(255,255,255,.1)';
-    if(_wuh)_wuh.style.transform=_wuOn?'translateX(20px)':'none';
     var _wuCfg=document.getElementById('es-warmup-config');
     if(_wuCfg)_wuCfg.style.display=_wuOn?'flex':'none';
     var _wuCount=document.getElementById('es-warmup-count');if(_wuCount)_wuCount.value=String((es&&es.warmupCount)||2);
@@ -228,9 +218,6 @@ function openEsercizio(gId,esId){
   if(_dsCb){
     var _dsOn=!!(es&&es.dropset);
     _dsCb.checked=_dsOn;
-    var _dst=document.getElementById('es-ds-track'),_dsh=document.getElementById('es-ds-thumb');
-    if(_dst)_dst.style.background=_dsOn?'var(--or)':'rgba(255,255,255,.1)';
-    if(_dsh)_dsh.style.transform=_dsOn?'translateX(20px)':'none';
     var _dsCfgDiv=document.getElementById('es-dropset-config');
     if(_dsCfgDiv){
       _dsCfgDiv.style.display=_dsOn?'flex':'none';
@@ -936,13 +923,9 @@ function pickEsDb(nome,addToDb){
 function toggleRepMode(toggle){
   var isUniform=toggle.checked;
   var modeEl=document.getElementById('es-rep-mode');
-  var track=document.getElementById('es-rut-track');
-  var thumb=document.getElementById('es-rut-thumb');
   var unifWrap=document.getElementById('es-rep-uniform-wrap');
   var perWrap=document.getElementById('es-rep-per-serie-wrap');
   if(modeEl)modeEl.value=isUniform?'uniform':'per_serie';
-  if(track)track.style.background=isUniform?'var(--ac)':'rgba(255,255,255,.1)';
-  if(thumb)thumb.style.transform=isUniform?'translateX(20px)':'none';
   if(unifWrap)unifWrap.style.display=isUniform?'':'none';
   if(perWrap){perWrap.style.display=isUniform?'none':'flex';}
   if(!isUniform)renderRepInputs();
@@ -972,17 +955,11 @@ function renderRepInputs(){
 }
 function toggleWarmupUI(cb){
   var on=cb&&cb.checked;
-  var _wut=document.getElementById('es-wu-track'),_wuh=document.getElementById('es-wu-thumb');
-  if(_wut)_wut.style.background=on?'#f59e0b':'rgba(255,255,255,.1)';
-  if(_wuh)_wuh.style.transform=on?'translateX(20px)':'none';
   var cfg=document.getElementById('es-warmup-config');
   if(cfg)cfg.style.display=on?'flex':'none';
 }
 function toggleDropsetUI(cb){
   var on=cb&&cb.checked;
-  var _dst=document.getElementById('es-ds-track'),_dsh=document.getElementById('es-ds-thumb');
-  if(_dst)_dst.style.background=on?'var(--or)':'rgba(255,255,255,.1)';
-  if(_dsh)_dsh.style.transform=on?'translateX(20px)':'none';
   var cfg=document.getElementById('es-dropset-config');
   if(cfg)cfg.style.display=on?'flex':'none';
   if(on)renderDropsetPerSerie();
@@ -1015,10 +992,6 @@ function renderDropsetPerSerie(){
 }
 function togglePeakUI(cb){
   var on=cb&&cb.checked;
-  var track=document.getElementById('es-cp-track');
-  var thumb=document.getElementById('es-cp-thumb');
-  if(track)track.style.background=on?'var(--or)':'rgba(255,255,255,.1)';
-  if(thumb)thumb.style.transform=on?'translateX(20px)':'none';
   var perDiv=document.getElementById('es-contr-per-serie');
   if(perDiv)perDiv.style.display=on?'flex':'none';
   if(on)renderContrPerSerie();

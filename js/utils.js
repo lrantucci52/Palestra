@@ -379,7 +379,7 @@ function closeMo(){
   // il campo attivo nel foglio chiuso lascia la tastiera; la barra in basso torna visibile
   var _ae=document.activeElement;if(_ae&&_ae.closest&&_ae.closest('.mo')&&_ae.blur)_ae.blur();
   _kbCheck();
-  // B02: shield trasparente 220ms per bloccare click-through
+  // velo trasparente per 220 ms: il tocco che chiude il foglio non arriva alla pagina sotto
   var _sh=document.createElement('div');
   _sh.style.cssText='position:fixed;inset:0;z-index:9998;pointer-events:all;background:transparent;';
   document.body.appendChild(_sh);

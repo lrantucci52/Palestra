@@ -267,7 +267,7 @@ function renderHome(){
   }catch(err){console.error('renderHome error:',err);}
 }
 // ═══════════════════════════════════════════════════
-// CALCOLATORE 1RM  ·  GymBoard v41
+// CALCOLATORE 1RM
 // ═══════════════════════════════════════════════════
 function open1RMCalc(prefillNome,prefillPeso,prefillReps){
   var nEl=document.getElementById('rm-calc-nome');

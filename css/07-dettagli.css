@@ -22,11 +22,6 @@
 .ex-row .row-t{white-space:normal;}
 .ex-row .pills{margin-top:4px;}
 .ex-row .ob-wrap{display:block;margin-top:6px;max-width:260px;}
-.reorder{display:flex;flex-direction:column;gap:2px;margin:-6px -8px -6px 0;flex-shrink:0;}
-.ro-btn{width:36px;height:30px;border:none;background:none;color:var(--mu);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
-.ro-btn svg.i{width:17px;height:17px;stroke-width:2.2;}
-.ro-btn:active{background:var(--fill2);}
-.ro-btn:disabled{visibility:hidden;}
 .add-row{color:var(--or);gap:8px;min-height:48px;font-size:17px;}
 .add-row svg.i{width:17px;height:17px;stroke-width:2.4;}
 .date-tile{width:44px;height:44px;border-radius:10px;background:var(--fill2);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;line-height:1;}
@@ -48,9 +43,8 @@
 #pg-scheda .ph{align-items:center;}
 .p-tab{padding:0 6px;}
 /* Area di tocco minima ~44pt senza cambiare l'aspetto */
-.ext-btn,.rest-adj.sm,.set-w,.icon-btn,.ro-btn,.peso-hist-del{position:relative;}
+.ext-btn,.rest-adj.sm,.set-w,.icon-btn,.peso-hist-del{position:relative;}
 .ext-btn::after,.rest-adj.sm::after,.set-w::after,.icon-btn::after,.fs-close::after,.peso-hist-del::after{content:'';position:absolute;inset:-5px;}
-.ro-btn::after{content:'';position:absolute;inset:-1px -5px;}
 .ex-timer{gap:10px;}
 /* Riordino nella Scheda */
 .ex-row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}

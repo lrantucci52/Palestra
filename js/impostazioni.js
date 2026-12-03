@@ -104,19 +104,11 @@ function openSettings(pnl){
   if(_tlEl){
     var _tlOn=S.settings.autoTimerLastEx!==false;
     _tlEl.checked=_tlOn;
-    var _tlt=document.getElementById('set-tl-track'),_tlth=document.getElementById('set-tl-thumb');
-    if(_tlt)_tlt.style.background=_tlOn?'var(--or)':'rgba(255,255,255,.1)';
-    if(_tlth)_tlth.style.transform=_tlOn?'translateX(20px)':'none';
-    _tlEl.onchange=function(){var on=_tlEl.checked;if(_tlt)_tlt.style.background=on?'var(--or)':'rgba(255,255,255,.1)';if(_tlth)_tlth.style.transform=on?'translateX(20px)':'none';};
   }
   var _fsEl=document.getElementById('set-fullscreen-rest');
   if(_fsEl){
     var _fsOn=S.settings.fullscreenOnRest===true;
     _fsEl.checked=_fsOn;
-    var _fsTrk=document.getElementById('set-fs-track'),_fsThb=document.getElementById('set-fs-thumb');
-    if(_fsTrk)_fsTrk.style.background=_fsOn?'var(--or)':'rgba(255,255,255,.1)';
-    if(_fsThb)_fsThb.style.transform=_fsOn?'translateX(20px)':'none';
-    _fsEl.onchange=function(){var on=_fsEl.checked;if(_fsTrk)_fsTrk.style.background=on?'var(--or)':'rgba(255,255,255,.1)';if(_fsThb)_fsThb.style.transform=on?'translateX(20px)':'none';};
   }
   var _sdEl=document.getElementById('set-streak-days');
   if(_sdEl)_sdEl.value=String((S.settings&&S.settings.streakMinDays)||3);
@@ -501,7 +493,7 @@ function delEsDb(nome){
   renderEsDb();ping('Rimosso. Tocca Salva in alto per confermare','yw');
 }
 // ════════════════════════════════════════════════════════════════
-// TEMA CHIARO/SCURO — GymBoard v42
+// TEMA CHIARO/SCURO
 // ════════════════════════════════════════════════════════════════
 // Tema: 'auto' segue l'impostazione dell'iPhone, 'light'/'dark' la forzano
 // Nota: _initTheme() viene chiamata prima che questa parte dello script sia eseguita,

@@ -291,7 +291,7 @@ function _exKeyOf(t){for(var k in _exTimers){if(_exTimers[k]===t)return +k;}retu
 function startExTimer(ei,secOverride){
   if(!_sess)return;
   var _exRec=secOverride||((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset);
-  // ── FIX: ferma TUTTI gli altri timer esercizio attivi (ultimo timer vince) ──
+  // ferma tutti gli altri timer degli esercizi: vince l'ultimo avviato
   Object.keys(_exTimers).forEach(function(k){
     var _ki=parseInt(k);
     if(_ki!==ei){
@@ -1087,7 +1087,7 @@ function endSession(){
       (totVol>0?'<div class="stat"><div class="stat-v" style="white-space:nowrap">'+_volTxt.replace(/ (kg|t)$/,'<span class="stat-u"> $1</span>')+'</div><div class="stat-l">Volume</div></div>':'')+
     '</div>'+
     (esRiep?'<div class="set-h">Rispetto all’ultima volta</div><div class="cells">'+esRiep+'</div>':'')+_aggiunteHTML();
-  // FIX5: almeno 1 serie completata per mostrare il modal di salvataggio
+  // nessuna serie fatta: prima di salvare si chiede conferma
   if(totSerie===0){
     confirmDel(
       'Sessione vuota',
@@ -1309,7 +1309,7 @@ function toggleDrop(ei,si,di){
     var _autoDropOk=true;
     if(S.settings&&S.settings.autoTimerLastEx===false&&_esFinito(_sess.esercizi[ei])){_autoDropOk=false;_fermaTimer();}
     if(_autoDropOk){
-      // FIX2: passa il recupero esplicito per il dropset
+      // dopo il dropset: il recupero dell'esercizio (o quello predefinito)
       var _dropRec=(_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset;
       startExTimer(ei,_dropRec);
       ping('Dropset finito: recupero avviato');
@@ -1380,14 +1380,10 @@ function openSessEditEs(ei){
   var repVal=(e.target&&e.target.rep)||'8-10';
   if(repModeEl)repModeEl.value=repMode;
   var rutTog=document.getElementById('es-rep-uniform-toggle');
-  var rutTrack=document.getElementById('es-rut-track');
-  var rutThumb=document.getElementById('es-rut-thumb');
   var unifWrap=document.getElementById('es-rep-uniform-wrap');
   var perWrap=document.getElementById('es-rep-per-serie-wrap');
   var isPerSerie=(repMode==='per_serie');
   if(rutTog)rutTog.checked=!isPerSerie;
-  if(rutTrack)rutTrack.style.background=isPerSerie?'rgba(255,255,255,.1)':'var(--ac)';
-  if(rutThumb)rutThumb.style.transform=isPerSerie?'none':'translateX(20px)';
   if(unifWrap)unifWrap.style.display=isPerSerie?'none':'';
   var rEl=document.getElementById('es-rep'); if(rEl&&!isPerSerie)rEl.value=repVal;
   if(perWrap){

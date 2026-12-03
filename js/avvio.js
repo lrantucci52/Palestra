@@ -114,7 +114,7 @@ try{_pushRefresh();}catch(e){console.error('push init:',e);}
 document.addEventListener('keydown',function(e){
   // Righe e voci "a pulsante": Invio/Spazio come un tocco
   if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('role')==='button'){e.preventDefault();e.target.click();return;}
-  // B01: Escape chiude sempre il modal aperto, anche se il focus è su un input
+  // Esc chiude sempre il foglio aperto, anche mentre si scrive in un campo
   if(e.key==='Escape'){var _mo=document.querySelector('.mo.open');if(_mo){e.preventDefault();closeMo();return;}}
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
   // Esc senza modal aperto

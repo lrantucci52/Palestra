@@ -127,14 +127,14 @@ function delSessione(id){
   var _d=_sessBackup.data?new Date(_sessBackup.data).toLocaleDateString('it-IT',{day:'2-digit',month:'short'}):'sessione';
   var _g=giornoAnyById(_sessBackup.schedaId);
   var _label=(_g?_g.nome:(_sessBackup.nomeGiorno||_sessBackup.schedaNome||'Sessione'))+' del '+_d;
-  // BUG 4: chiedi conferma prima di eliminare
+  // si chiede conferma prima di eliminare
   confirmDel(
     'Elimina sessione',
     'Sei sicuro di voler eliminare "'+_label+'"? Questa azione è reversibile solo tramite Annulla.',
     function(){
       S.sessioni.splice(_sessIdx,1);
       save();closeMo();renderAll();
-      // BUG 2 FIX: usa push per reinserire (più robusto del splice su indice)
+      // si reinserisce con push (piu' robusto di splice su un indice che puo' essere cambiato)
       showUndo('"'+_label+'" eliminata',function(){
         if(!S.sessioni.find(function(s){return s.id===_sessBackup.id;})){
           S.sessioni.push(_sessBackup);

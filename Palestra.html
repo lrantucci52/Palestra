@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=23"/>
-<link rel="stylesheet" href="css/02-layout.css?v=23"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=23"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=23"/>
-<link rel="stylesheet" href="css/05-timer.css?v=23"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=23"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=23"/>
+<link rel="stylesheet" href="css/01-tema.css?v=24"/>
+<link rel="stylesheet" href="css/02-layout.css?v=24"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=24"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=24"/>
+<link rel="stylesheet" href="css/05-timer.css?v=24"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=24"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=24"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -201,7 +201,7 @@
       </div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Stesse ripetizioni in ogni serie</div><div class="cell-s">Disattiva per indicarle serie per serie</div></div>
-          <label class="sw"><input type="checkbox" id="es-rep-uniform-toggle" aria-label="Stesse ripetizioni in ogni serie" checked onchange="toggleRepMode(this)"/><span class="sw-track" id="es-rut-track"></span><span class="sw-thumb" id="es-rut-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="es-rep-uniform-toggle" aria-label="Stesse ripetizioni in ogni serie" checked onchange="toggleRepMode(this)"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
       <input type="hidden" id="es-rep-mode" value="uniform"/>
       <div id="es-rep-per-serie-wrap" class="per-wrap" style="display:none"></div>
@@ -219,12 +219,12 @@
       </div>
       <div class="cells" id="es-contr-wrap">
         <div class="cell"><div class="cell-l"><div class="cell-t">Contrazione di picco</div><div class="cell-s">Tieni il muscolo contratto per qualche secondo a ogni ripetizione</div></div>
-          <label class="sw"><input type="checkbox" id="es-contr-peak" aria-label="Contrazione di picco" onchange="togglePeakUI(this)"/><span class="sw-track" id="es-cp-track"></span><span class="sw-thumb" id="es-cp-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="es-contr-peak" aria-label="Contrazione di picco" onchange="togglePeakUI(this)"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div id="es-contr-per-serie" class="per-wrap in-cell" style="display:none"></div>
       </div>
       <div class="cells" id="es-warmup-wrap">
         <div class="cell"><div class="cell-l"><div class="cell-t">Serie di riscaldamento</div><div class="cell-s">Prima delle serie vere, non contano nel volume</div></div>
-          <label class="sw"><input type="checkbox" id="es-warmup" aria-label="Serie di riscaldamento" onchange="toggleWarmupUI(this)"/><span class="sw-track" id="es-wu-track"></span><span class="sw-thumb" id="es-wu-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="es-warmup" aria-label="Serie di riscaldamento" onchange="toggleWarmupUI(this)"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div id="es-warmup-config" class="in-cell" style="display:none;flex-direction:column;gap:0">
           <div class="fgr">
             <div class="fl"><label class="flb" for="es-warmup-count">Quante</label>
@@ -244,7 +244,7 @@
       </div>
       <div class="cells" id="es-dropset-wrap">
         <div class="cell"><div class="cell-l"><div class="cell-t">Dropset</div><div class="cell-s">Abbassi il peso e continui subito; il recupero parte dopo l'ultimo drop</div></div>
-          <label class="sw"><input type="checkbox" id="es-dropset" aria-label="Dropset" onchange="toggleDropsetUI(this)"/><span class="sw-track" id="es-ds-track"></span><span class="sw-thumb" id="es-ds-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="es-dropset" aria-label="Dropset" onchange="toggleDropsetUI(this)"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div id="es-dropset-config" class="per-wrap in-cell" style="display:none"></div>
       </div>
     </div>
@@ -375,13 +375,13 @@
       <div class="hint set-f">Pulsanti veloci (30 s, 1 min…) oppure un tempo qualsiasi scelto con minuti e secondi.</div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Recupero anche dopo l'ultima serie</div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
-          <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l&#39;ultima serie"/><span class="sw-track" id="set-tl-track"></span><span class="sw-thumb" id="set-tl-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l&#39;ultima serie"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Esercizi da aprire e chiudere</div><div class="cell-s">Tocca il nome di un esercizio per chiuderlo: resta solo lo stato delle serie</div></div>
           <label class="sw"><input type="checkbox" id="set-es-chiudibili" aria-label="Esercizi da aprire e chiudere" onchange="_setEsAutoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell" id="set-es-auto-row"><div class="cell-l"><div class="cell-t">Chiudi gli esercizi completati</div><div class="cell-s">Quando finisci tutte le serie l'esercizio si chiude da solo</div></div>
           <label class="sw"><input type="checkbox" id="set-es-auto" aria-label="Chiudi gli esercizi completati"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Timer a schermo intero</div><div class="cell-s">Ingrandisce il recupero a ogni serie</div></div>
-          <label class="sw"><input type="checkbox" id="set-fullscreen-rest" aria-label="Timer a schermo intero"/><span class="sw-track" id="set-fs-track"></span><span class="sw-thumb" id="set-fs-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="set-fullscreen-rest" aria-label="Timer a schermo intero"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
       <div class="cells">
         <label class="cell cell-in"><span class="cell-t">Settimana valida con</span>
@@ -561,14 +561,14 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=23"></script>
-<script src="js/dati.js?v=23"></script>
-<script src="js/home.js?v=23"></script>
-<script src="js/scheda.js?v=23"></script>
-<script src="js/storico.js?v=23"></script>
-<script src="js/progressi.js?v=23"></script>
-<script src="js/allenamento.js?v=23"></script>
-<script src="js/impostazioni.js?v=23"></script>
-<script src="js/avvio.js?v=23"></script>
+<script src="js/utils.js?v=24"></script>
+<script src="js/dati.js?v=24"></script>
+<script src="js/home.js?v=24"></script>
+<script src="js/scheda.js?v=24"></script>
+<script src="js/storico.js?v=24"></script>
+<script src="js/progressi.js?v=24"></script>
+<script src="js/allenamento.js?v=24"></script>
+<script src="js/impostazioni.js?v=24"></script>
+<script src="js/avvio.js?v=24"></script>
 </body>
 </html>

@@ -1,12 +1,6 @@
 /* GymBoard — Programmi, progressi, storico, elenchi, obiettivo, peso, 1RM, impostazioni, schermi stretti.
    I file css/ vanno caricati in ordine numerico: le regole dopo prevalgono su quelle prima. */
 /* ── Programmi ── */
-.prog-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border-radius:var(--r);margin-bottom:12px;cursor:pointer;border:none;}
-.prog-bar:active{background:var(--fill2);}
-.prog-ic{width:30px;height:30px;border-radius:8px;background:var(--or-fill);color:var(--or-tx);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
-.prog-info{flex:1;min-width:0;}.prog-nome{font-size:17px;font-weight:600;}.prog-meta{font-size:13px;color:var(--mu);margin-top:1px;}
-#prog-list-mo .prog-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--fill2);margin-bottom:8px;cursor:pointer;border:none;}
-#prog-list-mo .prog-item.active{box-shadow:inset 0 0 0 2px var(--or);}
 
 /* ── Progressi ── */
 .p-tabs{display:flex;background:var(--fill2);border-radius:9px;padding:2px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none;}
@@ -24,13 +18,9 @@
 .cal-day.trained{cursor:pointer;}
 .cal-day.trained:active{transform:scale(.9);}
 .cal-day.today{font-weight:700;}
-.hm-wrap{overflow-x:auto;padding:4px 0 8px;}
-.hm-cell{width:11px;height:11px;border-radius:2px;background:var(--fill2);}
-.hm-cell.t1{background:rgba(48,209,88,.3);}.hm-cell.t2{background:rgba(48,209,88,.55);}.hm-cell.t3{background:rgba(48,209,88,.8);}.hm-cell.t4{background:var(--gn);}
 
 /* ── Storico ── */
-.st-search,.st-filter{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
-.st-search .fi{flex:1;}
+.st-filter{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
 .st-filter .fsel{flex:1;}
 
 /* ── Database esercizi / prese ── */
@@ -45,7 +35,6 @@
 .esdb-opt:last-child{border-bottom:none;}
 .esdb-opt:active,.esdb-opt-add:active{background:var(--fill2);}
 .esdb-opt-add{color:var(--or);font-weight:500;border-bottom:none;}
-.esdb-opt-new{color:var(--gn)!important;}
 #es-db-drop,#es-presa-drop{background:var(--c2)!important;border:none!important;border-radius:12px!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important;}
 [data-theme="light"] #es-db-drop,[data-theme="light"] #es-presa-drop{background:#fff!important;box-shadow:0 10px 30px rgba(0,0,0,.14)!important;}
 
@@ -86,25 +75,15 @@
 .imc-scale span:last-child{transform:translateX(-100%);}
 
 /* ── 1RM ── */
-.rm-formula-row{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--fill2);border:none;border-radius:10px;margin-bottom:6px;}
-.rm-formula-name{font-size:15px;color:var(--mu);}
-.rm-formula-val{font-family:var(--font-num);font-size:17px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums;}
-.rm-formula-main{background:var(--or-soft)!important;}
-.rm-formula-main .rm-formula-val{font-size:22px;color:var(--or);}
 .rm-perc-cell{background:var(--fill2);border:none;border-radius:10px;padding:8px 4px;text-align:center;}
 .rm-perc-pct{font-size:12px;color:var(--mu);display:block;margin-bottom:2px;}
 .rm-perc-kg{font-family:var(--font-num);font-size:17px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums;}
-.fab-1rm{display:none!important;}
 
 /* ── Badge programma in Home ── */
 #home-prog-badge{display:none;margin-top:6px;}
 #home-prog-label{font-size:15px;color:var(--mu);}
 
 /* ── Impostazioni ── */
-.settings-section{margin-bottom:20px;}
-.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border-radius:12px;margin-bottom:6px;}
-.setting-label{font-size:17px;}
-.setting-sub{font-size:13px;color:var(--mu);margin-top:2px;}
 #btn-install-pwa-wrap{display:none;}
 
 @media(max-width:360px){
@@ -119,15 +98,14 @@
   .stat-v{font-size:24px;}
 }
 /* parole lunghe nelle colonne strette: vanno a capo con il trattino invece di uscire */
-.stat-l,.kl{overflow-wrap:break-word;}
-@media(max-width:360px){.stat-l,.kl{-webkit-hyphens:auto;hyphens:auto;}}
+.stat-l{overflow-wrap:break-word;}
+@media(max-width:360px){.stat-l{-webkit-hyphens:auto;hyphens:auto;}}
 .btn,.bn-item,.p-tab,.row{touch-action:manipulation;}
 /* Stato delle notifiche di GymBoard nelle Impostazioni */
 .push-state{font-size:15px;color:var(--mu);margin:2px 4px 10px;}
 .push-state.ok{color:var(--gn);font-weight:600;}
 #notif-gymboard .btn+.btn{margin-top:10px;}
 /* Peso corporeo: periodo della variazione, colore verso/lontano dall'obiettivo, barra obiettivo */
-.peso-per{margin:14px 0 0;}
 .stat-v.gn{color:var(--gn);}
 .stat-v.rd{color:var(--rd);}
 .peso-ob{margin-top:14px;}
@@ -136,8 +114,7 @@
 .peso-row label{white-space:nowrap;}
 .peso-row .fi{flex:0 1 160px;min-width:0;margin:0;text-align:center;}
 /* periodi della variazione: sempre su una riga, testo appena piu' piccolo sugli iPhone stretti */
-.peso-per .vol-btn{white-space:nowrap;padding:0 2px;min-width:0;}
-@media (max-width:360px){.peso-per .vol-btn{font-size:12px;}}
+
 /* etichette sotto i numeri: a capo tra le parole, senza trattini */
 .stats .stat-l{-webkit-hyphens:manual;hyphens:manual;}
 

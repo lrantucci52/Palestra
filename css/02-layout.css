@@ -42,13 +42,11 @@ body.kb-on .bot-nav{transform:translateY(calc(100% + var(--nav-b) + 8px));opacit
 /* Titoli di sezione (come le liste raggruppate iOS) */
 .sec-h{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:26px 0 10px;
   display:flex;align-items:baseline;justify-content:space-between;}
-.sec-h .sec-a{font-size:17px;font-weight:400;color:var(--or);background:none;border:none;cursor:pointer;letter-spacing:-.01em;}
 .list-h{font-size:15px;font-weight:600;color:var(--mu);margin:22px 4px 8px;}
 .list-f{font-size:13px;color:var(--mu);margin:7px 16px 0;line-height:1.4;}
 
 /* ── Card e liste ── */
 .card{background:var(--card);border-radius:var(--r);padding:16px;border:none;box-shadow:none;}
-.ct{font-size:15px;font-weight:600;color:var(--mu);margin-bottom:10px;}
 .mb{margin-bottom:12px;}
 .list{background:var(--card);border-radius:var(--r);overflow:hidden;}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 16px;
@@ -78,10 +76,6 @@ body.kb-on .bot-nav{transform:translateY(calc(100% + var(--nav-b) + 8px));opacit
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .kpi{background:var(--card);border-radius:var(--r);padding:12px 14px;border:none;box-shadow:none;position:relative;}
 .kpi::before{display:none;}
-.ki{display:none;}
-.kv{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1;}
-.kv span{font-size:15px!important;font-weight:600;color:var(--mu);margin-left:2px;}
-.kl{font-size:13px;color:var(--mu);margin-top:3px;letter-spacing:-.005em;line-height:1.3;}
 
 /* Statistiche in una card con separatori sottili */
 .stats{display:flex;background:var(--card);border-radius:var(--r);padding:14px 0;}
@@ -105,13 +99,9 @@ body.kb-on .bot-nav{transform:translateY(calc(100% + var(--nav-b) + 8px));opacit
 .btn:active{opacity:.6;}
 .btn:disabled{opacity:.4;}
 .btn svg.i{width:17px;height:17px;}
-.bp,.bp-green{background:var(--or-fill);color:var(--or-tx);box-shadow:none;}
-.bp-green{background:var(--gn);color:var(--on-gn);}
+.bp{background:var(--or-fill);color:var(--or-tx);box-shadow:none;}
 .bg2{background:var(--fill);color:var(--tx);border:none;}
-.bgr{background:var(--rd-soft);color:var(--rd);border:none;}
 .bgy{background:var(--fill);color:var(--or);border:none;}
-.bsm{min-height:36px;padding:0 14px;font-size:15px;border-radius:10px;}
-.bxs{min-height:32px;padding:0 10px;font-size:15px;font-weight:500;border-radius:8px;}
 .btn-lg{width:100%;min-height:50px;font-size:17px;border-radius:14px;}
 .btn-tx{background:none;border:none;color:var(--or);font-size:17px;cursor:pointer;padding:0;min-height:44px;}
 .icon-btn{width:36px;height:36px;border-radius:50%;border:none;background:var(--fill2);color:var(--or);
@@ -146,13 +136,6 @@ input[type=number]{-moz-appearance:textfield;}
 [data-theme="light"] .mb2{background:var(--bg);}
 .mo.open .mb2{transform:none;}
 .mb2::before{content:'';display:block;width:36px;height:5px;border-radius:3px;background:var(--bd3);margin:0 auto 12px;}
-.mtt{font-size:17px;font-weight:600;letter-spacing:-.015em;display:flex;align-items:center;justify-content:space-between;
-  gap:10px;margin:0 0 16px;min-height:36px;}
-.mtt .btn.bg2.bsm{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:13px;font-weight:700;
-  color:var(--mu);background:var(--fill);flex-shrink:0;}
-.mac{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;}
-.mac .btn{flex:1;min-height:48px;}
-.mac .btn.bgr{flex:0 0 auto;}
 @media(min-width:700px){
   .mo{align-items:center;}
   .mb2{border-radius:16px;max-width:520px;transform:scale(.96);opacity:0;transition:transform .2s,opacity .2s;}
@@ -183,16 +166,5 @@ input[type=number]{-moz-appearance:textfield;}
 .es{font-size:15px;color:var(--mu);line-height:1.4;margin-bottom:18px;}
 
 /* ── Giorni (scheda/storico) ── */
-.giorno-card{background:var(--card);border:none;border-radius:var(--r);padding:14px 16px;margin-bottom:12px;box-shadow:none;position:relative;}
-.giorno-card::before{display:none;}
-.giorno-head{display:flex;align-items:center;gap:12px;}
-.giorno-card .giorno-head + *{margin-top:12px;}
-.giorno-ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
-  font-family:var(--font-num);font-size:15px!important;font-weight:700;flex-shrink:0;box-shadow:none;border:none!important;}
-.giorno-nome{font-size:17px;font-weight:600;letter-spacing:-.015em;}
-.giorno-sub{font-size:15px;color:var(--mu);margin-top:1px;}
-.es-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:.5px solid var(--sep);cursor:pointer;}
 .es-nome{font-size:17px;font-weight:400;}
-.es-target{font-size:15px;color:var(--mu);white-space:normal;margin-top:1px;}
-.es-acts{display:flex;gap:6px;flex-shrink:0;}
 
