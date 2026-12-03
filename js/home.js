@@ -1,4 +1,4 @@
-// GymBoard — Home (allenamenti della settimana, peso, riepilogo, strumenti), pagina Peso corporeo, calcolatori 1RM e IMC
+// GymBoard — Home a widget (scelti e ordinati da chi usa l'app), pagina Peso corporeo, calcolatori 1RM e IMC
 // Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
 
 // ══════════════════════════════════════════
@@ -80,27 +80,6 @@ function _pesoGoalStato(sorted,goal){
   var fatto=goal<start?latest<=goal:goal>start?latest>=goal:latest===goal;
   var pct=fatto?100:(start===goal?0:Math.max(0,Math.min(100,(start-latest)/(start-goal)*100)));
   return {fatto:fatto,pct:pct,mancano:Math.abs(latest-goal)};
-}
-// Home: ultima pesata, variazione dell'ultimo mese, obiettivo; si registra il peso di oggi senza cambiare pagina
-function renderHomePeso(){
-  var el=document.getElementById('home-peso-widget');if(!el)return;
-  var sorted=_pesoSorted(),latest=sorted.length?sorted[sorted.length-1]:null;
-  var goal=_pesoGoal();
-  var top;
-  if(latest){
-    var t=_pesoTratto(sorted,30,'','1 mese');
-    var righe=[];
-    if(t.diff!==null)righe.push(t.diff?'<span class="hp-dv'+_pesoDiffCls(goal,t)+'">'+_fmtDiff(t.diff)+' kg</span> '+t.lbl.toLowerCase():'Stabile '+t.lbl.toLowerCase());
-    if(goal){var g=_pesoGoalStato(sorted,goal);righe.push(g.fatto?'<span class="hp-dv gn">Obiettivo raggiunto</span>':'Mancano '+fmtKg(g.mancano)+' kg all’obiettivo');}
-    top='<span class="hp-main"><span class="hp-v">'+fmtKg(latest.kg)+'<span class="hp-u">kg</span><span class="hp-d">'+(latest.data===today()?'oggi':relDate(latest.data))+'</span></span>'+
-      righe.map(function(r){return '<span class="hp-s">'+r+'</span>';}).join('')+'</span>';
-  } else {
-    top='<span class="hp-main"><span class="hp-e">Nessuna pesata</span><span class="hp-s">Registra il peso per vederne l’andamento.</span></span>';
-  }
-  el.innerHTML='<h2 class="sec-h">Peso corporeo</h2><div class="card hp">'+
-    '<div class="hp-top" role="button" tabindex="0" data-pg="peso" aria-label="Peso corporeo: andamento e pesate">'+top+'<span class="row-chev">'+ic('chev')+'</span></div>'+
-    '<div class="hp-add"><input id="peso-quick" type="number" class="fi num" placeholder="Peso di oggi" step="0.1" min="20" max="300" inputmode="decimal" aria-label="Peso di oggi in kg" onkeydown="if(event.key===\'Enter\')addPeso(1)"/>'+
-    '<button class="btn bgy" type="button" onclick="addPeso(1)">Registra</button></div></div>';
 }
 // Pagina Peso corporeo (aperta dalla Home o da Progressi)
 var _pesoFrom='progressi';
@@ -186,8 +165,263 @@ function _drawPesoChart(serie,goal){
   });
 }
 // ══════════════════════════════════════════
-// HOME
+// HOME A WIDGET
 // ══════════════════════════════════════════
+// Ogni widget e' una scheda con titolo e icona colorati (come l'app Salute) e si puo' mostrare, nascondere e
+// spostare: dal foglio "Widget della Home", dalle Impostazioni › Home, oppure tenendo premuto un widget
+// (i widget tremano: − per toglierlo, si trascina per spostarlo, "Fine" per uscire).
+// nome/desc: negli elenchi; tit: titolo sul widget; colore: classe wg-<id> nel CSS
+// off: widget spento finche' non lo si aggiunge (per non allungare troppo la Home)
+var HOME_WIDGET=[
+  {id:'prossimo',nome:'Prossimo allenamento',tit:'Prossimo allenamento',desc:'Cosa ti aspetta, con gli esercizi e Inizia',ic:'play',off:true},
+  {id:'settimana',nome:'Allenamenti della settimana',tit:'Allenamenti',desc:'Da fare e già fatti: un tocco e si parte',ic:'play'},
+  {id:'giorni',nome:'Settimana a colpo d’occhio',tit:'Questa settimana',desc:'I giorni in cui ti sei allenato',ic:'cal'},
+  {id:'peso',nome:'Peso corporeo',tit:'Peso corporeo',desc:'Andamento e pesata di oggi',ic:'scale'},
+  {id:'ultimo',nome:'Ultimo allenamento',tit:'Ultimo allenamento',desc:'Durata, volume, serie e record',ic:'timer'},
+  {id:'esercizio',nome:'Esercizio in evidenza',tit:'Esercizio',desc:'Andamento del peso di un esercizio a scelta',ic:'up',off:true},
+  {id:'volume',nome:'Volume settimanale',tit:'Volume settimanale',desc:'Chili sollevati nelle ultime 8 settimane',ic:'chart',off:true},
+  {id:'record',nome:'Record e obiettivi',tit:'Record e obiettivi',desc:'Pesi migliori e obiettivi degli esercizi',ic:'trofeo'},
+  {id:'riepilogo',nome:'Riepilogo',tit:'Riepilogo',desc:'Settimana, mese e settimane di fila',ic:'chart'},
+  {id:'strumenti',nome:'Strumenti',tit:'Strumenti',desc:'Calcolatori del massimale e dell’IMC',ic:'bolt'}
+];
+function _wDef(id){return HOME_WIDGET.find(function(x){return x.id===id;});}
+// Ordine e visibilita' scelti (S.settings.homeWidgets = [{id,on}]); un widget nuovo dell'app si aggiunge in fondo
+// (acceso, o spento se ha off)
+function homeWidgets(){
+  var salv=(S.settings&&Array.isArray(S.settings.homeWidgets))?S.settings.homeWidgets:[];
+  var out=[],visti={};
+  salv.forEach(function(w){var d=w&&_wDef(w.id);if(d&&!visti[d.id]){visti[d.id]=1;out.push({id:d.id,on:w.on!==false});}});
+  HOME_WIDGET.forEach(function(d){if(!visti[d.id])out.push({id:d.id,on:!d.off});});
+  return out;
+}
+function _salvaWidget(lista){if(!S.settings)S.settings={};S.settings.homeWidgets=lista.map(function(w){return {id:w.id,on:!!w.on};});save();}
+// Guscio comune: titolo colorato, dato breve a destra (meta), freccia se il widget porta altrove (vai = dove).
+// tutta: tutta la scheda si tocca (widget senza pulsanti dentro); altrimenti solo il titolo
+function _wGuscio(id,corpo,meta,vai,tutta){
+  var d=_wDef(id),dove=vai?' data-a="home-vai" data-id="'+esc(vai)+'"':'';
+  var testa='<div class="wg-h"'+(vai&&!tutta?' role="button" tabindex="0"'+dove+' aria-label="'+esc(d.tit)+(meta?', '+esc(meta):'')+'"':'')+'>'+
+    '<span class="wg-ic" aria-hidden="true">'+ic(d.ic)+'</span><span class="wg-t">'+d.tit+'</span>'+
+    (meta?'<span class="wg-m">'+esc(meta)+'</span>':'')+(vai?'<span class="wg-chev" aria-hidden="true">'+ic('chev')+'</span>':'')+'</div>';
+  // wg: si sposta (trascinamento); wg-tr: trema in modifica; wg-in: la scheda vera
+  return '<section class="wg wg-'+id+'" data-w="'+id+'" aria-label="'+esc(d.nome)+'"><div class="wg-tr">'+
+    '<button class="wg-rm" type="button" data-a="home-w-togli" data-id="'+id+'" aria-label="Togli il widget '+esc(d.nome)+'"></button>'+
+    '<div class="wg-in'+(tutta&&vai?' wg-tap" role="button" tabindex="0"'+dove:'"')+'>'+testa+corpo+'</div></div></section>';
+}
+var GG_LUNGHI=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+// Lunedi' della settimana in corso
+function _lunedi(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d;}
+// Giorno di questa settimana in parole: "oggi", "ieri" o il nome del giorno ("lunedi'")
+function _quando(ds){var r=relDate(ds);return r==='oggi'||r==='ieri'?r:GG_LUNGHI[new Date(ds+'T12:00:00').getDay()].toLowerCase();}
+// Peso piu' alto (serie normali fatte) di un esercizio in un allenamento
+function _esMax(e){var m=0;(e.serie||[]).forEach(function(z){if(z.completata&&!z.warmup&&+z.peso>m)m=+z.peso;});return m;}
+
+// ── Allenamenti della settimana: avanzamento a tacche, da fare e gia' fatti (Impostazioni › Home: divisi, dettagli) ──
+function _wSettimana(){
+  var scheda=getScheda(),sow=ymd(_lunedi()),fatto={};
+  S.sessioni.forEach(function(s){if(s.data>=sow&&!(fatto[s.schedaId]>=s.data))fatto[s.schedaId]=s.data;});
+  if(!scheda.length){
+    return _wGuscio('settimana','<div class="wg-b"><div class="wg-big">Crea la tua scheda</div>'+
+      '<div class="wg-s">Aggiungi i giorni e gli esercizi che fai in palestra: qui troverai gli allenamenti da fare ogni settimana.</div>'+
+      '<button class="btn bp btn-lg wg-cta" type="button" data-pg="scheda">Vai alla scheda</button></div>','','');
+  }
+  var daFare=scheda.filter(function(g){return !fatto[g.id];}),fatti=scheda.filter(function(g){return fatto[g.id];});
+  var dividi=S.settings.homeDividi!==false,dett=S.settings.homeDettagli===true,tutti=!daFare.length;
+  var riga=function(g){
+    var f=!!fatto[g.id],sub='';
+    if(f)sub='<span class="ok">Fatto '+_quando(fatto[g.id])+'</span>';
+    else if(dett){
+      var nEs=(g.esercizi&&g.esercizi.length)||0,lastS=lastSessForGiorno(g.id);
+      sub=nEs+(nEs===1?' esercizio':' esercizi')+' · '+(lastS?'ultima volta '+relDate(lastS.data):'mai fatto');
+    }
+    return '<div class="row wk-row'+(f?' fatto':'')+'" role="button" tabindex="0" data-a="start-session" data-id="'+esc(g.id)+'" aria-label="Inizia '+esc(g.nome)+'">'+
+      '<span class="row-dot" style="background:'+esc(g.colore||'#FF9F0A')+'"></span>'+
+      '<span class="row-main"><span class="row-t">'+esc(g.nome)+'</span>'+(sub?'<span class="row-s">'+sub+'</span>':'')+'</span>'+
+      '<span class="row-play" aria-hidden="true">'+ic('play')+'</span></div>';
+  };
+  var gruppo=function(tit,arr){return (tit?'<div class="wg-sub">'+tit+'</div>':'')+'<div class="wg-list">'+arr.map(riga).join('')+'</div>';};
+  // tacche: una per allenamento della scheda, piene per quelli gia' fatti (tutte verdi a settimana completata)
+  var tacche='<div class="wg-seg'+(tutti?' ok':'')+'" role="img" aria-label="'+fatti.length+' allenamenti fatti su '+scheda.length+'">'+
+    scheda.map(function(g){return '<span'+(fatto[g.id]?' class="on"':'')+'></span>';}).join('')+'</div>';
+  var stato=tutti?'<div class="wg-fatto">'+ic('check')+'Settimana completata</div>':
+    '<div class="wg-kpi"><span class="wg-num">'+fatti.length+'</span><span class="wg-di">di '+scheda.length+' fatti</span></div>';
+  var corpo='<div class="wg-b wg-sb">'+stato+tacche+'</div>';
+  if(!dividi)corpo+=gruppo('',scheda);
+  else if(tutti)corpo+=gruppo('',fatti);
+  else corpo+=gruppo('Da fare',daFare)+(fatti.length?gruppo('Già fatti',fatti):'');
+  return _wGuscio('settimana',corpo,'','scheda');
+}
+// ── Settimana a colpo d'occhio: da lunedi' a domenica, i giorni allenati col colore del giorno della scheda ──
+function _wGiorni(){
+  var lun=_lunedi(),oggi=today(),perData={},L=['L','M','M','G','V','S','D'],h='',allenati=0;
+  S.sessioni.forEach(function(s){if(s.data&&!perData[s.data])perData[s.data]=s;});
+  for(var i=0;i<7;i++){
+    var d=new Date(lun);d.setDate(lun.getDate()+i);var ds=ymd(d),s=perData[ds];
+    if(s)allenati++;
+    var g=s&&giornoAnyById(s.schedaId);
+    h+='<div class="wd'+(s?' on':'')+(ds===oggi?' oggi':'')+(ds>oggi?' fut':'')+'"'+(s?' style="--dc:'+esc((g&&g.colore)||'#FF9F0A')+'"':'')+
+      ' role="img" aria-label="'+GG_LUNGHI[d.getDay()]+' '+d.getDate()+(ds===oggi?', oggi':'')+(s?', allenamento'+(g&&g.nome?': '+esc(g.nome):''):'')+'">'+
+      '<span class="wd-l">'+L[i]+'</span><span class="wd-c">'+(s?ic('check'):d.getDate())+'</span></div>';
+  }
+  var min=(S.settings&&S.settings.streakMinDays)||3,manca=min-allenati;
+  var nota=manca<=0?'<span class="ok">Settimana valida per le settimane di fila</span>':
+    'Ancora '+manca+(manca===1?' allenamento':' allenamenti')+' perché la settimana conti';
+  return _wGuscio('giorni','<div class="wg-b"><div class="wg-week">'+h+'</div><div class="wg-s wg-nota">'+nota+'</div></div>','','calendario',true);
+}
+// ── Peso corporeo: ultima pesata, variazione del mese, obiettivo, andamento; pesata di oggi senza cambiare pagina ──
+function _wPeso(){
+  var sorted=_pesoSorted(),latest=sorted.length?sorted[sorted.length-1]:null,goal=_pesoGoal(),corpo;
+  if(latest){
+    var t=_pesoTratto(sorted,30,'','1 mese'),righe=[];
+    if(t.diff!==null)righe.push(t.diff?'<span class="hp-dv'+_pesoDiffCls(goal,t)+'">'+_fmtDiff(t.diff)+' kg</span> '+t.lbl.toLowerCase():'Stabile '+t.lbl.toLowerCase());
+    if(goal){var g=_pesoGoalStato(sorted,goal);righe.push(g.fatto?'<span class="hp-dv gn">Obiettivo raggiunto</span>':'Mancano '+fmtKg(g.mancano)+' kg all’obiettivo');}
+    corpo='<div class="wg-b wg-pb"><div class="wg-pv"><div class="wg-num">'+fmtKg(latest.kg)+'<span class="wg-u">kg</span></div>'+
+      righe.map(function(r){return '<div class="wg-s">'+r+'</div>';}).join('')+'</div>'+_sparkline(t.serie.length>=2?t.serie:sorted.slice(-2),goal)+'</div>';
+  } else corpo='<div class="wg-b"><div class="wg-big">Nessuna pesata</div><div class="wg-s">Registra il peso per vederne l’andamento.</div></div>';
+  corpo+='<div class="hp-add"><input id="peso-quick" type="number" class="fi num" placeholder="Peso di oggi" step="0.1" min="20" max="300" inputmode="decimal" aria-label="Peso di oggi in kg" onkeydown="if(event.key===\'Enter\')addPeso(1)"/>'+
+    '<button class="btn bgy" type="button" onclick="addPeso(1)">Registra</button></div>';
+  return _wGuscio('peso',corpo,latest?(latest.data===today()?'oggi':relDate(latest.data)):'','peso');
+}
+// Andamento del peso (stesso tratto della variazione mostrata), disegnato a mano: niente Chart.js all'avvio
+function _sparkline(pt,goal,gid){
+  gid=gid||'wg-spg';
+  if(pt.length<2)return '';
+  pt=pt.slice(-30);
+  var v=pt.map(function(p){return +p.kg;});if(goal)v.push(goal);
+  var mn=Math.min.apply(null,v),mx=Math.max.apply(null,v),rg=(mx-mn)||1,W=112,H=56,P=6;
+  var y=function(k){return +(P+(H-2*P)*(1-(k-mn)/rg)).toFixed(1);},x=function(i){return +(P+(W-2*P)*i/(pt.length-1)).toFixed(1);};
+  var punti=pt.map(function(p,i){return x(i)+','+y(+p.kg);});
+  var area='M'+x(0)+','+H+' L'+punti.join(' L')+' L'+x(pt.length-1)+','+H+' Z';
+  var ob=goal?'<line x1="0" x2="'+W+'" y1="'+y(goal)+'" y2="'+y(goal)+'" class="sp-ob"/>':'';
+  return '<svg class="wg-spark" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true">'+
+    '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sp-g0"/><stop offset="1" class="sp-g1"/></linearGradient></defs>'+
+    ob+'<path d="'+area+'" fill="url(#'+gid+')"/><polyline points="'+punti.join(' ')+'" class="sp-l"/>'+
+    '<circle cx="'+x(pt.length-1)+'" cy="'+y(+pt[pt.length-1].kg)+'" r="3.5" class="sp-p"/></svg>';
+}
+// ── Ultimo allenamento: giorno, durata, volume, serie, record battuti in quell'allenamento ──
+function _wUltimo(){
+  var lista=_sessByDateDesc(),s=lista[0];
+  if(!s)return _wGuscio('ultimo','<div class="wg-b"><div class="wg-big">Nessun allenamento</div><div class="wg-s">Qui vedrai il riepilogo dell’ultimo allenamento.</div></div>','','');
+  var g=giornoAnyById(s.schedaId),serie=0,rec=0,vol=sessVolume(s);
+  (s.esercizi||[]).forEach(function(e){
+    serie+=(e.serie||[]).filter(function(x){return x.completata&&!x.warmup;}).length;
+    // record: piu' del peso massimo fatto prima in quell'esercizio (la prima volta non conta), come a fine allenamento
+    var cur=_esMax(e),prima=null,nm=(e.nome||'').trim().toLowerCase();if(!(cur>0))return;
+    lista.forEach(function(p){if(p===s||p.data>s.data)return;(p.esercizi||[]).forEach(function(x){
+      if((e.esercizioId&&x.esercizioId===e.esercizioId)||(x.nome||'').trim().toLowerCase()===nm){var m=_esMax(x);if(m>0&&(prima===null||m>prima))prima=m;}});});
+    if(prima!==null&&cur>prima)rec++;
+  });
+  var volTxt=vol>=10000?fmtKg(Math.round(vol/100)/10)+'<span class="wg-u">t</span>':Math.round(vol).toLocaleString('it-IT')+'<span class="wg-u">kg</span>';
+  var st=function(v,l){return '<div class="wg-st"><div class="wg-st-l">'+l+'</div><div class="wg-st-v">'+v+'</div></div>';};
+  var corpo='<div class="wg-b"><div class="wg-un"><span class="row-dot" style="background:'+esc((g&&g.colore)||'#FF9F0A')+'"></span><span class="wg-un-t">'+esc((g&&g.nome)||'Allenamento')+'</span>'+
+    (rec?'<span class="pill or">'+ic('trofeo')+(rec===1?'1 record':rec+' record')+'</span>':'')+'</div>'+
+    '<div class="wg-sts">'+st((Math.round(+s.durata)||0)+'<span class="wg-u">min</span>','Durata')+st(volTxt,'Volume')+st(serie,'Serie')+'</div></div>';
+  return _wGuscio('ultimo',corpo,relDate(s.data),'storico:'+s.id,true);
+}
+// ── Prossimo allenamento: il primo da fare questa settimana (o, a settimana completata, quello fatto da piu' tempo),
+// con gli esercizi e il pulsante per iniziare ──
+function _wProssimo(){
+  var scheda=getScheda(),sow=ymd(_lunedi()),fatto={};
+  if(!scheda.length)return _wGuscio('prossimo','<div class="wg-b"><div class="wg-s">Crea la tua scheda: qui vedrai l’allenamento da fare.</div></div>','','scheda',true);
+  S.sessioni.forEach(function(s){if(s.data>=sow)fatto[s.schedaId]=1;});
+  var g=scheda.find(function(x){return !fatto[x.id];}),extra=!g;
+  if(extra)g=scheda.slice().sort(function(a,b){var la=lastSessForGiorno(a.id),lb=lastSessForGiorno(b.id);return (la?la.data:'')<(lb?lb.data:'')?-1:(la?la.data:'')>(lb?lb.data:'')?1:0;})[0];
+  var es=g.esercizi||[],last=lastSessForGiorno(g.id);
+  var righe=es.slice(0,4).map(function(e){
+    var n=+e.serie||0,r=String(e.rep||'').trim();
+    return '<div class="wg-pe"><span class="wg-pe-n">'+esc(esLabel(e.nome,e.presa||''))+'</span>'+(n?'<span class="wg-pe-v">'+n+(r?' \u00D7 '+esc(r):' serie')+'</span>':'')+'</div>';
+  }).join('')+(es.length>4?'<div class="wg-pe wg-pe-a">e altri '+(es.length-4)+'</div>':'');
+  var corpo='<div class="wg-b"><div class="wg-un"><span class="row-dot" style="background:'+esc(g.colore||'#FF9F0A')+'"></span><span class="wg-un-t">'+esc(g.nome)+'</span></div>'+
+    '<div class="wg-s">'+es.length+(es.length===1?' esercizio':' esercizi')+' · '+(last?'ultima volta '+relDate(last.data):'mai fatto')+'</div>'+
+    (righe?'<div class="wg-pl">'+righe+'</div>':'')+
+    '<button class="btn bp btn-lg wg-go" type="button" data-a="start-session" data-id="'+esc(g.id)+'">'+ic('play')+'Inizia</button></div>';
+  return _wGuscio('prossimo',corpo,extra?'settimana completata':'','');
+}
+// ── Esercizio in evidenza: il peso piu' alto di ogni allenamento (ultime 12 volte), scelto dal menu nel widget ──
+// Esercizi allenati (nome e presa), dal piu' frequente negli ultimi 90 giorni
+function _esElenco(){
+  var da=ymd(new Date(Date.now()-90*864e5)),m={};
+  S.sessioni.forEach(function(s){(s.esercizi||[]).forEach(function(e){
+    if(!(_esMax(e)>0))return;var k=esKey(e.nome,e.presa||'');if(!k)return;
+    if(!m[k])m[k]={key:k,nome:esLabel(e.nome,e.presa||''),n:0};if(s.data>=da)m[k].n++;});});
+  return Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return b.n-a.n||a.nome.localeCompare(b.nome);});
+}
+function _wEsercizio(){
+  var el=_esElenco();
+  if(!el.length)return _wGuscio('esercizio','<div class="wg-b"><div class="wg-s">Quando avrai fatto qualche allenamento, qui vedrai come cresce il peso di un esercizio a scelta.</div></div>','','');
+  var k=S.settings.homeEsercizio,sc=el.find(function(x){return x.key===k;})||el[0];
+  var pt=[];
+  _sessByDateDesc().forEach(function(s){if(pt.length>=12)return;var e=(s.esercizi||[]).find(function(x){return esKey(x.nome,x.presa||'')===sc.key;});
+    var m=e?_esMax(e):0;if(m>0)pt.unshift({kg:m,data:s.data});});
+  var ult=pt[pt.length-1],rec=0;pt.forEach(function(p){if(p.kg>rec)rec=p.kg;});
+  var diff=pt.length>1?+(ult.kg-pt[0].kg).toFixed(1):null;
+  var sel='<div class="wg-sel"><select aria-label="Esercizio da mostrare" onchange="homeEsercizio(this.value)">'+
+    el.map(function(x){return '<option value="'+esc(x.key)+'"'+(x.key===sc.key?' selected':'')+'>'+esc(x.nome)+'</option>';}).join('')+'</select>'+
+    '<span class="wg-sel-t" aria-hidden="true">'+esc(sc.nome)+'</span><span class="wg-sel-c" aria-hidden="true">'+ic('chevdown')+'</span></div>';
+  var corpo='<div class="wg-b">'+sel+'<div class="wg-pb"><div class="wg-pv"><div class="wg-num">'+fmtKg(ult.kg)+'<span class="wg-u">kg</span></div>'+
+    '<div class="wg-s">'+(diff===null?'Prima volta '+relDate(ult.data):diff?'<span class="hp-dv'+(diff>0?' gn':' rd')+'">'+_fmtDiff(diff)+' kg</span> rispetto a '+relDate(pt[0].data):'Come '+relDate(pt[0].data))+'</div>'+
+    (rec>ult.kg?'<div class="wg-s">Record '+fmtKg(rec)+' kg</div>':'')+'</div>'+_sparkline(pt,0,'wg-spe')+'</div></div>';
+  return _wGuscio('esercizio',corpo,relDate(ult.data),'carichi:'+sc.key);
+}
+function homeEsercizio(k){S.settings.homeEsercizio=k;save();var w=document.querySelector('#home-widgets .wg-esercizio');if(!w)return;
+  var t=document.createElement('div');t.innerHTML=_wEsercizio();w.replaceWith(t.firstChild);}
+// ── Volume settimanale: chili sollevati (peso x ripetizioni) in ognuna delle ultime 8 settimane ──
+function _wVolume(){
+  var lun=_lunedi(),sett=[];
+  for(var i=7;i>=0;i--){var d=new Date(lun);d.setDate(lun.getDate()-7*i);var f=new Date(d);f.setDate(d.getDate()+7);sett.push({da:ymd(d),a:ymd(f),v:0});}
+  S.sessioni.forEach(function(s){if(!s.data)return;var w=sett.find(function(x){return s.data>=x.da&&s.data<x.a;});if(w)w.v+=sessVolume(s);});
+  var mx=Math.max.apply(null,sett.map(function(x){return x.v;})),ora=sett[7].v,prima=sett[6].v;
+  if(!(mx>0))return _wGuscio('volume','<div class="wg-b"><div class="wg-s">Qui vedrai quanti chili sollevi ogni settimana (peso per ripetizioni delle serie fatte).</div></div>','','');
+  var fmt=function(v){return v>=10000?fmtKg(Math.round(v/100)/10)+'<span class="wg-u">t</span>':Math.round(v).toLocaleString('it-IT')+'<span class="wg-u">kg</span>';};
+  var conf=prima>0?Math.round((ora-prima)/prima*100):null;
+  var barre=sett.map(function(x,i){return '<span class="wv-b'+(i===7?' ora':'')+(x.v>0?'" style="height:'+Math.max(5,Math.round(x.v/mx*100))+'%"':' zero"')+'></span>';}).join('');
+  var corpo='<div class="wg-b"><div class="wg-num">'+fmt(ora)+'</div>'+
+    '<div class="wg-s">'+(conf===null?'Questa settimana':'<span class="hp-dv'+(conf>0?' gn':conf<0?' rd':'')+'">'+(conf>0?'+':conf<0?'−':'')+Math.abs(conf)+'%</span> rispetto alla settimana scorsa')+'</div>'+
+    '<div class="wv" role="img" aria-label="Volume delle ultime 8 settimane">'+barre+'</div><div class="wv-l"><span>8 settimane fa</span><span>Questa</span></div></div>';
+  return _wGuscio('volume',corpo,'','volume',true);
+}
+// ── Record e obiettivi: ultimi record battuti e avanzamento verso i pesi obiettivo degli esercizi della scheda ──
+function _wRecord(){
+  var nomi={};
+  (S.programmi||[]).forEach(function(p){(p.scheda||[]).forEach(function(g){(g.esercizi||[]).forEach(function(e){if(e&&e.id)nomi[e.id]=e.nome;});});});
+  (S.scheda||[]).forEach(function(g){(g.esercizi||[]).forEach(function(e){if(e&&e.id&&!nomi[e.id])nomi[e.id]=e.nome;});});
+  S.sessioni.forEach(function(s){(s.esercizi||[]).forEach(function(e){if(e.esercizioId&&!nomi[e.esercizioId])nomi[e.esercizioId]=e.nome;});});
+  var rec=Object.keys(S.pr||{}).filter(function(k){return nomi[k]&&S.pr[k]&&+S.pr[k].peso>0;})
+    .map(function(k){return {nome:nomi[k],peso:+S.pr[k].peso,data:String(S.pr[k].data||'')};})
+    .sort(function(a,b){return a.data<b.data?1:a.data>b.data?-1:0;}).slice(0,3);
+  var ob=[];
+  getScheda().forEach(function(g){(g.esercizi||[]).forEach(function(e){
+    if(!(+e.obiettivo>0))return;
+    var mx=Math.max(esRecordKg(esHistory(e.id,e.nome,e.presa)),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0);
+    ob.push({nome:e.nome,mx:mx,ob:+e.obiettivo,pct:Math.min(100,Math.round(mx/e.obiettivo*100))});
+  });});
+  ob.sort(function(a,b){return (a.pct>=100)-(b.pct>=100)||b.pct-a.pct;});ob=ob.slice(0,3);
+  if(!rec.length&&!ob.length)return _wGuscio('record','<div class="wg-b"><div class="wg-s">Qui compariranno i record che batti e quanto ti manca ai pesi obiettivo che imposti negli esercizi della scheda.</div></div>','','progressi',true);
+  var corpo='';
+  if(rec.length)corpo+='<div class="wg-sub">Record recenti</div><div class="wg-b wg-rl">'+rec.map(function(r){
+    return '<div class="wg-rr"><span class="wg-rr-m"><span class="wg-rr-n">'+esc(r.nome)+'</span>'+(r.data?'<span class="wg-rr-d">'+relDate(r.data)+'</span>':'')+'</span>'+
+      '<span class="wg-rr-v">'+fmtKg(r.peso)+'<span class="wg-u">kg</span></span></div>';}).join('')+'</div>';
+  if(ob.length)corpo+='<div class="wg-sub">Obiettivi</div><div class="wg-b wg-ol">'+ob.map(function(o){
+    var ok=o.pct>=100;
+    return '<div class="wg-ob"><div class="wg-ob-t"><span class="wg-ob-n">'+esc(o.nome)+'</span><span class="wg-ob-v'+(ok?' ok':'')+'">'+
+      (ok?'Raggiunto':fmtKg(o.mx)+' / '+fmtKg(o.ob)+' kg')+'</span></div>'+
+      '<div class="wg-bar'+(ok?' ok':'')+'" role="img" aria-label="'+o.pct+'% dell’obiettivo"><span style="width:'+o.pct+'%"></span></div></div>';}).join('')+'</div>';
+  return _wGuscio('record',corpo,'','progressi',true);
+}
+// ── Riepilogo: settimane di fila (in evidenza), allenamenti della settimana e del mese ──
+function _wRiepilogo(){
+  var sow=ymd(_lunedi()),mese=today().slice(0,7),st=streakCount();
+  var nS=S.sessioni.filter(function(s){return s.data>=sow;}).length,nM=S.sessioni.filter(function(s){return s.data&&s.data.startsWith(mese);}).length;
+  var t=function(cls,icn,v,l){return '<div class="wg-tile '+cls+'"><span class="wg-tile-ic" aria-hidden="true">'+ic(icn)+'</span><div class="wg-tile-v">'+v+'</div><div class="wg-tile-l">'+l+'</div></div>';};
+  return _wGuscio('riepilogo','<div class="wg-tiles" role="group" aria-label="Riepilogo">'+
+    t('t-fl','flame',st,(st===1?'Settimana':'Settimane')+' di fila')+t('t-wk','cal',nS,'Questa settimana')+t('t-mo','chart',nM,'Questo mese')+'</div>','','frequenza',true);
+}
+// ── Strumenti: calcolatori, come pulsanti grandi affiancati ──
+function _wStrumenti(){
+  return _wGuscio('strumenti','<div class="wg-tools">'+
+    '<button class="wg-tool t-1rm" type="button" onclick="open1RMCalc()"><span class="wg-tool-ic" aria-hidden="true">'+ic('bolt')+'</span><span class="wg-tool-t">Massimale</span><span class="wg-tool-s">Calcolatore 1RM</span></button>'+
+    '<button class="wg-tool t-imc" type="button" onclick="openBMICalc()"><span class="wg-tool-ic" aria-hidden="true">'+ic('scale')+'</span><span class="wg-tool-t">IMC</span><span class="wg-tool-s">Indice di massa corporea</span></button></div>','','');
+}
+var _W_DISEGNA={prossimo:_wProssimo,esercizio:_wEsercizio,volume:_wVolume,settimana:_wSettimana,giorni:_wGiorni,peso:_wPeso,ultimo:_wUltimo,record:_wRecord,riepilogo:_wRiepilogo,strumenti:_wStrumenti};
 function renderHome(){
   try{
     // Programma attivo: mostrato solo se ce n'e' piu' di uno
@@ -196,75 +430,155 @@ function renderHome(){
     var _pl=document.getElementById('home-prog-label');
     if(_pb&&_pl){if(_p&&_p.nome&&S.programmi.length>1){_pl.textContent='Programma: '+_p.nome;_pb.style.display='block';}else{_pb.style.display='none';}}
     var d=new Date();
-    var GG=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
     var MM=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
     var titolo=document.getElementById('home-title');
     var sub=document.getElementById('home-sub');
     if(titolo)titolo.textContent=S.settings.nome?'Ciao, '+S.settings.nome:'Ciao';
     renderAvatar(document.getElementById('home-avatar'),S.settings.foto,S.settings.nome);
-    if(sub)sub.textContent=GG[d.getDay()]+' '+d.getDate()+' '+MM[d.getMonth()];
-
-    // Settimana corrente (lunedi-domenica) e mese
-    var _sow=new Date();_sow.setHours(0,0,0,0);_sow.setDate(_sow.getDate()-((_sow.getDay()+6)%7));
-    var _sowStr=ymd(_sow);
-    var thisWeek=S.sessioni.filter(function(s){return s.data>=_sowStr;}).length;
-    var _thisMonthStr=today().slice(0,7);
-    var thisMonth=S.sessioni.filter(function(s){return s.data&&s.data.startsWith(_thisMonthStr);}).length;
-    // giorno -> data dell'ultimo allenamento fatto questa settimana
-    var _doneWeek={};
-    S.sessioni.forEach(function(s){if(s.data>=_sowStr&&!(_doneWeek[s.schedaId]>=s.data))_doneWeek[s.schedaId]=s.data;});
-    var _streak=streakCount();
-    var scheda=getScheda();
-    var kpi='',giorni='';
-    if(scheda.length){
-      var daFare=scheda.filter(function(g){return !_doneWeek[g.id];});
-      var fatti=scheda.filter(function(g){return _doneWeek[g.id];});
-      var _quando=function(ds){var r=relDate(ds);return r==='oggi'||r==='ieri'?r:GG[new Date(ds+'T12:00:00').getDay()].toLowerCase();};
-      // Impostazioni › Home: elenchi separati (predefinito) e dettagli (spenti di base)
-      var dividi=S.settings.homeDividi!==false,dett=S.settings.homeDettagli===true;
-      var _riga=function(g){
-        var sub;
-        if(_doneWeek[g.id])sub='<span class="ok">Fatto '+_quando(_doneWeek[g.id])+'</span>';
-        else if(dett){
-          var nEs=(g.esercizi&&g.esercizi.length)||0,lastS=lastSessForGiorno(g.id);
-          sub=nEs+(nEs===1?' esercizio':' esercizi')+' \u00B7 '+(lastS?'ultima volta '+relDate(lastS.data):'mai fatto');
-        }
-        return '<div class="row wk-row" role="button" tabindex="0" data-a="start-session" data-id="'+esc(g.id)+'" aria-label="Inizia '+esc(g.nome)+'">'+
-          '<span class="row-dot" style="background:'+esc(g.colore||'#FF9F0A')+'"></span>'+
-          '<span class="row-main"><span class="row-t">'+esc(g.nome)+'</span>'+(sub?'<span class="row-s">'+sub+'</span>':'')+'</span>'+
-          '<span class="row-play" aria-hidden="true">'+ic('play')+'</span></div>';
-      };
-      var _lista=function(tit,arr){return '<h2 class="sec-h">'+tit+'</h2><div class="list">'+arr.map(_riga).join('')+'</div>';};
-      if(!dividi){
-        kpi=_lista('Allenamenti',scheda);
-      } else if(daFare.length){
-        kpi=_lista('Da fare questa settimana',daFare);
-        if(fatti.length)giorni=_lista('Gi\u00e0 fatti questa settimana',fatti);
-      } else {
-        kpi='<h2 class="sec-h">Questa settimana</h2><div class="card wk-done"><span class="wk-ok" aria-hidden="true">'+ic('check')+'</span>'+
-          '<span><span class="wk-dt">Settimana completata</span><span class="wk-ds">Hai fatto tutti gli allenamenti della scheda.</span></span></div>';
-        giorni=_lista('Allenamenti',fatti);
-      }
-    } else {
-      kpi='<section class="hero"><div class="hero-t">Crea la tua scheda</div>'+
-        '<div class="hero-s">Aggiungi i giorni e gli esercizi che fai in palestra: qui troverai gli allenamenti da fare ogni settimana.</div>'+
-        '<button class="btn bp btn-lg" data-pg="scheda">Vai alla scheda</button></section>';
-    }
-    var _k=document.getElementById('home-kpi');if(_k)_k.innerHTML=kpi;
-    var _g=document.getElementById('home-giorni');if(_g)_g.innerHTML=giorni;
-    renderHomePeso();
-    var _r=document.getElementById('home-riepilogo');
-    if(_r)_r.innerHTML='<h2 class="sec-h">Riepilogo</h2><div class="stats" role="group" aria-label="Riepilogo">'+
-      '<div class="stat"><div class="stat-v">'+thisWeek+'</div><div class="stat-l">Questa settimana</div></div>'+
-      '<div class="stat"><div class="stat-v">'+thisMonth+'</div><div class="stat-l">Questo mese</div></div>'+
-      '<div class="stat"><div class="stat-v">'+_streak+'</div><div class="stat-l">'+(_streak===1?'Settimana':'Settimane')+' di fila</div></div>'+
-    '</div>';
-    var tools=document.getElementById('home-tools');
-    if(tools)tools.innerHTML='<h2 class="sec-h">Strumenti</h2><div class="list">'+
-      '<div class="row has-ic" role="button" tabindex="0" onclick="open1RMCalc()"><span class="row-ic" style="background:var(--or-fill);color:var(--or-tx)">'+ic('bolt')+'</span><span class="row-main"><span class="row-t">Calcolatore massimale (1RM)</span></span><span class="row-chev">'+ic('chev')+'</span></div>'+
-      '<div class="row has-ic" role="button" tabindex="0" onclick="openBMICalc()"><span class="row-ic" style="background:var(--ind-fill)">'+ic('scale')+'</span><span class="row-main"><span class="row-t">Calcolatore IMC</span></span><span class="row-chev">'+ic('chev')+'</span></div>'+
-    '</div>';
+    if(sub)sub.textContent=GG_LUNGHI[d.getDay()]+' '+d.getDate()+' '+MM[d.getMonth()];
+    var el=document.getElementById('home-widgets');if(!el)return;
+    var html='';
+    homeWidgets().forEach(function(w){
+      if(!w.on)return;
+      try{html+=_W_DISEGNA[w.id]();}catch(e){console.error('widget '+w.id+':',e);}
+    });
+    el.innerHTML=html||'<div class="wg-vuota"><div class="wg-big">Nessun widget</div><div class="wg-s">Scegli cosa vedere nella Home con Modifica.</div></div>';
   }catch(err){console.error('renderHome error:',err);}
+}
+// Ridisegna solo il widget del peso (dopo una pesata registrata dalla Home)
+function renderHomePeso(){
+  var w=document.querySelector('#home-widgets .wg-peso');if(!w)return;
+  var t=document.createElement('div');t.innerHTML=_wPeso();w.replaceWith(t.firstChild);
+}
+// Dove porta il tocco su un widget
+function homeVai(dove){
+  if(document.body.classList.contains('home-edit'))return;
+  var TAB={calendario:'heatmap',frequenza:'frequenza',volume:'volume'};
+  if(dove==='scheda'||dove==='peso'||dove==='progressi')go(dove);
+  else if(TAB[dove]){
+    go('progressi');var t=document.querySelector('[data-ptab="'+TAB[dove]+'"]');if(t)t.click();
+  } else if(dove.indexOf('storico:')===0)openStoricoDetail(dove.slice(8));
+  else if(dove.indexOf('carichi:')===0){
+    go('progressi');var k=dove.slice(8),tc=document.querySelector('[data-ptab="esercizi"]');if(tc)tc.click();
+    var sel=document.getElementById('prog-sel');if(sel&&[...sel.options].some(function(o){return o.value===k;})){sel.value=k;buildChart(k);}
+  }
+}
+
+// ══ Elenco dei widget con interruttore e ≡ (foglio "Widget della Home" e Impostazioni › Home) ══
+// subito: il foglio della Home applica ogni modifica subito; nelle Impostazioni vale con Salva
+function _hwListaHTML(subito){
+  return homeWidgets().map(function(w){
+    var d=_wDef(w.id);
+    return '<div class="cell hw-row wg-'+w.id+'" data-id="'+w.id+'"><span class="hw-ic" aria-hidden="true">'+ic(d.ic)+'</span>'+
+      '<div class="cell-l"><div class="cell-t">'+d.nome+'</div><div class="cell-s">'+d.desc+'</div></div>'+
+      '<label class="sw"><input type="checkbox"'+(w.on?' checked':'')+(subito?' onchange="homeWAccendi(\''+w.id+'\',this.checked)"':'')+' aria-label="Mostra '+esc(d.nome)+' nella Home"/><span class="sw-track"></span><span class="sw-thumb"></span></label>'+
+      '<span class="grip hw-grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>';
+  }).join('');
+}
+// Stato scelto in un elenco (Impostazioni: letto da Salva)
+function _hwLeggi(cont){
+  return [...cont.querySelectorAll('.hw-row')].map(function(r){var c=r.querySelector('input');return {id:r.dataset.id,on:!!(c&&c.checked)};});
+}
+function openHomeWidget(){
+  var el=document.getElementById('home-w-list');if(!el)return;
+  el.innerHTML=_hwListaHTML(true);openMo('mo-home');
+}
+function homeWAccendi(id,on){
+  var l=homeWidgets();l.forEach(function(w){if(w.id===id)w.on=!!on;});_salvaWidget(l);renderHome();
+}
+
+// ══ Modifica nella Home: si tiene premuto un widget, i widget tremano; − lo toglie, trascinando si sposta ══
+function homeEdit(on){
+  on=!!on;
+  if(on===document.body.classList.contains('home-edit'))return;
+  document.body.classList.toggle('home-edit',on);
+  var f=document.getElementById('home-fine');if(f)f.hidden=!on;
+  if(on){if(navigator.vibrate)navigator.vibrate(30);var ae=document.activeElement;if(ae&&ae.blur)ae.blur();}
+}
+function homeWTogli(id){
+  var l=homeWidgets();l.forEach(function(w){if(w.id===id)w.on=false;});_salvaWidget(l);
+  var w=document.querySelector('#home-widgets .wg-'+id);
+  if(w&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){w.classList.add('wg-via');setTimeout(renderHome,240);}else renderHome();
+}
+// Nuovo ordine (letto dalla pagina): i widget nascosti, che nella Home non ci sono, restano dove erano
+function _salvaOrdine(ids){
+  var l=homeWidgets(),pos={};ids.forEach(function(id,i){pos[id]=i;});
+  var vis=l.filter(function(w){return pos[w.id]!==undefined;}).sort(function(a,b){return pos[a.id]-pos[b.id];});
+  var k=0;_salvaWidget(l.map(function(w){return pos[w.id]!==undefined?vis[k++]:w;}));
+}
+// Spostamento dal vivo (Home ed elenchi): l'elemento segue il dito, gli altri si fanno da parte con un'animazione
+var _rd=null;
+function _rdInizia(el,y){
+  _rd={el:el,cont:el.parentNode,lastY:y,off:y-el.getBoundingClientRect().top,sc:el.closest('.mb2')};
+  el.classList.add('rd-lift');if(navigator.vibrate)navigator.vibrate(20);
+  _rdMuovi(y);_rdTick();
+}
+function _rdMuovi(y){
+  if(!_rd)return;_rd.lastY=y;
+  var el=_rd.el,cont=_rd.cont,ct=cont.getBoundingClientRect().top;
+  var altri=[...cont.children].filter(function(x){return x!==el;});
+  var centro=y-_rd.off+el.offsetHeight/2;
+  var nuovo=altri.filter(function(x){return ct+x.offsetTop+x.offsetHeight/2<centro;}).length;
+  var ora=altri.filter(function(x){return el.compareDocumentPosition(x)&Node.DOCUMENT_POSITION_PRECEDING;}).length;
+  if(nuovo!==ora){
+    var prima=altri.map(function(x){return x.offsetTop;});
+    cont.insertBefore(el,nuovo<altri.length?altri[nuovo]:null);
+    altri.forEach(function(x,i){
+      var d=prima[i]-x.offsetTop;if(!d)return;
+      x.style.transition='none';x.style.transform='translateY('+d+'px)';x.getBoundingClientRect();
+      x.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';x.style.transform='';
+    });
+  }
+  el.style.transform='translateY('+(y-_rd.off-(ct+el.offsetTop))+'px)';
+}
+// vicino ai bordi la pagina (o il foglio) scorre da sola
+function _rdTick(){
+  if(!_rd)return;
+  var y=_rd.lastY,top=_rd.sc?_rd.sc.getBoundingClientRect().top+60:90,bot=window.innerHeight-(_rd.sc?60:140),dy=0;
+  if(y<top)dy=-Math.ceil((top-y)/7);else if(y>bot)dy=Math.ceil((y-bot)/7);
+  if(dy){if(_rd.sc)_rd.sc.scrollTop+=dy;else window.scrollBy(0,dy);_rdMuovi(y);}
+  requestAnimationFrame(_rdTick);
+}
+function _rdFine(){
+  if(!_rd)return;
+  var el=_rd.el,cont=_rd.cont;_rd=null;
+  el.classList.remove('rd-lift');el.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';el.style.transform='';
+  setTimeout(function(){el.style.transition='';[...cont.children].forEach(function(x){x.style.transition='';});},260);
+  _sdBlockClick=Date.now()+700;
+  if(cont.id==='home-widgets'||cont.id==='home-w-list'){
+    _salvaOrdine([...cont.children].map(function(x){return x.dataset.w||x.dataset.id;}).filter(Boolean));
+    if(cont.id==='home-w-list')renderHome();
+  }
+  // Impostazioni: l'ordine resta nell'elenco e si salva con Salva
+}
+// Tocchi (collegati da avvio.js): ≡ negli elenchi = si sposta subito. Home: tenere premuto un widget = modifica
+// (tremano); in modifica, tenere premuto un widget lo sposta; un trascinamento subito fa scorrere la pagina
+function _initHomeTouch(){
+  var t=null;
+  var annulla=function(){if(t){clearTimeout(t.timer);t=null;}};
+  document.addEventListener('touchstart',function(e){
+    annulla();
+    if(e.touches.length!==1||_rd)return;
+    var y=e.touches[0].clientY,x=e.touches[0].clientX;
+    var grip=e.target.closest('.hw-list .hw-grip');
+    if(grip){_rdInizia(grip.closest('.hw-row'),y);return;}
+    var w=e.target.closest('#home-widgets .wg');
+    if(!w||curPage!=='home'||e.target.closest('.wg-rm'))return;
+    var edit=document.body.classList.contains('home-edit');
+    if(!edit&&e.target.closest('input,textarea,select'))return;
+    t={x:x,y:y,timer:setTimeout(function(){
+      if(!t)return;var y0=t.y;t=null;
+      if(edit)_rdInizia(w,y0);else{homeEdit(true);_sdBlockClick=Date.now()+700;}
+    },edit?220:500)};
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(_rd){e.preventDefault();_rdMuovi(e.touches[0].clientY);return;}
+    if(!t)return;
+    var m=e.touches[0];if(Math.abs(m.clientX-t.x)>8||Math.abs(m.clientY-t.y)>8)annulla();
+  },{passive:false});
+  var fine=function(){annulla();if(_rd)_rdFine();};
+  document.addEventListener('touchend',fine,{passive:true});
+  document.addEventListener('touchcancel',fine,{passive:true});
 }
 // ═══════════════════════════════════════════════════
 // CALCOLATORE 1RM

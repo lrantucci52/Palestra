@@ -20,17 +20,25 @@ function renderScheda(){
     let html='';
     // giorni chiusi (si vede solo il titolo): ricordati tra un'apertura e l'altra
     var chiusi=(S.settings&&S.settings.giorniChiusi)||{};
+    // Impostazioni › Allenamento: pulsante per iniziare ogni giorno e giorni fatti questa settimana (attivi di base)
+    var inizia=S.settings.schedaInizia!==false,segna=S.settings.schedaFatti!==false,fatto={};
+    if(segna){var sow=ymd(_lunedi());S.sessioni.forEach(function(s){if(s.data>=sow&&!(fatto[s.schedaId]>=s.data))fatto[s.schedaId]=s.data;});}
     sch.forEach(function(g){
       const col=g.colore||'#FF9F0A';
       var es=g.esercizi||[],ch=!!chiusi[g.id];
-      html+='<section class="day'+(ch?' chiuso':'')+'" data-id="'+esc(g.id)+'" aria-label="'+esc(g.nome)+'">'+
+      var stato=fatto[g.id]?'<span class="ok">Fatto '+_quando(fatto[g.id])+'</span>':'Da fare'+(inizia?' questa settimana':'');
+      html+='<section class="day'+(ch?' chiuso':'')+(inizia?' con-go':'')+'" data-id="'+esc(g.id)+'" aria-label="'+esc(g.nome)+'">'+
         '<div class="day-h"><h2 class="day-hh"><button class="day-tg" type="button" data-a="toggle-giorno" data-id="'+esc(g.id)+'" aria-expanded="'+(!ch)+'">'+
           '<span class="day-chev" aria-hidden="true">'+ic('chevdown')+'</span><span class="row-dot" style="background:'+esc(col)+'"></span>'+
           '<span class="day-hm"><span class="day-t">'+esc(g.nome)+'</span>'+
-          '<span class="day-s">'+es.length+(es.length===1?' esercizio':' esercizi')+(g.desc?', '+esc(g.desc):'')+'</span></span></button></h2>'+
+          '<span class="day-s">'+(segna&&!inizia?stato+' \u00B7 ':'')+es.length+(es.length===1?' esercizio':' esercizi')+(g.desc?', '+esc(g.desc):'')+'</span></span></button></h2>'+
           '<button class="btn-tx sm" data-a="open-giorno" data-id="'+esc(g.id)+'">Modifica</button>'+
           '<span class="grip day-grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>'+
-        '<div class="list">';
+        '<div class="list">'+
+        // Inizia: prima riga del giorno, visibile anche a giorno chiuso
+        (inizia?'<div class="row day-start" role="button" tabindex="0" data-a="start-session" data-id="'+esc(g.id)+'" aria-label="Inizia '+esc(g.nome)+'">'+
+          '<span class="row-play" aria-hidden="true">'+ic('play')+'</span><span class="row-main"><span class="row-t">Inizia allenamento</span>'+
+          (segna?'<span class="row-s">'+stato+'</span>':'')+'</span></div>':'');
       es.forEach(function(e,idx){
         var info=[esc(e.serie)+' \u00D7 '+esc(e.repMode==='per_serie'?String(e.rep).split(',').join(', '):e.rep)];
         if(e.recupero)info.push('recupero '+esc(fmtSecRec(e.recupero)));

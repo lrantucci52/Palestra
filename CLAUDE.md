@@ -33,7 +33,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 ## Controlli (cartella `tests/`)
 - `tests/esegui.sh` = giro completo (circa 15 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min).
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
-- Un test per area: `t_final` (giro generale), `t_home`, `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
+- Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
@@ -72,7 +72,19 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - `settings` (convenzione: `!==false` = attivo di base, `===true` = spento di base): `nome`, `foto`, `altezza`,
   `pesoObiettivo`, `pesoPeriodo`, `pesoDal`, `restTimer`, `restBar` (`pulsanti`|`minsec`), `autoTimerLastEx`,
   `fullscreenOnRest`, `esChiudibili`, `esChiudiAuto`, `streakMinDays`, `timerVolume`, `notifMode`, `ntfyTopic`,
-  `homeDividi`, `homeDettagli`, `giorniChiusi`.
+  `homeDividi`, `homeDettagli`, `giorniChiusi`, `homeWidgets` (`[{id,on}]`: ordine e visibilita' dei widget),
+  `homeEsercizio` (esercizio del widget "Esercizio in evidenza", chiave `esKey`), `schedaInizia` (riga "Inizia allenamento" in ogni giorno
+  della Scheda) e `schedaFatti` (giorni fatti/da fare questa settimana), entrambi attivi di base.
+
+## Home a widget (`js/home.js`)
+- Elenco in `HOME_WIDGET` (id, nome, titolo, icona; `off:true` = spento finche' non lo si aggiunge); ogni widget ha
+  la sua funzione `_w<Nome>()` in `_W_DISEGNA` e il suo colore in `css/04-pagine.css` (`.wg-<id>`: `--wc` pieno,
+  `--wt` per le scritte, piu' scuro nel chiaro). `homeWidgets()` unisce cio' che e' salvato con i widget nuovi.
+- Struttura: `section.wg` (si sposta) > `.wg-tr` (trema) > `.wg-rm` (−) + `.wg-in` (la scheda). Guscio comune `_wGuscio`.
+- Si modificano dal foglio `mo-home` (subito), da Impostazioni › Home (con Salva) o tenendo premuto un widget
+  (`body.home-edit`: tremano, − li toglie, si trascinano, "Fine"/tocco fuori/cambio pagina per uscire).
+  Spostamento dal vivo: `_rdInizia/_rdMuovi/_rdFine` (tocchi collegati da `_initHomeTouch`, chiamata in `avvio.js`).
+- Barra in basso: la pillola prende posizione e larghezza dalla voce aperta (`_navPill`, anche al ridimensionamento).
 
 ## Idee e cose lasciate aperte
 - Il recupero del singolo esercizio (foglio esercizio in Scheda) usa ancora l'elenco fisso di tempi.

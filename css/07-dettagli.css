@@ -17,6 +17,9 @@
 .day-t{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.2;}
 .day-s{font-size:15px;color:var(--mu);margin-top:1px;}
 .btn-tx.sm{font-size:17px;min-height:44px;padding:0 4px;}
+.day-s .ok{color:var(--gn);}
+/* Inizia dalla Scheda: prima riga di ogni giorno (resta visibile anche a giorno chiuso) */
+.day-start .row-t{color:var(--or);font-weight:600;}
 .ex-row{align-items:flex-start;padding-top:12px;padding-bottom:12px;}
 .ex-row .row-main{gap:3px;}
 .ex-row .row-t{white-space:normal;}
@@ -126,9 +129,10 @@
 .day-chev{display:flex;flex-shrink:0;color:var(--mu);margin:0 -3px 0 -2px;transition:transform .22s ease;}
 .day-chev svg.i{width:15px;height:15px;stroke-width:2.6;}
 .day.chiuso .day-chev,.sd-compact .day-chev{transform:rotate(-90deg);}
-.day.chiuso>.list,.sd-compact .day>.list{display:none;}
+.day.chiuso:not(.con-go)>.list,.sd-compact .day>.list{display:none;}
+.day.chiuso.con-go>.list>:not(.day-start){display:none;}
 .day.chiuso,.sd-compact .day{margin-bottom:16px;}
-.day.chiuso>.day-h,.sd-compact .day>.day-h{margin-bottom:0;}
+.day.chiuso:not(.con-go)>.day-h,.sd-compact .day>.day-h{margin-bottom:0;}
 .day.apre>.list{animation:dayIn .22s ease;}
 @keyframes dayIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion:reduce){.day.apre>.list{animation:none;}.day-chev{transition:none;}}

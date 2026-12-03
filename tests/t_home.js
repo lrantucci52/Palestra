@@ -23,13 +23,14 @@ const COL=['#FF9F0A','#0A84FF','#30D158','#BF5AF2','#FF375F','#64D2FF','#FFD60A'
      S.sessioni.push({id:'old',schedaId:'g'+(n-1),data:'2025-01-10',esercizi:[]});
      S.settings.homeDividi=div;S.settings.homeDettagli=det;go('home');
      const vw=document.documentElement.clientWidth,p=[];
-     const k=document.getElementById('home-kpi'),g=document.getElementById('home-giorni');
-     const tit=[...document.querySelectorAll('#home-kpi .sec-h, #home-giorni .sec-h')].map(x=>x.textContent);
-     const rows=[...document.querySelectorAll('#home-kpi .row, #home-giorni .row')];
+     const tit=[...document.querySelectorAll('.wg-settimana .wg-sub')].map(x=>x.textContent);
+     const rows=[...document.querySelectorAll('.wg-settimana .wk-row')];
      if(rows.length!==n)p.push('righe '+rows.length+' invece di '+n);
-     const atteso=!div?['Allenamenti']:fatti===n?['Questa settimana','Allenamenti']:fatti?['Da fare questa settimana','Già fatti questa settimana']:['Da fare questa settimana'];
+     const atteso=!div||fatti===n?[]:fatti?['Da fare','Già fatti']:['Da fare'];
      if(tit.join('|')!==atteso.join('|'))p.push('titoli '+tit.join('|'));
-     if(div&&fatti===n&&!document.querySelector('.wk-done'))p.push('manca Settimana completata');
+     if(fatti===n&&!document.querySelector('.wg-settimana .wg-fatto'))p.push('manca Settimana completata');
+     if(fatti<n&&document.querySelector('.wg-settimana .wg-num').textContent!==String(fatti))p.push('numero dei fatti');
+     if(document.querySelectorAll('.wg-seg span').length!==n||document.querySelectorAll('.wg-seg span.on').length!==fatti)p.push('tacche');
      // ogni allenamento compare una sola volta, nell'ordine della scheda dentro ogni elenco
      const nomiRighe=rows.map(r=>r.querySelector('.row-t').textContent);if(new Set(nomiRighe).size!==n)p.push('doppioni');
      rows.forEach((r,i)=>{const rr=r.getBoundingClientRect();
@@ -43,7 +44,7 @@ const COL=['#FF9F0A','#0A84FF','#30D158','#BF5AF2','#FF375F','#64D2FF','#FFD60A'
      });
      return p;},[nomi,n,fatti,div,det,COL]);
    viste++;ok(r.length===0,`${theme} ${W}px ${tipo} n=${n} fatti=${fatti} ${div?'divisi':'unico'} ${det?'dettagli':''}: ${r.join('; ')}`);
-   if((n===4&&fatti===1)||(n===3&&fatti===3))await pg.screenshot({path:`${__dirname}/out/h-${tipo}-${n}-${fatti}-${div?'v':'u'}${det?'d':''}-${W}-${theme}.png`,clip:{x:0,y:0,width:W,height:Math.min(800,await pg.evaluate(()=>document.getElementById('home-giorni').getBoundingClientRect().bottom+8))}});
+   if((n===4&&fatti===1)||(n===3&&fatti===3))await pg.screenshot({path:`${__dirname}/out/h-${tipo}-${n}-${fatti}-${div?'v':'u'}${det?'d':''}-${W}-${theme}.png`,clip:{x:0,y:0,width:W,height:Math.min(800,await pg.evaluate(()=>document.querySelector('.wg-settimana').getBoundingClientRect().bottom+8))}});
   }
   ok(errs.length===0,'errori JS '+errs.join('|'));await ctx.close();}
  console.log(out.slice(0,30).join('\n'));console.log('viste: '+viste+'\nRISULTATO: '+pass+' superati, '+fail+' falliti');await b.close();})();

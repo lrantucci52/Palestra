@@ -9,14 +9,18 @@ await pg.addInitScript(()=>{if(localStorage.getItem('gymboard-v1'))return;const 
  const ss=[];for(let i=0;i<30;i++)ss.push({id:'s'+i,schedaId:'g'+(1+i%3),data:d(i*2+1),durata:60,esercizi:[{esercizioId:'e1',nome:'Panca Piana',serie:[{peso:60,rep:'8',completata:true,drops:[{peso:40,rep:'6',completata:true},{peso:30,rep:'5',completata:false}]},{peso:50,rep:'10',completata:true,warmup:true},{peso:70,rep:'5',completata:false}]}]});
  localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90},sessioni:ss,peso:[{data:d(3),kg:80}]}));});
 await pg.goto(APP);await pg.waitForTimeout(500);
-const E=f=>pg.evaluate(f);const I=()=>E(()=>getComputedStyle(document.querySelector('.bn-items')).getPropertyValue('--i').trim()||'0');
-ok(await I()==='0','pillola su Home all\'avvio');
+const E=f=>pg.evaluate(f);// pillola: posizione e larghezza prese dalla voce della pagina aperta (_navPill); restituisce la pagina sotto la pillola
+const I=()=>E(()=>{const bar=document.querySelector('.bn-items'),cs=getComputedStyle(bar),l=parseFloat(cs.getPropertyValue('--pl')),w=parseFloat(cs.getPropertyValue('--pw'));
+  const it=[...bar.querySelectorAll('.bn-item')].find(n=>Math.abs(n.offsetLeft-l)<=1&&Math.abs(n.offsetWidth-w)<=1);return it?it.dataset.pg||it.dataset.a:'nessuna';});
+ok(await I()==='home','pillola su Home all\'avvio');
 await pg.tap('.bn-item[data-pg=progressi]');await pg.waitForTimeout(500);
-ok(await I()==='3','pillola sotto Progressi');
-const px=await E(()=>{const a=document.querySelector('.bn-item.on').getBoundingClientRect(),p=document.querySelector('.bn-items').getBoundingClientRect();return [Math.round(a.left-p.left),Math.round(p.width*0.6)];});
-ok(Math.abs(px[0]-px[1])<=1,'la pillola e la voce attiva sono allineate ('+px+')');
+ok(await I()==='progressi','pillola sotto Progressi');
+const px=await E(()=>{const a=document.querySelector('.bn-item.on').getBoundingClientRect(),p=document.querySelector('.bn-items').getBoundingClientRect(),st=getComputedStyle(document.querySelector('.bn-items'),'::before');return [Math.round(a.left-p.left),Math.round(parseFloat(st.left)),Math.round(a.width),Math.round(parseFloat(st.width))];});
+ok(Math.abs(px[0]-px[1])<=1&&Math.abs(px[2]-px[3])<=1,'la pillola e la voce attiva sono allineate ('+px+')');
+// ogni voce ha lo stesso margine attorno alla scritta: "Impostazioni" non tocca i bordi della pillola
+ok(await E(()=>[...document.querySelectorAll('.bn-item span')].every(sp=>{const r=sp.getBoundingClientRect(),it=sp.closest('.bn-item').getBoundingClientRect();return r.left-it.left>=6&&it.right-r.right>=6&&sp.scrollWidth<=sp.clientWidth+1;})),'scritte della barra intere e lontane dai bordi');
 await pg.tap('.bn-item[data-a=open-settings]');await pg.waitForTimeout(400);
-ok(await I()==='3'&&await E(()=>document.getElementById('mo-settings').classList.contains('open')),'Impostazioni: si apre il foglio, la pillola resta sulla pagina');
+ok(await I()==='progressi'&&await E(()=>document.getElementById('mo-settings').classList.contains('open')),'Impostazioni: si apre il foglio, la pillola resta sulla pagina');
 await E(()=>closeMo());await pg.waitForTimeout(300);
 // scorrimento ricordato per pagina
 await pg.tap('.bn-item[data-pg=storico]');await pg.waitForTimeout(300);
@@ -36,7 +40,7 @@ ok(await E(()=>!document.body.classList.contains('kb-on')),'chiusa la tastiera l
 await pg.tap('.bn-item[data-pg=home]');await pg.waitForTimeout(300);
 await pg.tap('#peso-quick');await pg.fill('#peso-quick','79,5'.replace(',','.'));await pg.waitForTimeout(200);
 ok(await E(()=>document.body.classList.contains('kb-on')),'campo peso: barra nascosta');
-await pg.tap('#home-peso-widget .hp-add .btn');await pg.waitForTimeout(500);
+await pg.tap('.wg-peso .hp-add .btn');await pg.waitForTimeout(500);
 ok(await E(()=>!document.body.classList.contains('kb-on')),'Salva peso (il campo viene ridisegnato): la barra torna');
 await E(()=>{openSettings();});await pg.waitForTimeout(400);
 await E(()=>document.querySelector('#mo-settings [data-a=close-mo]').click());await pg.waitForTimeout(400);

@@ -27,6 +27,7 @@ function _setRiepilogo(){
   var n=document.getElementById('set-nome'),nm=n?n.value.trim():'';
   var pn=document.getElementById('set-prof-n');if(pn)pn.textContent=nm||'Profilo';
   renderAvatar(document.getElementById('set-avatar-main'),_tempFoto,nm);
+  var wl=document.getElementById('set-w-list'),nW=wl?wl.querySelectorAll('input:checked').length:0;v('home',nW?nW+' widget':'');
   var r=minSecVal('set-rest');v('allenamento',r?fmtSecRec(r):'');
   var m=document.getElementById('set-notif-mode');v('notifiche',m&&m.value==='gymboard'?'GymBoard':'App ntfy');
   v('aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[_themeMode]||'');
@@ -91,6 +92,7 @@ function openSettings(pnl){
   var _goEl=document.getElementById('set-peso-obiettivo');
   if(_goEl)_goEl.value=S.settings.pesoObiettivo>0?S.settings.pesoObiettivo:'';
   _tempFoto=fotoOk(S.settings.foto)?S.settings.foto:'';_setFotoUI();
+  var _swl=document.getElementById('set-w-list');if(_swl)_swl.innerHTML=_hwListaHTML(false);
   var _hdEl=document.getElementById('set-home-dettagli');
   if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
   var _ecEl=document.getElementById('set-es-chiudibili');
@@ -98,6 +100,8 @@ function openSettings(pnl){
   var _eaEl=document.getElementById('set-es-auto');
   if(_eaEl)_eaEl.checked=S.settings.esChiudiAuto!==false;
   _setEsAutoVis();
+  var _siEl=document.getElementById('set-scheda-inizia');if(_siEl)_siEl.checked=S.settings.schedaInizia!==false;
+  var _sfEl=document.getElementById('set-scheda-fatti');if(_sfEl)_sfEl.checked=S.settings.schedaFatti!==false;
   var _hvEl=document.getElementById('set-home-dividi');
   if(_hvEl)_hvEl.checked=S.settings.homeDividi!==false;
   var _tlEl=document.getElementById('set-timer-last');
@@ -157,6 +161,8 @@ function saveSettings(){
   var _goS=document.getElementById('set-peso-obiettivo');
   if(_goS){var _gv=parseFloat(String(_goS.value).replace(',','.'));S.settings.pesoObiettivo=(_gv>=20&&_gv<=300)?Math.round(_gv*10)/10:0;}
   S.settings.foto=fotoOk(_tempFoto)?_tempFoto:'';
+  var _swS=document.getElementById('set-w-list');
+  if(_swS&&_swS.children.length)S.settings.homeWidgets=_hwLeggi(_swS);
   var _hdS=document.getElementById('set-home-dettagli');
   S.settings.homeDettagli=!!(_hdS&&_hdS.checked);
   var _ecS=document.getElementById('set-es-chiudibili');
@@ -164,6 +170,8 @@ function saveSettings(){
   var _eaS=document.getElementById('set-es-auto');
   if(_eaS)S.settings.esChiudiAuto=_eaS.checked;
   if(_sess)renderSessionPage();   // allenamento in corso (ridotto): le nuove opzioni valgono subito
+  var _siS=document.getElementById('set-scheda-inizia');if(_siS)S.settings.schedaInizia=_siS.checked;
+  var _sfS=document.getElementById('set-scheda-fatti');if(_sfS)S.settings.schedaFatti=_sfS.checked;
   var _hvS=document.getElementById('set-home-dividi');
   if(_hvS)S.settings.homeDividi=_hvS.checked;
   var _tlS=document.getElementById('set-timer-last');

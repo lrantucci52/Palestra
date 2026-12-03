@@ -7,10 +7,11 @@
   backdrop-filter:blur(40px) saturate(190%);-webkit-backdrop-filter:blur(40px) saturate(190%);
   transition:transform .32s cubic-bezier(.32,.72,0,1),opacity .2s;}
 .bn-items{position:relative;display:flex;height:calc(var(--bot-h) - 8px);}
-/* pillola sotto la pagina aperta: scorre da una voce all'altra (--i la imposta go(); 5 voci = 20% l'una) */
-.bn-items::before{content:'';position:absolute;top:0;bottom:0;left:calc(var(--i,0) * 20%);width:20%;
-  border-radius:999px;background:var(--pill);transition:left .42s cubic-bezier(.32,.72,0,1);}
-.bn-item{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+/* pillola sotto la pagina aperta: scorre da una voce all'altra (posizione e larghezza le imposta _navPill) */
+.bn-items::before{content:'';position:absolute;top:0;bottom:0;left:var(--pl,0);width:var(--pw,20%);
+  border-radius:999px;background:var(--pill);transition:left .42s cubic-bezier(.32,.72,0,1),width .42s cubic-bezier(.32,.72,0,1);}
+/* voci larghe quanto la scritta piu' lo stesso margine: "Impostazioni" non tocca piu' i bordi */
+.bn-item{position:relative;flex:1 0 auto;min-width:0;padding:0 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   border-radius:999px;color:var(--mu);font-size:10px;font-weight:600;letter-spacing:.01em;white-space:nowrap;
   cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
 .bn-item svg.i{width:25px;height:25px;fill:currentColor;stroke:none;transition:transform .15s;}
@@ -39,9 +40,6 @@ body.kb-on .bot-nav{transform:translateY(calc(100% + var(--nav-b) + 8px));opacit
 .ps{font-size:15px;color:var(--mu);margin-top:2px;letter-spacing:-.01em;}
 .eyebrow{font-size:15px;font-weight:600;color:var(--mu);letter-spacing:-.01em;}
 
-/* Titoli di sezione (come le liste raggruppate iOS) */
-.sec-h{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:26px 0 10px;
-  display:flex;align-items:baseline;justify-content:space-between;}
 .list-h{font-size:15px;font-weight:600;color:var(--mu);margin:22px 4px 8px;}
 .list-f{font-size:13px;color:var(--mu);margin:7px 16px 0;line-height:1.4;}
 
@@ -71,26 +69,12 @@ body.kb-on .bot-nav{transform:translateY(calc(100% + var(--nav-b) + 8px));opacit
   display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 .row-play svg.i{width:15px;height:15px;margin-left:2px;}
 
-/* ── KPI (usati in varie pagine) ── */
-.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.kpi{background:var(--card);border-radius:var(--r);padding:12px 14px;border:none;box-shadow:none;position:relative;}
-.kpi::before{display:none;}
-
 /* Statistiche in una card con separatori sottili */
 .stats{display:flex;background:var(--card);border-radius:var(--r);padding:14px 0;}
 .stat{flex:1;padding:0 14px;min-width:0;}
 .stat+.stat{border-left:.5px solid var(--sep);}
 .stat-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1;}
 .stat-l{font-size:13px;color:var(--mu);margin-top:3px;line-height:1.25;}
-
-/* ── Hero allenamento consigliato ── */
-.hero{background:var(--card);border-radius:20px;padding:18px 18px 16px;margin-bottom:12px;}
-.hero-t{display:flex;align-items:center;gap:9px;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:6px;}
-.hero-t .row-dot{width:11px;height:11px;}
-.hero-s{font-size:15px;color:var(--mu);margin-top:4px;}
-.hero-s.ok{color:var(--gn);}
-.hero .btn-lg{margin-top:16px;}
 
 /* ── Pulsanti ── */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;

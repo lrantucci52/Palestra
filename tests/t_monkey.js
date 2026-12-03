@@ -45,7 +45,7 @@ function rng(seed){return function(){seed=(seed*1664525+1013904223)%4294967296;r
     const healthy=await pg.evaluate(()=>{try{document.querySelectorAll('.mo.open').forEach(m=>m.classList.remove('open'));
       if(_sess){_sess=null;document.getElementById('pg-session').classList.remove('on');}
       go('home');go('scheda');go('storico');go('progressi');go('home');
-      return !!document.querySelector('#home-riepilogo .stats')&&Array.isArray(S.sessioni)&&JSON.parse(localStorage.getItem('gymboard-v1')).programmi.length>0;}catch(e){return 'ERR '+e.message;}});
+      return !!document.getElementById('home-widgets')&&homeWidgets().length===HOME_WIDGET.length&&Array.isArray(S.sessioni)&&JSON.parse(localStorage.getItem('gymboard-v1')).programmi.length>0;}catch(e){return 'ERR '+e.message;}});
     if(healthy!==true)allErr.push(`seed ${seed}: app non sana alla fine -> ${healthy}`);
     await ctx.close();
   }

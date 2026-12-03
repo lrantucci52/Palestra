@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=26"/>
-<link rel="stylesheet" href="css/02-layout.css?v=26"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=26"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=26"/>
-<link rel="stylesheet" href="css/05-timer.css?v=26"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=26"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=26"/>
+<link rel="stylesheet" href="css/01-tema.css?v=27"/>
+<link rel="stylesheet" href="css/02-layout.css?v=27"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=27"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=27"/>
+<link rel="stylesheet" href="css/05-timer.css?v=27"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=27"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=27"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -48,11 +48,10 @@
       <div id="home-prog-badge"><span id="home-prog-label"></span></div>
     </div>
     <button class="home-av" type="button" data-a="open-settings-profilo" aria-label="Profilo e impostazioni"><span class="avatar md" id="home-avatar" aria-hidden="true"></span></button></div>
-    <div id="home-kpi"></div>
-    <div id="home-giorni"></div>
-    <div id="home-peso-widget"></div>
-    <div id="home-riepilogo"></div>
-    <div id="home-tools"></div>
+    <!-- Widget della Home (js/home.js): si scelgono e si spostano da Modifica o tenendo premuto un widget -->
+    <div id="home-widgets"></div>
+    <div id="home-piede"><button class="home-mod" type="button" data-a="home-widget"><span class="hm-n">Modifica</span><span class="hm-e"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Aggiungi widget</span></button></div>
+    <button class="home-fine" id="home-fine" type="button" data-a="home-fine" hidden>Fine</button>
   </div>
   <!-- PESO CORPOREO: pagina aperta dalla Home o da Progressi (il pulsante Indietro torna li') -->
   <div class="pg" id="pg-peso">
@@ -354,6 +353,10 @@
     </div>
 
     <div class="set-pnl" id="set-p-home">
+      <div class="set-h set-h-sm">Widget</div>
+      <div class="cells hw-list" id="set-w-list"></div>
+      <div class="hint set-f">Scegli cosa vedere nella Home e trascina ≡ per cambiare l'ordine.</div>
+      <div class="set-h set-h-sm">Allenamenti della settimana</div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Da fare e già fatti</div><div class="cell-s">Divide gli allenamenti della settimana in due elenchi</div></div>
           <label class="sw"><input type="checkbox" id="set-home-dividi" aria-label="Dividi gli allenamenti in da fare e già fatti"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
@@ -390,6 +393,13 @@
           </select></span></label>
       </div>
       <div class="hint set-f">Giorni di allenamento che servono perché una settimana conti nelle settimane di fila della Home.</div>
+      <div class="set-h set-h-sm">Scheda</div>
+      <div class="cells">
+        <div class="cell"><div class="cell-l"><div class="cell-t">Inizia dalla Scheda</div><div class="cell-s">In cima a ogni giorno, la riga Inizia allenamento</div></div>
+          <label class="sw"><input type="checkbox" id="set-scheda-inizia" aria-label="Inizia dalla Scheda"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">Fatti questa settimana</div><div class="cell-s">Segna i giorni già fatti questa settimana e quelli da fare</div></div>
+          <label class="sw"><input type="checkbox" id="set-scheda-fatti" aria-label="Segna i giorni fatti questa settimana"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      </div>
     </div>
 
     <div class="set-pnl" id="set-p-notifiche">
@@ -482,6 +492,14 @@
     <button class="btn bg2 btn-lg" data-a="add-programma" style="margin-top:14px">Nuovo programma</button>
   </div>
 </div>
+<!-- Widget della Home: mostrare, nascondere e spostare (le modifiche valgono subito) -->
+<div class="mo" id="mo-home" role="dialog" aria-modal="true" aria-labelledby="home-mo-title">
+  <div class="mb2">
+    <div class="sh-h"><span></span><div class="sh-t" id="home-mo-title">Widget della Home</div><button class="sh-r" data-a="close-mo">Fine</button></div>
+    <div class="cells hw-list" id="home-w-list"></div>
+    <div class="hint set-f">Trascina ≡ per cambiare l'ordine. Nella Home puoi anche tenere premuto un widget: si spostano col dito e si tolgono con −.</div>
+  </div>
+</div>
 <!-- Programmi — nuovo / modifica -->
 <div class="mo" id="mo-new-prog" role="dialog" aria-modal="true" aria-labelledby="new-prog-title">
   <div class="mb2">
@@ -561,14 +579,14 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=26"></script>
-<script src="js/dati.js?v=26"></script>
-<script src="js/home.js?v=26"></script>
-<script src="js/scheda.js?v=26"></script>
-<script src="js/storico.js?v=26"></script>
-<script src="js/progressi.js?v=26"></script>
-<script src="js/allenamento.js?v=26"></script>
-<script src="js/impostazioni.js?v=26"></script>
-<script src="js/avvio.js?v=26"></script>
+<script src="js/utils.js?v=27"></script>
+<script src="js/dati.js?v=27"></script>
+<script src="js/home.js?v=27"></script>
+<script src="js/scheda.js?v=27"></script>
+<script src="js/storico.js?v=27"></script>
+<script src="js/progressi.js?v=27"></script>
+<script src="js/allenamento.js?v=27"></script>
+<script src="js/impostazioni.js?v=27"></script>
+<script src="js/avvio.js?v=27"></script>
 </body>
 </html>

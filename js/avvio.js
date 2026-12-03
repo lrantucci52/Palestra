@@ -21,6 +21,8 @@ _restSec=_lastPreset;
 // ══════════════════════════════════════════
 document.addEventListener('click',function(e){
   try{
+    // Home in modifica (i widget tremano): un tocco fuori dai widget e dai comandi esce, come sull'iPhone
+    if(document.body.classList.contains('home-edit')&&curPage==='home'&&!e.target.closest('.wg,.mo,.bot-nav,#home-fine,#home-piede')){homeEdit(false);return;}
     // Navigazione — qualunque elemento con data-pg
     var nav=e.target.closest('[data-pg]');
     if(nav&&!e.target.closest('[data-a]')){go(nav.dataset.pg);return;}
@@ -80,6 +82,10 @@ document.addEventListener('click',function(e){
     else if(a==='set-pnl'){setPnl(id);}
     else if(a==='set-back'){setPnl('');}
     else if(a==='open-settings-profilo'){openSettings('profilo');}
+    else if(a==='home-vai'){homeVai(id);}
+    else if(a==='home-widget'){openHomeWidget();}
+    else if(a==='home-fine'){homeEdit(false);}
+    else if(a==='home-w-togli'){homeWTogli(id);}
   }catch(err){console.error('click handler error:',err);}
 });
 // Tab progressi
@@ -106,6 +112,9 @@ document.querySelectorAll('.mo').forEach(function(m){
 // INIT
 // ══════════════════════════════════════════
 try{renderHome();}catch(e){console.error('init error:',e);}
+try{_navPill('home');}catch(e){}
+try{_initHomeTouch();}catch(e){console.error('home touch init:',e);}
+window.addEventListener('resize',function(){_navPill();});
 // Applica il tema salvato e il manifest PWA all'avvio
 try{_initTheme();}catch(e){console.error('theme init:',e);}
 try{_initPWA();}catch(e){console.error('pwa init:',e);}
@@ -118,7 +127,7 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){var _mo=document.querySelector('.mo.open');if(_mo){e.preventDefault();closeMo();return;}}
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
   // Esc senza modal aperto
-  if(e.key==='Escape'){closeMo();return;}
+  if(e.key==='Escape'){if(document.body.classList.contains('home-edit'))homeEdit(false);else closeMo();return;}
   // Space = play/pause rest timer (solo in sessione)
   if(e.key===' '&&document.getElementById('pg-session').classList.contains('on')){
     e.preventDefault();restToggle();return;

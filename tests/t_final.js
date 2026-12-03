@@ -20,15 +20,15 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   // ── 1. Primo avvio, app vuota ──
   await pg.goto(url);await W(600);
   ok(await E(()=>getScheda().length===3&&S.sessioni.length===0),'primo avvio: scheda di esempio, nessuna sessione');
-  ok(await E(()=>document.querySelectorAll('#home-kpi .row').length===3&&document.querySelector('#home-kpi .sec-h').textContent==='Da fare questa settimana'),'Home: "Da fare questa settimana" con i 3 allenamenti');
-  ok(await E(()=>document.querySelectorAll('#home-giorni .row').length===0),'Home: nessun allenamento ancora fatto questa settimana');
+  ok(await E(()=>document.querySelectorAll('.wg-settimana .wk-row').length===3&&document.querySelector('.wg-settimana .wg-sub').textContent==='Da fare'),'Home: widget Allenamenti, "Da fare" con i 3 allenamenti');
+  ok(await E(()=>document.querySelectorAll('.wg-settimana .wk-row.fatto').length===0),'Home: nessun allenamento ancora fatto questa settimana');
   ok(await E(()=>document.documentElement.getAttribute('data-theme')==='dark'&&localStorage.getItem('gymboard-theme')===null),'tema automatico di default: iPhone scuro -> app scura');
   await pg.emulateMedia({colorScheme:'light'});await W(150);
   ok(await E(()=>document.documentElement.getAttribute('data-theme')==='light'),'tema automatico: l\'iPhone passa al chiaro -> l\'app lo segue');
   await pg.emulateMedia({colorScheme:'dark'});await W(150);
 
   // ── 2. Allenamento ──
-  await pg.click('#home-kpi .row');await W(300);
+  await pg.click('.wg-settimana .wk-row');await W(300);
   ok(await E(()=>!!_sess&&document.getElementById('pg-session').classList.contains('on')),'allenamento avviato dal pulsante principale');
   ok(await E(()=>localStorage.getItem('gymboard-active')!==null),'salvataggio automatico attivo');
   await pg.fill('#set-row-0-0 .set-inp >> nth=0','60');await pg.fill('#set-row-0-0 .set-inp >> nth=1','8');
@@ -108,8 +108,8 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
 
   // ── 3. Home dopo l'allenamento (cache ordinamento) ──
   await E(()=>go('home'));await W(200);
-  ok(await E(()=>document.querySelector('#home-giorni .row .ok')!==null),'Home: giorno fatto questa settimana segnato');
-  ok(await E(()=>document.querySelector('#home-riepilogo .stat-v').textContent==='1'&&document.querySelectorAll('#home-kpi .row').length===2),'Home: 1 allenamento questa settimana');
+  ok(await E(()=>document.querySelector('.wg-settimana .wk-row.fatto .ok')!==null),'Home: giorno fatto questa settimana segnato');
+  ok(await E(()=>document.querySelector('.wg-riepilogo .t-wk .wg-tile-v').textContent==='1'&&document.querySelectorAll('.wg-settimana .wk-row:not(.fatto)').length===2),'Home: 1 allenamento questa settimana');
 
   // ── 4. Scheda ──
   await E(()=>go('scheda'));await W(200);
@@ -190,7 +190,7 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   ok(await E(()=>document.querySelector('#set-main.on')&&document.getElementById('set-prof-n').textContent==='Luca'&&S.settings.nome!=='Luca'),'tornati alle categorie: il nome appare accanto a Profilo (non ancora salvato)');
   await pg.click('#mo-settings .sh-r');await W(400);
   ok(await E(()=>S.settings.nome==='Luca'&&S.settings.altezza===180&&document.getElementById('home-title').textContent==='Ciao, Luca'),'impostazioni salvate, saluto aggiornato');
-  await pg.fill('#peso-quick','78.4');await pg.click('#home-peso-widget .hp-add .btn');await W(300);
+  await pg.fill('#peso-quick','78.4');await pg.click('.wg-peso .hp-add .btn');await W(300);
   ok(await E(()=>S.peso.length===1&&S.peso[0].kg===78.4),'pesata salvata');
   await E(()=>go('peso'));await W(200);ok(await E(()=>document.querySelector('#peso-page .imc-bar')!==null),'IMC mostrato nella pagina Peso (altezza impostata)');await E(()=>go('home'));await W(200);
   await E(()=>setThemeMode('light'));await W(150);

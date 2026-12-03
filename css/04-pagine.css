@@ -119,33 +119,244 @@
 .stats .stat-l{-webkit-hyphens:manual;hyphens:manual;}
 
 
-/* ── Home: allenamenti della settimana ── */
-#home-kpi>.sec-h:first-child{margin-top:4px;}
-/* nomi lunghi: fino a due righe, poi i puntini */
-.wk-row .row-t{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;}
-.wk-done{display:flex;align-items:center;gap:14px;}
-.wk-ok{width:40px;height:40px;border-radius:50%;background:var(--gn);color:var(--on-gn);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.wk-ok svg.i{width:20px;height:20px;stroke-width:2.6;}
-.wk-dt{display:block;font-size:17px;font-weight:600;letter-spacing:-.015em;}
-.wk-ds{display:block;font-size:15px;color:var(--mu);letter-spacing:-.01em;margin-top:2px;}
+/* ══ Home a widget (js/home.js) ══
+   Ogni widget: scheda arrotondata con titolo e icona nel suo colore (come l'app Salute).
+   --wc: colore pieno (icone, grafici, barre); --wt: lo stesso colore per le scritte (piu' scuro nel tema chiaro, leggibile) */
+.wg-settimana{--wc:#FF9F0A;--wt:#FF9F0A;}
+.wg-giorni{--wc:#30D158;--wt:#30D158;}
+.wg-peso{--wc:#BF5AF2;--wt:#C774F5;}
+.wg-ultimo{--wc:#40C8E0;--wt:#40C8E0;}
+.wg-record{--wc:#FFD60A;--wt:#FFD60A;}
+.wg-riepilogo{--wc:#0A84FF;--wt:#409CFF;}
+.wg-prossimo{--wc:#FF9F0A;--wt:#FF9F0A;}
+.wg-esercizio{--wc:#63E6E2;--wt:#63E6E2;}
+.wg-volume{--wc:#5E5CE6;--wt:#8E8CFF;}
+.wg-strumenti{--wc:#8E8E93;--wt:#AEAEB2;}
+[data-theme="light"] .wg-settimana{--wc:#FF9500;--wt:#C93400;}
+[data-theme="light"] .wg-giorni{--wc:#34C759;--wt:#248A3D;}
+[data-theme="light"] .wg-peso{--wc:#AF52DE;--wt:#8944AB;}
+[data-theme="light"] .wg-ultimo{--wc:#30B0C7;--wt:#0071A4;}
+[data-theme="light"] .wg-record{--wc:#F2B200;--wt:#8F5E00;}
+[data-theme="light"] .wg-riepilogo{--wc:#007AFF;--wt:#0040DD;}
+[data-theme="light"] .wg-prossimo{--wc:#FF9500;--wt:#C93400;}
+[data-theme="light"] .wg-esercizio{--wc:#00C7BE;--wt:#0C817B;}
+[data-theme="light"] .wg-volume{--wc:#5856D6;--wt:#3634A3;}
+[data-theme="light"] .wg-strumenti{--wc:#8E8E93;--wt:#6C6C70;}
 
-/* ── Home: peso corporeo (tocco = pagina del peso; sotto si registra il peso di oggi) ── */
-.hp{padding:0;overflow:hidden;}
-.hp-top{display:flex;align-items:center;gap:12px;padding:14px 16px 13px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s;}
-.hp-top:active{background:var(--fill2);}
-.hp-main{flex:1;min-width:0;display:flex;flex-direction:column;}
-.hp-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15;}
-.hp-u{font-size:17px;font-weight:600;color:var(--mu);margin-left:3px;letter-spacing:0;}
-.hp-d{font-family:var(--font);font-size:15px;font-weight:400;color:var(--mu);margin-left:8px;letter-spacing:-.01em;}
-.hp-s{font-size:15px;color:var(--mu);letter-spacing:-.01em;line-height:1.3;margin-top:3px;}
+#home-widgets{position:relative;display:flex;flex-direction:column;gap:14px;}
+.wg{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.wg-tr{position:relative;}
+.wg-in{position:relative;background:var(--card);border-radius:20px;overflow:hidden;}
+.wg-tap{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.2,.8,.2,1),background .15s;}
+.wg-tap:active{transform:scale(.98);background:var(--c2);}
+[data-theme="light"] .wg-tap:active{background:#F7F7FA;}
+.wg-tap:focus-visible,.wg-h[role=button]:focus-visible{outline:2px solid var(--or);outline-offset:-2px;}
+
+/* intestazione: icona + titolo colorati, dato breve e freccia a destra */
+.wg-h{display:flex;align-items:center;gap:7px;min-height:44px;padding:12px 16px 4px;color:var(--wt);}
+.wg-h[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
+.wg-h[role=button]:active{opacity:.55;}
+.wg-ic{display:flex;color:var(--wc);}
+.wg-ic svg.i{width:18px;height:18px;stroke-width:2.3;}
+.wg-t{flex:0 0 auto;max-width:100%;font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* poco spazio: si accorcia il dato a destra, il titolo resta intero */
+.wg-m{flex:0 1 auto;min-width:0;margin-left:auto;padding-left:8px;font-size:15px;color:var(--mu);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-chev{display:flex;flex-shrink:0;color:var(--tx3);margin-left:auto;}
+.wg-m+.wg-chev{margin-left:2px;}
+.wg-chev svg.i{width:13px;height:13px;stroke-width:2.8;}
+
+/* contenuto */
+.wg-b{padding:4px 16px 16px;}
+.wg-num{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;color:var(--tx);}
+.wg-u{font-family:var(--font);font-size:17px;font-weight:600;color:var(--mu);margin-left:3px;letter-spacing:0;}
+.wg-s{font-size:15px;color:var(--mu);letter-spacing:-.01em;line-height:1.35;margin-top:3px;}
+.wg-s .ok{color:var(--gn);}
+.wg-big{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.25;color:var(--tx);}
+.wg-sub{font-size:13px;font-weight:600;color:var(--mu);letter-spacing:-.005em;padding:8px 16px 4px;}
+.wg-sub+.wg-b{padding-top:2px;}
+.wg-cta{width:100%;margin-top:16px;}
+.wg-list .row{min-height:56px;}
+.wg-b+.wg-list{position:relative;}
+.wg-b+.wg-list::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep);}
+.wg-vuota{text-align:center;padding:48px 24px;}
+
+/* Allenamenti: quanti fatti + tacche (una per allenamento della scheda) */
+.wg-sb{padding-bottom:14px;}
+.wg-kpi{display:flex;align-items:baseline;gap:7px;}
+.wg-di{font-size:17px;font-weight:600;color:var(--mu);letter-spacing:-.015em;}
+.wg-fatto{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:700;letter-spacing:-.02em;padding:4px 0 2px;}
+.wg-fatto svg.i{width:26px;height:26px;padding:5px;border-radius:50%;background:var(--gn);color:var(--on-gn);stroke-width:3.2;}
+.wg-seg{display:flex;gap:4px;margin-top:12px;}
+.wg-seg span{flex:1;height:6px;border-radius:3px;background:var(--fill);transition:background .3s;}
+.wg-seg span.on{background:var(--wc);}
+.wg-seg.ok span.on{background:var(--gn);}
+.wk-row.fatto .row-play{background:var(--fill2);color:var(--mu);}
+
+/* Questa settimana: un cerchio per giorno, pieno col colore del giorno della scheda */
+.wg-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;padding-top:4px;}
+.wd-l{display:block;font-size:12px;font-weight:600;color:var(--mu);letter-spacing:.02em;}
+.wd-c{display:flex;align-items:center;justify-content:center;width:min(36px,100%);aspect-ratio:1;margin:6px auto 0;border-radius:50%;
+  background:var(--fill2);color:var(--tx);font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;}
+.wd-c svg.i{width:16px;height:16px;stroke-width:3.2;}
+.wd.on .wd-c{background:var(--dc);color:#fff;}
+.wd.oggi .wd-l{color:var(--wt);}
+.wd.oggi:not(.on) .wd-c{background:none;box-shadow:inset 0 0 0 2px var(--wc);color:var(--wt);}
+.wd.fut .wd-c{background:none;color:var(--mu);}
+.wg-nota{margin-top:14px;}
+
+/* Peso corporeo: numero grande e andamento */
+.wg-pb{display:flex;align-items:flex-end;gap:12px;}
+.wg-pv{flex:1;min-width:0;}
+.wg-spark{flex-shrink:0;overflow:visible;margin-bottom:2px;}
+.sp-l{fill:none;stroke:var(--wc);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+.sp-p{fill:var(--wc);stroke:var(--card);stroke-width:2;}
+.sp-g0{stop-color:var(--wc);stop-opacity:.3;}
+.sp-g1{stop-color:var(--wc);stop-opacity:0;}
+.sp-ob{stroke:var(--mu);stroke-width:1;stroke-dasharray:3 3;opacity:.6;}
 .hp-dv{font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums;}
 .hp-dv.gn{color:var(--gn);}
 .hp-dv.rd{color:var(--rd);}
-.hp-e{font-size:17px;font-weight:600;letter-spacing:-.015em;}
 .hp-add{position:relative;display:flex;gap:10px;padding:12px 16px 14px;}
 .hp-add::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep);}
 .hp-add .fi{flex:1;min-width:0;margin:0;}
 .hp-add .btn{flex-shrink:0;}
+
+/* Ultimo allenamento: nome del giorno e tre numeri */
+.wg-un{display:flex;align-items:center;gap:9px;min-width:0;}
+.wg-un .row-dot{width:10px;height:10px;}
+.wg-un-t{flex:1;min-width:0;font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-un .pill{flex-shrink:0;}
+.wg-sts{display:grid;grid-template-columns:1fr 1.3fr .8fr;margin-top:14px;}
+.wg-st{min-width:0;}
+.wg-st+.wg-st{border-left:.5px solid var(--sep);padding-left:14px;}
+.wg-st-l{font-size:13px;color:var(--mu);}
+.wg-st-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:1px;white-space:nowrap;}
+.wg-st-v .wg-u{font-size:15px;}
+
+/* Prossimo allenamento: esercizi in breve e Inizia */
+.wg-prossimo .wg-un+.wg-s{margin-top:2px;}
+.wg-pl{margin-top:12px;border-top:.5px solid var(--sep);}
+.wg-pe{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:.5px solid var(--sep);font-size:15px;letter-spacing:-.01em;}
+.wg-pe-n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-pe-v{flex-shrink:0;color:var(--mu);font-variant-numeric:tabular-nums;}
+.wg-pe-a{color:var(--mu);}
+.wg-go{width:100%;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:8px;}
+.wg-go svg.i{width:15px;height:15px;}
+
+/* Esercizio in evidenza: il nome e' un menu (il select vero e' trasparente sopra) */
+.wg-sel{position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-bottom:6px;}
+.wg-sel select{position:absolute;inset:0;width:100%;opacity:0;font-size:17px;cursor:pointer;}
+.wg-sel-t{min-width:0;font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-sel-c{display:flex;flex-shrink:0;color:var(--wt);}
+.wg-sel-c svg.i{width:15px;height:15px;stroke-width:2.8;}
+.wg-sel:has(select:focus-visible){outline:2px solid var(--or);outline-offset:2px;border-radius:6px;}
+
+/* Volume: barre delle ultime 8 settimane, la settimana in corso piena */
+.wv{display:flex;align-items:flex-end;gap:6px;height:84px;margin-top:16px;}
+.wv-b{flex:1;min-width:0;border-radius:5px 5px 2px 2px;background:var(--wc);opacity:.32;}
+.wv-b.ora{opacity:1;}
+.wv-b.zero{height:3px;background:var(--fill);opacity:1;border-radius:2px;}
+.wv-l{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--mu);}
+
+/* Record e obiettivi */
+.wg-rr{display:flex;align-items:center;gap:12px;padding:9px 0;}
+.wg-rr:first-child{padding-top:4px;}
+.wg-rr+.wg-rr{border-top:.5px solid var(--sep);}
+.wg-rr-m{flex:1;min-width:0;display:flex;flex-direction:column;}
+.wg-rr-n{font-size:17px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-rr-d{font-size:13px;color:var(--mu);margin-top:1px;}
+.wg-rr-v{flex-shrink:0;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;letter-spacing:-.02em;}
+.wg-rr-v .wg-u{font-size:15px;}
+.wg-ob+.wg-ob{margin-top:14px;}
+.wg-ob-t{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
+.wg-ob-n{min-width:0;font-size:17px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-ob-v{flex-shrink:0;font-size:15px;color:var(--mu);font-variant-numeric:tabular-nums;}
+.wg-ob-v.ok{color:var(--gn);font-weight:600;}
+.wg-bar{height:8px;border-radius:4px;background:var(--fill);margin-top:7px;overflow:hidden;}
+.wg-bar span{display:block;height:100%;min-width:8px;border-radius:4px;background:var(--wc);}
+.wg-bar.ok span{background:var(--gn);}
+
+/* Riepilogo e Strumenti: riquadri affiancati, come i widget piccoli dell'iPhone */
+.wg-tiles,.wg-tools{display:grid;gap:8px;padding:4px 12px 12px;}
+.wg-tiles{grid-template-columns:repeat(3,1fr);}
+.wg-tools{grid-template-columns:1fr 1fr;}
+.wg-tile,.wg-tool{min-width:0;background:var(--fill2);border-radius:14px;}
+[data-theme="light"] .wg-tile,[data-theme="light"] .wg-tool{background:#F2F2F7;}
+.wg-tile{padding:11px 11px 12px;}
+.wg-tile-ic{display:flex;}
+.wg-tile-ic svg.i{width:19px;height:19px;stroke-width:2.3;}
+.wg-tile.t-fl .wg-tile-ic{color:var(--or-fill);}
+.wg-tile.t-wk .wg-tile-ic{color:var(--gn);}
+.wg-tile.t-mo .wg-tile-ic{color:var(--wc);}
+.wg-tile-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:8px;}
+.wg-tile-l{font-size:13px;color:var(--mu);line-height:1.25;margin-top:2px;text-wrap:balance;}
+.wg-tool{display:flex;flex-direction:column;align-items:flex-start;padding:12px 12px 13px;border:none;color:var(--tx);font:inherit;text-align:left;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .15s;}
+.wg-tool:active{transform:scale(.96);opacity:.75;}
+.wg-tool:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+.wg-tool-ic{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;margin-bottom:12px;}
+.wg-tool-ic svg.i{width:18px;height:18px;}
+.t-1rm .wg-tool-ic{background:var(--or-fill);color:var(--or-tx);}
+.t-imc .wg-tool-ic{background:var(--ind-fill);color:#fff;}
+.wg-tool-t{font-size:17px;font-weight:600;letter-spacing:-.015em;}
+.wg-tool-s{font-size:13px;color:var(--mu);line-height:1.25;margin-top:1px;}
+
+/* Pulsante sotto i widget: Modifica (in modifica: Aggiungi widget) */
+#home-piede{display:flex;justify-content:center;margin:22px 0 4px;}
+.home-mod{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 18px;border:none;border-radius:999px;
+  background:var(--fill2);color:var(--tx);font:inherit;font-size:15px;font-weight:600;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
+[data-theme="light"] .home-mod{background:rgba(120,120,128,.14);}
+.home-mod::after{content:'';position:absolute;inset:-6px -4px;}
+.home-mod:active{opacity:.55;}
+.home-mod:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+.home-mod .hm-e{display:none;}
+.home-mod svg.i{width:15px;height:15px;stroke-width:2.6;}
+.home-edit .home-mod .hm-n{display:none;}
+.home-edit .home-mod .hm-e{display:inline-flex;align-items:center;gap:5px;}
+
+/* Modifica nella Home: i widget tremano, − per toglierli, Fine in alto */
+.wg-rm{display:none;position:absolute;top:-8px;left:-8px;z-index:3;width:26px;height:26px;padding:0;border:none;border-radius:50%;
+  background:#636366;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 4px rgba(0,0,0,.3);}
+[data-theme="light"] .wg-rm{background:#D1D1D6;}
+.wg-rm::before{content:'';position:absolute;left:7px;right:7px;top:50%;height:2.5px;margin-top:-1.25px;border-radius:2px;background:#fff;}
+[data-theme="light"] .wg-rm::before{background:#1C1C1E;}
+.wg-rm::after{content:'';position:absolute;inset:-9px;}
+.wg-rm:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+.home-edit .wg-rm{display:block;animation:wgRmIn .22s cubic-bezier(.2,.8,.2,1);}
+.home-edit #home-widgets .wg-in{pointer-events:none;}
+.home-edit #home-widgets .wg-tr{animation:wgTrema .26s ease-in-out infinite alternate;}
+.home-edit #home-widgets .wg:nth-child(2n) .wg-tr{animation-direction:alternate-reverse;animation-duration:.3s;}
+.home-edit #home-widgets .wg:nth-child(3n) .wg-tr{animation-delay:-.11s;}
+@keyframes wgTrema{from{transform:rotate(-.55deg);}to{transform:rotate(.55deg);}}
+@keyframes wgRmIn{from{transform:scale(0);}to{transform:none;}}
+.wg.rd-lift{z-index:5;}
+.wg.rd-lift .wg-tr{animation:none!important;transform:scale(1.03);transition:transform .18s cubic-bezier(.2,.8,.2,1);}
+.wg.rd-lift .wg-in{box-shadow:0 16px 40px rgba(0,0,0,.35);}
+[data-theme="light"] .wg.rd-lift .wg-in{box-shadow:0 16px 40px rgba(0,0,0,.16);}
+.wg.wg-via .wg-tr{animation:none!important;transform:scale(.7);opacity:0;transition:transform .22s ease,opacity .22s ease;}
+.home-edit .home-av{visibility:hidden;}
+.home-fine{position:fixed;z-index:310;top:calc(var(--safe-t) + 10px);right:max(16px,calc(50% - 304px));min-height:36px;padding:0 18px;border-radius:999px;
+  background:var(--glass);border:.5px solid var(--glass-bd);box-shadow:0 6px 20px rgba(0,0,0,.18);
+  backdrop-filter:blur(30px) saturate(190%);-webkit-backdrop-filter:blur(30px) saturate(190%);
+  color:var(--tx);font:inherit;font-size:17px;font-weight:600;letter-spacing:-.015em;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.home-fine[hidden]{display:none;}
+.home-fine::after{content:'';position:absolute;inset:-5px;}
+.home-fine:active{opacity:.6;}
+.home-fine:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+
+/* Elenco dei widget (foglio della Home e Impostazioni › Home): icona, nome, interruttore, ≡ */
+.hw-list{position:relative;}
+.hw-row{background:var(--cell);}
+.hw-ic{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;flex-shrink:0;background:var(--wc);color:#fff;}
+.hw-ic svg.i{width:18px;height:18px;}
+.hw-row .grip{padding:6px 0 6px 2px;}
+.hw-row.rd-lift{z-index:5;box-shadow:0 8px 26px rgba(0,0,0,.28);transition:box-shadow .15s;}
+@media (max-width:360px){
+  .hw-row .cell-s{display:none;}
+  .wg-st+.wg-st{padding-left:10px;}
+  .wg-st-v{font-size:21px;}
+  .wg-spark{width:88px;height:auto;}
+}
 
 /* ── Pagina Peso corporeo ── */
 .peso-link{margin-bottom:16px;}

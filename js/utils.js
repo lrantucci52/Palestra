@@ -57,6 +57,7 @@ var _IC={
   flame:'<path d="M12 3.2c.6 3.3 4.8 5 4.8 10.1a4.8 4.8 0 0 1-9.6 0c0-2.5 1.4-4 2.5-5.1.3 1.7 1 2.7 2.1 3.1-.2-3 .9-5.6.2-8.1z"/>',
   down:'<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>',
   up:'<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>',
+  trofeo:'<path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.2H5.2v1.3a3 3 0 0 0 2.6 3M16.5 6.2h2.3v1.3a3 3 0 0 1-2.6 3M12 14v3.6M8.6 20.2h6.8"/>',
   trash:'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2c.1.7.6 1.3 1.4 1.3h5.8c.8 0 1.3-.6 1.4-1.3L17.2 7"/>'
 };
 // Foto profilo: solo immagini salvate dall'app (data URL JPEG/PNG/WebP, dimensione limitata)
@@ -338,6 +339,14 @@ function streakCount(){
 let curPage='home';
 // Ogni pagina ricorda dove era stata lasciata (le pagine condividono lo scorrimento della finestra)
 var _pgScroll={};
+// Barra in basso: ogni voce e' larga quanto la sua scritta (piu' lo stesso margine), quindi la pillola sotto
+// la pagina aperta prende posizione e larghezza dalla voce vera
+function _navPill(tab){
+  var bar=document.querySelector('.bn-items');if(!bar)return;
+  if(tab)bar.dataset.tab=tab;else tab=bar.dataset.tab||'home';
+  var it=[...bar.querySelectorAll('.bn-item')].find(n=>n.dataset.pg===tab);if(!it)return;
+  bar.style.setProperty('--pl',it.offsetLeft+'px');bar.style.setProperty('--pw',it.offsetWidth+'px');
+}
 function go(pg){
   var prev=curPage;
   if(pg!==prev)_pgScroll[prev]=window.scrollY;
@@ -345,13 +354,13 @@ function go(pg){
   // Peso corporeo: pagina interna, aperta dalla Home o da Progressi; nella barra resta evidenziata quella di partenza
   if(pg==='peso'&&prev!=='peso')_pesoFrom=prev==='home'?'home':'progressi';
   var tab=pg==='peso'?_pesoFrom:pg;
+  if(pg!=='home'&&typeof homeEdit==='function')homeEdit(false);   // lasciando la Home si esce dalla modifica dei widget
   document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
   const el=document.getElementById('pg-'+pg);
   if(el)el.classList.add('on');
   document.querySelectorAll('[data-pg]').forEach(n=>n.classList.toggle('on',n.dataset.pg===tab));
   // la pillola della barra in basso scorre sotto la voce della pagina aperta
-  var items=[...document.querySelectorAll('.bn-item')],idx=items.findIndex(n=>n.dataset.pg===tab);
-  var bar=document.querySelector('.bn-items');if(bar&&idx>=0)bar.style.setProperty('--i',idx);
+  _navPill(tab);
   if(pg==='home')renderHome();
   else if(pg==='scheda')renderScheda();
   else if(pg==='storico')renderStorico();
