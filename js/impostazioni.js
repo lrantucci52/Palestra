@@ -27,7 +27,7 @@ function _setRiepilogo(){
   var n=document.getElementById('set-nome'),nm=n?n.value.trim():'';
   var pn=document.getElementById('set-prof-n');if(pn)pn.textContent=nm||'Profilo';
   renderAvatar(document.getElementById('set-avatar-main'),_tempFoto,nm);
-  var r=document.getElementById('set-rest');v('allenamento',r?fmtSecRec(+r.value):'');
+  var r=minSecVal('set-rest');v('allenamento',r?fmtSecRec(r):'');
   var m=document.getElementById('set-notif-mode');v('notifiche',m&&m.value==='gymboard'?'GymBoard':'App ntfy');
   v('aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[_themeMode]||'');
   var nEs=(_tempEsDb||S.esDb||[]).length;v('esercizi',nEs?String(nEs):'');
@@ -68,12 +68,24 @@ function setFotoScelta(inp){
   img.src=url;
 }
 function setFotoRimuovi(){_tempFoto='';_setFotoUI();}
+// "Chiudi gli esercizi completati" ha senso solo con gli esercizi apribili: compare sotto, come sull'iPhone
+function _setEsAutoVis(){
+  var c=document.getElementById('set-es-chiudibili'),r=document.getElementById('set-es-auto-row');
+  if(c&&r)r.style.display=c.checked?'':'none';
+}
+// Barra del recupero durante l'allenamento: pulsanti veloci o minuti e secondi (si salva con Salva)
+function setRestBarOpt(v){
+  v=v==='minsec'?'minsec':'pulsanti';
+  var h=document.getElementById('set-rest-bar');if(h)h.value=v;
+  document.querySelectorAll('[data-restbar-opt]').forEach(function(b){var on=b.dataset.restbarOpt===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
+}
 function openSettings(pnl){
   if(!S.settings)S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
   var nEl=document.getElementById('set-nome');
   if(nEl)nEl.value=S.settings.nome||'';
-  var rEl=document.getElementById('set-rest');
-  if(rEl)rEl.value=String(S.settings.restTimer||90);
+  var rEl=document.getElementById('set-rest-pick');
+  if(rEl)rEl.innerHTML=minSecHTML('set-rest',S.settings.restTimer||90,'_setRiepilogo()','Recupero predefinito');
+  setRestBarOpt(S.settings.restBar);
   var aEl2=document.getElementById('set-altezza');
   if(aEl2)aEl2.value=S.settings.altezza||'';
   var _goEl=document.getElementById('set-peso-obiettivo');
@@ -83,6 +95,9 @@ function openSettings(pnl){
   if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
   var _ecEl=document.getElementById('set-es-chiudibili');
   if(_ecEl)_ecEl.checked=S.settings.esChiudibili!==false;
+  var _eaEl=document.getElementById('set-es-auto');
+  if(_eaEl)_eaEl.checked=S.settings.esChiudiAuto!==false;
+  _setEsAutoVis();
   var _hvEl=document.getElementById('set-home-dividi');
   if(_hvEl)_hvEl.checked=S.settings.homeDividi!==false;
   var _tlEl=document.getElementById('set-timer-last');
@@ -139,9 +154,12 @@ function saveSettings(){
   }
   if(!S.settings)S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
   var nEl=document.getElementById('set-nome');
-  var rEl=document.getElementById('set-rest');
+  var _rest=minSecVal('set-rest');
+  if(document.getElementById('set-rest-m')&&_rest<10){if(typeof setPnl==='function')setPnl('allenamento');return ping('Il recupero predefinito deve essere di almeno 10 secondi','err');}
   S.settings.nome=(nEl&&nEl.value.trim())||'';
-  S.settings.restTimer=+(rEl&&rEl.value)||90;
+  S.settings.restTimer=_rest||S.settings.restTimer||90;
+  var _rbS=document.getElementById('set-rest-bar');
+  if(_rbS)S.settings.restBar=_rbS.value==='minsec'?'minsec':'pulsanti';
   var aEl3=document.getElementById('set-altezza');
   S.settings.altezza=+(aEl3&&aEl3.value)||0;
   var _goS=document.getElementById('set-peso-obiettivo');
@@ -151,6 +169,8 @@ function saveSettings(){
   S.settings.homeDettagli=!!(_hdS&&_hdS.checked);
   var _ecS=document.getElementById('set-es-chiudibili');
   if(_ecS)S.settings.esChiudibili=_ecS.checked;
+  var _eaS=document.getElementById('set-es-auto');
+  if(_eaS)S.settings.esChiudiAuto=_eaS.checked;
   if(_sess)renderSessionPage();   // allenamento in corso (ridotto): le nuove opzioni valgono subito
   var _hvS=document.getElementById('set-home-dividi');
   if(_hvS)S.settings.homeDividi=_hvS.checked;

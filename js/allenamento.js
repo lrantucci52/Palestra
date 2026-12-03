@@ -263,6 +263,8 @@ function restBarHTML(){
   var presets=[30,45,60,90,120,180],labels=['30s','45s','60s','90s','2m','3m'];
   var ph='';
   presets.forEach(function(sec,i){ph+='<button class="rest-preset-btn'+(_lastPreset===sec?' sel':'')+'" data-a="rest-preset" data-sec="'+sec+'" aria-label="Recupero '+labels[i]+'">'+labels[i]+'</button>';});
+  // Impostazioni › Allenamento: pulsanti veloci (predefinito) oppure minuti e secondi scelti a piacere
+  var minsec=S.settings&&S.settings.restBar==='minsec';
   return '<div class="rest-bar '+state+'" id="rest-bar">'+
     '<div class="rest-main">'+
       '<div class="rest-num '+state+'" id="rest-num" role="timer" aria-label="Recupero">'+fmtSec(Math.max(0,_restSec))+'</div>'+
@@ -273,7 +275,8 @@ function restBarHTML(){
       '</div>'+
     '</div>'+
     '<div class="rest-row2">'+
-      '<div class="rest-presets" role="group" aria-label="Durata recupero">'+ph+'</div>'+
+      (minsec?'<div class="rest-ms"><span class="rest-ms-l">Recupero</span>'+minSecHTML('rest-ms',_lastPreset,'restMinSec()','Durata recupero')+'</div>':
+      '<div class="rest-presets" role="group" aria-label="Durata recupero">'+ph+'</div>')+
       '<button class="rest-adj sm" data-a="rest-skip" aria-label="Salta il recupero">'+ic('skip')+'</button>'+
       '<button class="rest-adj sm" onclick="toggleRestFullscreen()" aria-label="Timer a schermo intero">'+ic('expand')+'</button>'+
     '</div>'+
@@ -408,6 +411,25 @@ function toggleWarmup(ei,si){
   if(row)row.classList.toggle('wu',s.warmup);
   var wb=document.getElementById('wb-'+ei+'-'+si);
   if(wb){wb.classList.toggle('on',s.warmup);wb.setAttribute('aria-pressed',s.warmup?'true':'false');}
+}
+// Esercizio finito: tutte le serie fatte, e anche i loro drop (un drop ancora da fare non va nascosto)
+function _esFinito(e){
+  return !!e&&e.serie.length>0&&e.serie.every(function(s){return s.completata&&(s.drops||[]).every(function(d){return d.completata;});});
+}
+// Impostazioni › Allenamento › "Chiudi gli esercizi completati": l'esercizio appena finito si chiude da solo
+// dopo un attimo (si vede la spunta); non se nel frattempo si sta scrivendo o se e' stato riaperto/cambiato.
+function _autoChiudi(e){
+  if(!S.settings||S.settings.esChiudibili===false||S.settings.esChiudiAuto===false)return;
+  if(!_esFinito(e)||e.chiuso)return;
+  setTimeout(function(){
+    if(!_sess||_sess.esercizi.indexOf(e)<0||!_esFinito(e)||e.chiuso)return;
+    var ae=document.activeElement;
+    if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&ae.closest&&ae.closest('#pg-session'))return;
+    e.chiuso=true;
+    var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
+    quickSaveSession();renderSessionPage();
+    if(sc)sc.scrollTop=sy;
+  },650);
 }
 // Apre o chiude un esercizio dell'allenamento (lo stato resta anche se l'app si chiude a meta')
 function toggleEs(ei){
@@ -694,6 +716,12 @@ function restPreset(sec){
   clearInterval(_restInterval);_restInterval=null;_restRunning=false;
   updateRestBar();
 }
+// Durata scelta con minuti e secondi nella barra (almeno 5 secondi)
+function restMinSec(){
+  var v=minSecVal('rest-ms');
+  if(v<5){v=5;var s=document.getElementById('rest-ms-s');if(s)s.value='5';}
+  restPreset(v);
+}
 function restAdjust(delta){
   // Delega all'ex timer attivo (running o paused) se esiste
   if(_activeExTimerKey!==null&&_exTimers[_activeExTimerKey]){
@@ -880,6 +908,7 @@ function toggleSet(ei,si,force){
   const _sy=_sc?_sc.scrollTop:0;
   renderSessionPage();
   if(_sc)_sc.scrollTop=_sy;
+  if(s.completata)_autoChiudi(_sess.esercizi[ei]);
   if(s.completata){
     var _rec=(_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset;
     var _shouldExTimer=true;
@@ -1167,6 +1196,7 @@ function toggleDrop(ei,si,di){
   var _sy2=_sc2?_sc2.scrollTop:0;
   renderSessionPage();
   if(_sc2)_sc2.scrollTop=_sy2;
+  if(!_wasCompleted)_autoChiudi(_sess.esercizi[ei]);
   // Avvia timer solo se si è COMPLETATO l'ultimo drop (non se si sta de-completando)
   if(!_wasCompleted&&_allDropsDone){
     // FIX4: autoTimerLastEx — check POSIZIONALE su ei, si, di

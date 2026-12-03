@@ -70,6 +70,21 @@ function renderAvatar(el,foto,nome){
   var ini=p.length?(p[0].charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase():'';
   if(ini)el.textContent=ini;else el.innerHTML=ic('user');
 }
+// Selettore del tempo a minuti e secondi (sull'iPhone si apre la rotella): due menu affiancati
+function minSecHTML(id,sec,onch,lbl){
+  sec=Math.max(0,Math.round(+sec||0));var m=Math.floor(sec/60),s=sec%60,h='';
+  var opt=function(v,t,on){return '<option value="'+v+'"'+(on?' selected':'')+'>'+t+'</option>';};
+  var mo='';for(var i=0;i<=10;i++)mo+=opt(i,i+' min',i===m);if(m>10)mo+=opt(m,m+' min',true);
+  var so='';for(var j=0;j<60;j+=5)so+=opt(j,j+' s',j===s);if(s%5)so+=opt(s,s+' s',true);
+  h='<span class="ms-pick" role="group" aria-label="'+esc(lbl||'Tempo')+'">'+
+    '<span class="ms-w"><select class="ms-sel" id="'+id+'-m" aria-label="Minuti"'+(onch?' onchange="'+onch+'"':'')+'>'+mo+'</select></span>'+
+    '<span class="ms-w"><select class="ms-sel" id="'+id+'-s" aria-label="Secondi"'+(onch?' onchange="'+onch+'"':'')+'>'+so+'</select></span></span>';
+  return h;
+}
+function minSecVal(id){
+  var m=document.getElementById(id+'-m'),s=document.getElementById(id+'-s');
+  if(!m||!s)return 0;return (parseInt(m.value,10)||0)*60+(parseInt(s.value,10)||0);
+}
 function ic(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(_IC[n]||'')+'</svg>';}
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 // Testo dentro un onclick="f('...')": protetto prima come stringa JavaScript, poi come attributo HTML

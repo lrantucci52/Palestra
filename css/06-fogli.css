@@ -201,3 +201,20 @@
 .home-av{flex-shrink:0;background:none;border:none;padding:0;margin:0 0 4px;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
 .home-av:active{opacity:.6;}
 .home-av:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+
+/* Tempo a minuti e secondi: due menu (sull'iPhone la rotella), con le freccine su/giu' */
+.ms-pick{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;}
+.ms-w{position:relative;display:inline-flex;}
+.ms-sel{-webkit-appearance:none;appearance:none;border:none;outline:none;cursor:pointer;font:inherit;font-size:17px;
+  font-variant-numeric:tabular-nums;color:var(--tx);background:var(--fill2);border-radius:8px;height:34px;padding:0 24px 0 10px;}
+.ms-sel:focus-visible{outline:2px solid var(--or);outline-offset:1px;}
+.ms-w::after{content:'';position:absolute;right:8px;top:50%;width:8px;height:12px;transform:translateY(-50%);pointer-events:none;background:var(--mu);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M1 5 4.5 1.5 8 5M1 9l3.5 3.5L8 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M1 5 4.5 1.5 8 5M1 9l3.5 3.5L8 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;}
+#set-rest-pick{margin-left:auto;}
+@media (max-width:360px){.ms-sel{font-size:15px;padding:0 20px 0 8px;}.ms-w::after{right:6px;}.ms-pick{gap:4px;}}
+.set-lb{margin:0 4px 8px;}
+.set-lb+input+.vol-toggle{margin-bottom:0;}
+/* schermi stretti: i menu minuti/secondi vanno sotto la scritta, allineati a destra */
+@media (max-width:360px){.cell-in:has(.ms-pick){flex-wrap:wrap;row-gap:6px;}}
+.vol-toggle+.set-f{margin-top:8px;}

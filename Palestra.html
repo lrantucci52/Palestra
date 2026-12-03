@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=19"/>
-<link rel="stylesheet" href="css/02-layout.css?v=19"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=19"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=19"/>
-<link rel="stylesheet" href="css/05-timer.css?v=19"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=19"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=19"/>
+<link rel="stylesheet" href="css/01-tema.css?v=20"/>
+<link rel="stylesheet" href="css/02-layout.css?v=20"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=20"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=20"/>
+<link rel="stylesheet" href="css/05-timer.css?v=20"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=20"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=20"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -361,16 +361,22 @@
 
     <div class="set-pnl" id="set-p-allenamento">
       <div class="cells">
-        <label class="cell cell-in"><span class="cell-t">Recupero predefinito</span>
-          <span class="cell-selw"><select class="cell-sel" id="set-rest">
-            <option value="60">1 min</option><option value="90" selected>1:30</option><option value="120">2 min</option><option value="180">3 min</option><option value="240">4 min</option>
-          </select></span></label>
+        <div class="cell cell-in"><span class="cell-t">Recupero predefinito</span><span id="set-rest-pick"></span></div>
       </div>
+      <div class="flb set-lb" id="set-rest-bar-l">Durante l'allenamento il recupero si cambia con</div>
+      <input type="hidden" id="set-rest-bar" value="pulsanti"/>
+      <div class="vol-toggle" role="group" aria-labelledby="set-rest-bar-l">
+        <button class="vol-btn" type="button" data-restbar-opt="pulsanti" onclick="setRestBarOpt('pulsanti')">Pulsanti</button>
+        <button class="vol-btn" type="button" data-restbar-opt="minsec" onclick="setRestBarOpt('minsec')">Minuti e secondi</button>
+      </div>
+      <div class="hint set-f">Pulsanti veloci (30 s, 1 min…) oppure un tempo qualsiasi scelto con minuti e secondi.</div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Recupero anche dopo l'ultima serie</div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
           <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l&#39;ultima serie"/><span class="sw-track" id="set-tl-track"></span><span class="sw-thumb" id="set-tl-thumb"></span></label></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Esercizi da aprire e chiudere</div><div class="cell-s">Tocca il nome di un esercizio per chiuderlo: resta solo lo stato delle serie</div></div>
-          <label class="sw"><input type="checkbox" id="set-es-chiudibili" aria-label="Esercizi da aprire e chiudere"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="set-es-chiudibili" aria-label="Esercizi da aprire e chiudere" onchange="_setEsAutoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <div class="cell" id="set-es-auto-row"><div class="cell-l"><div class="cell-t">Chiudi gli esercizi completati</div><div class="cell-s">Quando finisci tutte le serie l'esercizio si chiude da solo</div></div>
+          <label class="sw"><input type="checkbox" id="set-es-auto" aria-label="Chiudi gli esercizi completati"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Timer a schermo intero</div><div class="cell-s">Ingrandisce il recupero a ogni serie</div></div>
           <label class="sw"><input type="checkbox" id="set-fullscreen-rest" aria-label="Timer a schermo intero"/><span class="sw-track" id="set-fs-track"></span><span class="sw-thumb" id="set-fs-thumb"></span></label></div>
       </div>
@@ -543,14 +549,14 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=19"></script>
-<script src="js/dati.js?v=19"></script>
-<script src="js/home.js?v=19"></script>
-<script src="js/scheda.js?v=19"></script>
-<script src="js/storico.js?v=19"></script>
-<script src="js/progressi.js?v=19"></script>
-<script src="js/allenamento.js?v=19"></script>
-<script src="js/impostazioni.js?v=19"></script>
-<script src="js/avvio.js?v=19"></script>
+<script src="js/utils.js?v=20"></script>
+<script src="js/dati.js?v=20"></script>
+<script src="js/home.js?v=20"></script>
+<script src="js/scheda.js?v=20"></script>
+<script src="js/storico.js?v=20"></script>
+<script src="js/progressi.js?v=20"></script>
+<script src="js/allenamento.js?v=20"></script>
+<script src="js/impostazioni.js?v=20"></script>
+<script src="js/avvio.js?v=20"></script>
 </body>
 </html>

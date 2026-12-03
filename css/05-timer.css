@@ -50,3 +50,9 @@
 .set-inp:focus-visible,.fi:focus-visible,.fsel:focus-visible,.fta:focus-visible{outline:none;}
 
 
+/* barra del recupero con minuti e secondi (Impostazioni › Allenamento › Durante l'allenamento) */
+.rest-ms{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--fill2);border-radius:9px;padding:2px 2px 2px 12px;min-height:34px;}
+.rest-ms-l{font-size:15px;color:var(--mu);white-space:nowrap;}
+.rest-ms .ms-sel{height:30px;font-size:15px;background:var(--c3);}
+[data-theme="light"] .rest-ms .ms-sel{background:#fff;}
+@media (max-width:360px){.rest-ms-l{display:none;}.rest-ms{justify-content:center;padding-left:2px;}}
