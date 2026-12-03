@@ -33,7 +33,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Un test per area: `t_final` (giro generale), `t_home`, `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
-  (service worker su http), `t_push` (server simulato; `REALE=1` per quello vero), ecc.
+  (service worker su http), `t_push` (server delle notifiche simulato), ecc.
 - **Pulizie e ristrutturazioni**: confronto pixel per pixel prima/dopo con `p_snap.js` + `p_cmp.py`
   (fotografare 2 volte la versione di partenza: una fascia di 30 px in cima ai fogli delle Impostazioni varia
   da sola; conta come cambiata solo una schermata diversa da **entrambe** le foto di riferimento).

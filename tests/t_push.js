@@ -1,7 +1,8 @@
 // Notifiche di GymBoard (Web Push): app -> server Cloudflare reale -> servizio push di prova
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('playwright');const crypto=require('crypto');const fs=require('fs');
-const ece=require(__dirname+'/push/node_modules/http_ece');
+// decifratura delle notifiche: solo con REALE=1 (server di prova vero, oggi spento; serve npm i http_ece)
+const ece=process.env.REALE?require('http_ece'):null;
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 const API='https://gymboard-push.lrantucci52.workers.dev',SINK='https://gymboard-push-test.lrantucci52.workers.dev';
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
