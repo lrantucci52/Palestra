@@ -38,6 +38,7 @@ var _IC={
   gear:'<path d="M4 7h9.5M17.5 7H20M4 17h3M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   play:'<path d="M8 5.6v12.8a.9.9 0 0 0 1.4.8l10-6.4a.9.9 0 0 0 0-1.5l-10-6.4a.9.9 0 0 0-1.4.7z" fill="currentColor" stroke="none"/>',
   chev:'<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
+  back:'<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
   chevdown:'<path d="m5.5 9 6.5 6.5L18.5 9"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   pencil:'<path d="M14.5 5.5 18.5 9.5M4.5 19.5l1-4.2L16 4.8a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5z"/>',
@@ -114,7 +115,7 @@ var _dataVer=0,_sortCache={ref:null,len:-1,ver:-1,arr:[]};
 function _sessByDateDesc(){
   var c=_sortCache;
   if(c.ref!==S.sessioni||c.len!==S.sessioni.length||c.ver!==_dataVer){
-    c.arr=S.sessioni.filter(function(s){return s.data;}).sort(function(a,b){return b.data.localeCompare(a.data);});
+    c.arr=S.sessioni.filter(function(s){return s.data;}).sort(function(a,b){return a.data<b.data?1:a.data>b.data?-1:0;}); // date AAAA-MM-GG: confronto diretto, piu' veloce
     c.ref=S.sessioni;c.len=S.sessioni.length;c.ver=_dataVer;
   }
   return c.arr;
@@ -203,18 +204,22 @@ function go(pg){
   var prev=curPage;
   if(pg!==prev)_pgScroll[prev]=window.scrollY;
   curPage=pg;
+  // Peso corporeo: pagina interna, aperta dalla Home o da Progressi; nella barra resta evidenziata quella di partenza
+  if(pg==='peso'&&prev!=='peso')_pesoFrom=prev==='home'?'home':'progressi';
+  var tab=pg==='peso'?_pesoFrom:pg;
   document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
   const el=document.getElementById('pg-'+pg);
   if(el)el.classList.add('on');
-  document.querySelectorAll('[data-pg]').forEach(n=>n.classList.toggle('on',n.dataset.pg===pg));
+  document.querySelectorAll('[data-pg]').forEach(n=>n.classList.toggle('on',n.dataset.pg===tab));
   // la pillola della barra in basso scorre sotto la voce della pagina aperta
-  var items=[...document.querySelectorAll('.bn-item')],idx=items.findIndex(n=>n.dataset.pg===pg);
+  var items=[...document.querySelectorAll('.bn-item')],idx=items.findIndex(n=>n.dataset.pg===tab);
   var bar=document.querySelector('.bn-items');if(bar&&idx>=0)bar.style.setProperty('--i',idx);
   if(pg==='home')renderHome();
   else if(pg==='scheda')renderScheda();
   else if(pg==='storico')renderStorico();
   else if(pg==='progressi')renderProgressi();
-  if(pg!==prev)window.scrollTo(0,_pgScroll[pg]||0);
+  else if(pg==='peso')renderPesoPage();
+  if(pg!==prev)window.scrollTo(0,pg==='peso'?0:(_pgScroll[pg]||0));
   else window.scrollTo({top:0,behavior:'smooth'}); // tocco sulla pagina gia' aperta: torna in cima, come su iPhone
 }
 // Campo visibile in cui si scrive con la tastiera (non interruttori, cursori, pulsanti)
@@ -254,6 +259,7 @@ function renderAll(){
   else if(curPage==='scheda')renderScheda();
   else if(curPage==='storico')renderStorico();
   else if(curPage==='progressi')renderProgressi();
+  else if(curPage==='peso')renderPesoPage();
 }
 // Avviso stile iOS con piu' scelte: btns=[{label,kind:'destructive'|'cancel'|'',fn}]
 function askChoice(title,msg,btns){

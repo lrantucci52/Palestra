@@ -21,7 +21,7 @@ function renderScheda(){
     sch.forEach(function(g){
       const col=g.colore||'#FF9F0A';
       var es=g.esercizi||[];
-      html+='<section class="day" aria-label="'+esc(g.nome)+'">'+
+      html+='<section class="day" data-id="'+esc(g.id)+'" aria-label="'+esc(g.nome)+'">'+
         '<div class="day-h"><span class="row-dot" style="background:'+esc(col)+'"></span>'+
           '<div class="day-hm"><h2 class="day-t">'+esc(g.nome)+'</h2>'+
           '<div class="day-s">'+es.length+(es.length===1?' esercizio':' esercizi')+(g.desc?', '+esc(g.desc):'')+'</div></div>'+
@@ -51,7 +51,7 @@ function renderScheda(){
       html+='<div class="row add-row" role="button" tabindex="0" data-a="open-esercizio" data-gid="'+esc(g.id)+'">'+ic('plus')+'Aggiungi esercizio</div>';
       html+='</div></section>';
     });
-    html+='<div class="hint" style="text-align:center;margin:-8px 0 8px">Tieni premuto un esercizio e trascinalo per cambiarne l\u2019ordine.</div>';
+    html+='<div class="hint" style="text-align:center;margin:-8px 0 8px">Tieni premuto un giorno o un esercizio e trascinalo per cambiarne l\u2019ordine.</div>';
     list.innerHTML=html;
     _initSchedaDrag();
   }catch(err){console.error('renderScheda error:',err);}
@@ -743,7 +743,9 @@ function delProgramma(){
 // ══ RIORDINA ESERCIZI IN SCHEDA ══
 // ══ RIORDINA ESERCIZI IN SESSIONE ══
 // ══════════════════════════════════════════
-// RIORDINO ESERCIZI NELLA SCHEDA (tieni premuto e trascina)
+// RIORDINO GIORNI ED ESERCIZI NELLA SCHEDA (tieni premuto e trascina)
+// Giorno: si tiene premuta la sua intestazione e si sposta tra gli altri giorni.
+// Esercizio: si sposta dentro il suo giorno.
 // ══════════════════════════════════════════
 var _sd=null,_sdBlockClick=0;
 function _initSchedaDrag(){
@@ -751,10 +753,12 @@ function _initSchedaDrag(){
   if(!list||list._sdInit)return;
   list._sdInit=true;
   list.addEventListener('touchstart',function(e){
-    var row=e.target.closest('.ex-row');
-    if(!row||e.touches.length>1)return;
+    if(e.touches.length>1)return;
+    var row=e.target.closest('.ex-row'),day=false;
+    if(!row&&!e.target.closest('button')&&e.target.closest('.day-h')){row=e.target.closest('.day');day=true;}
+    if(!row)return;
     var t=e.touches[0];
-    _sd={row:row,x:t.clientX,y:t.clientY,lastY:t.clientY,on:false,ghost:null,target:null,before:false,
+    _sd={row:row,day:day,x:t.clientX,y:t.clientY,lastY:t.clientY,on:false,ghost:null,target:null,before:false,
       timer:setTimeout(function(){_sdStart();},450)};
   },{passive:true});
   list.addEventListener('touchmove',function(e){
@@ -781,25 +785,30 @@ function _sdStart(){
   if(!_sd)return;
   _sd.on=true;
   if(navigator.vibrate)navigator.vibrate(30);
-  var r=_sd.row.getBoundingClientRect();
-  var gh=_sd.row.cloneNode(true);
-  gh.removeAttribute('data-a');gh.className='row ex-row sd-ghost';
+  // giorno: si trascina solo la sua intestazione (il giorno intero puo' essere piu' alto dello schermo)
+  var src=_sd.day?_sd.row.querySelector('.day-h'):_sd.row;
+  var r=src.getBoundingClientRect();
+  var gh=src.cloneNode(true);
+  gh.removeAttribute('data-a');gh.className=_sd.day?'day-h sd-ghost sd-day':'row ex-row sd-ghost';
   gh.style.cssText='position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;z-index:9999;pointer-events:none;';
   document.body.appendChild(gh);
   _sd.ghost=gh;_sd.offY=_sd.y-r.top;
   _sd.row.classList.add('sd-src');
   _sd.list=_sd.row.parentNode;
+  _sd.sel=_sd.day?'.day':'.ex-row';
   _sdTick();
 }
 function _sdMove(y){
   if(!_sd||!_sd.ghost)return;
   _sd.ghost.style.top=(y-_sd.offY)+'px';
-  var rows=_sd.list.querySelectorAll('.ex-row');
+  var rows=_sd.list.querySelectorAll(_sd.sel);
   var tgt=null,before=false;
   rows.forEach(function(rw){
     rw.classList.remove('sd-above','sd-below');
     var rr=rw.getBoundingClientRect();
-    if(y>=rr.top&&y<=rr.bottom&&rw!==_sd.row){tgt=rw;before=y<rr.top+rr.height/2;}
+    // tra un giorno e l'altro c'e' spazio: conta come parte del giorno sopra
+    var bottom=rr.bottom+(_sd.day?26:0);
+    if(y>=rr.top&&y<bottom&&rw!==_sd.row){tgt=rw;before=y<rr.top+rr.height/2;}
   });
   _sd.target=tgt;_sd.before=before;
   if(tgt)tgt.classList.add(before?'sd-above':'sd-below');
@@ -817,8 +826,20 @@ function _sdEnd(cancel){
   var st=_sd;
   if(st.ghost&&st.ghost.parentNode)st.ghost.parentNode.removeChild(st.ghost);
   st.row.classList.remove('sd-src');
-  st.list.querySelectorAll('.ex-row').forEach(function(rw){rw.classList.remove('sd-above','sd-below');});
+  st.list.querySelectorAll(st.sel).forEach(function(rw){rw.classList.remove('sd-above','sd-below');});
   if(cancel||!st.target)return;
+  if(st.day){
+    var sch=getScheda();
+    var fromD=sch.findIndex(function(g){return g.id===st.row.dataset.id;});
+    var toD=sch.findIndex(function(g){return g.id===st.target.dataset.id;});
+    if(fromD<0||toD<0)return;
+    var gg=sch.splice(fromD,1)[0];
+    if(fromD<toD)toD--;
+    if(!st.before)toD++;
+    sch.splice(toD,0,gg);
+    if(toD!==fromD){save();renderScheda();}
+    return;
+  }
   var g=giornoById(st.row.dataset.gid);if(!g||!g.esercizi)return;
   var from=g.esercizi.findIndex(function(e){return e.id===st.row.dataset.id;});
   var to=g.esercizi.findIndex(function(e){return e.id===st.target.dataset.id;});

@@ -9,6 +9,15 @@ let calMonth=new Date().getMonth();
 let calYear=new Date().getFullYear();
 function renderProgressi(){
   try{
+    // collegamento alla pagina Peso corporeo, con l'ultima pesata
+    var _pl=document.getElementById('prog-peso-link');
+    if(_pl){
+      var _ps=_pesoSorted(),_lt=_ps.length?_ps[_ps.length-1]:null;
+      _pl.innerHTML='<div class="list peso-link"><div class="row has-ic" role="button" tabindex="0" data-pg="peso">'+
+        '<span class="row-ic" style="background:var(--ind-fill)">'+ic('scale')+'</span>'+
+        '<span class="row-main"><span class="row-t">Peso corporeo</span></span>'+
+        (_lt?'<span class="row-val">'+fmtKg(_lt.kg)+' kg</span>':'')+'<span class="row-chev">'+ic('chev')+'</span></div></div>';
+    }
     // Lista unica esercizi da sessioni + scheda, deduplicata per nome
     var _seenNm={};
     var _uniqueEs=[];

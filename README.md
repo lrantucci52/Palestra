@@ -19,8 +19,8 @@ css/                   stile, caricato in ordine numerico (le regole dopo preval
 js/                    funzioni, caricate in quest'ordine
   utils.js             conferme, icone, date, navigazione, messaggi
   dati.js              dati: lettura, salvataggio, annulla
-  home.js              Home, peso corporeo, calcolatori 1RM e IMC
-  scheda.js            giorni, esercizi, programmi, riordino
+  home.js              Home (allenamenti della settimana), pagina Peso corporeo, calcolatori 1RM e IMC
+  scheda.js            giorni, esercizi, programmi, riordino di giorni ed esercizi
   storico.js           elenco e dettaglio degli allenamenti
   progressi.js         grafici e calendario
   allenamento.js       sessione, timer, notifiche (GymBoard o ntfy), suono, salvataggio automatico
@@ -41,8 +41,8 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '15';` (diventa '16')
-   - `Palestra.html`: tutti i `?v=15` dei file css e js (diventano `?v=16`)
+   - `sw.js`: `var V = '16';` (diventa '17')
+   - `Palestra.html`: tutti i `?v=16` dei file css e js (diventano `?v=17`)
 3. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.
 

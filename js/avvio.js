@@ -74,6 +74,7 @@ document.addEventListener('click',function(e){
     else if(a==='sess-edit-es'){openSessEditEs(+btn.dataset.ei);}
     else if(a==='sess-min'){minimizeSession();}
     else if(a==='sess-max'){restoreSession();}
+    else if(a==='peso-back'){go(_pesoFrom);}
   }catch(err){console.error('click handler error:',err);}
 });
 // Tab progressi
