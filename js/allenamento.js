@@ -937,10 +937,17 @@ function cancelSession(){
 }
 // ══ AUDIO BEEP ══
 // ══ GESTIONE AUDIO OTTIMIZZATA PER SCHERMO ACCESO ══
-var _audioCtx=null;
-var _beepURL=null;
-function _buildBeepURL(){
-  if(_beepURL)return _beepURL;
+var _beepURL=null,_beepVol=-1;
+// Volume del bip: quello indicato (anteprima nelle Impostazioni) oppure quello salvato
+function _beepVolume(vol){
+  var v=(typeof vol==='number'&&isFinite(vol))?vol:(S.settings&&S.settings.timerVolume!=null?+S.settings.timerVolume:1);
+  return Math.max(0,Math.min(1,isFinite(v)?v:1));
+}
+// Il volume e' "dentro" il suono: su iPhone il volume di un audio non si puo' cambiare dal codice
+// (resta sempre al massimo), quindi il bip viene generato piu' forte o piu' piano.
+function _buildBeepURL(vol){
+  vol=_beepVolume(vol);
+  if(_beepURL&&_beepVol===vol)return _beepURL;
   var sr=44100,total=Math.floor(sr*1.65);
   var pcm=new Int16Array(total);
   [[0,0.14,880],[0.18,0.14,880],[0.36,0.14,880],[0.60,0.60,1047]].forEach(function(b){
@@ -949,7 +956,7 @@ function _buildBeepURL(){
       if(s0+i>=total)break;
       var env=i<atk?i/atk:Math.exp(-4.5*(i-atk)/(ns-atk||1));
       var sine=Math.sin(2*Math.PI*b[2]*i/sr);
-      var v=Math.max(-1,Math.min(1,sine*3.5))*env;
+      var v=Math.max(-1,Math.min(1,sine*3.5))*env*vol;
       pcm[s0+i]=Math.round(v*32767);
     }
   });
@@ -963,13 +970,14 @@ function _buildBeepURL(){
   var wb=new Uint8Array(wav),pb=new Uint8Array(pcm.buffer);
   for(var i=0;i<pb.length;i++)wb[44+i]=pb[i];
   var bin='';wb.forEach(function(b){bin+=String.fromCharCode(b);});
-  _beepURL='data:audio/wav;base64,'+btoa(bin);
+  _beepURL='data:audio/wav;base64,'+btoa(bin);_beepVol=vol;
   return _beepURL;
 }
 var _gymAudioEl=null;
 function _initForegroundAudio() {
   if(!_gymAudioEl) {
     _gymAudioEl = new Audio(_buildBeepURL());
+    _gymAudioEl._vol = _beepVol;
     _gymAudioEl.id = 'gymBeepAudio';
     _gymAudioEl.preload = 'auto';
     _gymAudioEl.playsInline = true;
@@ -980,19 +988,24 @@ function _initForegroundAudio() {
     document.body.appendChild(_gymAudioEl);
   }
 }
-// Su iOS l'audio va "sbloccato" con un tocco dello schermo
+// Su iOS l'audio va "sbloccato" con un tocco dello schermo: si avvia il bip con l'audio disattivato
+// (muted funziona su iPhone, il volume no) e lo si ferma subito, cosi' non si sente niente.
+var _unlockPending=false;
 function _unlockAudioElement() {
   _initForegroundAudio();
   if(_gymAudioEl && _gymAudioEl.paused) {
-    _gymAudioEl.volume = 0.001; // Muto
+    _unlockPending = true;
+    _gymAudioEl.muted = true;
     var p = _gymAudioEl.play();
-    if(p && typeof p.catch === 'function') {
-      p.then(function() {
-        _gymAudioEl.pause();
-        _gymAudioEl.currentTime = 0;
-        _gymAudioEl.volume = Math.max(0, Math.min(1, (S.settings&&S.settings.timerVolume!=null?S.settings.timerVolume:1.0)));
-      }).catch(function(e){});
-    }
+    var done = function() {
+      if(!_unlockPending) return; // nel frattempo e' partito un bip vero: non va fermato
+      _unlockPending = false;
+      _gymAudioEl.pause();
+      _gymAudioEl.currentTime = 0;
+      _gymAudioEl.muted = false;
+    };
+    if(p && typeof p.then === 'function') p.then(done, done);
+    else done();
   }
   if(navigator.audioSession) {
     try { navigator.audioSession.type = 'ambient'; } catch(e){}
@@ -1007,8 +1020,12 @@ function playBeep(vol) {
     if(navigator.audioSession) {
       try { navigator.audioSession.type = 'ambient'; } catch(e){}
     }
+    _unlockPending = false;
+    var v = _beepVolume(vol);
+    if(_gymAudioEl._vol !== v) { _gymAudioEl.src = _buildBeepURL(v); _gymAudioEl._vol = v; }
+    _gymAudioEl.muted = false;
+    _gymAudioEl.volume = 1; // il volume scelto e' gia' nel suono
     _gymAudioEl.currentTime = 0;
-    _gymAudioEl.volume = Math.max(0, Math.min(1, (typeof vol==='number'&&isFinite(vol))?vol:(S.settings&&S.settings.timerVolume!=null?S.settings.timerVolume:1.0)));
     var p = _gymAudioEl.play();
     if(p && typeof p.catch === 'function') {
       p.catch(function(e) {

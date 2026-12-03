@@ -41,8 +41,8 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '12';` (diventa '13')
-   - `Palestra.html`: tutti i `?v=12` dei file css e js (diventano `?v=13`)
+   - `sw.js`: `var V = '13';` (diventa '14')
+   - `Palestra.html`: tutti i `?v=13` dei file css e js (diventano `?v=14`)
 3. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.
 
