@@ -1,0 +1,27 @@
+// Progressi: spiegazioni sotto i grafici e riga del peso; Impostazioni: guida e "Copia" per ntfy
+const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
+const {chromium,devices}=require('playwright');const fs=require('fs');
+let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['iPhone 15 Pro']});
+ await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
+ const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+ await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90,streakMinDays:2},scheda:[],sessioni:[],peso:[{data:'2026-11-30',kg:80.8}]}));
+   window.__copiato='';Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{window.__copiato=t;return Promise.resolve();}},configurable:true});});
+ await pg.goto(APP);await pg.waitForTimeout(400);
+ const E=(f,a)=>pg.evaluate(f,a);const W=ms=>pg.waitForTimeout(ms);
+ await E(()=>go('progressi'));await W(400);
+ const txt=async tab=>{if(tab)await pg.click('[data-ptab="'+tab+'"]');await W(400);return E(t=>{const p=document.querySelector('.p-pnl.on .p-hint, .p-pnl.on .hint');return p&&getComputedStyle(p).display!=='none'?p.textContent:'';},tab);};
+ ok(/peso più alto/.test(await txt('')),'Carichi: spiegazione sotto il grafico');
+ ok(/volume è il lavoro/.test(await txt('volume')),'Volume: spiegazione');
+ const fr=await txt('frequenza');ok(/ultime 12/.test(fr)&&/almeno 2 allenamenti/.test(fr),'Frequenza: spiegazione con il minimo scelto nelle Impostazioni (2)');
+ ok(/colore del giorno della scheda/.test(await txt('heatmap')),'Calendario: spiegazione');
+ await pg.click('[data-ptab="1rm"]');await W(300);
+ ok(await E(()=>document.querySelector('#prog-peso-link .row-s').textContent==='Andamento, obiettivo e pesate'&&document.querySelector('#prog-peso-link .row').getBoundingClientRect().height>=64),'riga Peso corporeo piu\' grande, con cosa contiene');
+ await E(()=>openSettings('notifiche'));await W(300);await E(()=>setNotifOpt('ntfy'));await W(100);
+ ok(await E(()=>document.querySelectorAll('#notif-ntfy .steps li').length===5),'App ntfy: guida in 5 passi');
+ await pg.click('#notif-ntfy button:has-text("Copia")');await W(200);
+ ok(await E(()=>/Prima premi Genera/.test(document.getElementById('notif').textContent)&&!window.__copiato),'Copia senza canale: spiega di premere prima Genera');
+ await pg.click('#notif-ntfy button:has-text("Genera")');await pg.click('#notif-ntfy button:has-text("Copia")');await W(300);
+ ok(await E(()=>window.__copiato&&window.__copiato===document.getElementById('set-ntfy-topic').value&&/copiato/.test(document.getElementById('notif').textContent)),'Genera e Copia: il nome del canale e\' copiato ('+await E(()=>window.__copiato)+')');
+ ok(errs.length===0,'nessun errore JS '+errs.join(' | '));
+ console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));

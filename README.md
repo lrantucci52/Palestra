@@ -32,6 +32,8 @@ server/                server delle notifiche (Cloudflare Workers, piano gratuit
   wrangler.toml        configurazione per la pubblicazione
 manifest.webmanifest   nome, icone e colori dell'app installata
 icons/                 icone
+tests/                 controlli automatici (tests/esegui.sh); dati inventati, nessun dato personale
+CLAUDE.md              come si lavora al progetto: regole, controlli, trappole note
 ```
 
 I file `js/` condividono le stesse variabili globali: tutti definiscono solo funzioni e
@@ -41,9 +43,10 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '24';` (diventa '25')
-   - `Palestra.html`: tutti i `?v=24` dei file css e js (diventano `?v=25`)
-3. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
+   - `sw.js`: `var V = '25';` (diventa '26')
+   - `Palestra.html`: tutti i `?v=25` dei file css e js (diventano `?v=26`)
+3. Fai girare i controlli: `tests/esegui.sh` (servono node con playwright e python3). Tutto deve passare.
+4. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.
 
 Se aggiungi o rinomini un file in `css/` o `js/`, aggiornalo anche negli elenchi `CSS_FILES` / `JS_FILES`

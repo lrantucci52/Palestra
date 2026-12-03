@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "Strumenti per il controllo del codice di GymBoard (usati da tests/lint.sh)",
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "html-validate": "^8.18.2"
+  }
+}

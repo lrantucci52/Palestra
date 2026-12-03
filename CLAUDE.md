@@ -1,0 +1,78 @@
+# GymBoard — istruzioni per chi lavora a questo progetto (anche Claude in una nuova chat)
+
+App web personale per l'allenamento in palestra, usata **su iPhone** come app installata dalla schermata Home
+(PWA). Pubblicata con GitHub Pages: https://lrantucci52.github.io/Palestra/Palestra.html
+Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavorare, regole, trappole note.
+
+## Come lavorare con l'utente
+- Rispondere **in italiano**, semplice e **non prolisso**; spiegare passo passo solo quando serve.
+  L'utente non programma: niente gergo, niente comandi da eseguire da parte sua (usa Windows e iPhone, nessun Mac).
+- Grafica = priorita' assoluta: **stile Apple, minimal, pulito**, coerente con il resto dell'app (fogli iOS,
+  elenchi raggruppati, interruttori, menu, rotelle). Controllare sempre chiaro **e** scuro, a **390 e 320 px**.
+- Partire **sempre dalla soluzione piu' semplice** che fa il lavoro. Non cambiare cose non richieste (bug a parte).
+- Se una richiesta e' ambigua: **chiedere** (domanda breve con opzioni), poi fare.
+- **Prima di pubblicare: rivedere il codice e far girare tutti i controlli** (`tests/esegui.sh`). Mai pubblicare
+  con test falliti. Se un test fallisce, capire **perche'** (app o test?) prima di toccare qualcosa.
+- Pareri e voti **onesti e realistici**, senza assecondare.
+- Nuove opzioni: spesso l'utente le vuole **attivabili nelle Impostazioni**; le cose che cambiano la scheda
+  durante l'allenamento si confermano a fine allenamento ("Da tenere nella scheda").
+
+## Regole fisse
+- Il repository e' **pubblico**: niente dati personali (schede vere, allenamenti, pesate, canale ntfy, email),
+  niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
+  scrivono in chat.
+- Si lavora sul ramo di sviluppo indicato dalla sessione; il push su quel ramo pubblica l'app.
+- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (16 punti),
+  e aggiornare il numero d'esempio in `README.md`. Sull'iPhone l'aggiornamento arriva alla seconda apertura;
+  la versione in uso si legge in fondo alle Impostazioni.
+- Il server delle notifiche (`server/`, Cloudflare Worker) si ripubblica solo se serve davvero.
+
+## Controlli (cartella `tests/`)
+- `tests/esegui.sh` = giro completo (circa 15 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min).
+  `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
+- Un test per area: `t_final` (giro generale), `t_home`, `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
+  barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
+  (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
+  (service worker su http), `t_push` (server simulato; `REALE=1` per quello vero), ecc.
+- **Pulizie e ristrutturazioni**: confronto pixel per pixel prima/dopo con `p_snap.js` + `p_cmp.py`
+  (fotografare 2 volte la versione di partenza: una fascia di 30 px in cima ai fogli delle Impostazioni varia
+  da sola; conta come cambiata solo una schermata diversa da **entrambe** le foto di riferimento).
+  `css_inutili.py` trova (e con `--scrivi` toglie) le classi CSS non usate da nessuna parte.
+- Trappole dei test:
+  - con `file://` Chromium a volte **perde la memoria locale ricaricando la pagina**: per "riaprire l'app"
+    usare `S=null;load();...` oppure `_checkRecovery()`, non `pg.reload()` (tranne `t_sw`, che usa http);
+  - non lanciare due giri di test insieme e non fotografare mentre girano: i tempi saltano;
+  - dopo un trascinamento l'app ignora i tocchi per 0,7 s (`_sdBlockClick`): aspettare prima di toccare;
+  - "Aggiungi serie" ora apre una scelta (Serie / Serie di riscaldamento); il recupero predefinito si
+    sceglie con le rotelle (`msApri`), non con un `<select>`.
+
+## Trappole tecniche note (iPhone e codice)
+- **Gesti su iPhone**: decidere al **primo** `touchmove` (con `preventDefault` su listener non passivo);
+  se si aspettano alcuni pixel, iOS ha gia' iniziato il suo scorrimento e non restituisce il gesto.
+  Sulle pagine che si trascinano: `overscroll-behavior:none`.
+- **Trasformazioni 3D** (rotelle) allargano gli elementi di qualche pixel: contenitori con `overflow-x:hidden`
+  e contenuto piu' stretto, altrimenti si scorrono di lato.
+- **CSS**: i file `css/01…07` si caricano in ordine e **i successivi vincono**; una regola nuova puo' essere
+  annullata da una piu' avanti (es. `.ex-timer{gap}` in `07`). Misurare, non supporre.
+  Gli interruttori (`.sw`) sono disegnati solo dal CSS (con `!important`): non colorarli da JS.
+- **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine di
+  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio).
+  ESLint va fatto sui file uniti (lo fa `lint.sh`). Testi dai dati sempre con `esc()` / `jsArg()`.
+- **Modifiche con sostituzioni di testo**: controllare sempre il diff; una sostituzione troppo ampia ha gia'
+  cancellato due funzioni una volta (ESLint `no-undef` l'ha scoperto subito).
+- Su `file://` il service worker non si registra (solo https o localhost): per provarlo serve http.
+
+## Dati (memoria locale del telefono)
+- `gymboard-v1`: tutto (`S`): `programmi[]` (ognuno con `scheda` = giorni con `esercizi`), `programmaAttivoId`,
+  `sessioni[]`, `peso[]`, `pr`, `esDb`, `presaDb`, `settings`. Scheda attiva: `getScheda()`, giorno: `giornoById()`.
+- `gymboard-active`: allenamento in corso (ripresa dopo chiusura), `gymboard-theme`, `gymboard-push`.
+- `settings` (convenzione: `!==false` = attivo di base, `===true` = spento di base): `nome`, `foto`, `altezza`,
+  `pesoObiettivo`, `pesoPeriodo`, `pesoDal`, `restTimer`, `restBar` (`pulsanti`|`minsec`), `autoTimerLastEx`,
+  `fullscreenOnRest`, `esChiudibili`, `esChiudiAuto`, `streakMinDays`, `timerVolume`, `notifMode`, `ntfyTopic`,
+  `homeDividi`, `homeDettagli`, `giorniChiusi`.
+
+## Idee e cose lasciate aperte
+- Il recupero del singolo esercizio (foglio esercizio in Scheda) usa ancora l'elenco fisso di tempi.
+- `allenamento.js` e' grande (~1700 righe) e ci sono due sistemi di trascinamento (Scheda e allenamento):
+  da riordinare solo con il confronto pixel e tutti i test.
+- `server/worker.js` contiene ancora `TEST_PUSH_HOST` (non impostata sul server, quindi senza effetto).

@@ -1,0 +1,23 @@
+const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:375,height:667},hasTouch:true,isMobile:true});
+ await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
+ const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+ await pg.goto(APP);await pg.waitForTimeout(400);
+ await pg.evaluate(()=>{startSession('g1');updSet(0,0,'peso','20');toggleSet(0,0);openTimerFullscreen('ex',0);});await pg.waitForTimeout(300);
+ const r={};
+ r.touchAction=await pg.evaluate(()=>getComputedStyle(document.getElementById('rest-fs-overlay')).touchAction+' / '+getComputedStyle(document.getElementById('rest-fs-toggle')).touchAction);
+ r.gestureBlocked=await pg.evaluate(()=>{const e=new Event('gesturestart',{cancelable:true});document.getElementById('rest-fs-overlay').dispatchEvent(e);return e.defaultPrevented;});
+ const s0=await pg.evaluate(()=>_exTimers[0].sec);
+ await pg.tap('.fs-adj >> nth=1');await pg.waitForTimeout(200);r.piu15=await pg.evaluate(()=>_exTimers[0].sec)-s0;
+ await pg.tap('#rest-fs-toggle');await pg.waitForTimeout(200);r.pausa=await pg.evaluate(()=>!_exTimers[0].running&&document.getElementById('rest-fs-toggle').textContent);
+ await pg.tap('#rest-fs-toggle');await pg.waitForTimeout(200);r.riprendi=await pg.evaluate(()=>_exTimers[0].running);
+ const xr=await pg.evaluate(()=>{const x=document.querySelector('.fs-close').getBoundingClientRect(),t=document.querySelector('.fs-title').getBoundingClientRect();return {xTop:x.top,xRight:x.right,titleTop:t.top,overlap:!(x.bottom<t.top||x.top>t.bottom||x.right<t.left||x.left>t.right)};});
+ r.x=xr;
+ await pg.tap('.fs-close');await pg.waitForTimeout(200);r.chiuso=await pg.evaluate(()=>!document.getElementById('rest-fs-overlay'));
+ // orizzontale con nome lunghissimo
+ await pg.setViewportSize({width:667,height:375});
+ await pg.evaluate(()=>{_sess.esercizi[0].nome='Esercizio con un nome davvero molto molto lungo per la prova';openTimerFullscreen('ex',0);});await pg.waitForTimeout(300);
+ r.orizzontale=await pg.evaluate(()=>{const x=document.querySelector('.fs-close').getBoundingClientRect(),t=document.querySelector('.fs-title').getBoundingClientRect();return !(x.bottom<t.top||x.top>t.bottom||x.right<t.left||x.left>t.right)?'SOVRAPPOSTI':'separati';});
+ await pg.screenshot({path:'fs-land.png'});
+ console.log(JSON.stringify(r,null,1));console.log('errori:',errs.length?errs:'nessuno');await b.close();})();

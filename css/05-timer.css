@@ -51,8 +51,12 @@
 
 
 /* barra del recupero con minuti e secondi (Impostazioni › Allenamento › Durante l'allenamento) */
-.rest-ms{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--fill2);border-radius:9px;padding:2px 2px 2px 12px;min-height:34px;}
-.rest-ms-l{font-size:15px;color:var(--mu);white-space:nowrap;}
-.rest-ms .ms-btn{min-height:30px;font-size:15px;background:var(--c3);}
-[data-theme="light"] .rest-ms .ms-btn{background:#fff;}
-@media (max-width:360px){.rest-ms-l{display:none;}.rest-ms{justify-content:center;padding-left:2px;}}
+.rest-ms{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border:none;border-radius:9px;
+  background:var(--fill2);color:var(--tx);font:inherit;font-size:15px;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
+.rest-ms:active{opacity:.55;}
+.rest-ms:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+.rest-ms>svg.i{width:15px;height:15px;color:var(--mu);flex-shrink:0;}
+.rest-ms-l{color:var(--mu);white-space:nowrap;}
+.rest-ms .ms-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600;}
+.rest-ms-c{display:flex;color:var(--mu);}
+.rest-ms-c svg.i{width:12px;height:12px;stroke-width:2.6;}

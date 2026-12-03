@@ -1,0 +1,25 @@
+// Service worker: alla notifica in arrivo la mostra (titolo, testo, una sola alla volta)
+const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
+const {chromium}=require('playwright');const fs=require('fs');const D=process.argv[2];
+const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
+let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
+(async()=>{const b=await chromium.launch({channel:'chromium'});const ctx=await b.newContext();
+ await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
+ const U='http://localhost:'+process.argv[3];await ctx.grantPermissions(['notifications'],{origin:U});
+ const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+ await pg.goto(U+'/Palestra.html');await pg.evaluate(()=>navigator.serviceWorker.ready);await pg.waitForTimeout(800);
+ const cdp=await ctx.newCDPSession(pg);const regs=[];cdp.on('ServiceWorker.workerRegistrationUpdated',e=>regs.push(...e.registrations));
+ await cdp.send('ServiceWorker.enable');await pg.waitForTimeout(500);
+ const reg=regs.find(r=>!r.isDeleted);ok(!!reg,'service worker registrato');
+ const send=async o=>{await cdp.send('ServiceWorker.deliverPushMessage',{origin:U,registrationId:reg.registrationId,data:JSON.stringify(o)});await pg.waitForTimeout(800);};
+ await send({title:'GymBoard',body:'Recupero finito. Prossima serie: Lat machine.'});
+ let n=await pg.evaluate(async()=>(await (await navigator.serviceWorker.ready).getNotifications()).map(x=>({t:x.title,b:x.body,tag:x.tag})));
+ ok(n.length===1&&n[0].t==='GymBoard'&&n[0].b==='Recupero finito. Prossima serie: Lat machine.'&&n[0].tag==='gymboard-timer','notifica mostrata con titolo e testo giusti');
+ await send({title:'GymBoard',body:'Recupero finito. Prossima serie: Pulldown.'});
+ n=await pg.evaluate(async()=>(await (await navigator.serviceWorker.ready).getNotifications()).map(x=>x.body));
+ ok(n.length===1&&n[0].indexOf('Pulldown')>0,'una sola notifica di recupero alla volta (la nuova sostituisce la vecchia)');
+ await cdp.send('ServiceWorker.deliverPushMessage',{origin:U,registrationId:reg.registrationId,data:'testo non JSON'});await pg.waitForTimeout(800);
+ n=await pg.evaluate(async()=>(await (await navigator.serviceWorker.ready).getNotifications()).map(x=>x.title+'|'+x.body));
+ ok(n.length===1&&n[0]==='GymBoard|testo non JSON','messaggio non previsto: mostrata comunque (iPhone lo richiede), senza errori');
+ const src=fs.readFileSync(D+'/sw.js','utf8');ok(/notificationclick/.test(src)&&/clients\.openWindow\('\.\/Palestra\.html'\)/.test(src),'tocco sulla notifica: apre GymBoard (o la porta in primo piano)');
+ ok(errs.length===0,'nessun errore JS');console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));

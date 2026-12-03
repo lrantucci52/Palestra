@@ -275,7 +275,9 @@ function restBarHTML(){
       '</div>'+
     '</div>'+
     '<div class="rest-row2">'+
-      (minsec?'<div class="rest-ms"><span class="rest-ms-l">Recupero</span>'+minSecHTML('rest-ms',_lastPreset,'restMinSec','Recupero')+'</div>':
+      // un solo pulsante largo come la fila dei tempi: tocco = rotelle dei minuti e secondi
+      (minsec?'<button type="button" class="rest-ms" id="rest-ms" data-sec="'+_lastPreset+'" data-lbl="Recupero" data-onch="restMinSec" onclick="msApri(this)" aria-label="Recupero: '+_minSecLbl(_lastPreset)+'. Tocca per cambiarlo">'+
+        ic('timer')+'<span class="rest-ms-l">Recupero</span><span class="ms-v">'+fmtMinSec(_lastPreset)+'</span><span class="rest-ms-c" aria-hidden="true">'+ic('chevdown')+'</span></button>':
       '<div class="rest-presets" role="group" aria-label="Durata recupero">'+ph+'</div>')+
       '<button class="rest-adj sm" data-a="rest-skip" aria-label="Salta il recupero">'+ic('skip')+'</button>'+
       '<button class="rest-adj sm" onclick="toggleRestFullscreen()" aria-label="Timer a schermo intero">'+ic('expand')+'</button>'+
@@ -741,7 +743,7 @@ function restPreset(sec){
 // Durata scelta con minuti e secondi nella barra (almeno 5 secondi)
 function restMinSec(){
   var v=minSecVal('rest-ms');
-  if(v<5){v=5;var b=document.getElementById('rest-ms');if(b){b.dataset.sec='5';b.textContent=fmtMinSec(5);}}
+  if(v<5){v=5;var b=document.getElementById('rest-ms');if(b){b.dataset.sec='5';var bv=b.querySelector('.ms-v');(bv||b).textContent=fmtMinSec(5);}}
   restPreset(v);
 }
 function restAdjust(delta){

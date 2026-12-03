@@ -188,7 +188,7 @@ function _tpOk(){
   if(!_tp)return _tpChiudi();
   ['tp-m','tp-s'].forEach(function(id){_tpFissa(document.getElementById(id));});   // numero scritto e non ancora confermato
   var m=_tpVal(document.getElementById('tp-m')),s=_tpVal(document.getElementById('tp-s')),sec=m*60+s,b=_tp;
-  b.dataset.sec=sec;b.textContent=fmtMinSec(sec);b.setAttribute('aria-label',(b.dataset.lbl||'Tempo')+': '+_minSecLbl(sec));
+  b.dataset.sec=sec;var bv=b.querySelector('.ms-v');(bv||b).textContent=fmtMinSec(sec);b.setAttribute('aria-label',(b.dataset.lbl||'Tempo')+': '+_minSecLbl(sec));
   _tpChiudi();
   var f=b.dataset.onch;if(f&&typeof window[f]==='function')window[f]();
 }
