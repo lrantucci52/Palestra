@@ -12,6 +12,8 @@ function openSettings(){
   if(rEl)rEl.value=String(S.settings.restTimer||90);
   var aEl2=document.getElementById('set-altezza');
   if(aEl2)aEl2.value=S.settings.altezza||'';
+  var _goEl=document.getElementById('set-peso-obiettivo');
+  if(_goEl)_goEl.value=S.settings.pesoObiettivo>0?S.settings.pesoObiettivo:'';
   var _tlEl=document.getElementById('set-timer-last');
   if(_tlEl){
     var _tlOn=S.settings.autoTimerLastEx!==false;
@@ -42,6 +44,9 @@ function openSettings(){
   setNotifOpt(S.settings.notifMode);
   _tempEsDb=S.esDb?S.esDb.slice():[];
   _tempPresaDb=S.presaDb?S.presaDb.slice():[];
+  // versione in uso (quella dei file caricati): per sapere se l'iPhone ha gia' l'ultimo aggiornamento
+  var _verEl=document.getElementById('app-version');
+  if(_verEl){var _vs=document.querySelector('script[src*="js/avvio.js"]'),_vm=_vs&&/[?&]v=(\d+)/.exec(_vs.getAttribute('src'));_verEl.textContent=_vm?'GymBoard, versione '+_vm[1]:'';}
   openMo('mo-settings');
   setTimeout(function(){var el=document.getElementById('set-nome');if(el)el.focus();},80);
 }
@@ -68,6 +73,8 @@ function saveSettings(){
   S.settings.restTimer=+(rEl&&rEl.value)||90;
   var aEl3=document.getElementById('set-altezza');
   S.settings.altezza=+(aEl3&&aEl3.value)||0;
+  var _goS=document.getElementById('set-peso-obiettivo');
+  if(_goS){var _gv=parseFloat(String(_goS.value).replace(',','.'));S.settings.pesoObiettivo=(_gv>=20&&_gv<=300)?Math.round(_gv*10)/10:0;}
   var _tlS=document.getElementById('set-timer-last');
   S.settings.autoTimerLastEx=_tlS?_tlS.checked:true;
   var _fsS=document.getElementById('set-fullscreen-rest');

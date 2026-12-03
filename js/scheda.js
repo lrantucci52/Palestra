@@ -703,15 +703,25 @@ function saveProgramma(){
   var iEl=document.getElementById('new-prog-id');
   var id=(iEl&&iEl.value)||uid();
   var existing=S.programmi.find(p=>p.id===id);
-  var _isNew=!existing;
   if(existing){existing.nome=nome;}else{// A03: blocca nomi duplicati
     var _dn=nome.trim().toLowerCase();
     var _dup=S.programmi.find(function(p){return p.id!==id&&p.nome.trim().toLowerCase()===_dn;});
     if(_dup){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Esiste già un programma con questo nome','err');}
-    S.programmi.push({id:id,nome:nome,scheda:[]});}
-  // FIX10: auto-switch sul programma appena creato
-  if(_isNew){S.programmaAttivoId=id;S.scheda=getScheda();}
-  save();closeMo();renderAll();ping(_isNew?'Programma creato':'Programma salvato');
+    // Nuovo programma: "Ultima volta", record e confronti ripartono da zero o usano lo storico degli altri programmi?
+    var crea=function(storico){
+      S.programmi.push({id:id,nome:nome,scheda:[],storico:storico});
+      S.programmaAttivoId=id;S.scheda=getScheda(); // si passa subito al programma appena creato
+      save();closeMo();renderAll();ping('Programma creato');
+    };
+    if(!S.sessioni.length){crea('proprio');return;} // nessun allenamento salvato: niente da condividere
+    askChoice('Storico del nuovo programma',
+      'Per gli esercizi che hai gi\u00e0 fatto in altri programmi (stesso nome e presa): vuoi vedere anche qui l\u2019ultima volta, i record e i confronti, oppure ripartire da zero?',
+      [{label:'Usa lo storico degli altri programmi',kind:'',fn:function(){crea('condiviso');}},
+       {label:'Riparti da zero',kind:'',fn:function(){crea('proprio');}},
+       {label:'Annulla',kind:'cancel',fn:function(){openEditProgramma('');var n=document.getElementById('new-prog-nome');if(n)n.value=nome;}}]);
+    return;
+  }
+  save();closeMo();renderAll();ping('Programma salvato');
 }
 function delProgramma(){
   var iEl=document.getElementById('new-prog-id');

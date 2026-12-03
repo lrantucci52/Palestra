@@ -126,3 +126,18 @@
 .push-state{font-size:15px;color:var(--mu);margin:2px 4px 10px;}
 .push-state.ok{color:var(--gn);font-weight:600;}
 #notif-gymboard .btn+.btn{margin-top:10px;}
+/* Peso corporeo: periodo della variazione, colore verso/lontano dall'obiettivo, barra obiettivo */
+.peso-per{margin:14px 0 0;}
+.stat-v.gn{color:var(--gn);}
+.stat-v.rd{color:var(--rd);}
+.peso-ob{margin-top:14px;}
+/* Pesata: riga "Giorno" (oggi o passato) sotto il peso; periodo personalizzato "Confronta dal" */
+.peso-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:15px;color:var(--mu);}
+.peso-row label{white-space:nowrap;}
+.peso-row .fi{flex:0 1 160px;min-width:0;margin:0;text-align:center;}
+/* periodi della variazione: sempre su una riga, testo appena piu' piccolo sugli iPhone stretti */
+.peso-per .vol-btn{white-space:nowrap;padding:0 2px;min-width:0;}
+@media (max-width:360px){.peso-per .vol-btn{font-size:12px;}}
+/* etichette sotto i numeri: a capo tra le parole, senza trattini */
+.stats .stat-l{-webkit-hyphens:manual;hyphens:manual;}
+

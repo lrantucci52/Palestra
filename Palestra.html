@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=14"/>
-<link rel="stylesheet" href="css/02-layout.css?v=14"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=14"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=14"/>
-<link rel="stylesheet" href="css/05-timer.css?v=14"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=14"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=14"/>
+<link rel="stylesheet" href="css/01-tema.css?v=15"/>
+<link rel="stylesheet" href="css/02-layout.css?v=15"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=15"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=15"/>
+<link rel="stylesheet" href="css/05-timer.css?v=15"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=15"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=15"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -24,6 +24,8 @@
   <meta name="mobile-web-app-capable" content="yes"/>
   <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
   <link rel="manifest" href="manifest.webmanifest"/>
+  <!-- App aperta dall'icona della schermata Home su iPhone: vedi la regola .ios-app in css/07-dettagli.css -->
+  <script>if(window.navigator.standalone===true)document.documentElement.classList.add('ios-app');</script>
 </head>
 <body>
 <!-- Bottom nav mobile -->
@@ -122,6 +124,8 @@
   </div>
 </div>
 <!-- SESSION OVERLAY -->
+<!-- Allenamento ridotto: capsula sopra la barra in basso per riaprirlo -->
+<div class="sess-mini" id="sess-mini" role="button" tabindex="0" data-a="sess-max" aria-label="Allenamento in corso: tocca per riaprirlo"></div>
 <div id="pg-session">
   <div id="session-content"></div>
 </div>
@@ -304,6 +308,8 @@
       <div class="fl"><label class="flb" for="set-altezza">Altezza (cm)</label>
         <input class="fi" id="set-altezza" type="number" placeholder="Es. 178" min="100" max="250" inputmode="numeric"/></div>
     </div>
+    <div class="fl"><label class="flb" for="set-peso-obiettivo">Peso obiettivo (kg)</label>
+      <input class="fi" id="set-peso-obiettivo" type="number" placeholder="Facoltativo, es. 80" min="20" max="300" step="0.1" inputmode="decimal"/></div>
 
     <div class="set-h">Allenamento</div>
     <div class="fl"><label class="flb" for="set-rest">Recupero predefinito</label>
@@ -366,6 +372,7 @@
     <input type="file" id="import-file-input" accept=".json,application/json" style="display:none"/>
     <div id="import-feedback" class="hint" style="color:var(--gn);display:none"></div>
     <div class="hint">Il backup contiene scheda, storico, pesate e impostazioni. Fallo ogni tanto.</div>
+    <div class="hint" id="app-version" style="text-align:center;margin-top:20px"></div>
 
     <div class="set-h">Esercizi salvati</div>
     <input type="text" id="esdb-search-inp" class="fi" placeholder="Cerca" oninput="renderEsDb()" autocomplete="off" aria-label="Cerca tra gli esercizi salvati"/>
@@ -476,14 +483,14 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=14"></script>
-<script src="js/dati.js?v=14"></script>
-<script src="js/home.js?v=14"></script>
-<script src="js/scheda.js?v=14"></script>
-<script src="js/storico.js?v=14"></script>
-<script src="js/progressi.js?v=14"></script>
-<script src="js/allenamento.js?v=14"></script>
-<script src="js/impostazioni.js?v=14"></script>
-<script src="js/avvio.js?v=14"></script>
+<script src="js/utils.js?v=15"></script>
+<script src="js/dati.js?v=15"></script>
+<script src="js/home.js?v=15"></script>
+<script src="js/scheda.js?v=15"></script>
+<script src="js/storico.js?v=15"></script>
+<script src="js/progressi.js?v=15"></script>
+<script src="js/allenamento.js?v=15"></script>
+<script src="js/impostazioni.js?v=15"></script>
+<script src="js/avvio.js?v=15"></script>
 </body>
 </html>

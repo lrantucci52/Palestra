@@ -72,6 +72,8 @@ document.addEventListener('click',function(e){
     else if(a==='export-csv'){exportCSV();}
     else if(a==='import-data'){document.getElementById('import-file-input').click();}
     else if(a==='sess-edit-es'){openSessEditEs(+btn.dataset.ei);}
+    else if(a==='sess-min'){minimizeSession();}
+    else if(a==='sess-max'){restoreSession();}
   }catch(err){console.error('click handler error:',err);}
 });
 // Tab progressi

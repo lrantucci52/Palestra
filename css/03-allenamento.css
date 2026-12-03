@@ -146,3 +146,41 @@
 /* ── Scrollbar ── */
 ::-webkit-scrollbar{width:0;height:0;}
 
+
+/* ── Allenamento aperto: le pagine sotto non ci sono ──
+   Su iPhone, aprendo e chiudendo la tastiera, la pagina sotto poteva comparire in fondo
+   all'allenamento o al timer a schermo intero. */
+body:has(#pg-session.on) #mn,body:has(#pg-session.on) .bot-nav,body:has(#pg-session.on) .sess-mini{display:none;}
+/* Intestazione: freccina per ridurre l'allenamento accanto a "Esci" */
+.s-nav-l{display:flex;align-items:center;gap:2px;justify-self:start;}
+.s-min{width:36px;height:36px;}
+.s-min svg.i{width:20px;height:20px;stroke-width:2.4;}
+/* ── Allenamento ridotto: capsula sopra la barra in basso (come il mini player di Musica) ── */
+.sess-mini{display:none;position:fixed;left:16px;right:16px;max-width:480px;margin:0 auto;z-index:301;
+  bottom:calc(var(--nav-b) + var(--bot-h) + 8px);min-height:56px;padding:8px 8px 8px 16px;border-radius:20px;
+  background:var(--glass);border:.5px solid var(--glass-bd);box-shadow:0 8px 28px rgba(0,0,0,.18),inset 0 .5px 0 var(--glass-hi);
+  backdrop-filter:blur(40px) saturate(190%);-webkit-backdrop-filter:blur(40px) saturate(190%);
+  align-items:center;gap:12px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;}
+.sess-mini.on{display:flex;}
+.sess-mini:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+.sm-dot{width:10px;height:10px;border-radius:50%;background:var(--gn);flex-shrink:0;animation:smPulse 1.6s ease-in-out infinite;}
+@keyframes smPulse{50%{opacity:.3}}
+.sm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.sm-t{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sm-s{font-size:13px;color:var(--mu);font-family:var(--font-num);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.sm-rest{color:var(--or);font-weight:600;margin-left:8px;}
+.sm-go{flex-shrink:0;font-size:15px;font-weight:600;color:var(--or-tx);background:var(--or-fill);border-radius:999px;padding:9px 16px;}
+@media (prefers-reduced-motion:reduce){.sm-dot{animation:none;}}
+@media (prefers-reduced-transparency:reduce){.sess-mini{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none;}}
+body.kb-on .sess-mini{display:none;}
+/* con la capsula visibile: piu' spazio in fondo alle pagine; messaggi e Annulla sopra la capsula */
+body:has(.sess-mini.on) .pg{padding-bottom:calc(var(--bot-h) + var(--nav-b) + 96px);}
+body:has(.sess-mini.on) .notif{bottom:calc(var(--bot-h) + var(--nav-b) + 78px);}
+body:has(.sess-mini.on) .undo{bottom:calc(var(--bot-h) + var(--nav-b) + 76px);}
+/* "Puoi aumentare": l'ultima volta tutte le serie previste sono state completate */
+.can-inc{display:flex;align-items:flex-start;gap:10px;margin:-4px 0 14px;padding:10px 12px;border-radius:12px;background:var(--gn-soft);color:var(--gn);}
+.can-inc b{display:block;font-size:15px;font-weight:600;}
+.ci-s{display:block;font-size:13px;color:var(--mu);margin-top:1px;}
+.ci-ic{width:24px;height:24px;border-radius:50%;background:var(--gn);color:var(--on-gn);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.ci-ic svg.i{width:14px;height:14px;stroke-width:2.6;}
+

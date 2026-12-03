@@ -24,6 +24,7 @@ function _syncSessionTimerUI(){
     _sessSec=Math.max(0,Math.floor((Date.now()-_sessStartTime)/1000));
     var el=document.getElementById('sess-timer');
     if(el)el.textContent=fmtSec(_sessSec);
+    _renderMini();
   }catch(e){}
 }
 function _startSessionTicker(){
@@ -31,8 +32,29 @@ function _startSessionTicker(){
   _syncSessionTimerUI();
   _sessInterval=setInterval(_syncSessionTimerUI,1000);
 }
+// "Puoi aumentare": l'ultima volta hai completato tutte le serie previste con almeno le ripetizioni previste
+// (per un intervallo come 8-10 basta il minimo, 8). Nell'ultima serie e' tollerata 1 ripetizione in meno.
+// Vale anche con ripetizioni diverse per serie (es. 10, 8, 6, 4). Risultato: 'carico', 'ripetizioni' o ''.
+function _canIncrease(e,lastPerf){
+  if(!lastPerf)return '';
+  var n=parseInt(e.serie,10)||0;if(n<1)return '';
+  var perSerie=e.repMode==='per_serie',parts=String(e.rep||'').split(',');
+  var done=(lastPerf.serie||[]).filter(function(s){return s&&s.completata!==false&&!s.warmup;});
+  if(done.length<n)return '';
+  var conPeso=false;
+  for(var i=0;i<n;i++){
+    var t=perSerie?(parts[i]!==undefined?parts[i]:parts[parts.length-1]):e.rep;
+    var m=/^\s*(\d+)/.exec(String(t==null?'':t));if(!m||+m[1]<1)return ''; // obiettivo non numerico (es. "max"): non si valuta
+    var r=parseFloat(done[i].rep);if(!isFinite(r))return '';
+    if(r<(i===n-1?+m[1]-1:+m[1]))return '';
+    if(+done[i].peso>0)conPeso=true;
+  }
+  return conPeso?'carico':'ripetizioni';
+}
 function startSession(gId){
   try{
+    // un allenamento alla volta: se ce n'e' gia' uno (ridotto), si riapre quello
+    if(_sess){restoreSession();ping('Hai gi\u00e0 un allenamento in corso: finiscilo o esci prima di iniziarne un altro');return;}
     const g=giornoById(gId);if(!g)return ping('Errore: giorno non trovato, riapri il modale','err');
     _sessSec=0;
     clearInterval(_restInterval);_restInterval=null;
@@ -40,7 +62,8 @@ function startSession(gId){
     _restSec=_lastPreset;_restTotal=_lastPreset;_restRunning=false;_exTimers={};_activeExTimerKey=null;
     const esercizi=[];
     (g.esercizi||[]).forEach(function(e){
-      const _lastPerf=lastEsPerf(e.id);
+      const _hist=esHistory(e.id,e.nome,e.presa);
+      const _lastPerf=lastEsPerf(_hist);
       const lastSerie=_lastPerf?_lastPerf.serie:[];
       const series=[];
       for(var i=0;i<(e.serie||4);i++){
@@ -50,12 +73,7 @@ function startSession(gId){
         var _drops=_dsEnabled?Array.from({length:_dsCnt},function(){return {peso:'',rep:'',completata:false};}):[]; 
         series.push({rep:'',peso:'',completata:false,warmup:false,drops:_drops});
       }
-      var _lastEsData=null;
-      var _sortedSess=_sessByDateDesc();
-      for(var _si=0;_si<_sortedSess.length;_si++){
-        var _se=_sortedSess[_si].esercizi&&_sortedSess[_si].esercizi.find(function(x){return x.esercizioId===e.id;});
-        if(_se){_lastEsData=_se;break;}
-      }
+      var _lastEsData=_hist.length?_hist[0].ex:null;
       var _wuSeries=[];
       if(e.warmupEnabled&&e.warmupCount>0){
         for(var wi=0;wi<e.warmupCount;wi++){_wuSeries.push({peso:'',rep:e.warmupRep||'10',completata:false});}
@@ -64,7 +82,9 @@ function startSession(gId){
       esercizi.push({
         esercizioId:e.id,nome:e.nome,presa:e.presa||'',
         target:{serie:e.serie,rep:e.rep,repMode:e.repMode||'uniform'},
-        lastSerie:lastSerie,lastData:_lastPerf?_lastPerf.data:'',serie:series,nota:e.note||'',recupero:e.recupero||0,
+        lastSerie:lastSerie,lastData:_lastPerf?_lastPerf.data:'',serie:series,
+        recordKg:Math.max(esRecordKg(_hist),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0),
+        canIncrease:_canIncrease(e,_lastPerf),nota:e.note||'',recupero:e.recupero||0,
         supersetGroup:e.supersetGroup||'',
         contrPeak:e.contrPeak||false,
         contrPeakConfig:e.contrPeakConfig||null,
@@ -89,14 +109,27 @@ function startSession(gId){
   }catch(err){console.error('startSession:',err);ping('Errore avvio sessione','err');}
 }
 // ── Helpers HTML ──
+// Confronto con la stessa serie dell'ultima volta: conta prima il peso; a parita' di peso (o senza peso,
+// a corpo libero) contano le ripetizioni. 1 = meglio, -1 = peggio, 0 = tutto uguale, null = non confrontabile.
+function _cmpLast(s,last){
+  if(!s||!last)return null;
+  var p=+s.peso>0?+s.peso:0,lp=+last.peso>0?+last.peso:0;
+  if(p>0&&lp>0&&p!==lp)return p>lp?1:-1;
+  if((p>0)!==(lp>0))return null; // uno con peso e l'altro senza: non si confrontano
+  var r=parseFloat(s.rep),lr=parseFloat(last.rep);
+  if(!isFinite(r)||!isFinite(lr))return null;
+  return r>lr?1:r<lr?-1:0;
+}
+// Ripetizioni: solo numeri (tastiera numerica su iPhone; eventuali altri caratteri vengono tolti)
+function _digits(el){var v=String(el.value).replace(/[^0-9]/g,'');if(v!==el.value)el.value=v;return v;}
+// Peso dell'ultima volta come suggerimento nel campo vuoto (al posto di "kg")
+function _lastKg(last){return last&&+last.peso>0?fmtKg(last.peso):'kg';}
 function setRowHTML(ei,si,s,lastS,targetRep){
   var done=!!s.completata;
-  var diff='';
-  if(lastS&&lastS.peso>0&&s.peso!==''&&+s.peso>0){
-    if(+s.peso>+lastS.peso)diff='<span class="up" aria-label="più dell’ultima volta">▲</span>';
-    else if(+s.peso<+lastS.peso)diff='<span class="dn" aria-label="meno dell’ultima volta">▼</span>';
-    else diff='<span class="eq" aria-label="come l’ultima volta">=</span>';
-  }
+  var diff='',cmp=(s.peso!==''||s.rep!=='')?_cmpLast(s,lastS):null;
+  if(cmp===1)diff='<span class="up" aria-label="meglio dell’ultima volta">▲</span>';
+  else if(cmp===-1)diff='<span class="dn" aria-label="meno dell’ultima volta">▼</span>';
+  else if(cmp===0)diff='<span class="eq" aria-label="uguale all’ultima volta">=</span>';
   var _cpActive=false,_cpSec=2;
   if(_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].contrPeak){
     var _esCP=_sess.esercizi[ei];
@@ -111,10 +144,10 @@ function setRowHTML(ei,si,s,lastS,targetRep){
   if(_cpActive&&!done)h+='<div class="cp-hint">'+ic('timer')+'Contrazione di picco '+esc(_cpSec)+' s</div>';
   h+='<div class="set-row-swipe'+(done?' done':'')+(s.warmup?' wu':'')+'" data-ei="'+ei+'" data-si="'+si+'" id="set-row-'+ei+'-'+si+'">'+
     '<div class="set-n'+(done?' done':'')+'">'+(si+1)+diff+'</div>'+
-    '<input type="number" class="set-inp'+(_cpActive&&!done?' cp':'')+'" value="'+esc(s.peso)+'" placeholder="kg" min="0" step="0.5" inputmode="decimal" aria-label="Peso serie '+(si+1)+'" '+
+    '<input type="number" class="set-inp'+(_cpActive&&!done?' cp':'')+'" value="'+esc(s.peso)+'" placeholder="'+esc(_lastKg(lastS))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso serie '+(si+1)+(lastS&&+lastS.peso>0?', l\u2019ultima volta '+esc(fmtKg(lastS.peso))+' kg':'')+'" '+
       'oninput="updSet('+ei+','+si+',\'peso\',this.value)"'+(done?' disabled':'')+'/>'+
-    '<input type="text" class="set-inp" value="'+esc(s.rep)+'" placeholder="'+esc(targetRep||'rip.')+'" inputmode="text" aria-label="Ripetizioni serie '+(si+1)+'" '+
-      'oninput="updSet('+ei+','+si+',\'rep\',this.value)"'+(done?' disabled':'')+'/>'+
+    '<input type="text" class="set-inp" value="'+esc(s.rep)+'" placeholder="'+esc(targetRep||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni serie '+(si+1)+'" '+
+      'oninput="updSet('+ei+','+si+',\'rep\',_digits(this))"'+(done?' disabled':'')+'/>'+
     '<button class="set-w'+(s.warmup?' on':'')+'" id="wb-'+ei+'-'+si+'" onclick="toggleWarmup('+ei+','+si+')" aria-pressed="'+(s.warmup?'true':'false')+'" aria-label="Serie di riscaldamento"'+(done?' disabled':'')+'>W</button>'+
     '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-set" data-ei="'+ei+'" data-si="'+si+'" aria-pressed="'+(done?'true':'false')+'" aria-label="Serie '+(si+1)+(done?' fatta':' da fare')+'">'+ic('check')+'</button>'+
   '</div>';
@@ -123,8 +156,8 @@ function setRowHTML(ei,si,s,lastS,targetRep){
       var dDone=!!d.completata,dDis=(dDone||!done);
       h+='<div class="drop-row" id="drop-row-'+ei+'-'+si+'-'+di+'">'+
         '<div class="drop-n" aria-label="Drop '+(di+1)+'">↓'+(di+1)+'</div>'+
-        '<input type="number" class="set-inp" value="'+esc(d.peso)+'" placeholder="kg" min="0" step="0.5" inputmode="decimal" aria-label="Peso drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'peso\',this.value)"/>'+
-        '<input type="text" class="set-inp" value="'+esc(d.rep)+'" placeholder="rip." aria-label="Ripetizioni drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'rep\',this.value)"/>'+
+        '<input type="number" class="set-inp" value="'+esc(d.peso)+'" placeholder="'+esc(_lastKg(lastS&&lastS.drops&&lastS.drops[di]))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'peso\',this.value)"/>'+
+        '<input type="text" class="set-inp" value="'+esc(d.rep)+'" placeholder="rip." inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'rep\',_digits(this))"/>'+
         '<div></div>'+
         '<button class="set-chk'+(dDone?' on':'')+(!done?' off':'')+'" data-a="toggle-drop" data-ei="'+ei+'" data-si="'+si+'" data-di="'+di+'" aria-label="Drop '+(di+1)+(dDone?' fatto':' da fare')+'">'+ic('check')+'</button>'+
       '</div>';
@@ -132,12 +165,12 @@ function setRowHTML(ei,si,s,lastS,targetRep){
   }
   return h;
 }
-function warmupRowHTML(ei,wi,w){
+function warmupRowHTML(ei,wi,w,lastW){
   var done=!!w.completata;
   return '<div class="wu-row" id="wu-row-'+ei+'-'+wi+'">'+
     '<div class="set-n'+(done?' done':'')+'" style="font-size:13px">W'+(wi+1)+'</div>'+
-    '<input type="number" class="set-inp" value="'+esc(w.peso)+'" placeholder="kg" min="0" step="0.5" inputmode="decimal" aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'peso\',this.value)"/>'+
-    '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="rip." aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'rep\',this.value)"/>'+
+    '<input type="number" class="set-inp" value="'+esc(w.peso)+'" placeholder="'+esc(_lastKg(lastW))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'peso\',this.value)"/>'+
+    '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="rip." inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'rep\',_digits(this))"/>'+
     '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-warmup" data-ei="'+ei+'" data-wi="'+wi+'" aria-label="Riscaldamento '+(wi+1)+(done?' fatto':' da fare')+'">'+ic('check')+'</button>'+
   '</div>';
 }
@@ -150,12 +183,13 @@ function exerciseHTML(e,ei){
   var html=_ssP?'<div class="ss-tag">'+ic('link')+'Superset con '+esc(_ssP.nome)+'</div>':'';
   html+='<div class="ex-card" id="sess-es-'+ei+'">';
   // Intestazione
-  var _hasPR=S.pr&&e.esercizioId&&S.pr[e.esercizioId];
+  // record: calcolato all'avvio secondo lo storico del programma (allenamenti ripresi da versioni vecchie: quello salvato)
+  var _rec=e.recordKg>0?e.recordKg:(S.pr&&e.esercizioId&&S.pr[e.esercizioId]?+S.pr[e.esercizioId].peso||0:0);
   var _tRepStr=(e.target.repMode==='per_serie'&&e.target.rep&&String(e.target.rep).indexOf(',')>=0)?String(e.target.rep).split(',').join(', '):e.target.rep;
   html+='<div class="ex-head"><div class="ex-hw">'+
     '<div class="ex-title">'+(allDone?'<span class="ok">'+ic('check')+'</span> ':'')+esc(e.nome)+(e.presa?'<span class="pill">'+esc(e.presa)+'</span>':'')+'</div>'+
     '<div class="ex-sub"><span>'+esc(e.target.serie)+' × '+esc(_tRepStr)+'</span>'+(done>0?'<span><b>'+done+' di '+tot+'</b> fatte</span>':'')+
-      (_hasPR?'<span>Record '+fmtKg(S.pr[e.esercizioId].peso)+' kg</span>':'')+'</div>';
+      (_rec>0?'<span>Record '+fmtKg(_rec)+' kg</span>':'')+'</div>';
   var pills='';
   if(e.contrPeak)pills+='<span class="pill gn">'+ic('timer')+'Contrazione '+esc(e.contrPeakSec||2)+' s</span>';
   if(e.dropset)pills+='<span class="pill ind">'+ic('down')+'Dropset</span>';
@@ -172,6 +206,10 @@ function exerciseHTML(e,ei){
   } else {
     html+='<div class="ultima ultima-prima">Prima volta con questo esercizio</div>';
   }
+  if(e.canIncrease){
+    html+='<div class="can-inc" role="note"><span class="ci-ic" aria-hidden="true">'+ic('up')+'</span><span><b>Puoi aumentare '+(e.canIncrease==='carico'?'il carico':'le ripetizioni')+'</b>'+
+      '<span class="ci-s">L\u2019ultima volta hai completato tutte le serie previste</span></span></div>';
+  }
   // Riscaldamento
   if(e.warmupSerie&&e.warmupSerie.length>0){
     html+='<div class="wu-box"><div class="wu-h"><span class="wu-t">Riscaldamento</span>';
@@ -179,7 +217,7 @@ function exerciseHTML(e,ei){
       html+='<span class="wu-last">Ultima volta '+e.lastWarmupSerie.map(function(w){return (w.peso?fmtKg(w.peso):'')+'×'+esc(w.rep);}).join(' ')+'</span>';
     }
     html+='</div>';
-    e.warmupSerie.forEach(function(w,wi){html+=warmupRowHTML(ei,wi,w);});
+    e.warmupSerie.forEach(function(w,wi){html+=warmupRowHTML(ei,wi,w,(e.lastWarmupSerie||[])[wi]);});
     html+='</div>';
   }
   html+='<div class="set-hdr" aria-hidden="true"><span>Serie</span><span>kg</span><span>Rip.</span><span id="hdr-w-'+ei+'">W</span><span></span></div>';
@@ -372,7 +410,8 @@ function renderSessionPage(){
     var totEs=_sess.esercizi.length;
     var doneEs=_sess.esercizi.filter(function(e){return e.serie.length>0&&e.serie.every(function(s){return s.completata;});}).length;
     var headerHTML='<div class="s-top"><div class="s-nav">'+
-      '<button class="btn-tx" data-a="cancel-session">Esci</button>'+
+      '<div class="s-nav-l"><button class="icon-btn s-min" data-a="sess-min" aria-label="Riduci l\u2019allenamento: torni all\u2019app e continua">'+ic('chevdown')+'</button>'+
+      '<button class="btn-tx" data-a="cancel-session">Esci</button></div>'+
       '<div class="s-nav-c"><div class="s-nav-t">'+esc((g&&g.nome)||'Allenamento')+'</div>'+
         '<div class="s-nav-s"><span id="sess-timer">'+fmtSec(_sessSec)+'</span><span>'+doneEs+' di '+totEs+' esercizi</span></div></div>'+
       '<button class="btn-tx strong" data-a="end-session">Fine</button>'+
@@ -562,6 +601,7 @@ function ntfyTest(){
 }
 function updateRestBar(){
   _ntfySync();
+  _renderMini();
   try{
     var bar=document.getElementById('rest-bar');
     if(!bar)return;
@@ -577,6 +617,34 @@ function updateRestBar(){
     bar.querySelectorAll('.rest-preset-btn').forEach(function(b){b.classList.toggle('sel',+b.dataset.sec===_lastPreset);});
     _updateRestFullscreen();
   }catch(err){}
+}
+// ── Allenamento ridotto: si torna all'app senza interromperlo (timer e notifiche continuano);
+//    la capsula sopra la barra in basso lo riapre ──
+function minimizeSession(){
+  if(!_sess)return;
+  closeTimerFullscreen();
+  document.getElementById('pg-session').classList.remove('on');
+  renderAll();
+  _renderMini();
+}
+function restoreSession(){
+  if(!_sess)return;
+  closeMo();
+  document.getElementById('pg-session').classList.add('on');
+  _renderMini();
+}
+function _renderMini(){
+  var el=document.getElementById('sess-mini');if(!el)return;
+  var pgs=document.getElementById('pg-session');
+  var show=!!_sess&&!!pgs&&!pgs.classList.contains('on');
+  el.classList.toggle('on',show);
+  if(!show){if(el.innerHTML)el.innerHTML='';return;}
+  var g=giornoAnyById(_sess.schedaId);
+  var rest=(_restRunning&&_restSec>0)?'<span class="sm-rest">Recupero '+fmtSec(_restSec)+'</span>':'';
+  el.innerHTML='<span class="sm-dot" aria-hidden="true"></span>'+
+    '<span class="sm-main"><span class="sm-t">'+esc((g&&g.nome)||'Allenamento')+'</span>'+
+    '<span class="sm-s">'+fmtSec(_sessSec)+rest+'</span></span>'+
+    '<span class="sm-go">Riprendi</span>';
 }
 function restToggle(){
   // Se c'è un ex timer attivo (running o in pausa), delega a lui
@@ -844,13 +912,10 @@ function endSession(){
   const totEs=_sess.esercizi.filter(function(e){return e.serie.some(function(s){return s.completata;});}).length;
   var totVol=sessVolume(_sess); // drop compresi, come in Storico e Progressi
   var esRiep='';_newPRs=[];
-  var _sortedPrev=_sessByDateDesc();
-  // Peso massimo dell'ultima volta: prima per codice esercizio, poi per nome (esercizi aggiunti al volo)
-  function _prevMax(e){
-    var nk=(e.nome||'').trim().toLowerCase();
-    for(var k=0;k<_sortedPrev.length;k++){
-      var pe=(_sortedPrev[k].esercizi||[]).find(function(x){return (e.esercizioId&&x.esercizioId===e.esercizioId)||(x.nome||'').trim().toLowerCase()===nk;});
-      if(pe){var pm=Math.max.apply(null,(pe.serie||[]).filter(function(s){return s.completata!==false&&!s.warmup&&+s.peso>0;}).map(function(s){return +s.peso;}).concat([0]));if(pm>0)return pm;}
+  // Peso massimo dell'ultima volta (storico secondo il programma in uso, come in "Ultima volta")
+  function _prevMax(hist){
+    for(var k=0;k<hist.length;k++){
+      var pm=esRecordKg([hist[k]]);if(pm>0)return pm;
     }
     return null;
   }
@@ -859,13 +924,10 @@ function endSession(){
     if(!cs.length)return;
     var curMax=Math.max.apply(null,cs.map(function(s){return parseFloat(String(s.peso).replace(',','.'))||0;}));
     var storedPR=S.pr&&S.pr[e.esercizioId]?S.pr[e.esercizioId].peso:null;
-    var _histMax=0,_nk=(e.nome||'').trim().toLowerCase();
-    S.sessioni.forEach(function(ss){(ss.esercizi||[]).forEach(function(x){
-      if((e.esercizioId&&x.esercizioId===e.esercizioId)||(x.nome||'').trim().toLowerCase()===_nk){
-        (x.serie||[]).forEach(function(z){if(z.completata!==false&&!z.warmup&&+z.peso>_histMax)_histMax=+z.peso;});}});});
+    var _hist=esHistory(e.esercizioId,e.nome,e.presa),_histMax=esRecordKg(_hist);
     var isPR=curMax>0&&curMax>_histMax&&(storedPR===null||curMax>storedPR);
     if(isPR)_newPRs.push({id:e.esercizioId,nome:e.nome,peso:curMax});
-    var prevMax=_prevMax(e);
+    var prevMax=_prevMax(_hist);
     var tr;
     if(prevMax===null)tr='<span class="trend eq">Prima volta</span>';
     else{var df=+(curMax-prevMax).toFixed(1);
@@ -914,7 +976,7 @@ function saveSession(){
   _restRunning=false;_restSec=_lastPreset;
   Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});_exTimers={};
   _activeExTimerKey=null;_restTotal=_lastPreset;
-  _sess=null;_sessSec=0;_sessStartTime=0;
+  _sess=null;_sessSec=0;_sessStartTime=0;_renderMini();
   renderAll();ping('Allenamento salvato'+_prMsg);
   _pgScroll.storico=0; // l'allenamento appena salvato e' in cima allo Storico
   if(curPage==='storico')window.scrollTo(0,0);
@@ -931,7 +993,7 @@ function cancelSession(){
     _restRunning=false;_restSec=_lastPreset;_restTotal=_lastPreset;
     _newPRs=[];
     document.getElementById('pg-session').classList.remove('on');
-    _sess=null;_sessSec=0;
+    _sess=null;_sessSec=0;_renderMini();
     renderAll();
   });
 }
@@ -988,13 +1050,15 @@ function _initForegroundAudio() {
     document.body.appendChild(_gymAudioEl);
   }
 }
-// Su iOS l'audio va "sbloccato" con un tocco dello schermo: si avvia il bip con l'audio disattivato
-// (muted funziona su iPhone, il volume no) e lo si ferma subito, cosi' non si sente niente.
+// Su iOS l'audio va "sbloccato" con un tocco dello schermo. Si sblocca facendo partire lo stesso bip
+// generato a volume zero (solo silenzio: non si puo' sentire, qualunque cosa faccia iOS con volume e
+// audio disattivato) e lo si ferma subito; il bip vero si carica quando deve suonare (playBeep).
 var _unlockPending=false;
 function _unlockAudioElement() {
   _initForegroundAudio();
   if(_gymAudioEl && _gymAudioEl.paused) {
     _unlockPending = true;
+    _gymAudioEl.src = _buildBeepURL(0); _gymAudioEl._vol = 0;
     _gymAudioEl.muted = true;
     var p = _gymAudioEl.play();
     var done = function() {

@@ -51,6 +51,7 @@ var _IC={
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   flame:'<path d="M12 3.2c.6 3.3 4.8 5 4.8 10.1a4.8 4.8 0 0 1-9.6 0c0-2.5 1.4-4 2.5-5.1.3 1.7 1 2.7 2.1 3.1-.2-3 .9-5.6.2-8.1z"/>',
   down:'<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>',
+  up:'<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>',
   trash:'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2c.1.7.6 1.3 1.4 1.3h5.8c.8 0 1.3-.6 1.4-1.3L17.2 7"/>'
 };
 function ic(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(_IC[n]||'')+'</svg>';}
@@ -144,16 +145,37 @@ function lastPesoPerEsNome(nomeKey){
   }
   return null;
 }
-// Ultima prestazione di un esercizio: serie e data dell'allenamento piu' recente che lo contiene
-function lastEsPerf(esId){
-  const sess=_sessByDateDesc();
-  for(const s of sess){
-    const es=s.esercizi&&s.esercizi.find(e=>e.esercizioId===esId);
-    if(es&&es.serie&&es.serie.length) return {serie:es.serie,data:s.data};
-  }
+// ── Storico di un esercizio (dal piu' recente), secondo il programma in uso ──
+// Programma con storico "condiviso": lo stesso esercizio (nome e presa) fatto in qualunque programma.
+// Altrimenti (programmi "da zero" e quelli creati prima di questa scelta): solo gli allenamenti dei giorni
+// di questo programma, con l'esercizio della scheda (stesso codice) o, se non c'e', con lo stesso nome e presa.
+function esHistory(esId,nome,presa){
+  var prog=(S.programmi||[]).find(function(p){return p.id===S.programmaAttivoId;});
+  var shared=!!(prog&&prog.storico==='condiviso');
+  var own=null;
+  if(!shared&&prog){own={};(prog.scheda||[]).forEach(function(g){own[g.id]=1;});}
+  var key=esKey(nome,presa||''),byId=[],byName=[];
+  _sessByDateDesc().forEach(function(sess){
+    if(own&&!own[sess.schedaId])return;
+    var list=sess.esercizi||[];
+    var ex=esId?list.find(function(x){return x.esercizioId===esId;}):null;
+    if(ex){byId.push({sess:sess,ex:ex});if(shared)byName.push({sess:sess,ex:ex});return;}
+    ex=list.find(function(x){return esKey(x.nome,x.presa||'')===key;});
+    if(ex)byName.push({sess:sess,ex:ex});
+  });
+  return shared?byName:(byId.length?byId:byName);
+}
+// Ultima prestazione: serie e data dell'allenamento piu' recente (con serie) nello storico
+function lastEsPerf(hist){
+  for(var i=0;i<hist.length;i++){var ex=hist[i].ex;if(ex.serie&&ex.serie.length)return {serie:ex.serie,data:hist[i].sess.data};}
   return null;
 }
-function lastSeriePerEs(esId){const p=lastEsPerf(esId);return p?p.serie:null;}
+// Peso piu' alto mai fatto (serie normali fatte) nello storico
+function esRecordKg(hist){
+  var m=0;
+  hist.forEach(function(h){(h.ex.serie||[]).forEach(function(z){if(z.completata!==false&&!z.warmup&&+z.peso>m)m=+z.peso;});});
+  return m;
+}
 function streakCount(){
   // Streak di settimane consecutive con almeno N giorni di allenamento
   var minDays=(S.settings&&S.settings.streakMinDays)||3;
