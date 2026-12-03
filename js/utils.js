@@ -89,7 +89,8 @@ function relDate(ds){
   var diff=Math.round((b-a)/86400000);
   if(diff<=0)return 'oggi';if(diff===1)return 'ieri';if(diff<7)return diff+' giorni fa';
   if(diff<14)return 'una settimana fa';if(diff<30)return Math.floor(diff/7)+' settimane fa';
-  var m=Math.floor(diff/30);return m===1?'un mese fa':m+' mesi fa';
+  if(diff<365){var m=Math.floor(diff/30);return m===1?'un mese fa':m+' mesi fa';}
+  var y=Math.floor(diff/365);return y===1?'un anno fa':y+' anni fa';
 }
 function getScheda(){
   if(!S.programmi||!S.programmi.length)return S.scheda||[];

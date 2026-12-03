@@ -142,23 +142,10 @@
 .stats .stat-l{-webkit-hyphens:manual;hyphens:manual;}
 
 
-/* ── Home: una casella per ogni allenamento che manca questa settimana ── */
+/* ── Home: allenamenti della settimana ── */
 #home-kpi>.sec-h:first-child{margin-top:4px;}
-.wk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
-.wk-t{display:flex;flex-direction:column;align-items:flex-start;min-width:0;background:var(--card);border-radius:18px;
-  padding:14px 14px 15px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:transform .18s ease,opacity .18s ease;}
-.wk-t:active{transform:scale(.97);opacity:.8;}
-/* numero dispari: l'ultima occupa tutta la riga, con il pulsante a sinistra e il testo accanto */
-.wk-t:last-child:nth-child(odd){grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;align-content:center;}
-.wk-t:last-child:nth-child(odd) .wk-play{grid-row:1/span 3;margin:0;}
-.wk-t:last-child:nth-child(odd)>:not(.wk-play){grid-column:2;}
-.wk-play{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:14px;}
-.wk-play svg.i{width:16px;height:16px;margin-left:2px;fill:currentColor;}
-.wk-n{max-width:100%;font-size:17px;font-weight:600;letter-spacing:-.015em;line-height:1.25;overflow-wrap:anywhere;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:3px;}
-.wk-s{font-size:15px;color:var(--mu);letter-spacing:-.01em;line-height:1.3;text-wrap:balance;}
-@media (max-width:360px){.wk-grid{gap:10px;}.wk-t{padding:13px 12px 14px;}.wk-s{font-size:14px;}}
+/* nomi lunghi: fino a due righe, poi i puntini */
+.wk-row .row-t{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;}
 .wk-done{display:flex;align-items:center;gap:14px;}
 .wk-ok{width:40px;height:40px;border-radius:50%;background:var(--gn);color:var(--on-gn);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 .wk-ok svg.i{width:20px;height:20px;stroke-width:2.6;}

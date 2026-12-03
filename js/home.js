@@ -214,28 +214,30 @@ function renderHome(){
       var daFare=scheda.filter(function(g){return !_doneWeek[g.id];});
       var fatti=scheda.filter(function(g){return _doneWeek[g.id];});
       var _quando=function(ds){var r=relDate(ds);return r==='oggi'||r==='ieri'?r:GG[new Date(ds+'T12:00:00').getDay()].toLowerCase();};
+      // Impostazioni › Home: elenchi separati (predefinito) e dettagli (spenti di base)
+      var dividi=S.settings.homeDividi!==false,dett=S.settings.homeDettagli===true;
       var _riga=function(g){
-        return '<div class="row" role="button" tabindex="0" data-a="start-session" data-id="'+esc(g.id)+'" aria-label="Inizia '+esc(g.nome)+'">'+
+        var sub;
+        if(_doneWeek[g.id])sub='<span class="ok">Fatto '+_quando(_doneWeek[g.id])+'</span>';
+        else if(dett){
+          var nEs=(g.esercizi&&g.esercizi.length)||0,lastS=lastSessForGiorno(g.id);
+          sub=nEs+(nEs===1?' esercizio':' esercizi')+' \u00B7 '+(lastS?'ultima volta '+relDate(lastS.data):'mai fatto');
+        }
+        return '<div class="row wk-row" role="button" tabindex="0" data-a="start-session" data-id="'+esc(g.id)+'" aria-label="Inizia '+esc(g.nome)+'">'+
           '<span class="row-dot" style="background:'+esc(g.colore||'#FF9F0A')+'"></span>'+
-          '<span class="row-main"><span class="row-t">'+esc(g.nome)+'</span><span class="row-s"><span class="ok">Fatto '+_quando(_doneWeek[g.id])+'</span></span></span>'+
+          '<span class="row-main"><span class="row-t">'+esc(g.nome)+'</span>'+(sub?'<span class="row-s">'+sub+'</span>':'')+'</span>'+
           '<span class="row-play" aria-hidden="true">'+ic('play')+'</span></div>';
       };
-      if(daFare.length){
-        // una casella per ogni allenamento che manca questa settimana, nell'ordine della scheda: tocchi e parte
-        kpi='<h2 class="sec-h">Da fare questa settimana</h2><div class="wk-grid">'+daFare.map(function(g){
-          var nEs=(g.esercizi&&g.esercizi.length)||0,lastS=lastSessForGiorno(g.id);
-          var ult=lastS?relDate(lastS.data):'mai fatto';
-          return '<div class="wk-t" role="button" tabindex="0" data-a="start-session" data-id="'+esc(g.id)+'" aria-label="Inizia '+esc(g.nome)+'">'+
-            '<span class="wk-play" style="background:'+esc(g.colore||'#FF9F0A')+'" aria-hidden="true">'+ic('play')+'</span>'+
-            '<span class="wk-n">'+esc(g.nome)+'</span>'+
-            '<span class="wk-s">'+nEs+(nEs===1?' esercizio':' esercizi')+'</span>'+
-            '<span class="wk-s">'+ult.charAt(0).toUpperCase()+ult.slice(1)+'</span></div>';
-        }).join('')+'</div>';
-        if(fatti.length)giorni='<h2 class="sec-h">Gi\u00e0 fatti questa settimana</h2><div class="list">'+fatti.map(_riga).join('')+'</div>';
+      var _lista=function(tit,arr){return '<h2 class="sec-h">'+tit+'</h2><div class="list">'+arr.map(_riga).join('')+'</div>';};
+      if(!dividi){
+        kpi=_lista('Allenamenti',scheda);
+      } else if(daFare.length){
+        kpi=_lista('Da fare questa settimana',daFare);
+        if(fatti.length)giorni=_lista('Gi\u00e0 fatti questa settimana',fatti);
       } else {
-        kpi='<div class="card wk-done"><span class="wk-ok" aria-hidden="true">'+ic('check')+'</span>'+
+        kpi='<h2 class="sec-h">Questa settimana</h2><div class="card wk-done"><span class="wk-ok" aria-hidden="true">'+ic('check')+'</span>'+
           '<span><span class="wk-dt">Settimana completata</span><span class="wk-ds">Hai fatto tutti gli allenamenti della scheda.</span></span></div>';
-        giorni='<h2 class="sec-h">Allenamenti</h2><div class="list">'+fatti.map(_riga).join('')+'</div>';
+        giorni=_lista('Allenamenti',fatti);
       }
     } else {
       kpi='<section class="hero"><div class="hero-t">Crea la tua scheda</div>'+

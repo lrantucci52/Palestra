@@ -14,6 +14,10 @@ function openSettings(){
   if(aEl2)aEl2.value=S.settings.altezza||'';
   var _goEl=document.getElementById('set-peso-obiettivo');
   if(_goEl)_goEl.value=S.settings.pesoObiettivo>0?S.settings.pesoObiettivo:'';
+  var _hdEl=document.getElementById('set-home-dettagli');
+  if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
+  var _hvEl=document.getElementById('set-home-dividi');
+  if(_hvEl)_hvEl.checked=S.settings.homeDividi!==false;
   var _tlEl=document.getElementById('set-timer-last');
   if(_tlEl){
     var _tlOn=S.settings.autoTimerLastEx!==false;
@@ -75,6 +79,10 @@ function saveSettings(){
   S.settings.altezza=+(aEl3&&aEl3.value)||0;
   var _goS=document.getElementById('set-peso-obiettivo');
   if(_goS){var _gv=parseFloat(String(_goS.value).replace(',','.'));S.settings.pesoObiettivo=(_gv>=20&&_gv<=300)?Math.round(_gv*10)/10:0;}
+  var _hdS=document.getElementById('set-home-dettagli');
+  S.settings.homeDettagli=!!(_hdS&&_hdS.checked);
+  var _hvS=document.getElementById('set-home-dividi');
+  if(_hvS)S.settings.homeDividi=_hvS.checked;
   var _tlS=document.getElementById('set-timer-last');
   S.settings.autoTimerLastEx=_tlS?_tlS.checked:true;
   var _fsS=document.getElementById('set-fullscreen-rest');
