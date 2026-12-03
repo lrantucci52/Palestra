@@ -25,7 +25,7 @@ for(const theme of ['dark','light']){
  ok(await E(()=>{const c=document.getElementById('sess-es-0'),wu=c.querySelector('.wu-box'),s1=c.querySelector('#set-row-0-0');return wu&&s1&&wu.getBoundingClientRect().bottom<=s1.getBoundingClientRect().top;}),'il riscaldamento sta sopra la prima serie');
  if(theme==='dark')await pg.screenshot({path:__dirname+'/out/agg-wu.png'});
  await pg.click('#sess-es-0 [data-a="add-set"]');await W(250);await pg.click('#choice-acts button >> text=/^Serie$/');await W(350);
- ok(await E(()=>{const s=_sess.esercizi[0].serie;return s.length===4&&+s[3].peso===70&&String(s[3].rep)==='9'&&!s[3].completata;}),'Serie: aggiunta in fondo, con peso e ripetizioni dell\'ultima');
+ ok(await E(()=>{const s=_sess.esercizi[0].serie;return s.length===4&&s[3].peso===''&&s[3].rep===''&&!s[3].completata;}),'Serie: aggiunta in fondo, vuota (i valori li scrivi tu)');
  // 2. modifica con la matita: ripetizioni e recupero (senza salvarle nella scheda)
  await E(()=>{openSessEditEs(1);});await W(300);
  await E(()=>{document.getElementById('es-rep').value='10-12';const r=document.getElementById('es-recupero');r.value=[...r.options].find(o=>+o.value===90)?'90':r.options[r.options.length-1].value;saveEsercizio();});await W(300);
