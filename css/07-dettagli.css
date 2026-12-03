@@ -121,3 +121,27 @@
 .day.sd-below::after{bottom:-15px;}
 .sd-day{margin:0;padding:10px 14px;border-radius:14px;}
 .sd-day .btn-tx{visibility:hidden;}
+
+/* Giorni apribili e chiudibili: tocco sul nome; la freccina indica se e' aperto */
+.day-hh{flex:1;min-width:0;margin:0;font:inherit;}
+.day-tg{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:0;border:none;background:none;
+  color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
+.day-tg:active{opacity:.55;}
+.day-tg:focus-visible{outline:2px solid var(--or);outline-offset:3px;border-radius:8px;}
+.day-t,.day-s{display:block;}
+.day-chev{display:flex;flex-shrink:0;color:var(--mu);margin:0 -3px 0 -2px;transition:transform .22s ease;}
+.day-chev svg.i{width:15px;height:15px;stroke-width:2.6;}
+.day.chiuso .day-chev,.sd-compact .day-chev{transform:rotate(-90deg);}
+.day.chiuso>.list,.sd-compact .day>.list{display:none;}
+.day.chiuso,.sd-compact .day{margin-bottom:16px;}
+.day.chiuso>.day-h,.sd-compact .day>.day-h{margin-bottom:0;}
+.day.apre>.list{animation:dayIn .22s ease;}
+@keyframes dayIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){.day.apre>.list{animation:none;}.day-chev{transition:none;}}
+/* simbolo ≡: si trascina subito (area di tocco piu' grande del disegno) */
+.grip{touch-action:none;cursor:grab;}
+.day-grip{padding:12px 6px 12px 10px;margin:-12px 4px -12px -4px;}
+.ex-row .grip{padding:12px 8px;margin:-12px -12px -12px -8px;}
+.sd-day .day-chev{visibility:hidden;}
+.sd-compact .day.sd-above::before{top:-10px;}
+.sd-compact .day.sd-below::after{bottom:-10px;}

@@ -38,6 +38,7 @@ document.addEventListener('click',function(e){
     if(a==='open-giorno'){openGiorno(id);}
     else if(a==='save-giorno'){saveGiorno();}
     else if(a==='del-giorno'){delGiorno(id);}
+    else if(a==='toggle-giorno'){toggleGiorno(id);}
     else if(a==='open-esercizio'){openEsercizio(btn.dataset.gid||'',id);}
     else if(a==='save-esercizio'){saveEsercizio();}
     else if(a==='del-esercizio'){delEsercizio(id);}

@@ -18,14 +18,18 @@ function renderScheda(){
       return;
     }
     let html='';
+    // giorni chiusi (si vede solo il titolo): ricordati tra un'apertura e l'altra
+    var chiusi=(S.settings&&S.settings.giorniChiusi)||{};
     sch.forEach(function(g){
       const col=g.colore||'#FF9F0A';
-      var es=g.esercizi||[];
-      html+='<section class="day" data-id="'+esc(g.id)+'" aria-label="'+esc(g.nome)+'">'+
-        '<div class="day-h"><span class="row-dot" style="background:'+esc(col)+'"></span>'+
-          '<div class="day-hm"><h2 class="day-t">'+esc(g.nome)+'</h2>'+
-          '<div class="day-s">'+es.length+(es.length===1?' esercizio':' esercizi')+(g.desc?', '+esc(g.desc):'')+'</div></div>'+
-          '<button class="btn-tx sm" data-a="open-giorno" data-id="'+esc(g.id)+'">Modifica</button></div>'+
+      var es=g.esercizi||[],ch=!!chiusi[g.id];
+      html+='<section class="day'+(ch?' chiuso':'')+'" data-id="'+esc(g.id)+'" aria-label="'+esc(g.nome)+'">'+
+        '<div class="day-h"><h2 class="day-hh"><button class="day-tg" type="button" data-a="toggle-giorno" data-id="'+esc(g.id)+'" aria-expanded="'+(!ch)+'">'+
+          '<span class="day-chev" aria-hidden="true">'+ic('chevdown')+'</span><span class="row-dot" style="background:'+esc(col)+'"></span>'+
+          '<span class="day-hm"><span class="day-t">'+esc(g.nome)+'</span>'+
+          '<span class="day-s">'+es.length+(es.length===1?' esercizio':' esercizi')+(g.desc?', '+esc(g.desc):'')+'</span></span></button></h2>'+
+          '<button class="btn-tx sm" data-a="open-giorno" data-id="'+esc(g.id)+'">Modifica</button>'+
+          '<span class="grip day-grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>'+
         '<div class="list">';
       es.forEach(function(e,idx){
         var info=[esc(e.serie)+' \u00D7 '+esc(e.repMode==='per_serie'?String(e.rep).split(',').join(', '):e.rep)];
@@ -51,7 +55,7 @@ function renderScheda(){
       html+='<div class="row add-row" role="button" tabindex="0" data-a="open-esercizio" data-gid="'+esc(g.id)+'">'+ic('plus')+'Aggiungi esercizio</div>';
       html+='</div></section>';
     });
-    html+='<div class="hint" style="text-align:center;margin:-8px 0 8px">Tieni premuto un giorno o un esercizio e trascinalo per cambiarne l\u2019ordine.</div>';
+    html+='<div class="hint" style="text-align:center;margin:-8px 0 8px">Tocca il nome di un giorno per aprirlo o chiuderlo. Trascina \u2261 per cambiare l\u2019ordine di giorni ed esercizi.</div>';
     list.innerHTML=html;
     _initSchedaDrag();
   }catch(err){console.error('renderScheda error:',err);}
@@ -743,9 +747,22 @@ function delProgramma(){
 // ══ RIORDINA ESERCIZI IN SCHEDA ══
 // ══ RIORDINA ESERCIZI IN SESSIONE ══
 // ══════════════════════════════════════════
-// RIORDINO GIORNI ED ESERCIZI NELLA SCHEDA (tieni premuto e trascina)
-// Giorno: si tiene premuta la sua intestazione e si sposta tra gli altri giorni.
+// RIORDINO GIORNI ED ESERCIZI NELLA SCHEDA
+// Dal simbolo ≡ si trascina subito; altrove si tiene premuto e poi si trascina.
+// Giorno: si sposta tra gli altri giorni (che intanto si chiudono, per spostarlo piu' facilmente).
 // Esercizio: si sposta dentro il suo giorno.
+// Apre o chiude un giorno della scheda (resta cosi' anche alla riapertura dell'app)
+function toggleGiorno(id){
+  if(!S.settings)S.settings={};
+  var c=S.settings.giorniChiusi||(S.settings.giorniChiusi={});
+  if(c[id])delete c[id];else c[id]=1;
+  save();
+  var sec=[...document.querySelectorAll('#scheda-list .day')].find(function(d){return d.dataset.id===id;});
+  if(!sec)return;
+  sec.classList.toggle('chiuso',!!c[id]);
+  sec.classList.toggle('apre',!c[id]);
+  var b=sec.querySelector('.day-tg');if(b)b.setAttribute('aria-expanded',String(!c[id]));
+}
 // ══════════════════════════════════════════
 var _sd=null,_sdBlockClick=0;
 function _initSchedaDrag(){
@@ -755,11 +772,12 @@ function _initSchedaDrag(){
   list.addEventListener('touchstart',function(e){
     if(e.touches.length>1)return;
     var row=e.target.closest('.ex-row'),day=false;
-    if(!row&&!e.target.closest('button')&&e.target.closest('.day-h')){row=e.target.closest('.day');day=true;}
+    if(!row&&!e.target.closest('[data-a="open-giorno"]')&&e.target.closest('.day-h')){row=e.target.closest('.day');day=true;}
     if(!row)return;
-    var t=e.touches[0];
+    var t=e.touches[0],subito=!!e.target.closest('.grip');
     _sd={row:row,day:day,x:t.clientX,y:t.clientY,lastY:t.clientY,on:false,ghost:null,target:null,before:false,
-      timer:setTimeout(function(){_sdStart();},450)};
+      timer:subito?0:setTimeout(function(){_sdStart();},450)};
+    if(subito)_sdStart();   // dal simbolo ≡: si parte subito, senza tenere premuto
   },{passive:true});
   list.addEventListener('touchmove',function(e){
     if(!_sd)return;
@@ -796,18 +814,29 @@ function _sdStart(){
   _sd.row.classList.add('sd-src');
   _sd.list=_sd.row.parentNode;
   _sd.sel=_sd.day?'.day':'.ex-row';
+  // spostando un giorno, tutti i giorni si chiudono: righe corte, piu' facili da spostare
+  if(_sd.day){
+    _sd.list.classList.add('sd-compact');_sd.list.querySelectorAll('.day.apre').forEach(function(d){d.classList.remove('apre');});
+    // l'elenco si accorcia: si scorre per tenere il giorno sotto il dito; se la pagina non basta,
+    // l'intestazione trascinata si sposta dove e' finito il giorno e da li' segue il dito
+    var nr=src.getBoundingClientRect();
+    if(Math.abs(nr.top-r.top)>1){window.scrollBy(0,nr.top-r.top);nr=src.getBoundingClientRect();}
+    gh.style.top=nr.top+'px';_sd.offY=_sd.y-nr.top;
+  }
+  _sd.gh=r.height;
   _sdTick();
 }
 function _sdMove(y){
   if(!_sd||!_sd.ghost)return;
   _sd.ghost.style.top=(y-_sd.offY)+'px';
+  y=y-_sd.offY+_sd.gh/2;   // conta la posizione della riga trascinata (il suo centro), non solo quella del dito
   var rows=_sd.list.querySelectorAll(_sd.sel);
   var tgt=null,before=false;
   rows.forEach(function(rw){
     rw.classList.remove('sd-above','sd-below');
     var rr=rw.getBoundingClientRect();
     // tra un giorno e l'altro c'e' spazio: conta come parte del giorno sopra
-    var bottom=rr.bottom+(_sd.day?26:0);
+    var bottom=rr.bottom+(_sd.day?parseFloat(getComputedStyle(rw).marginBottom)||0:0);
     if(y>=rr.top&&y<bottom&&rw!==_sd.row){tgt=rw;before=y<rr.top+rr.height/2;}
   });
   _sd.target=tgt;_sd.before=before;
@@ -827,6 +856,7 @@ function _sdEnd(cancel){
   if(st.ghost&&st.ghost.parentNode)st.ghost.parentNode.removeChild(st.ghost);
   st.row.classList.remove('sd-src');
   st.list.querySelectorAll(st.sel).forEach(function(rw){rw.classList.remove('sd-above','sd-below');});
+  st.list.classList.remove('sd-compact');
   if(cancel||!st.target)return;
   if(st.day){
     var sch=getScheda();
