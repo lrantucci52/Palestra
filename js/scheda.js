@@ -318,7 +318,7 @@ function saveEsercizio(){
     var _fWuRec=+(+(document.getElementById('es-warmup-recupero')||{}).value||45);
     var _fWuPre=+(+(document.getElementById('es-warmup-pre-rest')||{}).value||90);
     var _fWuSeries=[];
-    if(_fWu){for(var _fwi=0;_fwi<_fWuCount;_fwi++)_fWuSeries.push({peso:'',rep:_fWuRep,completata:false});}
+    if(_fWu){for(var _fwi=0;_fwi<_fWuCount;_fwi++)_fWuSeries.push({peso:'',rep:'',completata:false});}
     // Dropset
     var _fDsCb=document.getElementById('es-dropset');var _fDs=!!(_fDsCb&&_fDsCb.checked);
     var _fDsConf=[];
@@ -332,11 +332,10 @@ function saveEsercizio(){
     }
     // Costruisci serie
     var _fSeries=[];
-    var _fRepParts=_fRep.split(',');
     for(var _fi=0;_fi<_fSerie;_fi++){
       var _fDsCfgI=_fDs&&_fDsConf[_fi];
       var _fDrops=_fDsCfgI&&_fDsCfgI.enabled?Array.from({length:_fDsCfgI.count||2},function(){return {peso:'',rep:'',completata:false};}):[]; 
-      _fSeries.push({rep:_fRepParts[_fi]||_fRepParts[0]||'8-10',peso:'',completata:false,warmup:false,drops:_fDrops});
+      _fSeries.push({rep:'',peso:'',completata:false,warmup:false,drops:_fDrops});
     }
     var _fNewEx={
       esercizioId:uid(),nome:_fNome,presa:_fPresa,recupero:_fRec,obiettivo:_fOb,nota:_fNota,
@@ -440,7 +439,7 @@ function saveEsercizio(){
     var _sWuArr=_sEs.warmupSerie||[];
     if(_sWu){
       _sWuArr=_sWuArr.slice(0,_sWuCount);
-      while(_sWuArr.length<_sWuCount)_sWuArr.push({peso:'',rep:_sWuRep,completata:false});
+      while(_sWuArr.length<_sWuCount)_sWuArr.push({peso:'',rep:'',completata:false});
     } else {
       _sWuArr=_sWuArr.filter(function(w){return w.completata;}); // conserva solo quelli gia' fatti
     }
@@ -450,7 +449,7 @@ function saveEsercizio(){
     _sEs.target={serie:_sSerie,rep:_sRep,repMode:_sRepMode};
     // Adatta serie array se cambia il numero
     if(_sSerie>_oldSerie){
-      for(var _si=_oldSerie;_si<_sSerie;_si++)_sEs.serie.push({rep:_sRep.split(',')[_si]||_sRep,peso:'',completata:false,warmup:false,drops:[]});
+      for(var _si=_oldSerie;_si<_sSerie;_si++)_sEs.serie.push({rep:'',peso:'',completata:false,warmup:false,drops:[]});
     } else if(_sSerie<_oldSerie){
       _sEs.serie=_sEs.serie.slice(0,_sSerie);
     }

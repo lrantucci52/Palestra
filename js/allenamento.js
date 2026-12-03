@@ -76,9 +76,9 @@ function startSession(gId){
       var _lastEsData=_hist.length?_hist[0].ex:null;
       var _wuSeries=[];
       if(e.warmupEnabled&&e.warmupCount>0){
-        for(var wi=0;wi<e.warmupCount;wi++){_wuSeries.push({peso:'',rep:e.warmupRep||'10',completata:false});}
+        for(var wi=0;wi<e.warmupCount;wi++){_wuSeries.push({peso:'',rep:'',completata:false});}
       }
-      var _lastWuData=_lastEsData&&_lastEsData.warmupSerie?_lastEsData.warmupSerie.filter(function(w){return w.completata;}):[];
+      var _lastWuData=_lastEsData&&_lastEsData.warmupSerie?_lastEsData.warmupSerie.filter(function(w){return w.completata&&(+w.peso>0||+w.rep>0);}):[];
       esercizi.push({
         esercizioId:e.id,nome:e.nome,presa:e.presa||'',
         target:{serie:e.serie,rep:e.rep,repMode:e.repMode||'uniform'},
@@ -93,7 +93,7 @@ function startSession(gId){
         lastContrPeak:(_lastEsData&&_lastEsData.contrPeak)||false,
         lastContrPeakSec:(_lastEsData&&_lastEsData.contrPeakSec)||0,
         dropset:e.dropset||false,dropsetConfig:e.dropsetConfig||null,dropsetCount:e.dropsetCount||2,
-        warmupEnabled:e.warmupEnabled||false,warmupRecupero:e.warmupRecupero||45,
+        warmupEnabled:e.warmupEnabled||false,warmupRep:e.warmupRep||'',warmupRecupero:e.warmupRecupero||45,
         warmupPreRest:e.warmupPreRest||90,warmupSerie:_wuSeries,lastWarmupSerie:_lastWuData
       });
     });
@@ -170,7 +170,7 @@ function warmupRowHTML(ei,wi,w,lastW){
   return '<div class="wu-row" id="wu-row-'+ei+'-'+wi+'">'+
     '<div class="set-n'+(done?' done':'')+'" style="font-size:13px">W'+(wi+1)+'</div>'+
     '<input type="number" class="set-inp" value="'+esc(w.peso)+'" placeholder="'+esc(_lastKg(lastW))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'peso\',this.value)"/>'+
-    '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="rip." inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'rep\',_digits(this))"/>'+
+    '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="'+esc((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].warmupRep)||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'rep\',_digits(this))"/>'+
     '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-warmup" data-ei="'+ei+'" data-wi="'+wi+'" aria-label="Riscaldamento '+(wi+1)+(done?' fatto':' da fare')+'">'+ic('check')+'</button>'+
   '</div>';
 }
@@ -203,7 +203,7 @@ function exerciseHTML(e,ei){
   html+='</div><button class="icon-btn" data-a="sess-edit-es" data-ei="'+ei+'" aria-label="Modifica '+esc(e.nome)+'">'+ic('pencil')+'</button></div>';
   html+='<div class="ex-prog" aria-hidden="true"><div style="width:'+pct+'%"></div></div>';
   // Ultima volta
-  var _last=(e.lastSerie||[]).filter(function(s){return s&&(s.peso>0||s.rep);});
+  var _last=(e.lastSerie||[]).filter(function(s){return s&&(+s.peso>0||+s.rep>0);});
   // Ultima volta: una casella grande per serie, leggibile al volo tra una serie e l'altra
   if(_last.length){
     html+='<div class="ultima"><div class="ultima-h">Ultima volta'+(e.lastData?'<span> \u00B7 '+relDate(e.lastData)+'</span>':'')+'</div>'+
@@ -915,12 +915,10 @@ function _aggiungiSerie(ei,riscaldamento){
   const e=_sess.esercizi[ei];if(!e)return;
   if(riscaldamento){
     if(!e.warmupSerie)e.warmupSerie=[];
-    var lw=e.warmupSerie[e.warmupSerie.length-1]||{};
-    e.warmupSerie.push({peso:'',rep:lw.rep||e.warmupRep||'10',completata:false});
+    e.warmupSerie.push({peso:'',rep:'',completata:false});   // valori da scrivere: i suggerimenti sono in grigio
     e.warmupEnabled=true;
   } else {
-    const last=e.serie[e.serie.length-1]||{};
-    e.serie.push({rep:last.rep||'',peso:last.peso||'',completata:false,warmup:false,drops:[]});
+    e.serie.push({rep:'',peso:'',completata:false,warmup:false,drops:[]});
   }
   if(e.chiuso)e.chiuso=false;   // serie nuova da fare: l'esercizio si riapre
   var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
@@ -984,6 +982,12 @@ function _applicaAggiunte(){
   });
   return n;
 }
+// Serie (o drop, o riscaldamento) segnata senza aver scritto peso o ripetizioni: restano 0 e 0.
+// I numeri in grigio (ultima volta, ripetizioni previste) sono solo suggerimenti e non vengono mai copiati.
+function _zeroSeVuota(x){
+  if(x.peso===''||x.peso===null||x.peso===undefined)x.peso=0;
+  if(x.rep===''||x.rep===null||x.rep===undefined)x.rep='0';
+}
 function toggleSet(ei,si,force){
   ei=parseInt(ei,10);si=parseInt(si,10);
   if(!_sess)return;
@@ -997,6 +1001,7 @@ function toggleSet(ei,si,force){
     return;
   }
   s.completata=!s.completata;
+  if(s.completata)_zeroSeVuota(s);
   // Se la serie viene DE-completata, resetta anche i drops
   if(!s.completata&&s.drops&&s.drops.length>0){
     s.drops.forEach(function(d){d.completata=false;});
@@ -1267,6 +1272,7 @@ function toggleWarmupSet(ei,wi){
   var _w=_e.warmupSerie[wi];
   var _wasCompleted=_w.completata;
   _w.completata=!_wasCompleted;
+  if(_w.completata)_zeroSeVuota(_w);
   if(navigator.vibrate)navigator.vibrate(20);
   quickSaveSession();
   // Aggiorna sempre UI preservando scroll
@@ -1298,6 +1304,7 @@ function toggleDrop(ei,si,di){
   if(!_s.completata)return;
   var _wasCompleted=_s.drops[di].completata;
   _s.drops[di].completata=!_wasCompleted;
+  if(!_wasCompleted)_zeroSeVuota(_s.drops[di]);
   quickSaveSession();
   var _allDropsDone=_s.drops.every(function(d){return d.completata;});
   var _sc2=document.getElementById('pg-session');

@@ -14,6 +14,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - **Prima di pubblicare: rivedere il codice e far girare tutti i controlli** (`tests/esegui.sh`). Mai pubblicare
   con test falliti. Se un test fallisce, capire **perche'** (app o test?) prima di toccare qualcosa.
 - Pareri e voti **onesti e realistici**, senza assecondare.
+- Serie, drop e riscaldamento: l'app **non scrive mai valori al posto dell'utente**. I numeri in grigio (peso
+  dell'ultima volta, ripetizioni previste) sono solo suggerimenti; una serie segnata senza scrivere nulla vale
+  **0 kg e 0 ripetizioni** (`_zeroSeVuota`).
 - Nuove opzioni: spesso l'utente le vuole **attivabili nelle Impostazioni**; le cose che cambiano la scheda
   durante l'allenamento si confermano a fine allenamento ("Da tenere nella scheda").
 
