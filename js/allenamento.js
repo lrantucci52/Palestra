@@ -40,7 +40,8 @@ function startSession(gId){
     _restSec=_lastPreset;_restTotal=_lastPreset;_restRunning=false;_exTimers={};_activeExTimerKey=null;
     const esercizi=[];
     (g.esercizi||[]).forEach(function(e){
-      const lastSerie=lastSeriePerEs(e.id)||[];
+      const _lastPerf=lastEsPerf(e.id);
+      const lastSerie=_lastPerf?_lastPerf.serie:[];
       const series=[];
       for(var i=0;i<(e.serie||4);i++){
         var _dsCfg=e.dropsetConfig&&e.dropsetConfig[i];
@@ -63,7 +64,7 @@ function startSession(gId){
       esercizi.push({
         esercizioId:e.id,nome:e.nome,presa:e.presa||'',
         target:{serie:e.serie,rep:e.rep,repMode:e.repMode||'uniform'},
-        lastSerie:lastSerie,serie:series,nota:e.note||'',recupero:e.recupero||0,
+        lastSerie:lastSerie,lastData:_lastPerf?_lastPerf.data:'',serie:series,nota:e.note||'',recupero:e.recupero||0,
         supersetGroup:e.supersetGroup||'',
         contrPeak:e.contrPeak||false,
         contrPeakConfig:e.contrPeakConfig||null,
@@ -107,7 +108,7 @@ function setRowHTML(ei,si,s,lastS,targetRep){
     }
   }
   var h='';
-  if(_cpActive&&!done)h+='<div class="cp-hint">'+ic('timer')+'Contrazione di picco '+_cpSec+' s</div>';
+  if(_cpActive&&!done)h+='<div class="cp-hint">'+ic('timer')+'Contrazione di picco '+esc(_cpSec)+' s</div>';
   h+='<div class="set-row-swipe'+(done?' done':'')+(s.warmup?' wu':'')+'" data-ei="'+ei+'" data-si="'+si+'" id="set-row-'+ei+'-'+si+'">'+
     '<div class="set-n'+(done?' done':'')+'">'+(si+1)+diff+'</div>'+
     '<input type="number" class="set-inp'+(_cpActive&&!done?' cp':'')+'" value="'+esc(s.peso)+'" placeholder="kg" min="0" step="0.5" inputmode="decimal" aria-label="Peso serie '+(si+1)+'" '+
@@ -156,18 +157,20 @@ function exerciseHTML(e,ei){
     '<div class="ex-sub"><span>'+esc(e.target.serie)+' × '+esc(_tRepStr)+'</span>'+(done>0?'<span><b>'+done+' di '+tot+'</b> fatte</span>':'')+
       (_hasPR?'<span>Record '+fmtKg(S.pr[e.esercizioId].peso)+' kg</span>':'')+'</div>';
   var pills='';
-  if(e.contrPeak)pills+='<span class="pill gn">'+ic('timer')+'Contrazione '+(e.contrPeakSec||2)+' s</span>';
+  if(e.contrPeak)pills+='<span class="pill gn">'+ic('timer')+'Contrazione '+esc(e.contrPeakSec||2)+' s</span>';
   if(e.dropset)pills+='<span class="pill ind">'+ic('down')+'Dropset</span>';
   if(pills)html+='<div class="pills">'+pills+'</div>';
   html+='</div><button class="icon-btn" data-a="sess-edit-es" data-ei="'+ei+'" aria-label="Modifica '+esc(e.nome)+'">'+ic('pencil')+'</button></div>';
   html+='<div class="ex-prog" aria-hidden="true"><div style="width:'+pct+'%"></div></div>';
   // Ultima volta
   var _last=(e.lastSerie||[]).filter(function(s){return s&&(s.peso>0||s.rep);});
+  // Ultima volta: una casella grande per serie, leggibile al volo tra una serie e l'altra
   if(_last.length){
-    html+='<div class="ultima-row">Ultima volta: '+_last.map(function(s){return '<b>'+(s.peso>0?fmtKg(s.peso):'–')+'×'+esc(s.rep||'–')+'</b>';}).join(' ')+
-      (e.lastContrPeak?' con contrazione '+e.lastContrPeakSec+' s':'')+'</div>';
+    html+='<div class="ultima"><div class="ultima-h">Ultima volta'+(e.lastData?'<span> \u00B7 '+relDate(e.lastData)+'</span>':'')+'</div>'+
+      '<div class="ultima-v">'+_last.map(function(s){return '<span class="ultima-c">'+(s.peso>0?fmtKg(s.peso):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013')+'</span>';}).join('')+'</div>'+
+      (e.lastContrPeak?'<div class="ultima-n">Con contrazione di picco di '+esc(e.lastContrPeakSec)+' s</div>':'')+'</div>';
   } else {
-    html+='<div class="ultima-row ultima-prima">Prima volta con questo esercizio</div>';
+    html+='<div class="ultima ultima-prima">Prima volta con questo esercizio</div>';
   }
   // Riscaldamento
   if(e.warmupSerie&&e.warmupSerie.length>0){
@@ -286,6 +289,7 @@ function _exTick(t){
 function _exFinish(t,ei,announce){
   t.sec=0;t.running=false;clearInterval(t.interval);t.interval=null;
   if(_activeExTimerKey===ei)_activeExTimerKey=null;
+  _ntfyEnded();
   _restSec=0;_restRunning=false;updateRestBar();
   if(_fsMode==='ex'&&_fsEi===ei)closeTimerFullscreen();
   _releaseWakeLock();
@@ -409,16 +413,38 @@ var NTFY_SID='gymboard-timer';
 var NTFY_EARLY=5;
 // con l'app aperta l'avviso diventa silenzioso prima che ntfy possa inviarlo (al piu' 5 s prima della fine)
 var NTFY_QUIET_MS=8000;
-var _ntfy={pending:false,quiet:false,end:0,at:0,topic:'',lastEnd:0,lastQuiet:false,
+var _ntfy={pending:false,quiet:false,end:0,at:0,topic:'',sub:null,lastEnd:0,lastQuiet:false,
   gen:0,req:null,failed:false,failedAt:0,warned:0};
 var _ntfyQ=Promise.resolve();
  // richieste in fila, nell'ordine in cui partono
 function _ntfyTopic(){return ((S.settings&&S.settings.ntfyTopic)||'').trim();}
+// ── Notifiche di GymBoard (Web Push) ──
+// Il server (cartella server/, Cloudflare) riceve l'ora di fine recupero e manda la notifica all'iPhone in quel
+// momento, tramite Apple. Le funzioni _ntfy* qui sotto gestiscono entrambi i canali con la stessa logica:
+// programmare all'inizio del recupero, spostare con +15/-15, annullare con pausa/salta/app aperta.
+var PUSH_SERVER='https://gymboard-push.lrantucci52.workers.dev';
+var PUSH_KEY='BJjdeDd81MYKG922zMgoKz_qWwqN03Tpk_aM_64Uus_drbwNSu0HMGbl0D4FgbRaicKFsrny133TWvL4TFKVysg'; // chiave pubblica del server
+var PUSH_QUIET_MS=3000; // con l'app aperta: annullata negli ultimi 3 s (il server consegna all'ora esatta)
+function _notifMode(){return (S.settings&&S.settings.notifMode==='gymboard')?'gymboard':'ntfy';}
+// Iscrizione alle notifiche di QUESTO iPhone (non va nei backup: vale solo per il telefono che l'ha creata)
+function _pushSub(){
+  try{var s=JSON.parse(localStorage.getItem('gymboard-push')||'null');return (s&&s.endpoint&&s.keys&&s.keys.p256dh&&s.keys.auth)?s:null;}catch(e){return null;}
+}
+// Destinatario dell'avviso di fine recupero: 'push:<iPhone>' oppure 'ntfy:<canale>' ('' = nessuno).
+// Se e' scelta GymBoard ma su questo iPhone non e' attiva, si usa ntfy (se c'e' un canale) come riserva.
+function _notifTarget(){
+  if(_notifMode()==='gymboard'){var sb=_pushSub();if(sb)return 'push:'+sb.endpoint;}
+  var t=_ntfyTopic();return t?'ntfy:'+t:'';
+}
 // Richiesta a ntfy con nuovi tentativi: ntfy.sh risponde 429 se arrivano troppe richieste dallo stesso
 // indirizzo, e in palestra la connessione puo' cadere per un attimo. Risponde true se e' arrivata.
-function _ntfyReq(url,opts){
+// stale(): vero se nel frattempo e' partita una richiesta piu' recente; allora questa non serve piu'
+// e smette subito (anche i tentativi), senza tenere in coda quella nuova.
+var _NTFY_STALE={stale:true};
+function _ntfyReq(url,opts,stale){
   var tries=0;
   var once=function(){
+    if(stale&&stale())throw _NTFY_STALE;
     tries++;
     return fetch(url,Object.assign({keepalive:true},opts||{})).then(function(r){
       if(r.ok)return r;
@@ -429,18 +455,29 @@ function _ntfyReq(url,opts){
       throw e;
     });
   };
-  _ntfyQ=_ntfyQ.then(once).then(function(){return true;},function(e){console.warn('ntfy:',e);return false;});
+  _ntfyQ=_ntfyQ.then(once).then(function(){return true;},function(e){if(e!==_NTFY_STALE)console.warn('ntfy:',e);return false;});
   return _ntfyQ;
 }
-// Pubblica (o sostituisce) l'avviso programmato; ntfy accetta ritardi di almeno 10 secondi.
+// Pubblica (o sostituisce) l'avviso programmato. target: 'ntfy:<canale>' o 'push:<iPhone>' (vedi _notifTarget).
+// ntfy accetta ritardi di almeno 10 secondi; il server di GymBoard consegna all'ora esatta.
 // Conta solo l'esito dell'ultima richiesta: se non arriva, _ntfyRetry la ripete.
-// kind: 'loud' (avviso con suono), 'quiet' (reso silenzioso), 'stop' (recupero fermato)
-function _ntfyPublish(topic,atSec,prio,msg,kind){
-  var at=Math.max(atSec,Math.ceil(Date.now()/1000)+10);
+// kind: 'loud' (avviso con suono), 'quiet' (reso silenzioso / annullato), 'stop' (recupero fermato)
+function _ntfyPublish(target,atSec,prio,msg,kind){
+  var push=target.indexOf('push:')===0,name=target.slice(5),nowS=Math.ceil(Date.now()/1000);
+  var at=push?Math.max(atSec,Date.now()/1000):Math.max(atSec,nowS+10);
   var gen=++_ntfy.gen;
-  _ntfy.req={topic:topic,at:atSec,prio:prio,msg:msg,kind:kind};_ntfy.failed=false;
-  _ntfyReq(NTFY_SERVER+'/'+encodeURIComponent(topic)+'/'+NTFY_SID+'?delay='+at+'&title='+encodeURIComponent('GymBoard')+'&priority='+prio,
-    {method:'POST',body:msg}).then(function(ok){
+  _ntfy.req={topic:target,at:atSec,prio:prio,msg:msg,kind:kind};_ntfy.failed=false;
+  var url,opts;
+  if(push){
+    // text/plain: richiesta "semplice" (niente controllo preliminare), parte subito anche mentre l'app va in background
+    url=PUSH_SERVER+(kind==='loud'?'/schedule':'/cancel');
+    opts={method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify(kind==='loud'?{sub:_ntfy.sub,at:Math.round(at*1000),title:'GymBoard',body:msg}:{sub:_ntfy.sub})};
+  } else {
+    url=NTFY_SERVER+'/'+encodeURIComponent(name)+'/'+NTFY_SID+'?delay='+at+'&title='+encodeURIComponent('GymBoard')+'&priority='+prio;
+    opts={method:'POST',body:msg};
+  }
+  _ntfyReq(url,opts,function(){return gen!==_ntfy.gen;}).then(function(ok){
     if(gen!==_ntfy.gen)return; // gia' sostituita da una richiesta piu' recente
     if(ok){
       if(prio===5&&_ntfy.warned&&_ntfy.warned===_ntfy.end){_ntfy.warned=0;ping('Notifica di fine recupero programmata','ok');}
@@ -460,11 +497,14 @@ function _ntfyRetry(){
   _ntfyPublish(q.topic,q.at,q.prio,q.msg,q.kind);
 }
 function _ntfySchedule(endMs){
-  var topic=_ntfyTopic();if(!topic)return;
-  if(_ntfy.pending&&_ntfy.topic!==topic)_ntfyCancel();
+  var topic=_notifTarget();if(!topic)return;
+  if(_ntfy.pending&&_ntfy.topic!==topic)_ntfyCancel(); // canale cambiato: l'avviso sul vecchio non deve suonare
+  var push=topic.indexOf('push:')===0;
+  if(push)_ntfy.sub=_pushSub(); // annullamenti e nuovi tentativi usano la stessa iscrizione
   var nome=(_activeExTimerKey!==null&&_sess&&_sess.esercizi[_activeExTimerKey])?_sess.esercizi[_activeExTimerKey].nome:'';
   var msg=nome?'Recupero finito. Prossima serie: '+nome+'.':'Recupero finito. Tocca alla prossima serie.';
-  _ntfy.at=_ntfyPublish(topic,Math.ceil(endMs/1000)-NTFY_EARLY,5,msg,'loud');
+  // GymBoard: ora esatta (al millesimo); ntfy: secondi interi, 5 s prima (invia a scatti di 10 s)
+  _ntfy.at=_ntfyPublish(topic,push?endMs/1000:Math.ceil(endMs/1000)-NTFY_EARLY,5,msg,'loud');
   _ntfy.pending=true;_ntfy.quiet=false;_ntfy.end=endMs;_ntfy.topic=topic;_ntfy.lastEnd=endMs;_ntfy.lastQuiet=false;
 }
 // l'app e' aperta a fine recupero: suona il bip interno, l'avviso arriva silenzioso
@@ -473,6 +513,9 @@ function _ntfyQuiet(){
   _ntfyPublish(_ntfy.topic,_ntfy.at,1,'Recupero finito.','quiet');
   _ntfy.quiet=true;_ntfy.lastQuiet=true;
 }
+// Il recupero e' finito da solo: l'avviso programmato e' quello giusto e non va annullato
+// (il contatore arriva a 0 fino a mezzo secondo prima dell'ora esatta, per l'arrotondamento)
+function _ntfyEnded(){_ntfy.pending=false;_ntfy.quiet=false;}
 // il recupero si e' fermato (pausa, skip, fine allenamento): l'avviso non deve suonare
 function _ntfyCancel(){
   if(!_ntfy.pending)return;
@@ -485,13 +528,14 @@ function _ntfySync(){
     if(_ntfy.pending&&_ntfy.end<=now){_ntfy.pending=false;_ntfy.quiet=false;} // ora di fine passata: consegnato
     // richiesta non arrivata: si ripete ogni 10 s, e subito se l'app sta andando in background
     if(_ntfy.failed&&(document.visibilityState!=='visible'||now-_ntfy.failedAt>=10000))_ntfyRetry();
-    var topic=_ntfyTopic();
+    var topic=_notifTarget();
     var end=(topic&&_sess&&_restRunning&&_restEndTime>now)?_restEndTime:0;
     if(!end){if(_ntfy.pending)_ntfyCancel();return;}
     var same=_ntfy.pending&&Math.abs(_ntfy.end-end)<1500&&_ntfy.topic===topic;
     var visible=document.visibilityState==='visible';
     // ultimi secondi con l'app aperta: basta il bip; l'avviso in attesa (anche se per un'ora diversa) diventa silenzioso
-    if(visible&&end-now<=NTFY_QUIET_MS){if(_ntfy.pending)_ntfyQuiet();return;}
+    var quietMs=topic.indexOf('push:')===0?PUSH_QUIET_MS:NTFY_QUIET_MS;
+    if(visible&&end-now<=quietMs){if(_ntfy.pending)_ntfyQuiet();return;}
     if(!same||_ntfy.quiet)_ntfySchedule(end); // nuovo recupero, tempo cambiato, o app chiusa dopo il silenziamento
   }catch(e){console.warn('ntfy sync:',e);}
 }
@@ -499,7 +543,7 @@ function _ntfySync(){
 // (suona invece se quella notifica non e' riuscita ad arrivare a ntfy)
 function _timerEndBeep(){
   var notifOk=!(_ntfy.failed&&_ntfy.req&&_ntfy.req.kind==='loud');
-  if(_ntfyTopic()&&_ntfy.lastEnd&&_restEndTime&&Math.abs(_ntfy.lastEnd-_restEndTime)<1500&&!_ntfy.lastQuiet&&notifOk)return;
+  if(_notifTarget()&&_ntfy.lastEnd&&_restEndTime&&Math.abs(_ntfy.lastEnd-_restEndTime)<1500&&!_ntfy.lastQuiet&&notifOk)return;
   playBeep();
 }
 function ntfyGenTopic(){
@@ -588,6 +632,7 @@ function _restStartInterval(){
 }
 // Fine del recupero generale (a schermo acceso o al ritorno nell'app: stesso comportamento)
 function _restFinish(){
+  _ntfyEnded();
   _restSec=0;_restRunning=false;
   clearInterval(_restInterval);_restInterval=null;
   if(_fsMode==='rest'||_fsMode===null)closeTimerFullscreen();
@@ -1378,17 +1423,13 @@ function filterEsDb(inp){
   var db=(S.esDb||[]).slice().sort(function(a,b){return a.localeCompare(b);});
   var matches=db.filter(function(n){return n.toLowerCase().indexOf(q)>=0;});
   var htm=matches.map(function(n){
-    var esc=n.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-    var disp=n.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-    return '<div class="esdb-opt" onmousedown="pickEsDb(\''+esc.replace(/"/g,'&quot;')+'\')">'+disp+'</div>';
+    return '<div class="esdb-opt" onmousedown="pickEsDb(\''+jsArg(n)+'\')">'+esc(n)+'</div>';
   }).join('');
   // A05: opzione "+ Aggiungi [nome]" se non c'è corrispondenza esatta
   var exactMatch=db.some(function(n){return n.toLowerCase()===q;});
   if(exactMatch&&matches.length===1){drop.style.display='none';return;}
   if(!exactMatch){
-    var esc2=raw.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-    var disp2=raw.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-    htm+='<div class="esdb-opt-add" onmousedown="pickEsDb(\''+esc2.replace(/"/g,'&quot;')+'\',true)">Aggiungi \u201C'+disp2+'\u201D all\u2019elenco</div>';
+    htm+='<div class="esdb-opt-add" onmousedown="pickEsDb(\''+jsArg(raw)+'\',true)">Aggiungi \u201C'+esc(raw)+'\u201D all\u2019elenco</div>';
   }
   if(!htm){drop.style.display='none';return;}
   drop.innerHTML=htm;

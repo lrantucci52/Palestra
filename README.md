@@ -23,10 +23,13 @@ js/                    funzioni, caricate in quest'ordine
   scheda.js            giorni, esercizi, programmi, riordino
   storico.js           elenco e dettaglio degli allenamenti
   progressi.js         grafici e calendario
-  allenamento.js       sessione, timer, notifiche ntfy, suono, salvataggio automatico
-  impostazioni.js      preferenze, backup, tema, installazione
+  allenamento.js       sessione, timer, notifiche (GymBoard o ntfy), suono, salvataggio automatico
+  impostazioni.js      preferenze, attivazione notifiche, backup, tema, installazione
   avvio.js             collega gli eventi e avvia l'app (sempre per ultimo)
-sw.js                  service worker: app disponibile anche senza connessione
+sw.js                  service worker: app offline, mostra le notifiche di GymBoard
+server/                server delle notifiche (Cloudflare Workers, piano gratuito)
+  worker.js            riceve l'ora di fine recupero e manda la notifica all'iPhone in quel momento
+  wrangler.toml        configurazione per la pubblicazione
 manifest.webmanifest   nome, icone e colori dell'app installata
 icons/                 icone
 ```
@@ -38,10 +41,33 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '10';` (diventa '11')
-   - `Palestra.html`: tutti i `?v=10` dei file css e js (diventano `?v=11`)
+   - `sw.js`: `var V = '11';` (diventa '12')
+   - `Palestra.html`: tutti i `?v=11` dei file css e js (diventano `?v=12`)
 3. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.
 
 Se aggiungi o rinomini un file in `css/` o `js/`, aggiornalo anche negli elenchi `CSS_FILES` / `JS_FILES`
 di `sw.js`, altrimenti quel file non sarà disponibile offline.
+
+## Notifiche di fine recupero
+
+Due canali, scelti in Impostazioni › Notifica a telefono bloccato:
+- **GymBoard**: notifiche dell'app (Web Push), all'ora esatta, tramite il server in `server/`.
+  Si attivano sull'iPhone aprendo GymBoard dall'icona della schermata Home (iOS 16.4 o successivo).
+- **App ntfy**: avviso tramite ntfy.sh e la sua app. Resta come riserva se GymBoard non è attiva.
+
+Il server conosce solo l'indirizzo anonimo di notifica del telefono e l'ora: nessun dato degli allenamenti.
+La chiave privata di firma (VAPID) **non è nel repository**: è salvata solo nei segreti del server.
+
+Ripubblicare il server (dalla cartella `server/`, con un token Cloudflare):
+```
+npx wrangler deploy
+```
+Nuove chiavi (solo se servisse): `npx wrangler secret put VAPID_JWK` e `npx wrangler secret put VAPID_PUBLIC`,
+poi aggiorna `PUSH_KEY` in `js/allenamento.js`; su ogni iPhone va ripremuto "Attiva notifiche".
+
+## Sicurezza
+
+- Nel repository pubblico c'è solo il codice: nessun dato personale, nessuna chiave privata.
+- Chart.js è caricato in versione fissa con impronta di integrità (SRI): un file alterato viene rifiutato.
+- I testi presi dai dati (nomi, note, backup importati) sono sempre protetti prima di finire nella pagina.

@@ -1,0 +1,17 @@
+# Server delle notifiche di GymBoard (Cloudflare Workers, piano gratuito)
+# Pubblicazione: npx wrangler deploy   (dalla cartella server/)
+# Segreti richiesti (una volta): npx wrangler secret put VAPID_JWK  e  npx wrangler secret put VAPID_PUBLIC
+name = "gymboard-push"
+main = "worker.js"
+compatibility_date = "2025-11-01"
+# le richieste ai servizi push escono sempre su Internet pubblico
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "TIMER"
+class_name = "Timer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Timer"]

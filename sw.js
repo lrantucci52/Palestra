@@ -1,7 +1,7 @@
 // GymBoard service worker: rende l'app disponibile anche senza connessione.
 // AGGIORNAMENTI: quando cambi un file in css/ o js/, aumenta lo stesso numero sia qui (V) sia
 // nei ?v= di Palestra.html. Cosi' il telefono scarica tutti i file nuovi insieme e non mescola versioni.
-var V = '10';
+var V = '11';
 var VERSION = 'gymboard-v' + V;
 var CSS_FILES = ['01-tema', '02-layout', '03-allenamento', '04-pagine', '05-timer', '06-fogli', '07-dettagli'];
 var JS_FILES = ['utils', 'dati', 'home', 'scheda', 'storico', 'progressi', 'allenamento', 'impostazioni', 'avvio'];
@@ -11,7 +11,8 @@ var APP_FILES = [
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  'https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js'
+  // versione fissa (quella provata), verificata dal browser con l'impronta in Palestra.html
+  'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js'
 ].concat(CSS_FILES.map(function (f) { return './css/' + f + '.css?v=' + V; }))
  .concat(JS_FILES.map(function (f) { return './js/' + f + '.js?v=' + V; }));
 
@@ -48,5 +49,29 @@ self.addEventListener('fetch', function (e) {
       }).catch(function () { return cached; });
       return cached || net;
     });
+  }));
+});
+
+// ── Notifiche di GymBoard (fine recupero), inviate dal server in cartella server/ ──
+// Ogni messaggio ricevuto va mostrato (iPhone lo richiede): titolo e testo arrivano dal server.
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'GymBoard', {
+    body: d.body || 'Recupero finito.',
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    tag: 'gymboard-timer', // una sola notifica di recupero alla volta
+    renotify: true,
+    data: { url: './Palestra.html' }
+  }));
+});
+
+// Tocco sulla notifica: torna a GymBoard (o la apre)
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) { if ('focus' in list[i]) return list[i].focus(); }
+    return self.clients.openWindow ? self.clients.openWindow('./Palestra.html') : null;
   }));
 });

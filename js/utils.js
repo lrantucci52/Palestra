@@ -55,6 +55,9 @@ var _IC={
 };
 function ic(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(_IC[n]||'')+'</svg>';}
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+// Testo dentro un onclick="f('...')": protetto prima come stringa JavaScript, poi come attributo HTML
+// (apostrofi, virgolette, barre, a capo e < > non possono uscire dalla stringa)
+function jsArg(v){return esc(String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n\u2028\u2029]/g,' '));}
 function fmtKg(v){var n=+v;if(!isFinite(n))return '';return (Math.round(n*10)/10).toString().replace('.',',');}
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 // ── Submit lock globale (anti-double-submit) ──
@@ -141,14 +144,16 @@ function lastPesoPerEsNome(nomeKey){
   }
   return null;
 }
-function lastSeriePerEs(esId){
+// Ultima prestazione di un esercizio: serie e data dell'allenamento piu' recente che lo contiene
+function lastEsPerf(esId){
   const sess=_sessByDateDesc();
   for(const s of sess){
     const es=s.esercizi&&s.esercizi.find(e=>e.esercizioId===esId);
-    if(es&&es.serie&&es.serie.length) return es.serie;
+    if(es&&es.serie&&es.serie.length) return {serie:es.serie,data:s.data};
   }
   return null;
 }
+function lastSeriePerEs(esId){const p=lastEsPerf(esId);return p?p.serie:null;}
 function streakCount(){
   // Streak di settimane consecutive con almeno N giorni di allenamento
   var minDays=(S.settings&&S.settings.streakMinDays)||3;

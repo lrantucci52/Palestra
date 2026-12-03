@@ -61,7 +61,7 @@ function renderPesoWidget(){
       var d=new Date(p.data+'T12:00:00');
       var lbl=d.getDate()+' '+['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'][d.getMonth()]+' '+d.getFullYear();
       h+='<div class="peso-hist-row"><span class="peso-hist-date">'+lbl+'</span><span class="peso-hist-val">'+fmtKg(p.kg)+' kg</span>'+
-        '<button class="peso-hist-del" onclick="delPeso(\''+p.data+'\')" aria-label="Elimina la pesata del '+lbl+'">'+ic('x')+'</button></div>';
+        '<button class="peso-hist-del" onclick="delPeso(\''+jsArg(p.data)+'\')" aria-label="Elimina la pesata del '+lbl+'">'+ic('x')+'</button></div>';
     });
     h+='</div>';
   }

@@ -46,12 +46,12 @@ function renderStorico(){
       if(mese!==lastMese){
         if(lastMese)html+='</div>';
         lastMese=mese;const p=mese.split('-');
-        html+='<h2 class="list-h">'+MM[+p[1]-1]+' '+p[0]+'</h2><div class="list">';
+        html+='<h2 class="list-h">'+esc(MM[+p[1]-1])+' '+esc(p[0])+'</h2><div class="list">';
       }
       const totSerie=sess.esercizi?sess.esercizi.reduce(function(a,e){return a+(e.serie?e.serie.filter(function(s){return s.completata;}).length:0);},0):0;
       const totVol=Math.round(sessVolume(sess));
       var dd=new Date(sess.data+'T12:00:00');
-      var info=[(sess.durata||0)+' min',totSerie+(totSerie===1?' serie':' serie')];
+      var info=[esc(sess.durata||0)+' min',totSerie+(totSerie===1?' serie':' serie')];
       if(totVol>0)info.push(totVol>=1000?fmtKg((totVol/1000).toFixed(1))+' t':totVol+' kg');
       html+='<div class="row" role="button" tabindex="0" data-a="open-storico-detail" data-id="'+esc(sess.id)+'">'+
         '<span class="date-tile" aria-hidden="true"><span class="dt-d">'+dd.getDate()+'</span><span class="dt-w">'+WD[dd.getDay()]+'</span></span>'+
@@ -88,7 +88,7 @@ function openStoricoDetail(sessId){
     var _volTxt=_vol>=1000?fmtKg(Math.round(_vol/100)/10)+'<span class="stat-u"> t</span>':Math.round(_vol)+'<span class="stat-u"> kg</span>';
     let html='<div class="det-date">'+_dl.replace(/^./,function(c){return c.toUpperCase();})+', '+relDate(sess.data)+'</div>'+
       '<div class="sum-stats">'+
-      '<div class="stat"><div class="stat-v">'+(sess.durata||0)+'</div><div class="stat-l">Minuti</div></div>'+
+      '<div class="stat"><div class="stat-v">'+esc(sess.durata||0)+'</div><div class="stat-l">Minuti</div></div>'+
       '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
       '<div class="stat"><div class="stat-v" style="white-space:nowrap">'+(_vol>0?_volTxt:'\u2013')+'</div><div class="stat-l">Volume</div></div></div>';
     var any=false;

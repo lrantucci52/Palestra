@@ -101,6 +101,7 @@ try{renderHome();}catch(e){console.error('init error:',e);}
 // Applica il tema salvato e il manifest PWA all'avvio
 try{_initTheme();}catch(e){console.error('theme init:',e);}
 try{_initPWA();}catch(e){console.error('pwa init:',e);}
+try{_pushRefresh();}catch(e){console.error('push init:',e);}
 // ── Keyboard shortcuts ──
 document.addEventListener('keydown',function(e){
   // Righe e voci "a pulsante": Invio/Spazio come un tocco

@@ -29,7 +29,7 @@ function renderScheda(){
         '<div class="list">';
       es.forEach(function(e,idx){
         var info=[esc(e.serie)+' \u00D7 '+esc(e.repMode==='per_serie'?String(e.rep).split(',').join(', '):e.rep)];
-        if(e.recupero)info.push('recupero '+fmtSecRec(e.recupero));
+        if(e.recupero)info.push('recupero '+esc(fmtSecRec(e.recupero)));
         if(e.note)info.push(esc(e.note));
         var pills='';
         if(e.presa)pills+='<span class="pill">'+esc(e.presa)+'</span>';
@@ -195,7 +195,7 @@ function openEsercizio(gId,esId){
           _cpHtml+='<span class="per-serie-num">S'+(_ci+1)+'</span>';
           _cpHtml+='<label class="per-serie-toggle"><input type="checkbox"'+(_cen?' checked':'')+'>'+
             '<span class="per-serie-track"></span><span class="per-serie-thumb"></span></label>';
-          _cpHtml+='<input type="number" min="1" max="30" step="1" value="'+_csec+'" '+
+          _cpHtml+='<input type="number" min="1" max="30" step="1" value="'+esc(_csec)+'" '+
             'class="ps-num" inputmode="numeric" aria-label="Secondi"/>';
           _cpHtml+='<span style="font-size:.65rem;color:var(--mu2)">sec</span>';
           _cpHtml+='</div>';
@@ -840,9 +840,8 @@ function filterPresaDb(inp){
   var db=S.presaDb||[];
   var matches=q?db.filter(function(p){return p.toLowerCase().includes(q);}):db;
   if(!matches.length){drop.style.display='none';return;}
-  var _esc=function(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
   drop.innerHTML=matches.map(function(p){
-    return '<div class="esdb-opt" onmousedown="pickPresa(\''+p.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')+'\')">' + _esc(p) + '</div>';
+    return '<div class="esdb-opt" onmousedown="pickPresa(\''+jsArg(p)+'\')">'+esc(p)+'</div>';
   }).join('');
   drop.style.display='block';
 }
@@ -982,7 +981,7 @@ function renderContrPerSerie(){
     html+='<input type="checkbox"'+(cfg.enabled?' checked':'')+'>'+
       '<span class="per-serie-track"></span><span class="per-serie-thumb"></span>';
     html+='</label>';
-    html+='<input type="number" min="1" max="30" step="1" value="'+cfg.secs+'" '+
+    html+='<input type="number" min="1" max="30" step="1" value="'+esc(cfg.secs)+'" '+
       'class="ps-num" inputmode="numeric" aria-label="Secondi"/>';
     html+='<span style="font-size:.65rem;color:var(--mu2)">sec</span>';
     html+='</div>';

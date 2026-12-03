@@ -122,4 +122,7 @@
 .stat-l,.kl{overflow-wrap:break-word;}
 @media(max-width:360px){.stat-l,.kl{-webkit-hyphens:auto;hyphens:auto;}}
 .btn,.bn-item,.p-tab,.row{touch-action:manipulation;}
-
+/* Stato delle notifiche di GymBoard nelle Impostazioni */
+.push-state{font-size:15px;color:var(--mu);margin:2px 4px 10px;}
+.push-state.ok{color:var(--gn);font-weight:600;}
+#notif-gymboard .btn+.btn{margin-top:10px;}

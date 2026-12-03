@@ -313,7 +313,7 @@ function renderCalendario(){
       var g=giornoAnyById(d.sessions[0].schedaId);
       var col=(g&&g.colore)||'#FF9F0A';
       var multi=d.sessions.length>1?'<span class="cal-multi" aria-hidden="true"></span>':'';
-      return '<div class="cal-day trained'+(isToday?' today':'')+'" role="button" tabindex="0" aria-label="'+d.day+', '+esc((g&&g.nome)||'allenamento')+'" style="--dc:'+esc(col)+'" onclick="openStoricoDetail(\''+d.sessions[0].id+'\')">'+d.day+multi+'</div>';
+      return '<div class="cal-day trained'+(isToday?' today':'')+'" role="button" tabindex="0" aria-label="'+d.day+', '+esc((g&&g.nome)||'allenamento')+'" style="--dc:'+esc(col)+'" onclick="openStoricoDetail(\''+jsArg(d.sessions[0].id)+'\')">'+d.day+multi+'</div>';
     }else if(isToday){
       return '<div class="cal-day today">'+d.day+'</div>';
     }else if(isFuture){

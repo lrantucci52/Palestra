@@ -39,6 +39,7 @@ function openSettings(){
   if(_volLbl){_volLbl.textContent=Math.round(_volVal*100)+'%';}
   var _ntEl=document.getElementById('set-ntfy-topic');
   if(_ntEl)_ntEl.value=S.settings.ntfyTopic||'';
+  setNotifOpt(S.settings.notifMode);
   _tempEsDb=S.esDb?S.esDb.slice():[];
   _tempPresaDb=S.presaDb?S.presaDb.slice():[];
   openMo('mo-settings');
@@ -76,6 +77,8 @@ function saveSettings(){
   var _volS=document.getElementById('set-timer-volume');
   S.settings.timerVolume=_volS?+_volS.value:1.0;
   if(_ntS)S.settings.ntfyTopic=_ntS.value.trim();
+  var _nm=document.getElementById('set-notif-mode');
+  if(_nm)S.settings.notifMode=_nm.value==='gymboard'?'gymboard':'ntfy';
   _lastPreset=S.settings.restTimer;
   _restTotal=_lastPreset;
   _restSec=_lastPreset;
@@ -122,6 +125,96 @@ function saveSettings(){
       [{label:'Elimina anche lo storico',kind:'destructive',fn:function(){finish(true);}},
        {label:'Tieni lo storico',kind:'cancel',fn:function(){finish(false);}}]);
   } else finish(false);
+}
+// ── Notifiche di fine recupero: GymBoard (Web Push) oppure app ntfy ──
+// La scelta vale con Salva; l'attivazione (permesso dell'iPhone) avviene subito, al tocco.
+function setNotifOpt(mode){
+  mode=mode==='gymboard'?'gymboard':'ntfy';
+  var h=document.getElementById('set-notif-mode');if(h)h.value=mode;
+  document.querySelectorAll('[data-notif-opt]').forEach(function(b){var on=b.dataset.notifOpt===mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
+  var g=document.getElementById('notif-gymboard'),n=document.getElementById('notif-ntfy');
+  if(g)g.style.display=mode==='gymboard'?'':'none';
+  if(n)n.style.display=mode==='ntfy'?'':'none';
+  _renderPushState();
+}
+// Su iPhone le notifiche delle app web esistono solo nell'app aperta dall'icona della schermata Home (iOS 16.4+)
+function _pushSupported(){
+  return location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+}
+function _pushActive(){return !!_pushSub()&&_pushSupported()&&Notification.permission==='granted';}
+function _renderPushState(){
+  var st=document.getElementById('push-state'),en=document.getElementById('push-enable'),te=document.getElementById('push-test');
+  if(!st)return;
+  var msg,active=false;
+  if(!_pushSupported())msg='Disponibili solo aprendo GymBoard dall\u2019icona nella schermata Home (iPhone con iOS 16.4 o successivo).';
+  else if(Notification.permission==='denied')msg='Notifiche bloccate: riattivale in Impostazioni dell\u2019iPhone \u203A Notifiche \u203A GymBoard.';
+  else if(_pushActive()){msg='Attive su questo iPhone.';active=true;}
+  else msg='Non ancora attive su questo iPhone.';
+  st.textContent=msg;st.classList.toggle('ok',active);
+  if(en)en.style.display=active||!_pushSupported()?'none':'';
+  if(te)te.style.display=active?'':'none';
+}
+function _b64uBytes(s){
+  s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;
+}
+function _pushSave(sub){
+  try{localStorage.setItem('gymboard-push',JSON.stringify(sub));}catch(e){}
+}
+function pushEnable(){
+  if(!_pushSupported())return ping('Apri GymBoard dall\u2019icona nella schermata Home per attivare le notifiche','err');
+  var key=_b64uBytes(PUSH_KEY);
+  // il permesso va chiesto subito, dentro il tocco (iPhone lo richiede)
+  Notification.requestPermission().then(function(p){
+    if(p!=='granted')throw new Error('denied');
+    return navigator.serviceWorker.ready;
+  }).then(function(reg){
+    return reg.pushManager.getSubscription().then(function(old){
+      // un'iscrizione fatta con un'altra chiave del server va rifatta
+      var k=old&&old.options&&old.options.applicationServerKey;
+      var same=!!k&&new Uint8Array(k).join()===key.join();
+      if(old&&same)return old;
+      return (old?old.unsubscribe():Promise.resolve()).then(function(){
+        return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      });
+    });
+  }).then(function(sub){
+    _pushSave(sub.toJSON());_renderPushState();
+    ping('Notifiche di GymBoard attive','ok');
+  }).catch(function(e){
+    _renderPushState();
+    ping(e&&e.message==='denied'?'Permesso non dato: puoi darlo in Impostazioni dell\u2019iPhone \u203A Notifiche \u203A GymBoard':'Attivazione non riuscita: '+((e&&e.message)||e),'err');
+  });
+}
+// Prova: notifica tra 10 secondi (il tempo di bloccare il telefono), poi si controlla l'esito presso il server
+function pushTest(){
+  var sub=_pushSub();if(!sub)return ping('Attiva prima le notifiche','err');
+  fetch(PUSH_SERVER+'/schedule',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify({sub:sub,slot:'test',at:Date.now()+10000,title:'GymBoard',body:'Notifica di prova: a fine recupero suoner\u00e0 cos\u00ec, anche a telefono bloccato.'})})
+    .then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      ping('Arriva tra 10 secondi: blocca pure il telefono','ok');
+      setTimeout(function(){_pushCheckTest(sub);},16000);
+    })
+    .catch(function(){ping('Server delle notifiche non raggiungibile (sei online?)','err');});
+}
+function _pushCheckTest(sub){
+  fetch(PUSH_SERVER+'/status',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({sub:sub,slot:'test'})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      var l=d&&d.last;if(!l||(l.status>=200&&l.status<300))return;
+      if(l.status===404||l.status===410){try{localStorage.removeItem('gymboard-push');}catch(e){}_renderPushState();
+        return ping('Iscrizione alle notifiche scaduta: tocca di nuovo "Attiva notifiche"','err');}
+      ping('La prova non e\u2019 stata consegnata ('+(l.status||'nessuna risposta')+(l.reason?': '+l.reason.slice(0,80):'')+')','err');
+    }).catch(function(){});
+}
+// All'apertura: l'iscrizione puo' essere cambiata o revocata dall'iPhone, si riallinea la copia salvata
+function _pushRefresh(){
+  if(!_pushSupported()||!_pushSub())return;
+  navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(s){
+    if(s)_pushSave(s.toJSON());
+    else{try{localStorage.removeItem('gymboard-push');}catch(e){}}
+  }).catch(function(){});
 }
 function exportCSV(){
   try{
@@ -218,10 +311,8 @@ function renderEsDb(){
   if(emp)emp.style.display='none';
   list.innerHTML=filtered.map(function(n){
     var useCount=_esDbUseCount(n);
-    // nome come testo della pagina e come stringa JS dentro onclick (virgolette, apostrofi, < >)
-    var js=esc(n.replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
     return '<span class="esdb-tag">'+esc(n)+(useCount>0?'<span class="esdb-count">in scheda</span>':'')+
-      '<button onclick="delEsDb(\''+js+'\');event.stopPropagation()" title="Rimuovi" aria-label="Rimuovi '+esc(n)+'">&#x2715;</button></span>';
+      '<button onclick="delEsDb(\''+jsArg(n)+'\');event.stopPropagation()" title="Rimuovi" aria-label="Rimuovi '+esc(n)+'">&#x2715;</button></span>';
   }).join('');
 }
 function _esDbUseCount(nome){
@@ -270,8 +361,7 @@ function renderPresaDb(){
   }
   if(emp)emp.style.display='none';
   list.innerHTML=filtered.map(function(n){
-    var js=esc(n.replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
-    return '<span class="presadb-tag">'+esc(n)+'<button onclick="delPresaDb(\''+js+'\')" title="Rimuovi" aria-label="Rimuovi '+esc(n)+'">&#x2715;</button></span>';
+    return '<span class="presadb-tag">'+esc(n)+'<button onclick="delPresaDb(\''+jsArg(n)+'\')" title="Rimuovi" aria-label="Rimuovi '+esc(n)+'">&#x2715;</button></span>';
   }).join('');
 }
 function delPresaDb(nome){

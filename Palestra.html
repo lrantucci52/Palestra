@@ -7,14 +7,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
-<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=10"/>
-<link rel="stylesheet" href="css/02-layout.css?v=10"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=10"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=10"/>
-<link rel="stylesheet" href="css/05-timer.css?v=10"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=10"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=10"/>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="css/01-tema.css?v=11"/>
+<link rel="stylesheet" href="css/02-layout.css?v=11"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=11"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=11"/>
+<link rel="stylesheet" href="css/05-timer.css?v=11"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=11"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=11"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -328,7 +328,17 @@
       <div class="hint">Quando lasci il cursore senti un'anteprima.</div></div>
 
     <div class="set-h">Notifica a telefono bloccato</div>
-    <div class="fl"><label class="flb" for="set-ntfy-topic">Canale ntfy</label>
+    <input type="hidden" id="set-notif-mode" value="ntfy"/>
+    <div class="vol-toggle" role="group" aria-label="Chi manda la notifica di fine recupero">
+      <button class="vol-btn" type="button" data-notif-opt="gymboard" onclick="setNotifOpt('gymboard')">GymBoard</button>
+      <button class="vol-btn" type="button" data-notif-opt="ntfy" onclick="setNotifOpt('ntfy')">App ntfy</button>
+    </div>
+    <div class="fl" id="notif-gymboard" style="display:none">
+      <div class="push-state" id="push-state" role="status"></div>
+      <button class="btn bp btn-lg" type="button" id="push-enable" onclick="pushEnable()">Attiva notifiche</button>
+      <button class="btn bg2 btn-lg" type="button" id="push-test" onclick="pushTest()">Invia una notifica di prova</button>
+      <div class="hint">Arrivano con nome e icona di GymBoard all'ora esatta, anche a telefono bloccato; toccandole si apre GymBoard. Con Full Immersion attiva aggiungi GymBoard alle app consentite. Se qui non sono attive, si usa il canale ntfy, se c'è.</div></div>
+    <div class="fl" id="notif-ntfy"><label class="flb" for="set-ntfy-topic">Canale ntfy</label>
       <div class="inline">
         <input type="text" class="fi" id="set-ntfy-topic" placeholder="Es. gymboard-x7k2…" autocomplete="off" autocapitalize="off" spellcheck="false"/>
         <button class="btn bg2" type="button" onclick="ntfyGenTopic()">Genera</button>
@@ -466,14 +476,14 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=10"></script>
-<script src="js/dati.js?v=10"></script>
-<script src="js/home.js?v=10"></script>
-<script src="js/scheda.js?v=10"></script>
-<script src="js/storico.js?v=10"></script>
-<script src="js/progressi.js?v=10"></script>
-<script src="js/allenamento.js?v=10"></script>
-<script src="js/impostazioni.js?v=10"></script>
-<script src="js/avvio.js?v=10"></script>
+<script src="js/utils.js?v=11"></script>
+<script src="js/dati.js?v=11"></script>
+<script src="js/home.js?v=11"></script>
+<script src="js/scheda.js?v=11"></script>
+<script src="js/storico.js?v=11"></script>
+<script src="js/progressi.js?v=11"></script>
+<script src="js/allenamento.js?v=11"></script>
+<script src="js/impostazioni.js?v=11"></script>
+<script src="js/avvio.js?v=11"></script>
 </body>
 </html>

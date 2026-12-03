@@ -1,0 +1,5 @@
+# file locali dello strumento Cloudflare (mai nel repository pubblico)
+.wrangler/
+node_modules/
+.dev.vars
+*.jwk.json
