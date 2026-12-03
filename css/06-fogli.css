@@ -124,3 +124,80 @@
 .rec-t{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;letter-spacing:-.015em;}
 .rec-s{font-size:15px;color:var(--mu);margin-top:4px;line-height:1.35;}
 .rec-a{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+
+/* ── Impostazioni a categorie ── */
+.set-pnl{display:none;}
+.set-pnl.on{display:block;animation:setIn .24s cubic-bezier(.2,.8,.2,1);}
+#mo-settings:not(.set-sub) .set-pnl.on{animation-name:setBack;}
+@keyframes setIn{from{opacity:0;transform:translateX(28px);}to{opacity:1;transform:none;}}
+@keyframes setBack{from{opacity:0;transform:translateX(-28px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){.set-pnl.on{animation:none;}}
+.set-pnl>.set-h:first-child{margin-top:6px;}
+#set-main .cells{margin-bottom:22px;}
+.set-go{width:100%;border:none;background:none;font:inherit;color:var(--tx);text-align:left;cursor:pointer;
+  justify-content:flex-start;-webkit-tap-highlight-color:transparent;}
+.set-go:active{background:var(--fill2);}
+.set-go .row-ic{width:29px;height:29px;border-radius:7px;}
+.set-go .row-ic svg.i{width:18px;height:18px;}
+.set-go .cell-t{flex:1 0 auto;white-space:nowrap;}
+.set-go .cell-v{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;font-family:var(--font);}
+.set-go .row-chev{margin-left:-4px;}
+/* nelle categorie il separatore parte dopo l'icona, come sull'iPhone */
+#set-main .set-go+.set-go::before{left:55px;}
+/* "‹ Impostazioni" nell'intestazione delle pagine */
+#set-sh-l[data-a="set-back"]{display:inline-flex;align-items:center;gap:0;margin-left:-8px;white-space:nowrap;}
+#set-sh-l[data-a="set-back"] svg.i{width:22px;height:22px;stroke-width:2.3;flex-shrink:0;}
+.link-tx{background:none;border:none;padding:0;font:inherit;color:var(--or);cursor:pointer;}
+/* stessa altezza su tutte le pagine: il foglio non cambia dimensione passando da una categoria all'altra */
+#mo-settings .mb2{height:min(88vh,760px);height:min(88dvh,760px);}
+/* schermi stretti: "‹" senza la scritta, cosi' il titolo della pagina ci sta */
+@media (max-width:360px){#set-sh-l[data-a="set-back"] span{display:none;}#set-sh-l[data-a="set-back"]{padding-right:14px;}}
+/* righe con nome a sinistra e valore modificabile a destra, come nelle Impostazioni dell'iPhone */
+.cell-in{cursor:text;}
+.cell-in .cell-t{flex-shrink:0;}
+.cell-fw{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:5px;}
+.cell-fi{flex:1;min-width:0;width:100%;border:none;background:none;outline:none;padding:0;margin:0;min-height:30px;
+  font:inherit;font-size:17px;color:var(--mu);text-align:right;-webkit-appearance:none;appearance:none;}
+.cell-fi::placeholder{color:var(--tx3);}
+.cell-fi:focus{color:var(--tx);}
+.cell-fi::-webkit-outer-spin-button,.cell-fi::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.cell-fi[type=number]{-moz-appearance:textfield;}
+.cell-u{font-size:17px;color:var(--mu);flex-shrink:0;}
+.cell-in:has(.cell-sel){cursor:pointer;}
+.cell-selw{position:relative;flex:1;min-width:0;display:flex;justify-content:flex-end;}
+.cell-sel{border:none;background:none;outline:none;font:inherit;font-size:17px;color:var(--mu);cursor:pointer;
+  -webkit-appearance:none;appearance:none;text-align:right;text-align-last:right;padding:0 20px 0 0;min-height:30px;width:100%;}
+/* freccine su/giu' del menu, come i menu a comparsa dell'iPhone */
+.cell-selw::after{content:'';position:absolute;right:2px;top:50%;width:9px;height:14px;transform:translateY(-50%);pointer-events:none;background:var(--mu);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M1 5 4.5 1.5 8 5M1 9l3.5 3.5L8 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M1 5 4.5 1.5 8 5M1 9l3.5 3.5L8 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;}
+.cell-sel:focus-visible{outline:2px solid var(--or);outline-offset:2px;border-radius:6px;}
+.set-f{margin:-6px 16px 22px;}
+.set-pnl .cells+.cells{margin-top:22px;}
+.cell-fi:placeholder-shown+.cell-u{display:none;}
+
+/* ── Foto profilo (avatar): foto ritagliata in cerchio, oppure iniziali su grigio come sull'iPhone ── */
+.avatar{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border-radius:50%;
+  width:36px;height:36px;background:linear-gradient(180deg,#A6A6AB,#86868B);color:#fff;font-family:var(--font-num);
+  font-size:15px;font-weight:600;letter-spacing:.02em;line-height:1;user-select:none;-webkit-user-select:none;}
+.avatar.has-foto{background:var(--fill2);}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;}
+.avatar svg.i{width:62%;height:62%;stroke-width:1.6;}
+.avatar.md{width:40px;height:40px;font-size:16px;}
+.avatar.lg{width:58px;height:58px;font-size:22px;}
+.avatar.xl{width:96px;height:96px;font-size:36px;}
+.prof-foto{display:flex;flex-direction:column;align-items:center;gap:10px;margin:10px 0 22px;}
+.prof-foto-act{display:flex;gap:24px;}
+.prof-foto-act .link-tx{font-size:17px;min-height:34px;}
+.link-tx.rd{color:var(--rd);}
+/* riga del profilo in cima alle Impostazioni (come l'account sull'iPhone) */
+.set-prof{min-height:80px;gap:14px;padding-top:11px;padding-bottom:11px;}
+.set-prof-t{flex:1;min-width:0;display:flex;flex-direction:column;}
+.set-prof-n{font-size:20px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.set-prof-s{font-size:13px;color:var(--mu);margin-top:2px;line-height:1.3;}
+/* Home: avatar in alto a destra, all'altezza del titolo; tocco = Profilo */
+#pg-home .ph{flex-wrap:nowrap;align-items:flex-end;}
+.home-hd{flex:1;min-width:0;}
+.home-av{flex-shrink:0;background:none;border:none;padding:0;margin:0 0 4px;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
+.home-av:active{opacity:.6;}
+.home-av:focus-visible{outline:2px solid var(--or);outline-offset:2px;}

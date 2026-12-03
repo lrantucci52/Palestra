@@ -39,6 +39,10 @@ var _IC={
   play:'<path d="M8 5.6v12.8a.9.9 0 0 0 1.4.8l10-6.4a.9.9 0 0 0 0-1.5l-10-6.4a.9.9 0 0 0-1.4.7z" fill="currentColor" stroke="none"/>',
   chev:'<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
   back:'<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
+  user:'<circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 19.6c1.1-3.4 3.9-5.1 7.2-5.1s6.1 1.7 7.2 5.1"/>',
+  bell:'<path d="M6.4 16.6V11a5.6 5.6 0 0 1 11.2 0v5.6l1.6 1.9H4.8z"/><path d="M10 20.6a2.2 2.2 0 0 0 4 0"/>',
+  sun:'<circle cx="12" cy="12" r="3.9"/><path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M5.8 18.2l1.5-1.5M16.7 7.3l1.5-1.5"/>',
+  backup:'<path d="M12 4v10M8.2 10.4 12 14.2l3.8-3.8"/><path d="M4.6 14.6v3.3c0 .9.7 1.6 1.6 1.6h11.6c.9 0 1.6-.7 1.6-1.6v-3.3"/>',
   chevdown:'<path d="m5.5 9 6.5 6.5L18.5 9"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   pencil:'<path d="M14.5 5.5 18.5 9.5M4.5 19.5l1-4.2L16 4.8a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5z"/>',
@@ -55,6 +59,17 @@ var _IC={
   up:'<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>',
   trash:'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2c.1.7.6 1.3 1.4 1.3h5.8c.8 0 1.3-.6 1.4-1.3L17.2 7"/>'
 };
+// Foto profilo: solo immagini salvate dall'app (data URL JPEG/PNG/WebP, dimensione limitata)
+function fotoOk(f){return typeof f==='string'&&f.length<600000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/.test(f);}
+// Avatar: la foto se c'e', altrimenti le iniziali del nome (o la sagoma), come sull'iPhone
+function renderAvatar(el,foto,nome){
+  if(!el)return;
+  el.textContent='';el.classList.toggle('has-foto',fotoOk(foto));
+  if(fotoOk(foto)){var im=document.createElement('img');im.alt='';im.src=foto;el.appendChild(im);return;}
+  var p=String(nome||'').trim().split(/\s+/).filter(Boolean);
+  var ini=p.length?(p[0].charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase():'';
+  if(ini)el.textContent=ini;else el.innerHTML=ic('user');
+}
 function ic(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(_IC[n]||'')+'</svg>';}
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 // Testo dentro un onclick="f('...')": protetto prima come stringa JavaScript, poi come attributo HTML

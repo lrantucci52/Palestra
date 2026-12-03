@@ -4,7 +4,71 @@
 // ══════════════════════════════════════════
 // SETTINGS
 // ══════════════════════════════════════════
-function openSettings(){
+// ── Impostazioni a categorie (come sull'iPhone): pagina principale con le categorie, ognuna con la sua pagina.
+// I valori restano nei campi mentre si passa da una pagina all'altra: Salva li salva tutti, Annulla li scarta tutti.
+var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',backup:'Backup'};
+function setPnl(id){
+  if(id&&!SET_PNL[id])id='';
+  document.querySelectorAll('#mo-settings .set-pnl').forEach(function(p){p.classList.toggle('on',p.id===(id?'set-p-'+id:'set-main'));});
+  var mo=document.getElementById('mo-settings');if(mo)mo.classList.toggle('set-sub',!!id);
+  var l=document.getElementById('set-sh-l'),t=document.getElementById('set-sh-t');
+  if(l){
+    if(id){l.dataset.a='set-back';l.innerHTML=ic('back')+'<span>Impostazioni</span>';l.setAttribute('aria-label','Torna alle Impostazioni');}
+    else{l.dataset.a='close-mo';l.textContent='Annulla';l.removeAttribute('aria-label');}
+  }
+  if(t)t.textContent=id?SET_PNL[id]:'Impostazioni';
+  if(!id)_setRiepilogo();
+  var ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#mo-settings .set-pnl')&&ae.blur)ae.blur();
+  var mb=mo&&mo.querySelector('.mb2');if(mb)mb.scrollTop=0;
+}
+// Valori mostrati a destra delle categorie (letti dai campi: si aggiornano anche prima di Salva)
+function _setRiepilogo(){
+  var v=function(id,txt){var el=document.getElementById('set-v-'+id);if(el)el.textContent=txt||'';};
+  var n=document.getElementById('set-nome'),nm=n?n.value.trim():'';
+  var pn=document.getElementById('set-prof-n');if(pn)pn.textContent=nm||'Profilo';
+  renderAvatar(document.getElementById('set-avatar-main'),_tempFoto,nm);
+  var r=document.getElementById('set-rest');v('allenamento',r?fmtSecRec(+r.value):'');
+  var m=document.getElementById('set-notif-mode');v('notifiche',m&&m.value==='gymboard'?'GymBoard':'App ntfy');
+  v('aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[_themeMode]||'');
+  var nEs=(_tempEsDb||S.esDb||[]).length;v('esercizi',nEs?String(nEs):'');
+  // schermi stretti: il valore si nasconde se non ci sta per intero (il nome della categoria ha la precedenza)
+  requestAnimationFrame(function(){
+    document.querySelectorAll('#set-main .cell-v').forEach(function(el){
+      el.style.display='';if(el.textContent&&el.scrollWidth>el.clientWidth+1)el.style.display='none';
+    });
+  });
+}
+// Foto profilo in modifica: diventa quella dell'app solo con Salva (Annulla la scarta)
+var _tempFoto='';
+function _setFotoUI(){
+  var n=document.getElementById('set-nome');
+  renderAvatar(document.getElementById('set-avatar'),_tempFoto,n?n.value:'');
+  var b=document.getElementById('set-foto-btn');if(b)b.textContent=_tempFoto?'Cambia foto':'Aggiungi foto';
+  var d=document.getElementById('set-foto-del');if(d)d.style.display=_tempFoto?'':'none';
+}
+// Foto scelta (galleria o fotocamera): ritagliata al centro in un quadrato di 320 px e salvata come JPEG leggero
+function setFotoScelta(inp){
+  var f=inp.files&&inp.files[0];inp.value='';
+  if(!f)return;
+  if(!/^image\//.test(f.type))return ping('Scegli un\u2019immagine','err');
+  var url=URL.createObjectURL(f),img=new Image();
+  img.onload=function(){
+    try{
+      var w=img.naturalWidth,h=img.naturalHeight,s=Math.min(w,h),N=Math.min(320,s);
+      var c=document.createElement('canvas');c.width=N;c.height=N;
+      var ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,N,N);
+      ctx.drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,N,N);
+      var d=c.toDataURL('image/jpeg',0.85);
+      if(!fotoOk(d))throw new Error('foto non valida');
+      _tempFoto=d;_setFotoUI();
+    }catch(e){ping('Non riesco a usare questa immagine','err');}
+    URL.revokeObjectURL(url);
+  };
+  img.onerror=function(){URL.revokeObjectURL(url);ping('Non riesco a leggere questa immagine','err');};
+  img.src=url;
+}
+function setFotoRimuovi(){_tempFoto='';_setFotoUI();}
+function openSettings(pnl){
   if(!S.settings)S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
   var nEl=document.getElementById('set-nome');
   if(nEl)nEl.value=S.settings.nome||'';
@@ -14,6 +78,7 @@ function openSettings(){
   if(aEl2)aEl2.value=S.settings.altezza||'';
   var _goEl=document.getElementById('set-peso-obiettivo');
   if(_goEl)_goEl.value=S.settings.pesoObiettivo>0?S.settings.pesoObiettivo:'';
+  _tempFoto=fotoOk(S.settings.foto)?S.settings.foto:'';_setFotoUI();
   var _hdEl=document.getElementById('set-home-dettagli');
   if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
   var _hvEl=document.getElementById('set-home-dividi');
@@ -51,8 +116,8 @@ function openSettings(){
   // versione in uso (quella dei file caricati): per sapere se l'iPhone ha gia' l'ultimo aggiornamento
   var _verEl=document.getElementById('app-version');
   if(_verEl){var _vs=document.querySelector('script[src*="js/avvio.js"]'),_vm=_vs&&/[?&]v=(\d+)/.exec(_vs.getAttribute('src'));_verEl.textContent=_vm?'GymBoard, versione '+_vm[1]:'';}
+  setPnl(pnl||'');
   openMo('mo-settings');
-  setTimeout(function(){var el=document.getElementById('set-nome');if(el)el.focus();},80);
 }
 function previewVolume(inp){
   var v=+inp.value;
@@ -79,6 +144,7 @@ function saveSettings(){
   S.settings.altezza=+(aEl3&&aEl3.value)||0;
   var _goS=document.getElementById('set-peso-obiettivo');
   if(_goS){var _gv=parseFloat(String(_goS.value).replace(',','.'));S.settings.pesoObiettivo=(_gv>=20&&_gv<=300)?Math.round(_gv*10)/10:0;}
+  S.settings.foto=fotoOk(_tempFoto)?_tempFoto:'';
   var _hdS=document.getElementById('set-home-dettagli');
   S.settings.homeDettagli=!!(_hdS&&_hdS.checked);
   var _hvS=document.getElementById('set-home-dividi');

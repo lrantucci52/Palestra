@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=16"/>
-<link rel="stylesheet" href="css/02-layout.css?v=16"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=16"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=16"/>
-<link rel="stylesheet" href="css/05-timer.css?v=16"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=16"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=16"/>
+<link rel="stylesheet" href="css/01-tema.css?v=17"/>
+<link rel="stylesheet" href="css/02-layout.css?v=17"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=17"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=17"/>
+<link rel="stylesheet" href="css/05-timer.css?v=17"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=17"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=17"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -42,11 +42,12 @@
 <div id="mn">
   <!-- HOME -->
   <div class="pg on" id="pg-home">
-    <div class="ph"><div>
+    <div class="ph"><div class="home-hd">
       <div class="eyebrow" id="home-sub"></div>
       <h1 class="pt" id="home-title">Ciao</h1>
       <div id="home-prog-badge"><span id="home-prog-label"></span></div>
-    </div></div>
+    </div>
+    <button class="home-av" type="button" data-a="open-settings-profilo" aria-label="Profilo e impostazioni"><span class="avatar md" id="home-avatar" aria-hidden="true"></span></button></div>
     <div id="home-kpi"></div>
     <div id="home-giorni"></div>
     <div id="home-peso-widget"></div>
@@ -306,108 +307,150 @@
 <!-- Settings -->
 <div class="mo" id="mo-settings" role="dialog" aria-modal="true" aria-label="Impostazioni">
   <div class="mb2">
-    <div class="sh-h"><button class="sh-l" data-a="close-mo">Annulla</button><div class="sh-t">Impostazioni</div><button class="sh-r" data-a="save-settings">Salva</button></div>
+    <div class="sh-h"><button class="sh-l" id="set-sh-l" data-a="close-mo">Annulla</button><div class="sh-t" id="set-sh-t">Impostazioni</div><button class="sh-r" data-a="save-settings">Salva</button></div>
 
-    <div class="set-h">Profilo</div>
-    <div class="fgr">
-      <div class="fl"><label class="flb" for="set-nome">Nome</label>
-        <input type="text" class="fi" id="set-nome" placeholder="Come ti chiami" autocomplete="given-name"/></div>
-      <div class="fl"><label class="flb" for="set-altezza">Altezza (cm)</label>
-        <input class="fi" id="set-altezza" type="number" placeholder="Es. 178" min="100" max="250" inputmode="numeric"/></div>
-    </div>
-    <div class="fl"><label class="flb" for="set-peso-obiettivo">Peso obiettivo (kg)</label>
-      <input class="fi" id="set-peso-obiettivo" type="number" placeholder="Facoltativo, es. 80" min="20" max="300" step="0.1" inputmode="decimal"/></div>
-
-    <div class="set-h">Home</div>
-    <div class="cells">
-      <div class="cell"><div class="cell-l"><div class="cell-t">Da fare e già fatti</div><div class="cell-s">Divide gli allenamenti della settimana in due elenchi</div></div>
-        <label class="sw"><input type="checkbox" id="set-home-dividi" aria-label="Dividi gli allenamenti in da fare e già fatti"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-      <div class="cell"><div class="cell-l"><div class="cell-t">Dettagli degli allenamenti</div><div class="cell-s">Numero di esercizi e ultima volta che l'hai fatto</div></div>
-        <label class="sw"><input type="checkbox" id="set-home-dettagli" aria-label="Dettagli degli allenamenti"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-    </div>
-
-    <div class="set-h">Allenamento</div>
-    <div class="fl"><label class="flb" for="set-rest">Recupero predefinito</label>
-      <select class="fsel" id="set-rest">
-        <option value="60">1 minuto</option><option value="90" selected>1 minuto e 30</option><option value="120">2 minuti</option><option value="180">3 minuti</option><option value="240">4 minuti</option>
-      </select></div>
-    <div class="cells">
-      <div class="cell"><div class="cell-l"><div class="cell-t">Recupero anche dopo l'ultima serie</div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
-        <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l&#39;ultima serie"/><span class="sw-track" id="set-tl-track"></span><span class="sw-thumb" id="set-tl-thumb"></span></label></div>
-      <div class="cell"><div class="cell-l"><div class="cell-t">Timer a schermo intero</div><div class="cell-s">Ingrandisce il recupero a ogni serie</div></div>
-        <label class="sw"><input type="checkbox" id="set-fullscreen-rest" aria-label="Timer a schermo intero"/><span class="sw-track" id="set-fs-track"></span><span class="sw-thumb" id="set-fs-thumb"></span></label></div>
-    </div>
-    <div class="fl"><label class="flb" for="set-streak-days">Settimana valida per la serie se ti alleni almeno</label>
-      <select class="fsel" id="set-streak-days">
-        <option value="1">1 giorno</option><option value="2">2 giorni</option><option value="3" selected>3 giorni</option><option value="4">4 giorni</option><option value="5">5 giorni</option>
-      </select></div>
-    <div class="fl"><label class="flb" for="set-timer-volume">Volume del suono</label>
-      <div class="vol-row">
-        <input type="range" id="set-timer-volume" min="0" max="1" step="0.05" value="1" oninput="previewVolume(this)" onchange="playBeep(+this.value)"/>
-        <span id="set-vol-label" class="vol-lbl">100%</span>
+    <!-- Pagina principale: le categorie (come le Impostazioni dell'iPhone); ogni categoria apre la sua pagina -->
+    <div class="set-pnl on" id="set-main">
+      <div class="cells">
+        <button class="cell set-go set-prof" type="button" data-a="set-pnl" data-id="profilo"><span class="avatar lg" id="set-avatar-main" aria-hidden="true"></span><span class="set-prof-t"><span class="set-prof-n" id="set-prof-n">Profilo</span><span class="set-prof-s">Foto, nome, altezza e peso obiettivo</span></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
-      <div class="hint">Quando lasci il cursore senti un'anteprima.</div></div>
-
-    <div class="set-h">Notifica a telefono bloccato</div>
-    <input type="hidden" id="set-notif-mode" value="ntfy"/>
-    <div class="vol-toggle" role="group" aria-label="Chi manda la notifica di fine recupero">
-      <button class="vol-btn" type="button" data-notif-opt="gymboard" onclick="setNotifOpt('gymboard')">GymBoard</button>
-      <button class="vol-btn" type="button" data-notif-opt="ntfy" onclick="setNotifOpt('ntfy')">App ntfy</button>
-    </div>
-    <div class="fl" id="notif-gymboard" style="display:none">
-      <div class="push-state" id="push-state" role="status"></div>
-      <button class="btn bp btn-lg" type="button" id="push-enable" onclick="pushEnable()">Attiva notifiche</button>
-      <button class="btn bg2 btn-lg" type="button" id="push-test" onclick="pushTest()">Invia una notifica di prova</button>
-      <div class="hint">Arrivano con nome e icona di GymBoard all'ora esatta, anche a telefono bloccato; toccandole si apre GymBoard. Con Full Immersion attiva aggiungi GymBoard alle app consentite. Se qui non sono attive, si usa il canale ntfy, se c'è.</div></div>
-    <div class="fl" id="notif-ntfy"><label class="flb" for="set-ntfy-topic">Canale ntfy</label>
-      <div class="inline">
-        <input type="text" class="fi" id="set-ntfy-topic" placeholder="Es. gymboard-x7k2…" autocomplete="off" autocapitalize="off" spellcheck="false"/>
-        <button class="btn bg2" type="button" onclick="ntfyGenTopic()">Genera</button>
+      <div class="cells">
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="home"><span class="row-ic" style="background:#FF9F0A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9v10.2c0 .7.6 1.3 1.3 1.3H10v-5.5h4v5.5h3.2c.7 0 1.3-.6 1.3-1.3V9"/></svg></span><span class="cell-t">Home</span><span class="cell-v" id="set-v-home"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="allenamento"><span class="row-ic" style="background:#30D158" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.8l2.4 1.6M10 3h4"/></svg></span><span class="cell-t">Allenamento</span><span class="cell-v" id="set-v-allenamento"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="notifiche"><span class="row-ic" style="background:#FF453A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 16.6V11a5.6 5.6 0 0 1 11.2 0v5.6l1.6 1.9H4.8z"/><path d="M10 20.6a2.2 2.2 0 0 0 4 0"/></svg></span><span class="cell-t">Suono e notifiche</span><span class="cell-v" id="set-v-notifiche"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="aspetto"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.9"/><path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M5.8 18.2l1.5-1.5M16.7 7.3l1.5-1.5"/></svg></span><span class="cell-t">Aspetto</span><span class="cell-v" id="set-v-aspetto"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
-      <button class="btn bg2 btn-lg" type="button" onclick="ntfyTest()" style="margin-top:10px">Invia una notifica di prova</button>
-      <div class="hint">Iscriviti allo stesso canale nell'app ntfy (server ntfy.sh) per sentire la fine del recupero anche con lo schermo spento. Lascia vuoto per disattivare.</div></div>
-
-    <div class="set-h">Aspetto</div>
-    <div class="vol-toggle" role="group" aria-label="Tema">
-      <button class="vol-btn" data-theme-opt="auto" onclick="setThemeMode('auto')">Automatico</button>
-      <button class="vol-btn" data-theme-opt="light" onclick="setThemeMode('light')">Chiaro</button>
-      <button class="vol-btn" data-theme-opt="dark" onclick="setThemeMode('dark')">Scuro</button>
-    </div>
-    <div class="hint" style="margin-bottom:14px">Automatico segue l'aspetto scelto nelle impostazioni dell'iPhone.</div>
-    <div class="cells" id="btn-install-pwa-wrap">
-      <button class="cell cell-btn" id="btn-install-pwa" onclick="installPWA()">Installa l'app</button>
+      <div class="cells">
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="esercizi"><span class="row-ic" style="background:#5E5CE6" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.8" width="14" height="17" rx="2.6"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg></span><span class="cell-t">Esercizi e prese</span><span class="cell-v" id="set-v-esercizi"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="backup"><span class="row-ic" style="background:#30B0C7" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8.2 10.4 12 14.2l3.8-3.8"/><path d="M4.6 14.6v3.3c0 .9.7 1.6 1.6 1.6h11.6c.9 0 1.6-.7 1.6-1.6v-3.3"/></svg></span><span class="cell-t">Backup</span><span class="cell-v" id="set-v-backup"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+      </div>
+      <div class="cells" id="btn-install-pwa-wrap">
+        <button class="cell cell-btn" id="btn-install-pwa" onclick="installPWA()">Installa l'app</button>
+      </div>
+      <div class="hint" id="app-version" style="text-align:center;margin-top:20px"></div>
     </div>
 
-    <div class="set-h">Backup</div>
-    <div class="cells">
-      <button class="cell cell-btn" data-a="export-data">Scarica un backup</button>
-      <button class="cell cell-btn" data-a="import-data">Ripristina da un backup</button>
-      <button class="cell cell-btn" data-a="export-csv">Esporta lo storico in CSV</button>
+    <div class="set-pnl" id="set-p-profilo">
+      <div class="prof-foto">
+        <span class="avatar xl" id="set-avatar" aria-hidden="true"></span>
+        <div class="prof-foto-act">
+          <button class="link-tx" type="button" id="set-foto-btn" onclick="document.getElementById('set-foto-inp').click()">Aggiungi foto</button>
+          <button class="link-tx rd" type="button" id="set-foto-del" onclick="setFotoRimuovi()">Rimuovi</button>
+        </div>
+        <input type="file" id="set-foto-inp" accept="image/*" hidden onchange="setFotoScelta(this)" aria-label="Scegli la foto profilo"/>
+      </div>
+      <div class="cells">
+        <label class="cell cell-in"><span class="cell-t">Nome</span>
+          <input type="text" class="cell-fi" id="set-nome" placeholder="Come ti chiami" autocomplete="given-name" oninput="_setFotoUI()"/></label>
+        <label class="cell cell-in"><span class="cell-t">Altezza</span>
+          <span class="cell-fw"><input class="cell-fi num" id="set-altezza" type="number" placeholder="Es. 178" min="100" max="250" inputmode="numeric"/><span class="cell-u">cm</span></span></label>
+        <label class="cell cell-in"><span class="cell-t">Peso obiettivo</span>
+          <span class="cell-fw"><input class="cell-fi num" id="set-peso-obiettivo" type="number" placeholder="Facoltativo" min="20" max="300" step="0.1" inputmode="decimal"/><span class="cell-u">kg</span></span></label>
+      </div>
+      <div class="hint set-f">L'altezza serve per l'IMC, il peso obiettivo per seguire i progressi nella pagina Peso corporeo.</div>
     </div>
-    <input type="file" id="import-file-input" accept=".json,application/json" style="display:none"/>
-    <div id="import-feedback" class="hint" style="color:var(--gn);display:none"></div>
-    <div class="hint">Il backup contiene scheda, storico, pesate e impostazioni. Fallo ogni tanto.</div>
-    <div class="hint" id="app-version" style="text-align:center;margin-top:20px"></div>
 
-    <div class="set-h">Esercizi salvati</div>
-    <input type="text" id="esdb-search-inp" class="fi" placeholder="Cerca" oninput="renderEsDb()" autocomplete="off" aria-label="Cerca tra gli esercizi salvati"/>
-    <div id="esdb-list" class="esdb-list"></div>
-    <div id="esdb-empty" class="esdb-empty" style="display:none">Nessun esercizio salvato.</div>
-    <div class="inline" style="margin-top:10px">
-      <input type="text" id="esdb-add-inp" class="fi" placeholder="Aggiungi un esercizio" onkeydown="if(event.key==='Enter')addEsDbManual()" autocomplete="off" aria-label="Nuovo esercizio"/>
-      <button class="btn bg2" onclick="addEsDbManual()">Aggiungi</button>
+    <div class="set-pnl" id="set-p-home">
+      <div class="cells">
+        <div class="cell"><div class="cell-l"><div class="cell-t">Da fare e già fatti</div><div class="cell-s">Divide gli allenamenti della settimana in due elenchi</div></div>
+          <label class="sw"><input type="checkbox" id="set-home-dividi" aria-label="Dividi gli allenamenti in da fare e già fatti"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">Dettagli degli allenamenti</div><div class="cell-s">Numero di esercizi e ultima volta che l'hai fatto</div></div>
+          <label class="sw"><input type="checkbox" id="set-home-dettagli" aria-label="Dettagli degli allenamenti"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      </div>
     </div>
-    <button class="btn-tx-del" onclick="clearEsDb()">Svuota l'elenco</button>
 
-    <div class="set-h">Prese salvate</div>
-    <input type="text" class="fi" id="presadb-search-inp" placeholder="Cerca" oninput="renderPresaDb()" autocomplete="off" aria-label="Cerca tra le prese salvate"/>
-    <div id="presadb-list" class="esdb-list"></div>
-    <div id="presadb-empty" class="esdb-empty" style="display:none">Nessuna presa salvata. Si aggiungono da sole quando salvi un esercizio con una presa.</div>
-    <div id="presadb-add-wrap" class="inline" style="margin-top:10px">
-      <input type="text" id="presadb-add-inp" class="fi" placeholder="Aggiungi una presa" onkeydown="if(event.key==='Enter')addPresaDbManual()" autocomplete="off" aria-label="Nuova presa"/>
-      <button class="btn bg2" onclick="addPresaDbManual()">Aggiungi</button>
+    <div class="set-pnl" id="set-p-allenamento">
+      <div class="cells">
+        <label class="cell cell-in"><span class="cell-t">Recupero predefinito</span>
+          <span class="cell-selw"><select class="cell-sel" id="set-rest">
+            <option value="60">1 min</option><option value="90" selected>1:30</option><option value="120">2 min</option><option value="180">3 min</option><option value="240">4 min</option>
+          </select></span></label>
+      </div>
+      <div class="cells">
+        <div class="cell"><div class="cell-l"><div class="cell-t">Recupero anche dopo l'ultima serie</div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
+          <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l&#39;ultima serie"/><span class="sw-track" id="set-tl-track"></span><span class="sw-thumb" id="set-tl-thumb"></span></label></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">Timer a schermo intero</div><div class="cell-s">Ingrandisce il recupero a ogni serie</div></div>
+          <label class="sw"><input type="checkbox" id="set-fullscreen-rest" aria-label="Timer a schermo intero"/><span class="sw-track" id="set-fs-track"></span><span class="sw-thumb" id="set-fs-thumb"></span></label></div>
+      </div>
+      <div class="cells">
+        <label class="cell cell-in"><span class="cell-t">Settimana valida con</span>
+          <span class="cell-selw"><select class="cell-sel" id="set-streak-days">
+            <option value="1">1 giorno</option><option value="2">2 giorni</option><option value="3" selected>3 giorni</option><option value="4">4 giorni</option><option value="5">5 giorni</option>
+          </select></span></label>
+      </div>
+      <div class="hint set-f">Giorni di allenamento che servono perché una settimana conti nelle settimane di fila della Home.</div>
     </div>
-    <button class="btn-tx-del" onclick="clearPresaDb()">Svuota l'elenco</button>
+
+    <div class="set-pnl" id="set-p-notifiche">
+      <div class="set-h">Suono</div>
+      <div class="fl"><label class="flb" for="set-timer-volume">Volume</label>
+        <div class="vol-row">
+          <input type="range" id="set-timer-volume" min="0" max="1" step="0.05" value="1" oninput="previewVolume(this)" onchange="playBeep(+this.value)"/>
+          <span id="set-vol-label" class="vol-lbl">100%</span>
+        </div>
+        <div class="hint">Quando lasci il cursore senti un'anteprima.</div></div>
+
+      <div class="set-h">Notifica a telefono bloccato</div>
+      <input type="hidden" id="set-notif-mode" value="ntfy"/>
+      <div class="vol-toggle" role="group" aria-label="Chi manda la notifica di fine recupero">
+        <button class="vol-btn" type="button" data-notif-opt="gymboard" onclick="setNotifOpt('gymboard')">GymBoard</button>
+        <button class="vol-btn" type="button" data-notif-opt="ntfy" onclick="setNotifOpt('ntfy')">App ntfy</button>
+      </div>
+      <div class="fl" id="notif-gymboard" style="display:none">
+        <div class="push-state" id="push-state" role="status"></div>
+        <button class="btn bp btn-lg" type="button" id="push-enable" onclick="pushEnable()">Attiva notifiche</button>
+        <button class="btn bg2 btn-lg" type="button" id="push-test" onclick="pushTest()">Invia una notifica di prova</button>
+        <div class="hint">Arrivano con nome e icona di GymBoard all'ora esatta, anche a telefono bloccato; toccandole si apre GymBoard. Con Full Immersion attiva aggiungi GymBoard alle app consentite. Se qui non sono attive, si usa il canale ntfy, se c'è.</div></div>
+      <div class="fl" id="notif-ntfy"><label class="flb" for="set-ntfy-topic">Canale ntfy</label>
+        <div class="inline">
+          <input type="text" class="fi" id="set-ntfy-topic" placeholder="Es. gymboard-x7k2…" autocomplete="off" autocapitalize="off" spellcheck="false"/>
+          <button class="btn bg2" type="button" onclick="ntfyGenTopic()">Genera</button>
+        </div>
+        <button class="btn bg2 btn-lg" type="button" onclick="ntfyTest()" style="margin-top:10px">Invia una notifica di prova</button>
+        <div class="hint">Iscriviti allo stesso canale nell'app ntfy (server ntfy.sh) per sentire la fine del recupero anche con lo schermo spento. Lascia vuoto per disattivare.</div></div>
+    </div>
+
+    <div class="set-pnl" id="set-p-aspetto">
+      <div class="vol-toggle" role="group" aria-label="Tema">
+        <button class="vol-btn" data-theme-opt="auto" onclick="setThemeMode('auto')">Automatico</button>
+        <button class="vol-btn" data-theme-opt="light" onclick="setThemeMode('light')">Chiaro</button>
+        <button class="vol-btn" data-theme-opt="dark" onclick="setThemeMode('dark')">Scuro</button>
+      </div>
+      <div class="hint" style="margin-bottom:14px">Automatico segue l'aspetto scelto nelle impostazioni dell'iPhone.</div>
+    </div>
+
+    <div class="set-pnl" id="set-p-esercizi">
+      <div class="set-h">Esercizi salvati</div>
+      <input type="text" id="esdb-search-inp" class="fi" placeholder="Cerca" oninput="renderEsDb()" autocomplete="off" aria-label="Cerca tra gli esercizi salvati"/>
+      <div id="esdb-list" class="esdb-list"></div>
+      <div id="esdb-empty" class="esdb-empty" style="display:none">Nessun esercizio salvato.</div>
+      <div class="inline" style="margin-top:10px">
+        <input type="text" id="esdb-add-inp" class="fi" placeholder="Aggiungi un esercizio" onkeydown="if(event.key==='Enter')addEsDbManual()" autocomplete="off" aria-label="Nuovo esercizio"/>
+        <button class="btn bg2" onclick="addEsDbManual()">Aggiungi</button>
+      </div>
+      <button class="btn-tx-del" onclick="clearEsDb()">Svuota l'elenco</button>
+
+      <div class="set-h">Prese salvate</div>
+      <input type="text" class="fi" id="presadb-search-inp" placeholder="Cerca" oninput="renderPresaDb()" autocomplete="off" aria-label="Cerca tra le prese salvate"/>
+      <div id="presadb-list" class="esdb-list"></div>
+      <div id="presadb-empty" class="esdb-empty" style="display:none">Nessuna presa salvata. Si aggiungono da sole quando salvi un esercizio con una presa.</div>
+      <div id="presadb-add-wrap" class="inline" style="margin-top:10px">
+        <input type="text" id="presadb-add-inp" class="fi" placeholder="Aggiungi una presa" onkeydown="if(event.key==='Enter')addPresaDbManual()" autocomplete="off" aria-label="Nuova presa"/>
+        <button class="btn bg2" onclick="addPresaDbManual()">Aggiungi</button>
+      </div>
+      <button class="btn-tx-del" onclick="clearPresaDb()">Svuota l'elenco</button>
+    </div>
+
+    <div class="set-pnl" id="set-p-backup">
+      <div class="cells">
+        <button class="cell cell-btn" data-a="export-data">Scarica un backup</button>
+        <button class="cell cell-btn" data-a="import-data">Ripristina da un backup</button>
+        <button class="cell cell-btn" data-a="export-csv">Esporta lo storico in CSV</button>
+      </div>
+      <input type="file" id="import-file-input" accept=".json,application/json" style="display:none"/>
+      <div id="import-feedback" class="hint" style="color:var(--gn);display:none"></div>
+      <div class="hint">Il backup contiene scheda, storico, pesate e impostazioni. Fallo ogni tanto.</div>
+    </div>
   </div>
 </div>
 
@@ -498,14 +541,14 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=16"></script>
-<script src="js/dati.js?v=16"></script>
-<script src="js/home.js?v=16"></script>
-<script src="js/scheda.js?v=16"></script>
-<script src="js/storico.js?v=16"></script>
-<script src="js/progressi.js?v=16"></script>
-<script src="js/allenamento.js?v=16"></script>
-<script src="js/impostazioni.js?v=16"></script>
-<script src="js/avvio.js?v=16"></script>
+<script src="js/utils.js?v=17"></script>
+<script src="js/dati.js?v=17"></script>
+<script src="js/home.js?v=17"></script>
+<script src="js/scheda.js?v=17"></script>
+<script src="js/storico.js?v=17"></script>
+<script src="js/progressi.js?v=17"></script>
+<script src="js/allenamento.js?v=17"></script>
+<script src="js/impostazioni.js?v=17"></script>
+<script src="js/avvio.js?v=17"></script>
 </body>
 </html>

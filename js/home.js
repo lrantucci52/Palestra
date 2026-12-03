@@ -140,10 +140,11 @@ function renderPesoPage(){
         '<div class="imc-scale" aria-hidden="true">'+[15,18.5,25,30,40].map(function(v){return '<span style="left:'+((v-15)/25*100)+'%">'+fmtKg(v)+'</span>';}).join('')+'</div>';
     }
     h+='</div>';
+    // obiettivo e altezza si impostano nel Profilo: il collegamento porta direttamente li'
     var note=[];
-    if(!goal)note.push('Puoi impostare un peso obiettivo nelle Impostazioni.');
-    if(imc===null)note.push('Aggiungi la tua altezza nelle Impostazioni per vedere l’IMC.');
-    if(note.length)h+='<div class="list-f">'+note.join(' ')+'</div>';
+    if(!goal)note.push('un peso obiettivo');
+    if(imc===null)note.push('l’altezza per l’IMC');
+    if(note.length)h+='<div class="list-f">Puoi aggiungere '+note.join(' e ')+' in <button class="link-tx" type="button" data-a="open-settings-profilo">Impostazioni › Profilo</button>.</div>';
   }
   h+='<div class="list-h">Nuova pesata</div><div class="card">'+
     '<div class="peso-in"><input id="peso-inp" type="number" class="fi num" placeholder="'+(latest?fmtKg(latest.kg):'Peso')+'" step="0.1" min="20" max="300" inputmode="decimal" aria-label="Peso in kg" onkeydown="if(event.key===\'Enter\')addPeso()"/>'+
@@ -196,6 +197,7 @@ function renderHome(){
     var titolo=document.getElementById('home-title');
     var sub=document.getElementById('home-sub');
     if(titolo)titolo.textContent=S.settings.nome?'Ciao, '+S.settings.nome:'Ciao';
+    renderAvatar(document.getElementById('home-avatar'),S.settings.foto,S.settings.nome);
     if(sub)sub.textContent=GG[d.getDay()]+' '+d.getDate()+' '+MM[d.getMonth()];
 
     // Settimana corrente (lunedi-domenica) e mese

@@ -75,6 +75,9 @@ document.addEventListener('click',function(e){
     else if(a==='sess-min'){minimizeSession();}
     else if(a==='sess-max'){restoreSession();}
     else if(a==='peso-back'){go(_pesoFrom);}
+    else if(a==='set-pnl'){setPnl(id);}
+    else if(a==='set-back'){setPnl('');}
+    else if(a==='open-settings-profilo'){openSettings('profilo');}
   }catch(err){console.error('click handler error:',err);}
 });
 // Tab progressi
