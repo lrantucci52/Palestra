@@ -98,3 +98,13 @@
 /* Calcolatore IMC: la tua fascia evidenziata nella tabella */
 #bmi-result .cell.on{background:var(--fill2);}
 #bmi-result .cell.on .cell-t,#bmi-result .cell.on .cell-v{font-weight:600;color:var(--tx);}
+
+/* iPhone, app installata (iOS 26.1+): iOS sfuma da solo i primi ~32 px sotto la barra di stato
+   (effetto "Liquid Glass") e non si puo' spegnere dalla pagina. Titoli e pulsanti in alto scendono
+   sotto quella fascia, cosi' restano nitidi: pagine principali e intestazione dell'allenamento. */
+@supports (-webkit-touch-callout:none){
+  @media (display-mode:standalone){
+    .pg{padding-top:calc(var(--safe-t) + 32px);}
+    .s-nav{padding-top:calc(var(--safe-t) + 32px);min-height:calc(var(--safe-t) + 76px);}
+  }
+}
