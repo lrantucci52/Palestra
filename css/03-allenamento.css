@@ -184,3 +184,21 @@ body:has(.sess-mini.on) .undo{bottom:calc(var(--bot-h) + var(--nav-b) + 76px);}
 .ci-ic{width:24px;height:24px;border-radius:50%;background:var(--gn);color:var(--on-gn);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
 .ci-ic svg.i{width:14px;height:14px;stroke-width:2.6;}
 
+
+/* Esercizi apribili e chiudibili (Impostazioni › Allenamento): tocco sul nome; chiuso = intestazione, stato e avanzamento */
+.ex-tg{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:8px;transition:opacity .15s;}
+.ex-tg:active{opacity:.55;}
+.ex-tg:focus-visible{outline:2px solid var(--or);outline-offset:3px;}
+.ex-chev{display:inline-flex;vertical-align:1px;margin:0 5px 0 -1px;color:var(--mu);transition:transform .22s ease;}
+.ex-chev svg.i{width:15px;height:15px;stroke-width:2.6;}
+.ex-card.chiuso .ex-chev{transform:rotate(-90deg);}
+.ex-card.chiuso>:not(.ex-head):not(.ex-prog),.ex-card.chiuso .pills{display:none;}
+.ex-card.chiuso .ex-prog{margin:12px 0 2px;}
+.ex-st{display:inline-flex;align-items:center;gap:4px;font-weight:600;}
+.ex-st svg.i{width:15px;height:15px;stroke-width:2.8;}
+.ex-st.ok{color:var(--gn);}
+.ex-st.part{color:var(--or);}
+.ex-st.todo{color:var(--mu);font-weight:500;}
+.ex-card.apre>:not(.ex-head){animation:exIn .22s ease;}
+@keyframes exIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){.ex-card.apre>:not(.ex-head){animation:none;}.ex-chev{transition:none;}}

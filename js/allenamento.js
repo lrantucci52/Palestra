@@ -181,15 +181,21 @@ function exerciseHTML(e,ei){
   var pct=tot>0?Math.round((done/tot)*100):0;
   var _ssP=e.supersetGroup?_sess.esercizi.find(function(x,xi){return xi!==ei&&x.supersetGroup===e.supersetGroup;}):null;
   var html=_ssP?'<div class="ss-tag">'+ic('link')+'Superset con '+esc(_ssP.nome)+'</div>':'';
-  html+='<div class="ex-card" id="sess-es-'+ei+'">';
+  // esercizio apribile/chiudibile (Impostazioni › Allenamento): chiuso resta l'intestazione con lo stato delle serie
+  var chiudi=!S.settings||S.settings.esChiudibili!==false,ch=chiudi&&!!e.chiuso;
+  html+='<div class="ex-card'+(ch?' chiuso':'')+'" id="sess-es-'+ei+'">';
   // Intestazione
   // record: calcolato all'avvio secondo lo storico del programma (allenamenti ripresi da versioni vecchie: quello salvato)
   var _rec=e.recordKg>0?e.recordKg:(S.pr&&e.esercizioId&&S.pr[e.esercizioId]?+S.pr[e.esercizioId].peso||0:0);
   var _tRepStr=(e.target.repMode==='per_serie'&&e.target.rep&&String(e.target.rep).indexOf(',')>=0)?String(e.target.rep).split(',').join(', '):e.target.rep;
-  html+='<div class="ex-head"><div class="ex-hw">'+
-    '<div class="ex-title">'+(allDone?'<span class="ok">'+ic('check')+'</span> ':'')+esc(e.nome)+(e.presa?'<span class="pill">'+esc(e.presa)+'</span>':'')+'</div>'+
+  // stato delle serie, sempre chiaro anche a esercizio chiuso: completato, serie mancanti, da fare
+  var stato=allDone?'<span class="ex-st ok">'+ic('check')+'Completato</span>':
+    done>0?'<span class="ex-st part">'+done+' di '+tot+' serie fatte</span>':'<span class="ex-st todo">Da fare</span>';
+  html+='<div class="ex-head"><div class="ex-hw'+(chiudi?' ex-tg':'')+'"'+(chiudi?' role="button" tabindex="0" data-a="toggle-es" data-ei="'+ei+'" aria-expanded="'+(!ch)+'" aria-label="'+esc(e.nome)+(ch?', chiuso: tocca per aprire':', tocca per chiudere')+'"':'')+'>'+
+    '<div class="ex-title">'+(chiudi?'<span class="ex-chev" aria-hidden="true">'+ic('chevdown')+'</span>':'')+(allDone&&!ch?'<span class="ok">'+ic('check')+'</span> ':'')+esc(e.nome)+(e.presa?'<span class="pill">'+esc(e.presa)+'</span>':'')+'</div>'+
+    (ch?'<div class="ex-sub">'+stato+'<span>'+esc(e.target.serie)+' × '+esc(_tRepStr)+'</span></div>':
     '<div class="ex-sub"><span>'+esc(e.target.serie)+' × '+esc(_tRepStr)+'</span>'+(done>0?'<span><b>'+done+' di '+tot+'</b> fatte</span>':'')+
-      (_rec>0?'<span>Record '+fmtKg(_rec)+' kg</span>':'')+'</div>';
+      (_rec>0?'<span>Record '+fmtKg(_rec)+' kg</span>':'')+'</div>');
   var pills='';
   if(e.contrPeak)pills+='<span class="pill gn">'+ic('timer')+'Contrazione '+esc(e.contrPeakSec||2)+' s</span>';
   if(e.dropset)pills+='<span class="pill ind">'+ic('down')+'Dropset</span>';
@@ -402,6 +408,15 @@ function toggleWarmup(ei,si){
   if(row)row.classList.toggle('wu',s.warmup);
   var wb=document.getElementById('wb-'+ei+'-'+si);
   if(wb){wb.classList.toggle('on',s.warmup);wb.setAttribute('aria-pressed',s.warmup?'true':'false');}
+}
+// Apre o chiude un esercizio dell'allenamento (lo stato resta anche se l'app si chiude a meta')
+function toggleEs(ei){
+  if(!_sess||!_sess.esercizi[ei])return;
+  var e=_sess.esercizi[ei];e.chiuso=!e.chiuso;
+  var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
+  quickSaveSession();renderSessionPage();
+  if(sc)sc.scrollTop=sy;
+  var c=document.getElementById('sess-es-'+ei);if(c&&!e.chiuso)c.classList.add('apre');
 }
 function renderSessionPage(){
   try{
@@ -968,6 +983,7 @@ function saveSession(){
   _sess.note=(noteEl&&noteEl.value.trim())||'';
   if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
   var _prMsg=typeof _newPRs!=='undefined'&&_newPRs.length?(_newPRs.length===1?', 1 nuovo record':', '+_newPRs.length+' nuovi record'):'';_newPRs=[];
+  _sess.esercizi.forEach(function(e){delete e.chiuso;});   // aperto/chiuso serve solo durante l'allenamento
   S.sessioni.push(_sess);
   save();closeMo();
   document.getElementById('pg-session').classList.remove('on');
@@ -1474,6 +1490,7 @@ function _cleanDrag(){
 }
 function _endDrag(){
   _cleanDrag();
+  _sdBlockClick=Date.now()+700;   // il dito che si alza dopo il trascinamento non deve aprire o chiudere l'esercizio
   var fromEi=_dragState.originalEi;
   var toEi=_dragState.currentEi;
   if(toEi>=0&&toEi!==fromEi&&_sess){

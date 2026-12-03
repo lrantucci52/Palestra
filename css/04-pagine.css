@@ -177,3 +177,18 @@
 .nav-back svg.i{width:24px;height:24px;stroke-width:2.3;}
 .nav-back:active{opacity:.45;}
 .peso-chart{position:relative;height:170px;margin-top:12px;}
+/* schermi stretti: barra del recupero e timer dell'esercizio stanno nella riga con ogni scritta (anche "Reimposta") */
+@media(max-width:360px){
+  .rest-main{gap:8px;}
+  .rest-num{font-size:28px;}
+  .rest-actions{gap:6px;}
+  .rest-adj{min-width:36px;padding:0 6px;font-size:15px;}
+  .rest-toggle-btn{min-width:0;padding:0 12px;font-size:15px;}
+  #pg-session .ex-timer{gap:6px;padding-left:10px;}
+  .ex-timer .ext-ic{display:none;}
+  .ext-num{min-width:40px;font-size:16px;}
+  .ext-btn{min-width:34px;padding:0 7px;}
+  .ext-btn.main{min-width:0;padding:0 9px;}
+  .ext-btn,.ext-num{flex-shrink:0;}
+  .ext-track{min-width:0;}
+}

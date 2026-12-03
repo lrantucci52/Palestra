@@ -81,6 +81,8 @@ function openSettings(pnl){
   _tempFoto=fotoOk(S.settings.foto)?S.settings.foto:'';_setFotoUI();
   var _hdEl=document.getElementById('set-home-dettagli');
   if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
+  var _ecEl=document.getElementById('set-es-chiudibili');
+  if(_ecEl)_ecEl.checked=S.settings.esChiudibili!==false;
   var _hvEl=document.getElementById('set-home-dividi');
   if(_hvEl)_hvEl.checked=S.settings.homeDividi!==false;
   var _tlEl=document.getElementById('set-timer-last');
@@ -147,6 +149,9 @@ function saveSettings(){
   S.settings.foto=fotoOk(_tempFoto)?_tempFoto:'';
   var _hdS=document.getElementById('set-home-dettagli');
   S.settings.homeDettagli=!!(_hdS&&_hdS.checked);
+  var _ecS=document.getElementById('set-es-chiudibili');
+  if(_ecS)S.settings.esChiudibili=_ecS.checked;
+  if(_sess)renderSessionPage();   // allenamento in corso (ridotto): le nuove opzioni valgono subito
   var _hvS=document.getElementById('set-home-dividi');
   if(_hvS)S.settings.homeDividi=_hvS.checked;
   var _tlS=document.getElementById('set-timer-last');

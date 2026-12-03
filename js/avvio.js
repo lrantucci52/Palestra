@@ -39,6 +39,7 @@ document.addEventListener('click',function(e){
     else if(a==='save-giorno'){saveGiorno();}
     else if(a==='del-giorno'){delGiorno(id);}
     else if(a==='toggle-giorno'){toggleGiorno(id);}
+    else if(a==='toggle-es'){toggleEs(+btn.dataset.ei);}
     else if(a==='open-esercizio'){openEsercizio(btn.dataset.gid||'',id);}
     else if(a==='save-esercizio'){saveEsercizio();}
     else if(a==='del-esercizio'){delEsercizio(id);}
@@ -125,7 +126,8 @@ document.addEventListener('keydown',function(e){
   // Enter = completa prima serie non completata
   if(e.key==='Enter'&&document.getElementById('pg-session').classList.contains('on')){
     e.preventDefault();
-    var firstBtn=document.querySelector('#pg-session [data-a="toggle-set"]:not(.on)');
+    // la prima serie da fare tra quelle visibili (non negli esercizi chiusi)
+    var firstBtn=[...document.querySelectorAll('#pg-session [data-a="toggle-set"]:not(.on)')].find(function(b){return b.offsetParent!==null;});
     if(firstBtn){firstBtn.click();}
     return;
   }
