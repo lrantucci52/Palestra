@@ -13,9 +13,9 @@ function renderProgressi(){
     var _pl=document.getElementById('prog-peso-link');
     if(_pl){
       var _ps=_pesoSorted(),_lt=_ps.length?_ps[_ps.length-1]:null;
-      _pl.innerHTML='<div class="list peso-link"><div class="row has-ic" role="button" tabindex="0" data-pg="peso">'+
+      _pl.innerHTML='<div class="list peso-link"><div class="row has-ic" role="button" tabindex="0" data-pg="peso" aria-label="Peso corporeo: andamento, obiettivo, IMC e pesate">'+
         '<span class="row-ic" style="background:var(--ind-fill)">'+ic('scale')+'</span>'+
-        '<span class="row-main"><span class="row-t">Peso corporeo</span></span>'+
+        '<span class="row-main"><span class="row-t">Peso corporeo</span><span class="row-s">Andamento, obiettivo e pesate</span></span>'+
         (_lt?'<span class="row-val">'+fmtKg(_lt.kg)+' kg</span>':'')+'<span class="row-chev">'+ic('chev')+'</span></div></div>';
     }
     // Lista unica esercizi da sessioni + scheda, deduplicata per nome
@@ -201,7 +201,8 @@ function renderFrequenza(){
   el.innerHTML='<div class="stats mb"><div class="stat"><div class="stat-v">'+String(avg).replace('.',',')+'</div><div class="stat-l">A settimana, ultime 12</div></div>'+
     '<div class="stat"><div class="stat-v">'+best+'</div><div class="stat-l">Settimana migliore</div></div>'+
     '<div class="stat"><div class="stat-v">'+S.sessioni.length+'</div><div class="stat-l">Allenamenti in tutto</div></div></div>'+
-    '<div class="card mb chart-card"><canvas id="freq-chart" aria-label="Allenamenti per settimana"></canvas></div>';
+    '<div class="card mb chart-card"><canvas id="freq-chart" aria-label="Allenamenti per settimana"></canvas></div>'+
+    '<div class="hint p-hint">Quanti allenamenti hai fatto ogni settimana, nelle ultime 12. In verde le settimane che contano per le settimane di fila: almeno '+((S.settings&&S.settings.streakMinDays)||3)+' allenamenti (si cambia in Impostazioni \u203A Allenamento).</div>';
   setTimeout(function(){
     var canvas=document.getElementById('freq-chart');if(!canvas)return;
     if(freqChart)freqChart.destroy();

@@ -344,6 +344,19 @@ function _exFinish(t,ei,announce){
   updateExTimerDisplay(ei);
   if(announce)ping('Recupero finito');
 }
+// Ferma ogni recupero (dell'esercizio o della barra) e lo riporta a riposo, senza "Vai" ne' bip;
+// annulla anche la notifica di fine recupero gia' programmata
+function _fermaTimer(){
+  Object.keys(_exTimers).forEach(function(k){
+    var t=_exTimers[k];if(!t)return;
+    clearInterval(t.interval);t.interval=null;t.running=false;t.sec=t.total;
+    updateExTimerDisplay(+k);
+  });
+  clearInterval(_restInterval);_restInterval=null;
+  _activeExTimerKey=null;_restRunning=false;_restSec=_lastPreset;_restTotal=_lastPreset;
+  _releaseWakeLock();closeTimerFullscreen();
+  updateRestBar();
+}
 function stopExTimer(ei){
   if(!_exTimers[ei])_exTimers[ei]={sec:_lastPreset,total:_lastPreset,running:false,interval:null,endTime:0};
   var t=_exTimers[ei];
@@ -626,6 +639,15 @@ function ntfyGenTopic(){
   var inp=document.getElementById('set-ntfy-topic');if(!inp)return;
   var a=new Uint8Array(9);crypto.getRandomValues(a);
   inp.value='gymboard-'+Array.from(a,function(b){return (b%36).toString(36);}).join('');
+}
+// Copia il nome del canale, da incollare nell'app ntfy
+function ntfyCopia(){
+  var inp=document.getElementById('set-ntfy-topic');
+  var t=((inp&&inp.value)||'').trim();
+  if(!t)return ping('Prima premi Genera per creare il canale','err');
+  var ok=function(){ping('Canale copiato: incollalo nell\u2019app ntfy','ok');};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){inp.select();ping('Tieni premuto sul nome e scegli Copia','err');});}
+  else{inp.select();ping('Tieni premuto sul nome e scegli Copia','err');}
 }
 function ntfyTest(){
   var inp=document.getElementById('set-ntfy-topic');
@@ -932,13 +954,12 @@ function toggleSet(ei,si,force){
     // Timer grande (rest bar) NON parte in automatico — solo manuale
     // Timer per-esercizio parte in automatico
     if(_shouldExTimer){
-      // FIX4: autoTimerLastEx — check POSIZIONALE (ultimo esercizio + ultima serie per posizione)
-      var _autoOk=true;
-      if(S.settings&&S.settings.autoTimerLastEx===false){
-        // Blocca timer dopo l'ultima serie di QUALSIASI esercizio
-        if(si===_sess.esercizi[ei].serie.length-1)_autoOk=false;
-      }
-      if(_autoOk)startExTimer(ei,_rec);
+      // "Recupero anche dopo l'ultima serie" (Impostazioni › Allenamento), con ultima serie = quella che finisce
+      // l'esercizio, in qualunque ordine si segnino le serie:
+      // - attivo: il recupero dell'esercizio riparte da capo (gli altri timer si fermano);
+      // - spento: nessun recupero, e si ferma anche quello eventualmente ancora in corso.
+      if(_esFinito(_sess.esercizi[ei])&&S.settings&&S.settings.autoTimerLastEx===false)_fermaTimer();
+      else startExTimer(ei,_rec);
     }
   }
 }
@@ -1199,12 +1220,9 @@ function toggleDrop(ei,si,di){
   if(!_wasCompleted)_autoChiudi(_sess.esercizi[ei]);
   // Avvia timer solo se si è COMPLETATO l'ultimo drop (non se si sta de-completando)
   if(!_wasCompleted&&_allDropsDone){
-    // FIX4: autoTimerLastEx — check POSIZIONALE su ei, si, di
+    // stessa regola delle serie: drop che finisce l'esercizio e recupero dopo l'ultima serie spento = nessun timer
     var _autoDropOk=true;
-    if(S.settings&&S.settings.autoTimerLastEx===false){
-      // Blocca timer se ultima serie di qualsiasi esercizio (+ ultimo drop)
-      if(si===_sess.esercizi[ei].serie.length-1 && di===_s.drops.length-1)_autoDropOk=false;
-    }
+    if(S.settings&&S.settings.autoTimerLastEx===false&&_esFinito(_sess.esercizi[ei])){_autoDropOk=false;_fermaTimer();}
     if(_autoDropOk){
       // FIX2: passa il recupero esplicito per il dropset
       var _dropRec=(_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset;
@@ -1489,13 +1507,17 @@ function _initSessionPull(pg){
     var t=e.touches[0];
     if(!p.on){
       var dx=t.clientX-p.x,dy0=t.clientY-p.y;
-      if(Math.abs(dx)<8&&Math.abs(dy0)<8)return;
-      // solo verso il basso, ben verticale, e con la pagina ancora all'inizio
-      if(!(dy0>0&&dy0>Math.abs(dx)*1.2&&pg.scrollTop<=0)){p=null;return;}
-      p.on=true;p.y=t.clientY;
+      if(!dx&&!dy0)return;
+      // si decide al primo movimento: se aspettasse qualche pixel, l'iPhone avrebbe gia' iniziato il suo
+      // scorrimento (l'elastico in cima) e non lascerebbe piu' il gesto all'app
+      if(!(dy0>0&&dy0>=Math.abs(dx)&&pg.scrollTop<=0)){p=null;return;}
+      p.on=true;
       document.body.classList.add('sess-pull');pg.style.transition='none';
     }
     e.preventDefault();
+    // se poi il dito va chiaramente di lato (scorrimento su una serie), la pagina torna al suo posto
+    var sx=Math.abs(t.clientX-p.x);
+    if(sx>24&&sx>(t.clientY-p.y)*1.5){_pullAnnulla();return;}
     p.dy=Math.max(0,t.clientY-p.y);
     var now=Date.now();p.pts.push({dy:p.dy,t:now});
     while(p.pts.length>2&&now-p.pts[0].t>100)p.pts.shift();

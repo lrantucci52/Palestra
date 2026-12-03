@@ -244,3 +244,20 @@
 .tp-col.edit .tp-i.sel{visibility:hidden;}
 .tp-hint{text-align:center;font-size:13px;color:var(--mu);margin-top:10px;}
 .tp-sh{transition:transform .32s cubic-bezier(.32,.72,0,1);}
+/* rotelle: si muovono solo in verticale (l'effetto 3D allarga di poco i numeri: niente scorrimento di lato) */
+.tp-w{overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;}
+.tp-body{overflow:hidden;}
+.tp-bg,.tp-sh .sh-h,.tp-hint{touch-action:none;}
+.tp-i{margin:0 3px;}   /* i numeri inclinati restano dentro la rotella */
+/* Guida passo passo (es. come attivare l'app ntfy) */
+.set-h-sm{font-size:17px;margin:22px 2px 10px;}
+.steps{list-style:none;counter-reset:st;margin:0;padding:0;background:var(--cell);border-radius:12px;overflow:hidden;}
+.steps li{counter-increment:st;position:relative;padding:12px 14px 12px 50px;font-size:15px;line-height:1.4;color:var(--tx);}
+.steps li+li::after{content:'';position:absolute;top:0;left:50px;right:0;border-top:.5px solid var(--sep);}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:11px;width:24px;height:24px;border-radius:50%;
+  background:var(--or-fill);color:var(--or-tx);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;font-family:var(--font-num);}
+.steps b{font-weight:600;}
+/* canale ntfy: il nome su una riga intera, sotto "Genera" e "Copia" affiancati */
+#notif-ntfy .inline{flex-wrap:wrap;}
+#notif-ntfy .inline .fi{flex:1 1 100%;}
+#notif-ntfy .inline .btn{flex:1 1 0;}

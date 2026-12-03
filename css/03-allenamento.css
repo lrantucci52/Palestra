@@ -2,7 +2,7 @@
    I file css/ vanno caricati in ordine numerico: le regole dopo prevalgono su quelle prima. */
 /* ── Sessione ── */
 #pg-session{display:none;position:fixed;inset:0;z-index:500;background:var(--bg);overflow-y:auto;
-  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+  overscroll-behavior:none;-webkit-overflow-scrolling:touch;}   /* niente elastico in cima: trascinando giu' si riduce */
 #pg-session.on{display:block;}
 .s-top{position:sticky;top:0;z-index:20;background:var(--bar-bg);
   backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);

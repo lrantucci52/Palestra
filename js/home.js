@@ -32,6 +32,8 @@ function _pesoRefresh(){if(curPage==='peso')renderPesoPage();else if(curPage==='
 // Periodi per la variazione del peso (giorni; 0 = da sempre)
 // -1 = dal giorno scelto (periodo personalizzato)
 var PESO_PERIODI=[[30,'1 mese'],[90,'3 mesi'],[180,'6 mesi'],[365,'1 anno'],[0,'Tutto'],[-1,'Dal…']];
+// nomi nel menu "Confronto" della pagina del peso (stesso ordine)
+var PESO_PER_MENU={30:'Ultimo mese',90:'Ultimi 3 mesi',180:'Ultimi 6 mesi',365:'Ultimo anno',0:'Dall\u2019inizio','-1':'Da un giorno'};
 function setPesoPeriodo(giorni){
   if(!S.settings)S.settings={};
   S.settings.pesoPeriodo=giorni;save();renderPesoPage();
@@ -123,9 +125,11 @@ function renderPesoPage(){
       '<div class="stat"><div class="stat-v'+_pesoDiffCls(goal,t)+'">'+(diff===null?'–':_fmtDiff(diff)+'<span class="stat-u"> kg</span>')+'</div><div class="stat-l">'+t.lbl+'</div></div>'+
       '<div class="stat"><div class="stat-v">'+(imc!==null?fmtKg(imc):'–')+'</div><div class="stat-l">IMC'+(imc!==null?'<br>'+imcCat.toLowerCase():'')+'</div></div>'+
     '</div>';
-    h+='<div class="vol-toggle peso-per" role="group" aria-label="Periodo della variazione">'+PESO_PERIODI.map(function(o){
-      return '<button class="vol-btn'+(o[0]===per?' on':'')+'" type="button" aria-pressed="'+(o[0]===per)+'" onclick="setPesoPeriodo('+o[0]+')"'+(o[0]===-1?' aria-label="Dal giorno che scegli"':'')+'>'+o[1]+'</button>';}).join('')+'</div>';
-    if(per===-1)h+='<div class="peso-row"><label for="peso-dal-inp">Confronta dal</label><input id="peso-dal-inp" type="date" class="fi" value="'+esc(dal)+'" max="'+today()+'" onchange="setPesoDal(this.value)"/></div>';
+    // periodo del confronto: si vede solo quello scelto; toccandolo si apre il menu (la scelta resta salvata)
+    h+='<div class="peso-cf"><label class="peso-cf-r"><span class="peso-cf-l">Confronto</span><span class="cell-selw"><select class="cell-sel" id="peso-per-sel" onchange="setPesoPeriodo(+this.value)" aria-label="Periodo del confronto">'+
+      PESO_PERIODI.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===per?' selected':'')+'>'+PESO_PER_MENU[o[0]]+'</option>';}).join('')+'</select></span></label>';
+    if(per===-1)h+='<label class="peso-cf-r"><span class="peso-cf-l">Dal</span><input id="peso-dal-inp" type="date" class="fi" value="'+esc(dal)+'" max="'+today()+'" onchange="setPesoDal(this.value)" aria-label="Confronta dal giorno"/></label>';
+    h+='</div>';
     if(serie.length>1)h+='<div class="peso-chart"><canvas id="peso-chart-canvas" aria-label="Grafico del peso nel periodo"></canvas></div>';
     else h+='<div class="list-f" style="margin:4px 0 0">Servono almeno due pesate nel periodo per il grafico.</div>';
     if(goal){

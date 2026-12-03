@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=21"/>
-<link rel="stylesheet" href="css/02-layout.css?v=21"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=21"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=21"/>
-<link rel="stylesheet" href="css/05-timer.css?v=21"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=21"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=21"/>
+<link rel="stylesheet" href="css/01-tema.css?v=22"/>
+<link rel="stylesheet" href="css/02-layout.css?v=22"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=22"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=22"/>
+<link rel="stylesheet" href="css/05-timer.css?v=22"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=22"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=22"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -111,6 +111,7 @@
         </div>
       </div>
       <div id="prog-stats"></div>
+      <div class="hint p-hint">Il grafico mostra il peso più alto che hai usato in ogni allenamento per questo esercizio. Le serie di riscaldamento non contano.</div>
     </div>
     <div class="p-pnl" id="pnl-volume" role="tabpanel">
   <div class="vol-toggle">
@@ -119,6 +120,7 @@
     <button class="vol-btn" onclick="setVolMode('mese',this)">Mese</button>
   </div>
   <div id="vol-content"></div>
+  <div class="hint p-hint">Il volume è il lavoro fatto: peso × ripetizioni di tutte le serie completate, drop compresi e riscaldamento escluso. Se nel tempo cresce, stai facendo più lavoro.</div>
 </div>
     <div class="p-pnl" id="pnl-frequenza" role="tabpanel"><div id="freq-content"></div></div>
     <div class="p-pnl" id="pnl-1rm" role="tabpanel">
@@ -128,7 +130,8 @@
       <div class="vol-toggle" role="group" aria-label="Periodo"><button class="vol-btn on" onclick="set1RMPeriod(0,this)">Sempre</button><button class="vol-btn" onclick="set1RMPeriod(90,this)">3 mesi</button><button class="vol-btn" onclick="set1RMPeriod(180,this)">6 mesi</button></div>
       <div id="rm-content"></div>
     </div>
-    <div class="p-pnl" id="pnl-heatmap" role="tabpanel"><div id="prog-heatmap"></div></div>
+    <div class="p-pnl" id="pnl-heatmap" role="tabpanel"><div id="prog-heatmap"></div>
+      <div class="hint p-hint">I giorni in cui ti sei allenato hanno il colore del giorno della scheda; il puntino indica più allenamenti nello stesso giorno. Tocca un giorno per vedere l’allenamento.</div></div>
   </div>
 </div>
 <!-- SESSION OVERLAY -->
@@ -413,9 +416,18 @@
         <div class="inline">
           <input type="text" class="fi" id="set-ntfy-topic" placeholder="Es. gymboard-x7k2…" autocomplete="off" autocapitalize="off" spellcheck="false"/>
           <button class="btn bg2" type="button" onclick="ntfyGenTopic()">Genera</button>
+          <button class="btn bg2" type="button" onclick="ntfyCopia()">Copia</button>
         </div>
         <button class="btn bg2 btn-lg" type="button" onclick="ntfyTest()" style="margin-top:10px">Invia una notifica di prova</button>
-        <div class="hint">Iscriviti allo stesso canale nell'app ntfy (server ntfy.sh) per sentire la fine del recupero anche con lo schermo spento. Lascia vuoto per disattivare.</div></div>
+        <div class="hint">Con l'app ntfy senti la fine del recupero anche a telefono bloccato. Lascia vuoto il canale per disattivarla.</div>
+        <div class="set-h set-h-sm">Come si attiva</div>
+        <ol class="steps">
+          <li>Scarica dall'App Store l'app gratuita <b>ntfy</b>.</li>
+          <li>Qui sopra premi <b>Genera</b>: è il nome del tuo canale, tienilo per te. Poi premi <b>Copia</b>.</li>
+          <li>Nell'app ntfy tocca <b>+</b>, incolla il nome del canale (il server resta ntfy.sh) e tocca <b>Iscriviti</b>.</li>
+          <li>Se l'iPhone lo chiede, consenti le notifiche di ntfy. Con Full Immersion attiva, aggiungi ntfy alle app consentite.</li>
+          <li>Torna qui, premi <b>Salva</b> in alto, poi <b>Invia una notifica di prova</b>: deve arrivare nell'app ntfy.</li>
+        </ol></div>
     </div>
 
     <div class="set-pnl" id="set-p-aspetto">
@@ -549,14 +561,14 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=21"></script>
-<script src="js/dati.js?v=21"></script>
-<script src="js/home.js?v=21"></script>
-<script src="js/scheda.js?v=21"></script>
-<script src="js/storico.js?v=21"></script>
-<script src="js/progressi.js?v=21"></script>
-<script src="js/allenamento.js?v=21"></script>
-<script src="js/impostazioni.js?v=21"></script>
-<script src="js/avvio.js?v=21"></script>
+<script src="js/utils.js?v=22"></script>
+<script src="js/dati.js?v=22"></script>
+<script src="js/home.js?v=22"></script>
+<script src="js/scheda.js?v=22"></script>
+<script src="js/storico.js?v=22"></script>
+<script src="js/progressi.js?v=22"></script>
+<script src="js/allenamento.js?v=22"></script>
+<script src="js/impostazioni.js?v=22"></script>
+<script src="js/avvio.js?v=22"></script>
 </body>
 </html>

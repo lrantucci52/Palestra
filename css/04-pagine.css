@@ -192,3 +192,20 @@
   .ext-btn,.ext-num{flex-shrink:0;}
   .ext-track{min-width:0;}
 }
+
+/* Peso: periodo del confronto in una riga (menu), come nelle Impostazioni dell'iPhone */
+.peso-cf{margin:14px -16px 0;border-top:.5px solid var(--sep);}
+.peso-cf-r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:0 16px;position:relative;cursor:pointer;}
+.peso-cf-r+.peso-cf-r::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep);}
+.peso-cf-l{font-size:17px;color:var(--tx);letter-spacing:-.015em;flex-shrink:0;}
+.peso-cf .cell-selw{flex:1;min-width:0;}
+.peso-cf .fi{flex:0 1 170px;min-width:0;margin:0;text-align:center;min-height:36px;padding:6px 10px;}
+.peso-cf+.peso-chart{margin-top:4px;}
+/* Progressi: spiegazione breve sotto ogni grafico; riga del peso un po' piu' grande, con cosa contiene */
+.p-hint{margin:12px 6px 4px;}
+.peso-link .row{min-height:66px;padding-top:11px;padding-bottom:11px;}
+.peso-link .row-ic{width:36px;height:36px;border-radius:9px;}
+.peso-link .row-ic svg.i{width:21px;height:21px;}
+.peso-link .row-t{font-weight:600;}
+.peso-link .row-s{font-size:14px;}
+@media (max-width:360px){.peso-link .row-val{display:none;}}
