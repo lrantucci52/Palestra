@@ -202,19 +202,45 @@
 .home-av:active{opacity:.6;}
 .home-av:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
 
-/* Tempo a minuti e secondi: due menu (sull'iPhone la rotella), con le freccine su/giu' */
-.ms-pick{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;}
-.ms-w{position:relative;display:inline-flex;}
-.ms-sel{-webkit-appearance:none;appearance:none;border:none;outline:none;cursor:pointer;font:inherit;font-size:17px;
-  font-variant-numeric:tabular-nums;color:var(--tx);background:var(--fill2);border-radius:8px;height:34px;padding:0 24px 0 10px;}
-.ms-sel:focus-visible{outline:2px solid var(--or);outline-offset:1px;}
-.ms-w::after{content:'';position:absolute;right:8px;top:50%;width:8px;height:12px;transform:translateY(-50%);pointer-events:none;background:var(--mu);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M1 5 4.5 1.5 8 5M1 9l3.5 3.5L8 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M1 5 4.5 1.5 8 5M1 9l3.5 3.5L8 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;}
 #set-rest-pick{margin-left:auto;}
-@media (max-width:360px){.ms-sel{font-size:15px;padding:0 20px 0 8px;}.ms-w::after{right:6px;}.ms-pick{gap:4px;}}
 .set-lb{margin:0 4px 8px;}
 .set-lb+input+.vol-toggle{margin-bottom:0;}
-/* schermi stretti: i menu minuti/secondi vanno sotto la scritta, allineati a destra */
-@media (max-width:360px){.cell-in:has(.ms-pick){flex-wrap:wrap;row-gap:6px;}}
 .vol-toggle+.set-f{margin-top:8px;}
+
+/* Tempo a minuti e secondi: "pillola" grigia con il valore (come data e ora sull'iPhone); tocco = rotelle */
+.ms-btn{flex-shrink:0;border:none;cursor:pointer;font:inherit;font-family:var(--font-num);font-variant-numeric:tabular-nums;
+  font-size:17px;color:var(--tx);background:var(--fill);border-radius:8px;min-height:34px;padding:0 12px;-webkit-tap-highlight-color:transparent;}
+.ms-btn:active{opacity:.6;}
+.ms-btn:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+/* Foglio con le rotelle (minuti e secondi), sopra a tutto tranne il timer a schermo intero */
+.tp{position:fixed;inset:0;z-index:1500;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;}
+.tp-bg{position:absolute;inset:0;background:rgba(0,0,0,.4);opacity:0;transition:opacity .25s;}
+.tp-sh{position:relative;width:100%;max-width:640px;background:var(--sheet);border-radius:14px 14px 0 0;padding:6px 16px calc(22px + var(--safe-b));
+  transform:translateY(100%);transition:transform .32s cubic-bezier(.32,.72,0,1);}
+.tp.open{pointer-events:auto;}
+.tp.open .tp-bg{opacity:1;}
+.tp.open .tp-sh{transform:none;}
+@media (min-width:700px){.tp{align-items:center;}.tp-sh{border-radius:16px;max-width:420px;}}
+.tp-body{position:relative;display:flex;justify-content:center;gap:8px;height:238px;margin-top:8px;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);}
+.tp-band{position:absolute;left:0;right:0;top:50%;height:34px;transform:translateY(-50%);background:var(--fill2);border-radius:9px;pointer-events:none;}
+.tp-col{position:relative;display:flex;align-items:center;width:120px;}
+.tp-w{position:relative;width:64px;height:238px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;perspective:900px;outline:none;}
+.tp-w::-webkit-scrollbar{display:none;}
+.tp-w:focus-visible{box-shadow:inset 0 0 0 2px var(--or);border-radius:9px;}
+.tp-pad{height:102px;}
+.tp-i{height:34px;line-height:34px;text-align:right;padding-right:6px;scroll-snap-align:center;font-family:var(--font-num);
+  font-variant-numeric:tabular-nums;font-size:22px;color:var(--tx);cursor:pointer;backface-visibility:hidden;user-select:none;-webkit-user-select:none;}
+.tp-i.sel{font-weight:500;}
+.tp-u{font-size:17px;font-weight:600;color:var(--tx);margin-left:4px;}
+@media (prefers-reduced-motion:reduce){.tp-sh,.tp-bg{transition:none;}}
+/* scrittura a mano sulla rotella: il numero al centro diventa un campo (arancione, con il cursore) */
+.tp-in{display:none;position:absolute;left:0;top:50%;transform:translateY(-50%);width:64px;height:34px;margin:0;padding:0 6px 0 0;border:none;
+  background:none;outline:none;text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:22px;font-weight:600;
+  color:var(--or);caret-color:var(--or);-webkit-appearance:none;appearance:none;border-radius:0;}
+.tp-in::placeholder{color:var(--or);opacity:.45;}
+.tp-col.edit .tp-in{display:block;}
+.tp-col.edit .tp-i.sel{visibility:hidden;}
+.tp-hint{text-align:center;font-size:13px;color:var(--mu);margin-top:10px;}
+.tp-sh{transition:transform .32s cubic-bezier(.32,.72,0,1);}

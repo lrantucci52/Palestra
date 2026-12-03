@@ -84,7 +84,7 @@ function openSettings(pnl){
   var nEl=document.getElementById('set-nome');
   if(nEl)nEl.value=S.settings.nome||'';
   var rEl=document.getElementById('set-rest-pick');
-  if(rEl)rEl.innerHTML=minSecHTML('set-rest',S.settings.restTimer||90,'_setRiepilogo()','Recupero predefinito');
+  if(rEl)rEl.innerHTML=minSecHTML('set-rest',S.settings.restTimer||90,'_setRiepilogo','Recupero');
   setRestBarOpt(S.settings.restBar);
   var aEl2=document.getElementById('set-altezza');
   if(aEl2)aEl2.value=S.settings.altezza||'';
@@ -155,7 +155,7 @@ function saveSettings(){
   if(!S.settings)S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
   var nEl=document.getElementById('set-nome');
   var _rest=minSecVal('set-rest');
-  if(document.getElementById('set-rest-m')&&_rest<10){if(typeof setPnl==='function')setPnl('allenamento');return ping('Il recupero predefinito deve essere di almeno 10 secondi','err');}
+  if(document.getElementById('set-rest')&&_rest<10){if(typeof setPnl==='function')setPnl('allenamento');return ping('Il recupero predefinito deve essere di almeno 10 secondi','err');}
   S.settings.nome=(nEl&&nEl.value.trim())||'';
   S.settings.restTimer=_rest||S.settings.restTimer||90;
   var _rbS=document.getElementById('set-rest-bar');

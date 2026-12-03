@@ -70,20 +70,127 @@ function renderAvatar(el,foto,nome){
   var ini=p.length?(p[0].charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase():'';
   if(ini)el.textContent=ini;else el.innerHTML=ic('user');
 }
-// Selettore del tempo a minuti e secondi (sull'iPhone si apre la rotella): due menu affiancati
+// ── Tempo a minuti e secondi, come il Timer dell'iPhone ──
+// Il valore e' in una "pillola" (es. 1:30); toccandola si apre un foglio con due rotelle (minuti e secondi).
+function fmtMinSec(sec){sec=Math.max(0,Math.round(+sec||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+function _minSecLbl(sec){var m=Math.floor(sec/60),s=sec%60;return (m?m+(m===1?' minuto':' minuti'):'')+(m&&s?' e ':'')+(s||!m?s+(s===1?' secondo':' secondi'):'');}
+// onch: nome di una funzione da chiamare quando il valore cambia (senza parentesi)
 function minSecHTML(id,sec,onch,lbl){
-  sec=Math.max(0,Math.round(+sec||0));var m=Math.floor(sec/60),s=sec%60,h='';
-  var opt=function(v,t,on){return '<option value="'+v+'"'+(on?' selected':'')+'>'+t+'</option>';};
-  var mo='';for(var i=0;i<=10;i++)mo+=opt(i,i+' min',i===m);if(m>10)mo+=opt(m,m+' min',true);
-  var so='';for(var j=0;j<60;j+=5)so+=opt(j,j+' s',j===s);if(s%5)so+=opt(s,s+' s',true);
-  h='<span class="ms-pick" role="group" aria-label="'+esc(lbl||'Tempo')+'">'+
-    '<span class="ms-w"><select class="ms-sel" id="'+id+'-m" aria-label="Minuti"'+(onch?' onchange="'+onch+'"':'')+'>'+mo+'</select></span>'+
-    '<span class="ms-w"><select class="ms-sel" id="'+id+'-s" aria-label="Secondi"'+(onch?' onchange="'+onch+'"':'')+'>'+so+'</select></span></span>';
-  return h;
+  sec=Math.max(0,Math.round(+sec||0));
+  return '<button type="button" class="ms-btn" id="'+id+'" data-sec="'+sec+'" data-lbl="'+esc(lbl||'Tempo')+'"'+(onch?' data-onch="'+esc(onch)+'"':'')+
+    ' onclick="msApri(this)" aria-label="'+esc(lbl||'Tempo')+': '+_minSecLbl(sec)+'">'+fmtMinSec(sec)+'</button>';
 }
-function minSecVal(id){
-  var m=document.getElementById(id+'-m'),s=document.getElementById(id+'-s');
-  if(!m||!s)return 0;return (parseInt(m.value,10)||0)*60+(parseInt(s.value,10)||0);
+function minSecVal(id){var b=document.getElementById(id);return b?(parseInt(b.dataset.sec,10)||0):0;}
+var TP_H=34,TP_MAXM=15;   // altezza di una riga della rotella; minuti massimi
+var _tp=null;             // pillola che ha aperto le rotelle
+function msApri(btn){
+  _tp=btn;
+  var el=document.getElementById('tpick');
+  if(!el){
+    el=document.createElement('div');el.id='tpick';el.className='tp';
+    el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','tp-t');
+    var col=function(id,n,u,lbl){var h='';for(var i=0;i<n;i++)h+='<div class="tp-i" data-v="'+i+'">'+i+'</div>';
+      return '<div class="tp-col"><div class="tp-w" id="'+id+'" tabindex="0" role="spinbutton" aria-label="'+lbl+'" aria-valuemin="0" aria-valuemax="'+(n-1)+'"><div class="tp-pad"></div>'+h+'<div class="tp-pad"></div></div>'+
+        '<input class="tp-in" id="'+id+'-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Scrivi i '+lbl.toLowerCase()+'"/>'+
+        '<span class="tp-u" aria-hidden="true">'+u+'</span></div>';};
+    el.innerHTML='<div class="tp-bg" data-tp="no"></div><div class="tp-sh">'+
+      '<div class="sh-h"><button class="sh-l" type="button" data-tp="no">Annulla</button><div class="sh-t" id="tp-t"></div><button class="sh-r" type="button" data-tp="ok">Fine</button></div>'+
+      '<div class="tp-body"><div class="tp-band" aria-hidden="true"></div>'+col('tp-m',TP_MAXM+1,'min','Minuti')+col('tp-s',60,'s','Secondi')+'</div>'+
+      '<div class="tp-hint">Tocca il numero al centro per scriverlo</div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click',function(e){
+      var a=e.target.closest('[data-tp]');if(a){if(a.dataset.tp==='ok')_tpOk();else _tpChiudi();return;}
+      var it=e.target.closest('.tp-i');
+      if(it){if(it.classList.contains('sel'))_tpScrivi(it.parentNode);else _tpVai(it.parentNode,+it.dataset.v,true);}
+    });
+    // scrittura a mano: solo cifre; dai minuti si passa da soli ai secondi
+    ['tp-m','tp-s'].forEach(function(id){
+      var inp=document.getElementById(id+'-in'),w=document.getElementById(id);
+      inp.addEventListener('input',function(){
+        inp.value=inp.value.replace(/\D/g,'').slice(0,2);var v=inp.value;
+        if(id==='tp-m'&&(v.length===2||(v.length===1&&+v>1)))_tpScrivi(document.getElementById('tp-s'));
+        else if(id==='tp-s'&&v.length===2)inp.blur();
+      });
+      inp.addEventListener('keydown',function(e){
+        if(e.key==='Enter'){e.preventDefault();if(id==='tp-m')_tpScrivi(document.getElementById('tp-s'));else inp.blur();}
+      });
+      inp.addEventListener('blur',function(){_tpFissa(w);});
+    });
+    // con la tastiera aperta il foglio sale sopra la tastiera (le rotelle restano visibili)
+    if(window.visualViewport){
+      var kb=function(){var sh=el.querySelector('.tp-sh');if(!el.classList.contains('open')){sh.style.transform='';return;}
+        var h=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);
+        sh.style.transform=h>40?'translateY('+(-h)+'px)':'';};
+      window.visualViewport.addEventListener('resize',kb);window.visualViewport.addEventListener('scroll',kb);
+    }
+    ['tp-m','tp-s'].forEach(function(id){
+      var w=document.getElementById(id),raf=0;
+      w.addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(function(){raf=0;_tpDisegna(w);});},{passive:true});
+      w.addEventListener('keydown',function(e){
+        var v=_tpVal(w);
+        if(e.key==='ArrowUp'){e.preventDefault();_tpVai(w,v-1,true);}
+        else if(e.key==='ArrowDown'){e.preventDefault();_tpVai(w,v+1,true);}
+      });
+    });
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el.classList.contains('open')){e.stopPropagation();_tpChiudi();}},true);
+  }
+  var sec=parseInt(btn.dataset.sec,10)||0,m=Math.min(TP_MAXM,Math.floor(sec/60)),s=sec%60;
+  document.getElementById('tp-t').textContent=btn.dataset.lbl||'Tempo';
+  el.classList.add('open');
+  var ae=document.activeElement;if(ae&&ae.blur&&ae!==document.body)ae.blur();
+  requestAnimationFrame(function(){
+    _tpVai(document.getElementById('tp-m'),m,false);_tpVai(document.getElementById('tp-s'),s,false);
+    var w=document.getElementById('tp-m');if(w)w.focus({preventScroll:true});
+  });
+}
+function _tpVal(w){return Math.max(0,Math.min(w.querySelectorAll('.tp-i').length-1,Math.round(w.scrollTop/TP_H)));}
+function _tpVai(w,v,anim){
+  var n=w.querySelectorAll('.tp-i').length;v=Math.max(0,Math.min(n-1,v));
+  if(anim&&w.scrollTo)w.scrollTo({top:v*TP_H,behavior:'smooth'});else w.scrollTop=v*TP_H;
+  _tpDisegna(w);
+}
+// effetto rotella: le righe lontane dal centro si inclinano e sbiadiscono
+function _tpDisegna(w){
+  var st=w.scrollTop,items=w.querySelectorAll('.tp-i'),v=_tpVal(w);
+  items.forEach(function(it,i){
+    var d=i-st/TP_H,ad=Math.min(Math.abs(d),4);
+    it.style.transform='rotateX('+(-Math.max(-75,Math.min(75,d*21)))+'deg)';
+    it.style.opacity=String(Math.max(0.18,1-ad*0.27));
+    it.classList.toggle('sel',i===v);
+  });
+  if(w.getAttribute('aria-valuenow')!==String(v)){
+    w.setAttribute('aria-valuenow',v);w.setAttribute('aria-valuetext',v+(w.id==='tp-m'?' minuti':' secondi'));
+  }
+}
+// Tocco sul numero al centro: si scrive a mano (tastiera numerica); il numero diventa arancione
+function _tpScrivi(w){
+  var col=w.parentNode,inp=document.getElementById(w.id+'-in');if(!inp)return;
+  // l'altra rotella, se si stava scrivendo li', tiene il numero scritto
+  document.querySelectorAll('#tpick .tp-col.edit').forEach(function(c){if(c!==col)_tpFissa(c.querySelector('.tp-w'));});
+  inp.value='';inp.placeholder=String(_tpVal(w));col.classList.add('edit');inp.focus();
+}
+// Fine della scrittura: il numero scritto (entro i limiti) diventa il valore della rotella
+function _tpFissa(w){
+  var col=w.parentNode,inp=document.getElementById(w.id+'-in');
+  if(!col.classList.contains('edit'))return;
+  col.classList.remove('edit');
+  if(inp.value!==''){var max=w.querySelectorAll('.tp-i').length-1;_tpVai(w,Math.min(max,parseInt(inp.value,10)||0),false);}
+  inp.value='';
+}
+function _tpChiudi(){
+  var el=document.getElementById('tpick');if(el)el.classList.remove('open');
+  document.querySelectorAll('#tpick .tp-col.edit').forEach(function(c){c.classList.remove('edit');});
+  var sh=el&&el.querySelector('.tp-sh');if(sh)sh.style.transform='';
+  if(_tp&&_tp.focus)_tp.focus({preventScroll:true});
+  _tp=null;
+}
+function _tpOk(){
+  if(!_tp)return _tpChiudi();
+  ['tp-m','tp-s'].forEach(function(id){_tpFissa(document.getElementById(id));});   // numero scritto e non ancora confermato
+  var m=_tpVal(document.getElementById('tp-m')),s=_tpVal(document.getElementById('tp-s')),sec=m*60+s,b=_tp;
+  b.dataset.sec=sec;b.textContent=fmtMinSec(sec);b.setAttribute('aria-label',(b.dataset.lbl||'Tempo')+': '+_minSecLbl(sec));
+  _tpChiudi();
+  var f=b.dataset.onch;if(f&&typeof window[f]==='function')window[f]();
 }
 function ic(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(_IC[n]||'')+'</svg>';}
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
