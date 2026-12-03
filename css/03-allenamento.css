@@ -150,7 +150,9 @@
 /* ── Allenamento aperto: le pagine sotto non ci sono ──
    Su iPhone, aprendo e chiudendo la tastiera, la pagina sotto poteva comparire in fondo
    all'allenamento o al timer a schermo intero. */
-body:has(#pg-session.on) #mn,body:has(#pg-session.on) .bot-nav,body:has(#pg-session.on) .sess-mini{display:none;}
+body:not(.sess-pull):has(#pg-session.on) #mn,body:not(.sess-pull):has(#pg-session.on) .bot-nav,body:has(#pg-session.on) .sess-mini{display:none;}
+/* trascinando l'allenamento verso il basso: diventa un foglio con gli angoli arrotondati e sotto si vede la Home */
+body.sess-pull #pg-session{border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.28);}
 /* Intestazione: freccina per ridurre l'allenamento accanto a "Esci" */
 .s-nav-l{display:flex;align-items:center;gap:2px;justify-self:start;}
 .s-min{width:36px;height:36px;}

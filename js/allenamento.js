@@ -1472,6 +1472,54 @@ function _initSessionDrag(){
     clearTimeout(_dragState.holdTimer);
     _cleanDrag();_dragState=null;
   },{passive:true});
+  _initSessionPull(pg);
+}
+// Trascinando verso il basso dall'inizio della pagina l'allenamento si riduce, come il timer a schermo intero
+// (stesse soglie); sotto si vede la Home. Se la pagina non e' all'inizio, il dito la fa scorrere come sempre.
+function _initSessionPull(pg){
+  var p=null;
+  pg.addEventListener('touchstart',function(e){
+    p=null;
+    if(e.touches.length!==1||pg.scrollTop>0||e.target.closest('input,textarea,select'))return;
+    p={x:e.touches[0].clientX,y:e.touches[0].clientY,dy:0,on:false,pts:[]};
+  },{passive:true});
+  pg.addEventListener('touchmove',function(e){
+    if(!p)return;
+    if((_dragState&&_dragState.dragging)||e.touches.length!==1){_pullAnnulla();return;}
+    var t=e.touches[0];
+    if(!p.on){
+      var dx=t.clientX-p.x,dy0=t.clientY-p.y;
+      if(Math.abs(dx)<8&&Math.abs(dy0)<8)return;
+      // solo verso il basso, ben verticale, e con la pagina ancora all'inizio
+      if(!(dy0>0&&dy0>Math.abs(dx)*1.2&&pg.scrollTop<=0)){p=null;return;}
+      p.on=true;p.y=t.clientY;
+      document.body.classList.add('sess-pull');pg.style.transition='none';
+    }
+    e.preventDefault();
+    p.dy=Math.max(0,t.clientY-p.y);
+    var now=Date.now();p.pts.push({dy:p.dy,t:now});
+    while(p.pts.length>2&&now-p.pts[0].t>100)p.pts.shift();
+    pg.style.transform=p.dy?'translateY('+p.dy+'px)':'';
+  },{passive:false});
+  var fine=function(){
+    if(!p)return;
+    if(!p.on){p=null;return;}
+    var dy=p.dy,q=p.pts,v=q.length>1?(q[q.length-1].dy-q[0].dy)/Math.max(1,q[q.length-1].t-q[0].t):0;p=null;
+    if(dy>8)_sdBlockClick=Date.now()+400;   // il dito che si alza non preme pulsanti
+    if(dy>Math.min(140,window.innerHeight*.18)||(dy>40&&v>.5)){
+      pg.style.transition='transform .28s cubic-bezier(.32,.72,0,1)';pg.style.transform='translateY(100%)';
+      setTimeout(function(){minimizeSession();pg.style.transition='';pg.style.transform='';document.body.classList.remove('sess-pull');},280);
+    } else {
+      pg.style.transition='transform .3s cubic-bezier(.32,.72,0,1)';pg.style.transform='';
+      setTimeout(function(){if(!p){pg.style.transition='';document.body.classList.remove('sess-pull');}},300);
+    }
+  };
+  var _pullAnnulla=function(){
+    if(p&&p.on){pg.style.transition='transform .3s cubic-bezier(.32,.72,0,1)';pg.style.transform='';setTimeout(function(){if(!p)document.body.classList.remove('sess-pull');},300);}
+    p=null;
+  };
+  pg.addEventListener('touchend',fine,{passive:true});
+  pg.addEventListener('touchcancel',_pullAnnulla,{passive:true});
 }
 function _startDrag(card,x,y){
   if(!_dragState)return;
