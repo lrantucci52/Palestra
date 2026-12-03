@@ -73,3 +73,28 @@
 .per-serie-num{font-family:var(--font-num);}
 .per-serie-row select{padding:0 10px;}
 
+
+/* ── Rifiniture grafiche ── */
+/* Progressi: voci del selettore larghe quanto il loro testo, con spazi uguali tra loro */
+.p-tab{flex:1 1 auto;}
+/* Etichette sotto i numeri: se vanno a capo, righe di lunghezza simile ("Settimana / di fila") */
+.stat-l{text-wrap:balance;}
+/* Riepilogo di fine allenamento (4 caselle): il volume ha piu' spazio e non esce dal bordo */
+.sum-stats .stat:first-child:nth-last-child(4)~.stat:last-child{flex:1.4;}
+.sum-stats .stat:first-child:nth-last-child(4),.sum-stats .stat:first-child:nth-last-child(4)~.stat{padding:0 10px;}
+/* Allenamento: sotto il nome, ogni informazione resta intera ("Record 75 kg" non si spezza) */
+.ex-sub{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:2px;}
+.ex-sub span{white-space:nowrap;}
+.ex-sub span+span{margin-left:0;}
+/* Confronto con l'ultima volta (su, giu', uguale) sotto il numero della serie: piu' leggibile */
+.set-n .up,.set-n .dn,.set-n .eq{font-size:12px;font-weight:700;line-height:1;margin-top:3px;}
+/* Storico: ricerca e scelta del giorno alte uguali */
+.search .fi{min-height:44px;}
+/* Opzioni avanzate: freccina in stile iPhone che ruota quando la sezione e' aperta */
+#es-adv-arrow{font-size:0;width:12px;height:12px;display:inline-flex;align-items:center;justify-content:center;transition:transform .2s;}
+#es-adv-arrow::before{content:'';width:7px;height:7px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:translateY(-2px) rotate(45deg);}
+.adv-tg:has(+ #es-adv-section:not([style*="none"])) #es-adv-arrow{transform:rotate(180deg);}
+@media (prefers-reduced-motion:reduce){#es-adv-arrow{transition:none;}}
+/* Calcolatore IMC: la tua fascia evidenziata nella tabella */
+#bmi-result .cell.on{background:var(--fill2);}
+#bmi-result .cell.on .cell-t,#bmi-result .cell.on .cell-v{font-weight:600;color:var(--tx);}

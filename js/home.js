@@ -202,6 +202,9 @@ function calcolaBMI(){
   var valEl=document.getElementById('bmi-val');
   var catEl=document.getElementById('bmi-cat');
   var piEl=document.getElementById('bmi-peso-ideale');
+  // la fascia del risultato resta evidenziata nella tabella
+  var _band=bmi<18.5?0:bmi<25?1:bmi<30?2:3;
+  document.querySelectorAll('#bmi-result .cell').forEach(function(c,i){c.classList.toggle('on',i===_band);});
   if(valEl){valEl.textContent=fmtKg(bmi);valEl.style.color='';}
   if(catEl){catEl.textContent=cat;catEl.style.color=col;}
   var piMin=+(18.5*h*h).toFixed(1),piMax=+(24.9*h*h).toFixed(1);
