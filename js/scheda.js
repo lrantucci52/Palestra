@@ -268,7 +268,9 @@ function openCircuito(gId,id){
   document.getElementById('ci-nome').value=(c&&c.nome&&c.nome!=='Circuito')?c.nome:'';
   document.getElementById('ci-giri').value=(c&&+c.giri)||3;
   document.getElementById('ci-pes').innerHTML=minSecHTML('ci-pausa-es',c&&+c.pausaEs?+c.pausaEs:15,'','Pausa tra gli esercizi');
-  document.getElementById('ci-ptipo').value=!c?'uguale':c.pausaUguale===false?'diversa':+c.pausaEs?'uguale':'nessuna';
+  // pausa tra gli esercizi: interruttore (spento = nessuna pausa), poi uguale per tutti o diversa per ognuno
+  document.getElementById('ci-pausa-on').checked=!c||c.pausaUguale===false||+c.pausaEs>0;
+  document.getElementById('ci-ptipo').value=c&&c.pausaUguale===false?'diversa':'uguale';
   document.getElementById('ci-pgiro').innerHTML=minSecHTML('ci-pausa-giro',c?+c.pausaGiro||0:90,'','Pausa a fine giro');
   document.getElementById('ci-id').value=id||'';document.getElementById('ci-gid').value=gId;
   document.getElementById('ci-del').style.display=c?'':'none';
@@ -279,10 +281,12 @@ function openCircuito(gId,id){
   ciPauseVis();
   openMo('mo-circuito');
 }
-// Pausa tra gli esercizi: nessuna, una per tutti, oppure "Pausa dopo" sotto ogni esercizio
+// Pausa tra gli esercizi: nessuna (interruttore spento), una per tutti, oppure "Pausa dopo" sotto ogni esercizio
 // (non sotto l'ultimo: li' c'e' la pausa di fine giro)
+function _ciPTipo(){return document.getElementById('ci-pausa-on').checked?document.getElementById('ci-ptipo').value:'nessuna';}
 function ciPauseVis(){
-  var t=document.getElementById('ci-ptipo').value;
+  var t=_ciPTipo();
+  document.getElementById('ci-ptipo-row').style.display=t==='nessuna'?'none':'';
   document.getElementById('ci-pes-row').style.display=t==='uguale'?'':'none';
   document.getElementById('ci-list').classList.toggle('ci-diverse',t==='diversa');
 }
@@ -321,7 +325,7 @@ function saveCircuito(){
   var vecchio=_trovaEs(gId,id),prima={};((vecchio&&vecchio.esercizi)||[]).forEach(function(x){prima[x.id]=x;});
   var giri=Math.round(+document.getElementById('ci-giri').value||0);
   if(!(giri>=1&&giri<=20)){var gi=document.getElementById('ci-giri');gi.classList.add('err');setTimeout(function(){gi.classList.remove('err');},1600);return ping('Giri: da 1 a 20','err');}
-  var pt=document.getElementById('ci-ptipo').value,es=[],errore='',uguale=pt!=='diversa';
+  var pt=_ciPTipo(),es=[],errore='',uguale=pt!=='diversa';
   document.querySelectorAll('#ci-list .ci-m').forEach(function(r){
     var nome=r.querySelector('.ci-n').value.trim(),v=r.querySelector('.ci-v').value.trim(),t=r.querySelector('.ci-u').value==='tempo';
     var ns=r.querySelector('.ci-s').value.trim();

@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=30"/>
-<link rel="stylesheet" href="css/02-layout.css?v=30"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=30"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=30"/>
-<link rel="stylesheet" href="css/05-timer.css?v=30"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=30"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=30"/>
+<link rel="stylesheet" href="css/01-tema.css?v=31"/>
+<link rel="stylesheet" href="css/02-layout.css?v=31"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=31"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=31"/>
+<link rel="stylesheet" href="css/05-timer.css?v=31"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=31"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=31"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -292,9 +292,11 @@
     <div class="cells">
       <label class="cell cell-in"><span class="cell-t">Giri</span>
         <span class="cell-fw"><input class="cell-fi num" id="ci-giri" type="number" placeholder="3" min="1" max="20" inputmode="numeric"/></span></label>
-      <label class="cell cell-in"><span class="cell-t">Pausa tra gli esercizi</span>
+      <div class="cell"><span class="cell-t">Pausa tra gli esercizi</span>
+        <label class="sw"><input type="checkbox" id="ci-pausa-on" aria-label="Pausa tra gli esercizi" onchange="ciPauseVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      <label class="cell cell-in" id="ci-ptipo-row"><span class="cell-t">Pausa</span>
         <span class="cell-selw"><select class="cell-sel" id="ci-ptipo" onchange="ciPauseVis()">
-          <option value="nessuna">Nessuna</option><option value="uguale">Uguale per tutti</option><option value="diversa">Diversa per ognuno</option>
+          <option value="uguale">Uguale per tutti</option><option value="diversa">Diversa per ognuno</option>
         </select></span></label>
       <div class="cell cell-in" id="ci-pes-row"><span class="cell-t">Durata della pausa</span><span id="ci-pes"></span></div>
       <div class="cell cell-in"><span class="cell-t">Pausa a fine giro</span><span id="ci-pgiro"></span></div>
@@ -651,14 +653,14 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=30"></script>
-<script src="js/dati.js?v=30"></script>
-<script src="js/home.js?v=30"></script>
-<script src="js/scheda.js?v=30"></script>
-<script src="js/storico.js?v=30"></script>
-<script src="js/progressi.js?v=30"></script>
-<script src="js/allenamento.js?v=30"></script>
-<script src="js/impostazioni.js?v=30"></script>
-<script src="js/avvio.js?v=30"></script>
+<script src="js/utils.js?v=31"></script>
+<script src="js/dati.js?v=31"></script>
+<script src="js/home.js?v=31"></script>
+<script src="js/scheda.js?v=31"></script>
+<script src="js/storico.js?v=31"></script>
+<script src="js/progressi.js?v=31"></script>
+<script src="js/allenamento.js?v=31"></script>
+<script src="js/impostazioni.js?v=31"></script>
+<script src="js/avvio.js?v=31"></script>
 </body>
 </html>

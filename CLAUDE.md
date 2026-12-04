@@ -113,7 +113,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `modo`; si disegna come un blocco per giri (`circuitoHTML`), ordine e pause in `_circProssima`/`_circDopo`,
   esercizi a tempo con `ciTempo` (conto alla rovescia, non segna la serie da solo). Il cardio: `cardioHTML`,
   valori vuoti = "come da scheda" (`_cardioTesto`). Impostazione `cardioParametri` (spento = solo "Fatto").
-- Pausa tra gli esercizi del circuito: menu Nessuna (`pausaEs:0`) / Uguale per tutti / Diversa per ognuno (`ci-ptipo`).
+- Pausa tra gli esercizi del circuito: interruttore `ci-pausa-on` (spento = nessuna pausa, `pausaEs:0`); acceso: menu
+  `ci-ptipo` Uguale per tutti (con la durata) / Diversa per ognuno (`_ciPTipo`).
 - Test: `t_circuito`. Fogli che si chiudono trascinando verso il basso: `_initSheetPull` (test `t_fogli`).
 - Esercizi **a corpo libero** (`corpoLibero:true`, interruttore nel foglio esercizio, copiato nella sessione): il peso e'
   solo quello aggiunto e facoltativo ("+kg", "+10 kg" in serie, ultima volta, Storico, record); niente avviso "Manca il peso".
