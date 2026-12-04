@@ -44,6 +44,7 @@ document.addEventListener('click',function(e){
     else if(a==='toggle-es'){toggleEs(+btn.dataset.ei);}
     else if(a==='open-esercizio'){openEsercizio(btn.dataset.gid||'',id);}
     else if(a==='add-es'){aggiungiEs(btn.dataset.gid||'');}
+    else if(a==='add-scheda'){aggiungiScheda();}
     else if(a==='toggle-cardio'){toggleCardio(+btn.dataset.ei);}
     else if(a==='ci-giro'){ciGiro(id);}
     else if(a==='ci-tempo'){ciTempo(+btn.dataset.ei,+btn.dataset.si);}

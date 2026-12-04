@@ -21,24 +21,12 @@ function setPnl(id){
   var ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#mo-settings .set-pnl')&&ae.blur)ae.blur();
   var mb=mo&&mo.querySelector('.mb2');if(mb)mb.scrollTop=0;
 }
-// Valori mostrati a destra delle categorie (letti dai campi: si aggiornano anche prima di Salva)
+// Elenco delle categorie: solo i nomi (nessun valore accanto, che farebbe pensare che dentro ci sia solo quello);
+// in cima il profilo con nome e foto (letti dai campi: si aggiornano anche prima di Salva)
 function _setRiepilogo(){
-  var v=function(id,txt){var el=document.getElementById('set-v-'+id);if(el)el.textContent=txt||'';};
   var n=document.getElementById('set-nome'),nm=n?n.value.trim():'';
   var pn=document.getElementById('set-prof-n');if(pn)pn.textContent=nm||'Profilo';
   renderAvatar(document.getElementById('set-avatar-main'),_tempFoto,nm);
-  var wl=document.getElementById('set-w-list'),nW=wl?wl.querySelectorAll('input:checked').length:0;v('home',nW?nW+' widget':'');
-  var r=minSecVal('set-rest');v('allenamento',r?fmtSecRec(r):'');
-  var m=document.getElementById('set-notif-mode');v('notifiche',m&&m.value==='gymboard'?'GymBoard':'App ntfy');
-  v('aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[_themeMode]||'');
-  var nEs=(_tempEsDb||S.esDb||[]).length;v('esercizi',nEs?String(nEs):'');
-  var bk=_bkStato();v('backup',bk.ultimo?relDate(ymd(new Date(bk.ultimo))):'');
-  // schermi stretti: il valore si nasconde se non ci sta per intero (il nome della categoria ha la precedenza)
-  requestAnimationFrame(function(){
-    document.querySelectorAll('#set-main .cell-v').forEach(function(el){
-      el.style.display='';if(el.textContent&&el.scrollWidth>el.clientWidth+1)el.style.display='none';
-    });
-  });
 }
 // Foto profilo in modifica: diventa quella dell'app solo con Salva (Annulla la scarta)
 var _tempFoto='';
@@ -148,6 +136,9 @@ function previewVolume(inp){
   // l'anteprima suona con playBeep(valore): il volume in uso cambia solo con Salva
 }
 function saveSettings(){
+  // Salva dentro una categoria (es. Home): si torna all'elenco delle Impostazioni; dall'elenco: si chiude
+  var _inCat=!!document.querySelector('#mo-settings.set-sub');
+  var _chiudi=function(){if(_inCat){openSettings();}else closeMo();};
   var _ntS=document.getElementById('set-ntfy-topic');
   if(_ntS){
     var _nt=_ntS.value.trim();
@@ -231,12 +222,12 @@ function saveSettings(){
       var _vis={};S.esDb.forEach(function(n){_vis[n.toLowerCase().trim()]=1;});
       S.esDbHidden=S.esDbHidden.filter(function(k){return !_vis[k];});
       _tempEsDb=null;
-      if(_removedCount>0){save();closeMo();renderAll();ping(_removedCount+(_removedCount===1?' esercizio eliminato':' esercizi eliminati')+' dallo storico','yw');
+      if(_removedCount>0){save();renderAll();_chiudi();ping(_removedCount+(_removedCount===1?' esercizio eliminato':' esercizi eliminati')+' dallo storico','yw');
         if(_tempPresaDb!==null){S.presaDb=_tempPresaDb.slice();_tempPresaDb=null;save();}
         return;}
     }
     if(_tempPresaDb!==null){S.presaDb=_tempPresaDb.slice();_tempPresaDb=null;}
-    save();closeMo();renderAll();ping('Impostazioni salvate');
+    save();renderAll();_chiudi();ping('Impostazioni salvate');
   };
   if(_affSess>0){
     var _lbl=_removedNames.length===1?'\u201C'+_removedNames[0]+'\u201D':_removedNames.length+' esercizi';

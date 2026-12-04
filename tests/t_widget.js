@@ -122,7 +122,7 @@ await E(()=>closeMo());await W(300);
 ok(await E(s=>JSON.stringify(homeWidgets())===s&&!!document.querySelector('#home-widgets .wg-strumenti'),st0),T+'Annulla: nessuna modifica');
 await E(()=>openSettings('home'));await W(400);
 await pg.tap('#set-w-list .hw-row[data-id=strumenti] .sw');await E(()=>setPnl(''));
-ok(await E(()=>/^\d+ widget$/.test(document.getElementById('set-v-home').textContent)),T+'categoria Home: numero di widget accanto ('+await E(()=>document.getElementById('set-v-home').textContent)+')');
+ok(await E(()=>!document.querySelector('#set-main .cell-v')),T+'categoria Home: solo il nome, nessun numero di widget accanto');
 await E(()=>saveSettings());await W(400);
 ok(await E(()=>!document.querySelector('#home-widgets .wg-strumenti')&&homeWidgets().find(w=>w.id==='strumenti').on===false),T+'Salva: il widget tolto sparisce dalla Home');
 

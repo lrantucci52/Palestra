@@ -62,7 +62,7 @@ for(const theme of ['dark','light']){
  await ruota('set-rest',3,0,false);await pg.mouse.click(200,40);await W(350);
  ok(await E(()=>document.getElementById('set-rest').textContent==='1:15'&&!document.getElementById('tpick').classList.contains('open')),'tocco fuori dal foglio: chiude senza cambiare');
  await pg.tap('#set-sh-l');await W(300);
- ok(await E(()=>document.getElementById('set-v-allenamento').textContent==='1:15'),'tornati alle categorie: accanto ad Allenamento "1:15" (non ancora salvato)');
+ ok(await E(()=>!document.querySelector('#set-main .cell-v')&&document.querySelector('[data-id=allenamento] .cell-t').textContent==='Allenamento'),'tornati alle categorie: solo i nomi, nessun valore accanto');
  await pg.tap('#mo-settings .sh-r');await W(400);
  ok(await E(()=>S.settings.restTimer===75&&_lastPreset===75),'Salva: recupero predefinito 75 s, usato subito');
  await E(()=>openSettings('allenamento'));await W(300);

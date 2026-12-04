@@ -108,15 +108,16 @@ function openStoricoDetail(sessId){
       var maxKg=Math.max.apply(null,serie.filter(function(s){return !s.warmup;}).map(function(s){return +s.peso||0;}).concat([0]));
       html+='<div class="det-ex"><div class="det-ex-h"><div class="det-ex-t">'+esc(e.nome)+(e.presa?'<span class="pill">'+esc(e.presa)+'</span>':'')+
         (e.circuito?'<span class="pill ind">'+ic('ciclo')+esc(e.circuito.nome||'Circuito')+'</span>':'')+
+        (e.corpoLibero?'<span class="pill">Corpo libero</span>':'')+
         (!inS?'<span class="pill" title="Esercizio non più presente nella scheda">Non in scheda</span>':'')+'</div>'+
-        (maxKg>0?'<div class="det-ex-v">max '+fmtKg(maxKg)+' kg</div>':'')+'</div><div class="det-rows">';
+        (maxKg>0?'<div class="det-ex-v">max '+(e.corpoLibero?'+':'')+fmtKg(maxKg)+' kg</div>':'')+'</div><div class="det-rows">';
       (e.warmupSerie||[]).filter(function(w){return w.completata;}).forEach(function(w,wi){
-        html+='<div class="det-row wu"><span class="det-n">W'+(wi+1)+'</span><span class="det-kg">'+(+w.peso>0?fmtKg(w.peso)+' kg':'–')+'</span><span class="det-rep">'+(w.rep?esc(w.rep)+' rip.':'')+'</span></div>';
+        html+='<div class="det-row wu"><span class="det-n">W'+(wi+1)+'</span><span class="det-kg">'+(+w.peso>0?(e.corpoLibero?'+':'')+fmtKg(w.peso)+' kg':'–')+'</span><span class="det-rep">'+(w.rep?esc(w.rep)+' rip.':'')+'</span></div>';
       });
       serie.forEach(function(s,i){
-        html+='<div class="det-row"><span class="det-n">'+(i+1)+'</span><span class="det-kg">'+(+s.peso>0?fmtKg(s.peso)+' kg':'–')+'</span><span class="det-rep">'+(e.modo==='tempo'?(s.sec!=null&&s.sec!==''?esc(s.sec)+' s':''):(s.rep&&String(s.rep)!=='0'?esc(s.rep)+' rip.':''))+(s.warmup?', riscaldamento':'')+'</span></div>';
+        html+='<div class="det-row"><span class="det-n">'+(i+1)+'</span><span class="det-kg">'+(+s.peso>0?(e.corpoLibero?'+':'')+fmtKg(s.peso)+' kg':'–')+'</span><span class="det-rep">'+(e.modo==='tempo'?(s.sec!=null&&s.sec!==''?esc(s.sec)+' s':''):(s.rep&&String(s.rep)!=='0'?esc(s.rep)+' rip.':''))+(s.warmup?', riscaldamento':'')+'</span></div>';
         (s.drops||[]).filter(function(d){return d.completata;}).forEach(function(d,di){
-          html+='<div class="det-row drop"><span class="det-n">↓'+(di+1)+'</span><span class="det-kg">'+(+d.peso>0?fmtKg(d.peso)+' kg':'–')+'</span><span class="det-rep">'+(d.rep?esc(d.rep)+' rip.':'')+'</span></div>';
+          html+='<div class="det-row drop"><span class="det-n">↓'+(di+1)+'</span><span class="det-kg">'+(+d.peso>0?(e.corpoLibero?'+':'')+fmtKg(d.peso)+' kg':'–')+'</span><span class="det-rep">'+(d.rep?esc(d.rep)+' rip.':'')+'</span></div>';
         });
       });
       html+='</div></div>';

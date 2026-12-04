@@ -113,7 +113,8 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
 
   // ── 4. Scheda ──
   await E(()=>go('scheda'));await W(200);
-  await pg.click('#pg-scheda .ph [data-a="open-giorno"]');await W(300);
+  await pg.click('#pg-scheda .ph [data-a="add-scheda"]');await W(300);   // "+": Nuovo giorno / Nuovo programma
+  await pg.click('#choice-acts button:nth-child(1)');await W(300);
   await pg.fill('#g-nome','Giorno D — Full');await pg.click('#g-cpc .co[data-c="#10b981"]');
   await pg.click('#mo-giorno .sh-r');await W(400);
   ok(await E(()=>getScheda().length===4&&getScheda()[3].colore==='#10b981'),'nuovo giorno con colore verde');

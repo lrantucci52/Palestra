@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=29"/>
-<link rel="stylesheet" href="css/02-layout.css?v=29"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=29"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=29"/>
-<link rel="stylesheet" href="css/05-timer.css?v=29"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=29"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=29"/>
+<link rel="stylesheet" href="css/01-tema.css?v=30"/>
+<link rel="stylesheet" href="css/02-layout.css?v=30"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=30"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=30"/>
+<link rel="stylesheet" href="css/05-timer.css?v=30"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=30"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=30"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -66,7 +66,7 @@
     <div class="ph">
       <div><h1 class="pt">Scheda</h1>
       <div class="ps" id="scheda-sub"></div></div>
-      <button class="icon-btn lg" data-a="open-giorno" aria-label="Aggiungi un giorno"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icon-btn lg" data-a="add-scheda" aria-label="Aggiungi un giorno o un programma"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
     <div id="prog-bar-wrap"></div>
     <div id="scheda-list"></div>
@@ -188,6 +188,10 @@
         <input type="text" class="fi" id="es-rep" placeholder="8-10"/>
       </div>
     </div>
+    <div class="cells es-corpo-c">
+      <div class="cell"><div class="cell-l"><div class="cell-t">A corpo libero</div><div class="cell-s">Il peso diventa facoltativo: scrivi solo quello che aggiungi (zavorra, manubrio)</div></div>
+        <label class="sw"><input type="checkbox" id="es-corpo" aria-label="Esercizio a corpo libero"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+    </div>
     <div class="fl"><label class="flb" for="es-recupero">Recupero</label>
       <select class="fsel" id="es-recupero" required onchange="this.classList.toggle('ph',this.value==='')"><option value="" disabled>Seleziona</option><option value="0">Come nelle impostazioni</option><option value="30">30 secondi</option><option value="45">45 secondi</option><option value="60">1 minuto</option><option value="90">1 minuto e 30</option><option value="120">2 minuti</option><option value="180">3 minuti</option><option value="240">4 minuti</option></select>
     </div>
@@ -288,9 +292,11 @@
     <div class="cells">
       <label class="cell cell-in"><span class="cell-t">Giri</span>
         <span class="cell-fw"><input class="cell-fi num" id="ci-giri" type="number" placeholder="3" min="1" max="20" inputmode="numeric"/></span></label>
-      <div class="cell"><div class="cell-l"><div class="cell-t">Stessa pausa tra gli esercizi</div><div class="cell-s">Spenta: scegli la pausa dopo ogni esercizio</div></div>
-        <label class="sw"><input type="checkbox" id="ci-uguale" aria-label="Stessa pausa tra gli esercizi" onchange="ciPauseVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-      <div class="cell cell-in" id="ci-pes-row"><span class="cell-t">Pausa tra gli esercizi</span><span id="ci-pes"></span></div>
+      <label class="cell cell-in"><span class="cell-t">Pausa tra gli esercizi</span>
+        <span class="cell-selw"><select class="cell-sel" id="ci-ptipo" onchange="ciPauseVis()">
+          <option value="nessuna">Nessuna</option><option value="uguale">Uguale per tutti</option><option value="diversa">Diversa per ognuno</option>
+        </select></span></label>
+      <div class="cell cell-in" id="ci-pes-row"><span class="cell-t">Durata della pausa</span><span id="ci-pes"></span></div>
       <div class="cell cell-in"><span class="cell-t">Pausa a fine giro</span><span id="ci-pgiro"></span></div>
     </div>
     <div class="set-h set-h-sm">Esercizi</div>
@@ -361,14 +367,14 @@
         <button class="cell set-go set-prof" type="button" data-a="set-pnl" data-id="profilo"><span class="avatar lg" id="set-avatar-main" aria-hidden="true"></span><span class="set-prof-t"><span class="set-prof-n" id="set-prof-n">Profilo</span><span class="set-prof-s">Foto, nome, altezza e peso obiettivo</span></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
       <div class="cells">
-        <button class="cell set-go" type="button" data-a="set-pnl" data-id="home"><span class="row-ic" style="background:#FF9F0A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9v10.2c0 .7.6 1.3 1.3 1.3H10v-5.5h4v5.5h3.2c.7 0 1.3-.6 1.3-1.3V9"/></svg></span><span class="cell-t">Home</span><span class="cell-v" id="set-v-home"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
-        <button class="cell set-go" type="button" data-a="set-pnl" data-id="allenamento"><span class="row-ic" style="background:#30D158" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.8l2.4 1.6M10 3h4"/></svg></span><span class="cell-t">Allenamento</span><span class="cell-v" id="set-v-allenamento"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
-        <button class="cell set-go" type="button" data-a="set-pnl" data-id="notifiche"><span class="row-ic" style="background:#FF453A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 16.6V11a5.6 5.6 0 0 1 11.2 0v5.6l1.6 1.9H4.8z"/><path d="M10 20.6a2.2 2.2 0 0 0 4 0"/></svg></span><span class="cell-t">Suono e notifiche</span><span class="cell-v" id="set-v-notifiche"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
-        <button class="cell set-go" type="button" data-a="set-pnl" data-id="aspetto"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.9"/><path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M5.8 18.2l1.5-1.5M16.7 7.3l1.5-1.5"/></svg></span><span class="cell-t">Aspetto</span><span class="cell-v" id="set-v-aspetto"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="home"><span class="row-ic" style="background:#FF9F0A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9v10.2c0 .7.6 1.3 1.3 1.3H10v-5.5h4v5.5h3.2c.7 0 1.3-.6 1.3-1.3V9"/></svg></span><span class="cell-t">Home</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="allenamento"><span class="row-ic" style="background:#30D158" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.8l2.4 1.6M10 3h4"/></svg></span><span class="cell-t">Allenamento</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="notifiche"><span class="row-ic" style="background:#FF453A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 16.6V11a5.6 5.6 0 0 1 11.2 0v5.6l1.6 1.9H4.8z"/><path d="M10 20.6a2.2 2.2 0 0 0 4 0"/></svg></span><span class="cell-t">Suono e notifiche</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="aspetto"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.9"/><path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M5.8 18.2l1.5-1.5M16.7 7.3l1.5-1.5"/></svg></span><span class="cell-t">Aspetto</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
       <div class="cells">
-        <button class="cell set-go" type="button" data-a="set-pnl" data-id="esercizi"><span class="row-ic" style="background:#5E5CE6" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.8" width="14" height="17" rx="2.6"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg></span><span class="cell-t">Esercizi e prese</span><span class="cell-v" id="set-v-esercizi"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
-        <button class="cell set-go" type="button" data-a="set-pnl" data-id="backup"><span class="row-ic" style="background:#30B0C7" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8.2 10.4 12 14.2l3.8-3.8"/><path d="M4.6 14.6v3.3c0 .9.7 1.6 1.6 1.6h11.6c.9 0 1.6-.7 1.6-1.6v-3.3"/></svg></span><span class="cell-t">Backup</span><span class="cell-v" id="set-v-backup"></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="esercizi"><span class="row-ic" style="background:#5E5CE6" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.8" width="14" height="17" rx="2.6"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg></span><span class="cell-t">Esercizi e prese</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="backup"><span class="row-ic" style="background:#30B0C7" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8.2 10.4 12 14.2l3.8-3.8"/><path d="M4.6 14.6v3.3c0 .9.7 1.6 1.6 1.6h11.6c.9 0 1.6-.7 1.6-1.6v-3.3"/></svg></span><span class="cell-t">Backup</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
       <div class="cells" id="btn-install-pwa-wrap">
         <button class="cell cell-btn" id="btn-install-pwa" onclick="installPWA()">Installa l'app</button>
@@ -645,14 +651,14 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=29"></script>
-<script src="js/dati.js?v=29"></script>
-<script src="js/home.js?v=29"></script>
-<script src="js/scheda.js?v=29"></script>
-<script src="js/storico.js?v=29"></script>
-<script src="js/progressi.js?v=29"></script>
-<script src="js/allenamento.js?v=29"></script>
-<script src="js/impostazioni.js?v=29"></script>
-<script src="js/avvio.js?v=29"></script>
+<script src="js/utils.js?v=30"></script>
+<script src="js/dati.js?v=30"></script>
+<script src="js/home.js?v=30"></script>
+<script src="js/scheda.js?v=30"></script>
+<script src="js/storico.js?v=30"></script>
+<script src="js/progressi.js?v=30"></script>
+<script src="js/allenamento.js?v=30"></script>
+<script src="js/impostazioni.js?v=30"></script>
+<script src="js/avvio.js?v=30"></script>
 </body>
 </html>

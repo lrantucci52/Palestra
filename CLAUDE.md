@@ -17,6 +17,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Serie, drop e riscaldamento: l'app **non scrive mai valori al posto dell'utente**. I numeri in grigio (peso
   dell'ultima volta, ripetizioni previste) sono solo suggerimenti; una serie segnata senza scrivere nulla vale
   **0 kg e 0 ripetizioni** (`_zeroSeVuota`).
+- Impostazioni: nell'elenco delle categorie **solo i nomi**, nessun valore accanto (farebbe pensare che dentro ci sia
+  solo quello).
 - Nuove opzioni: spesso l'utente le vuole **attivabili nelle Impostazioni**; le cose che cambiano la scheda
   durante l'allenamento si confermano a fine allenamento ("Da tenere nella scheda").
 
@@ -34,7 +36,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - `tests/esegui.sh` = giro completo (circa 15 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min).
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
-  pillola dell'ultimo peso), `t_backup`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli`, `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
+  pillola dell'ultimo peso), `t_backup`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli`, `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
@@ -111,7 +113,12 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `modo`; si disegna come un blocco per giri (`circuitoHTML`), ordine e pause in `_circProssima`/`_circDopo`,
   esercizi a tempo con `ciTempo` (conto alla rovescia, non segna la serie da solo). Il cardio: `cardioHTML`,
   valori vuoti = "come da scheda" (`_cardioTesto`). Impostazione `cardioParametri` (spento = solo "Fatto").
+- Pausa tra gli esercizi del circuito: menu Nessuna (`pausaEs:0`) / Uguale per tutti / Diversa per ognuno (`ci-ptipo`).
 - Test: `t_circuito`. Fogli che si chiudono trascinando verso il basso: `_initSheetPull` (test `t_fogli`).
+- Esercizi **a corpo libero** (`corpoLibero:true`, interruttore nel foglio esercizio, copiato nella sessione): il peso e'
+  solo quello aggiunto e facoltativo ("+kg", "+10 kg" in serie, ultima volta, Storico, record); niente avviso "Manca il peso".
+- Impostazioni: Salva dentro una categoria torna all'elenco; Salva dall'elenco chiude. Il "+" della Scheda chiede
+  "Nuovo giorno" o "Nuovo programma" (`aggiungiScheda`).
 
 ## Backup e promemoria
 - Impostazioni › Backup: "Ultimo backup"/"Nessun backup ancora"; riga discreta in Home (`#home-bk`) se ci sono dati

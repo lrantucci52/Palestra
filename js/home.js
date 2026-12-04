@@ -384,12 +384,12 @@ function _wVolume(){
 }
 // ── Record e obiettivi: ultimi record battuti e avanzamento verso i pesi obiettivo degli esercizi della scheda ──
 function _wRecord(){
-  var nomi={};
-  (S.programmi||[]).forEach(function(p){(p.scheda||[]).forEach(function(g){esPiatti(g).forEach(function(e){if(e&&e.id)nomi[e.id]=e.nome;});});});
+  var nomi={},cl={};
+  (S.programmi||[]).forEach(function(p){(p.scheda||[]).forEach(function(g){esPiatti(g).forEach(function(e){if(e&&e.id){nomi[e.id]=e.nome;if(e.corpoLibero)cl[e.id]=1;}});});});
   (S.scheda||[]).forEach(function(g){esPiatti(g).forEach(function(e){if(e&&e.id&&!nomi[e.id])nomi[e.id]=e.nome;});});
   S.sessioni.forEach(function(s){(s.esercizi||[]).forEach(function(e){if(e.esercizioId&&!nomi[e.esercizioId])nomi[e.esercizioId]=e.nome;});});
   var rec=Object.keys(S.pr||{}).filter(function(k){return nomi[k]&&S.pr[k]&&+S.pr[k].peso>0;})
-    .map(function(k){return {nome:nomi[k],peso:+S.pr[k].peso,data:String(S.pr[k].data||'')};})
+    .map(function(k){return {nome:nomi[k],peso:+S.pr[k].peso,data:String(S.pr[k].data||''),cl:!!cl[k]};})
     .sort(function(a,b){return a.data<b.data?1:a.data>b.data?-1:0;}).slice(0,3);
   var ob=[];
   getScheda().forEach(function(g){esPiatti(g).forEach(function(e){
@@ -402,7 +402,7 @@ function _wRecord(){
   var corpo='';
   if(rec.length)corpo+='<div class="wg-sub">Record recenti</div><div class="wg-b wg-rl">'+rec.map(function(r){
     return '<div class="wg-rr"><span class="wg-rr-m"><span class="wg-rr-n">'+esc(r.nome)+'</span>'+(r.data?'<span class="wg-rr-d">'+relDate(r.data)+'</span>':'')+'</span>'+
-      '<span class="wg-rr-v">'+fmtKg(r.peso)+'<span class="wg-u">kg</span></span></div>';}).join('')+'</div>';
+      '<span class="wg-rr-v">'+(r.cl?'+':'')+fmtKg(r.peso)+'<span class="wg-u">kg</span></span></div>';}).join('')+'</div>';
   if(ob.length)corpo+='<div class="wg-sub">Obiettivi</div><div class="wg-b wg-ol">'+ob.map(function(o){
     var ok=o.pct>=100;
     return '<div class="wg-ob"><div class="wg-ob-t"><span class="wg-ob-n">'+esc(o.nome)+'</span><span class="wg-ob-v'+(ok?' ok':'')+'">'+

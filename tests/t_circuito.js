@@ -70,13 +70,27 @@ ok(await E(()=>{const r=document.querySelector('#scheda-list .ex-circ');return !
 ok(await E(()=>/1 giorno, 5 esercizi/.test(document.getElementById('scheda-sub').textContent)),T+'conteggio: gli esercizi del circuito contano uno per uno ('+await E(()=>document.getElementById('scheda-sub').textContent)+')');
 // pause diverse: "Pausa dopo" sotto ogni esercizio, non sotto l'ultimo (li' c'e' la pausa di fine giro)
 await E(()=>openCircuito('g1',getScheda()[0].esercizi.find(e=>e.tipo==='circuito').id));await W(300);
-ok(await E(()=>document.getElementById('ci-uguale').checked&&document.getElementById('ci-pes-row').style.display===''&&[...document.querySelectorAll('#ci-list .ci-p')].every(p=>getComputedStyle(p).display==='none')),T+'di base: stessa pausa per tutti, nessuna "Pausa dopo"');
-await pg.click('#mo-circuito .cell .sw');await W(200);
-ok(await E(()=>{const p=[...document.querySelectorAll('#ci-list .ci-p')].map(x=>getComputedStyle(x).display);return document.getElementById('ci-pes-row').style.display==='none'&&p.join()==='flex,flex,none';}),T+'spenta: "Pausa dopo" sotto ogni esercizio tranne l\'ultimo');
+ok(await E(()=>document.getElementById('ci-ptipo').value==='uguale'&&document.getElementById('ci-pes-row').style.display===''&&[...document.querySelectorAll('#ci-list .ci-p')].every(p=>getComputedStyle(p).display==='none')),T+'di base: stessa pausa per tutti, nessuna "Pausa dopo"');
+await pg.selectOption('#ci-ptipo','diversa');await W(200);
+ok(await E(()=>{const p=[...document.querySelectorAll('#ci-list .ci-p')].map(x=>getComputedStyle(x).display);return document.getElementById('ci-pes-row').style.display==='none'&&p.join()==='flex,flex,none';}),T+'"Diversa per ognuno": "Pausa dopo" sotto ogni esercizio tranne l\'ultimo');
 await E(()=>{const r=document.querySelectorAll('#ci-list .ci-m');document.getElementById('cip-'+r[0].dataset.id).dataset.sec='20';saveCircuito();});await W(300);
 c=await E(()=>getScheda()[0].esercizi.find(e=>e.tipo==='circuito'));
 ok(c.pausaUguale===false&&c.esercizi[0].pausa===20&&c.esercizi[1].pausa===10,T+'salvato: pause diverse (Burpees 20 s, Squat 10 s)');
 ok(await E(()=>{const t=document.querySelector('#scheda-list .ex-circ').textContent;return /pause diverse tra gli esercizi/.test(t)&&/10 rip\. · pausa 20 s/.test(t);}),T+'Scheda: "pause diverse" e la pausa di ogni esercizio');
+// "Nessuna": nessuna pausa tra gli esercizi (resta quella di fine giro); riaprendo torna "Diversa per ognuno" con le pause di prima
+await E(()=>openCircuito('g1',getScheda()[0].esercizi.find(e=>e.tipo==='circuito').id));await W(300);
+ok(await E(()=>document.getElementById('ci-ptipo').value==='diversa'),T+'riaperto: "Diversa per ognuno"');
+await pg.selectOption('#ci-ptipo','nessuna');await W(200);
+ok(await E(()=>document.getElementById('ci-pes-row').style.display==='none'&&[...document.querySelectorAll('#ci-list .ci-p')].every(p=>getComputedStyle(p).display==='none')),T+'"Nessuna": niente durata e niente "Pausa dopo"');
+await E(()=>saveCircuito());await W(300);
+c=await E(()=>getScheda()[0].esercizi.find(e=>e.tipo==='circuito'));
+ok(c.pausaUguale===true&&c.pausaEs===0&&c.pausaGiro===60,T+'salvato senza pausa tra gli esercizi (fine giro: 1 min)');
+ok(await E(()=>{const t=document.querySelector('#scheda-list .ex-circ').textContent;return /senza pause tra gli esercizi/.test(t)&&/1 min a fine giro/.test(t);}),T+'Scheda: "senza pause tra gli esercizi"');
+await E(()=>openCircuito('g1',getScheda()[0].esercizi.find(e=>e.tipo==='circuito').id));await W(300);
+ok(await E(()=>document.getElementById('ci-ptipo').value==='nessuna'),T+'riaperto: "Nessuna"');
+await E(()=>{document.getElementById('ci-ptipo').value='diversa';ciPauseVis();const r=document.querySelectorAll('#ci-list .ci-m');document.getElementById('cip-'+r[0].dataset.id).dataset.sec='20';document.getElementById('cip-'+r[1].dataset.id).dataset.sec='10';saveCircuito();});await W(300);
+c=await E(()=>getScheda()[0].esercizi.find(e=>e.tipo==='circuito'));
+ok(c.pausaUguale===false&&c.esercizi[0].pausa===20&&c.esercizi[1].pausa===10,T+'di nuovo pause diverse (20 s, 10 s) per il resto della prova');
 // elimina e annulla
 await E(()=>{openCircuito('g1',getScheda()[0].esercizi.find(e=>e.tipo==='circuito').id);delCircuito();});await W(300);
 ok(await E(()=>!getScheda()[0].esercizi.some(e=>e.tipo==='circuito')),T+'Elimina circuito');

@@ -47,6 +47,7 @@ function renderScheda(){
         if(e.note)info.push(esc(e.note));
         var pills='';
         if(e.presa)pills+='<span class="pill">'+esc(e.presa)+'</span>';
+        if(e.corpoLibero)pills+='<span class="pill">Corpo libero</span>';
         if(e.contrPeak)pills+='<span class="pill gn">Contrazione</span>';
         if(e.dropset)pills+='<span class="pill ind">Dropset</span>';
         if(e.warmupEnabled)pills+='<span class="pill or">Riscaldamento</span>';
@@ -165,6 +166,13 @@ function _rigaSpeciale(g,e){
       '<span class="row-s">Nessun esercizio: tocca per aggiungerne</span>')+
     '</span>'+grip+'</div>';
 }
+// "+" accanto al titolo della Scheda: un giorno nuovo in questo programma, oppure un programma nuovo
+function aggiungiScheda(){
+  askChoice('Aggiungi','',[
+    {label:'Nuovo giorno',kind:'',fn:function(){openGiorno('');}},
+    {label:'Nuovo programma',kind:'',fn:function(){setTimeout(function(){openEditProgramma('');},50);}},
+    {label:'Annulla',kind:'cancel',fn:null}]);
+}
 // "Aggiungi esercizio": esercizio con i pesi, cardio o circuito
 function aggiungiEs(gId){
   var g=giornoById(gId);if(!g)return;
@@ -259,8 +267,8 @@ function openCircuito(gId,id){
   document.getElementById('ci-mo-title').textContent=c?'Modifica circuito':'Nuovo circuito';
   document.getElementById('ci-nome').value=(c&&c.nome&&c.nome!=='Circuito')?c.nome:'';
   document.getElementById('ci-giri').value=(c&&+c.giri)||3;
-  document.getElementById('ci-pes').innerHTML=minSecHTML('ci-pausa-es',c?+c.pausaEs||0:15,'','Pausa tra gli esercizi');
-  document.getElementById('ci-uguale').checked=!c||c.pausaUguale!==false;
+  document.getElementById('ci-pes').innerHTML=minSecHTML('ci-pausa-es',c&&+c.pausaEs?+c.pausaEs:15,'','Pausa tra gli esercizi');
+  document.getElementById('ci-ptipo').value=!c?'uguale':c.pausaUguale===false?'diversa':+c.pausaEs?'uguale':'nessuna';
   document.getElementById('ci-pgiro').innerHTML=minSecHTML('ci-pausa-giro',c?+c.pausaGiro||0:90,'','Pausa a fine giro');
   document.getElementById('ci-id').value=id||'';document.getElementById('ci-gid').value=gId;
   document.getElementById('ci-del').style.display=c?'':'none';
@@ -271,11 +279,12 @@ function openCircuito(gId,id){
   ciPauseVis();
   openMo('mo-circuito');
 }
-// Stessa pausa per tutti, oppure "Pausa dopo" sotto ogni esercizio (non dopo l'ultimo: li' c'e' la pausa di fine giro)
+// Pausa tra gli esercizi: nessuna, una per tutti, oppure "Pausa dopo" sotto ogni esercizio
+// (non sotto l'ultimo: li' c'e' la pausa di fine giro)
 function ciPauseVis(){
-  var u=document.getElementById('ci-uguale').checked;
-  document.getElementById('ci-pes-row').style.display=u?'':'none';
-  document.getElementById('ci-list').classList.toggle('ci-diverse',!u);
+  var t=document.getElementById('ci-ptipo').value;
+  document.getElementById('ci-pes-row').style.display=t==='uguale'?'':'none';
+  document.getElementById('ci-list').classList.toggle('ci-diverse',t==='diversa');
 }
 function _ciRigaHTML(x){
   var tempo=x.modo==='tempo',ns=Math.max(1,+x.serie||1),id=x.id||uid();
@@ -312,7 +321,7 @@ function saveCircuito(){
   var vecchio=_trovaEs(gId,id),prima={};((vecchio&&vecchio.esercizi)||[]).forEach(function(x){prima[x.id]=x;});
   var giri=Math.round(+document.getElementById('ci-giri').value||0);
   if(!(giri>=1&&giri<=20)){var gi=document.getElementById('ci-giri');gi.classList.add('err');setTimeout(function(){gi.classList.remove('err');},1600);return ping('Giri: da 1 a 20','err');}
-  var es=[],errore='',uguale=document.getElementById('ci-uguale').checked;
+  var pt=document.getElementById('ci-ptipo').value,es=[],errore='',uguale=pt!=='diversa';
   document.querySelectorAll('#ci-list .ci-m').forEach(function(r){
     var nome=r.querySelector('.ci-n').value.trim(),v=r.querySelector('.ci-v').value.trim(),t=r.querySelector('.ci-u').value==='tempo';
     var ns=r.querySelector('.ci-s').value.trim();
@@ -329,7 +338,7 @@ function saveCircuito(){
   if(errore)return ping(errore,'err');
   if(!es.length)return ping('Aggiungi almeno un esercizio','err');
   var obj={id:id||uid(),tipo:'circuito',nome:document.getElementById('ci-nome').value.trim()||'Circuito',giri:giri,
-    pausaEs:minSecVal('ci-pausa-es'),pausaUguale:uguale,pausaGiro:minSecVal('ci-pausa-giro'),esercizi:es};
+    pausaEs:pt==='nessuna'?0:minSecVal('ci-pausa-es'),pausaUguale:uguale,pausaGiro:minSecVal('ci-pausa-giro'),esercizi:es};
   var i=g.esercizi.findIndex(function(e){return e.id===id;});
   if(i>=0)g.esercizi[i]=obj;else g.esercizi.push(obj);
   save();closeMo();renderScheda();ping(i>=0?'Circuito aggiornato':'Circuito aggiunto');
@@ -371,6 +380,7 @@ function openEsercizio(gId,esId){
     }
   }
   var obEl=document.getElementById('es-obiettivo');if(obEl)obEl.value=(es&&es.obiettivo)||'';
+  var _clEl=document.getElementById('es-corpo');if(_clEl)_clEl.checked=!!(es&&es.corpoLibero);
   var noEl=document.getElementById('es-note');if(noEl)noEl.value=(es&&es.note)||'';
   var _ssSel=document.getElementById('es-superset');
   if(_ssSel&&g){
@@ -472,6 +482,8 @@ function _setRecSel(v){
   sel.value=v;
   sel.classList.toggle('ph',v==='');
 }
+// "A corpo libero": il peso e' facoltativo (solo quello aggiunto); niente avviso "Manca il peso"
+function _esCorpo(){var c=document.getElementById('es-corpo');return !!(c&&c.checked);}
 function saveEsercizio(){
   var _sbtn=document.querySelector('[data-a="save-esercizio"]');
   var _recChk=document.getElementById('es-recupero');
@@ -492,6 +504,7 @@ function saveEsercizio(){
     var _fRecEl=document.getElementById('es-recupero');var _fRec=+((_fRecEl&&_fRecEl.value)||0);
     var _fPresaEl=document.getElementById('es-presa');var _fPresa=(_fPresaEl&&_fPresaEl.value.trim())||'';
     var _fObEl=document.getElementById('es-obiettivo');var _fOb=parseFloat((_fObEl&&_fObEl.value)||0)||0;
+    var _fCl=_esCorpo();
     var _fNoEl=document.getElementById('es-note');var _fNota=(_fNoEl&&_fNoEl.value.trim())||'';
     var _fRepModeEl=document.getElementById('es-rep-mode');var _fRepMode=(_fRepModeEl&&_fRepModeEl.value)||'uniform';
     var _fRepEl=document.getElementById('es-rep');var _fRep=(_fRepEl&&_fRepEl.value)||'8-10';
@@ -547,7 +560,7 @@ function saveEsercizio(){
       _fSeries.push({rep:'',peso:'',completata:false,warmup:false,drops:_fDrops});
     }
     var _fNewEx={
-      esercizioId:uid(),nome:_fNome,presa:_fPresa,recupero:_fRec,obiettivo:_fOb,nota:_fNota,
+      esercizioId:uid(),nome:_fNome,presa:_fPresa,recupero:_fRec,obiettivo:_fOb,nota:_fNota,corpoLibero:_fCl,
       supersetGroup:_fSsGroup,contrPeak:_fCp,contrPeakSec:_fCpSec,contrPeakConfig:_fCpConf,
       contrSerie:'all',lastContrPeak:false,lastContrPeakSec:0,
       warmupEnabled:_fWu,warmupCount:_fWuCount,warmupRep:_fWuRep,warmupRecupero:_fWuRec,warmupPreRest:_fWuPre,
@@ -565,7 +578,7 @@ function saveEsercizio(){
     if(_fPlanCb&&_fPlanCb.checked){
       var _fGiorno=giornoById(_sess.schedaId);
       if(_fGiorno){
-        var _fNewPlanEs={id:uid(),nome:_fNome,presa:_fPresa,serie:_fSerie,rep:_fRep,repMode:_fRepMode,
+        var _fNewPlanEs={id:uid(),nome:_fNome,presa:_fPresa,serie:_fSerie,rep:_fRep,repMode:_fRepMode,corpoLibero:_fCl,
           recupero:_fRec,note:_fNota,obiettivo:_fOb,contrPeak:_fCp,contrPeakSec:_fCpSec,
           contrPeakConfig:_fCpConf,warmupEnabled:_fWu,warmupCount:_fWuCount,warmupRep:_fWuRep,
           warmupRecupero:_fWuRec,warmupPreRest:_fWuPre,dropset:_fDs,dropsetConfig:_fDsConf};
@@ -591,6 +604,7 @@ function saveEsercizio(){
     var _sRecEl=document.getElementById('es-recupero');var _sRec=+((_sRecEl&&_sRecEl.value)||0);
     var _sPresaEl=document.getElementById('es-presa');var _sPresa=(_sPresaEl&&_sPresaEl.value.trim())||'';
     var _sObEl=document.getElementById('es-obiettivo');var _sOb=parseFloat((_sObEl&&_sObEl.value)||0)||0;
+    var _sCl=_esCorpo();
     var _sNoEl=document.getElementById('es-note');var _sNota=(_sNoEl&&_sNoEl.value.trim())||'';
     var _sRepModeEl=document.getElementById('es-rep-mode');var _sRepMode=(_sRepModeEl&&_sRepModeEl.value)||'uniform';
     var _sRepEl=document.getElementById('es-rep');var _sRep=(_sRepEl&&_sRepEl.value)||'8-10';
@@ -639,7 +653,7 @@ function saveEsercizio(){
     // Aggiorna esercizio in sessione
     var _sEs=_sess.esercizi[_sEi];
     var _oldSerie=_sEs.serie.length;
-    _sEs.nome=_sNome;_sEs.recupero=_sRec;_sEs.presa=_sPresa;_sEs.obiettivo=_sOb;_sEs.nota=_sNota;
+    _sEs.nome=_sNome;_sEs.recupero=_sRec;_sEs.presa=_sPresa;_sEs.obiettivo=_sOb;_sEs.nota=_sNota;_sEs.corpoLibero=_sCl;
     _sEs.supersetGroup=_sSsGroup;
     _sEs.contrPeak=_sCp;_sEs.contrPeakSec=_sCpSec;_sEs.contrPeakConfig=_sCpConf;
     _sEs.warmupEnabled=_sWu;_sEs.warmupCount=_sWuCount;_sEs.warmupRep=_sWuRep;
@@ -681,7 +695,7 @@ function saveEsercizio(){
         if(_sExIdx<0)_sExIdx=_sGiorno.esercizi.findIndex(function(x){return (x.nome||'').toLowerCase()===_sEs.nome.toLowerCase();});
         if(_sExIdx>=0){
           var _ex=_sGiorno.esercizi[_sExIdx];
-          _ex.serie=_sSerie;_ex.rep=_sRep;_ex.repMode=_sRepMode;_ex.recupero=_sRec;_ex.presa=_sPresa;_ex.note=_sNota;_ex.obiettivo=_sOb;
+          _ex.serie=_sSerie;_ex.rep=_sRep;_ex.repMode=_sRepMode;_ex.recupero=_sRec;_ex.presa=_sPresa;_ex.note=_sNota;_ex.obiettivo=_sOb;_ex.corpoLibero=_sCl;
           _ex.contrPeak=_sCp;_ex.contrPeakSec=_sCpSec;_ex.contrPeakConfig=_sCpConf;
           _ex.warmupEnabled=_sWu;_ex.warmupCount=_sWuCount;_ex.warmupRep=_sWuRep;_ex.warmupRecupero=_sWuRec;_ex.warmupPreRest=_sWuPre;
           _ex.dropset=_sDs;_ex.dropsetConfig=_sDsConf;
@@ -763,7 +777,7 @@ function saveEsercizio(){
       for(var _dj=0;_dj<_nSds;_dj++)_dropsetConfig.push({enabled:true,count:2});
     }
   }
-  const obj={id:id,nome:nome,presa:_presaVal,serie:+(sEl&&sEl.value)||4,rep:_repFinal,repMode:_repModeVal,
+  const obj={id:id,nome:nome,presa:_presaVal,serie:+(sEl&&sEl.value)||4,rep:_repFinal,repMode:_repModeVal,corpoLibero:_esCorpo(),
     note:(noEl&&noEl.value.trim())||'',recupero:recVal,supersetGroup:_ssGroup,obiettivo:_obVal,
     contrPeak:!!(_cpSave&&_cpSave.checked),contrPeakConfig:_contrPeakConfig,
     contrPeakSec:(function(){var _f=_contrPeakConfig.find(function(c){return c.enabled;})||_contrPeakConfig[0];return (_f&&_f.secs)||2;})(),

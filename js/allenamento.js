@@ -96,7 +96,7 @@ function startSession(gId){
         target:{serie:e.serie,rep:e.rep,repMode:e.repMode||'uniform'},
         lastSerie:lastSerie,lastData:_lastPerf?_lastPerf.data:'',lastPesi:_lastPesi,serie:series,
         recordKg:Math.max(esRecordKg(_hist),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0),
-        canIncrease:_canIncrease(e,_lastPerf),nota:e.note||'',recupero:e.recupero||0,
+        canIncrease:_canIncrease(e,_lastPerf),nota:e.note||'',recupero:e.recupero||0,corpoLibero:!!e.corpoLibero,
         supersetGroup:e.supersetGroup||'',
         contrPeak:e.contrPeak||false,
         contrPeakConfig:e.contrPeakConfig||null,
@@ -150,9 +150,13 @@ function _cmpLast(s,last){
 // Ripetizioni: solo numeri (tastiera numerica su iPhone; eventuali altri caratteri vengono tolti)
 function _digits(el){var v=String(el.value).replace(/[^0-9]/g,'');if(v!==el.value)el.value=v;return v;}
 // Peso dell'ultima volta come suggerimento nel campo vuoto (al posto di "kg")
-function _lastKg(last){return last&&+last.peso>0?fmtKg(last.peso):'kg';}
+// (a corpo libero: "+kg", si scrive solo il peso aggiunto)
+function _lastKg(last,cl){return last&&+last.peso>0?(cl?'+':'')+fmtKg(last.peso):(cl?'+kg':'kg');}
+// peso di una serie fatta, da mostrare: a corpo libero "+10" (aggiunto) oppure niente
+function _kgTesto(peso,cl){return +peso>0?(cl?'+':'')+fmtKg(peso):'';}
+function _esCl(ei){var e=_sess&&_sess.esercizi[ei];return !!(e&&e.corpoLibero);}
 function setRowHTML(ei,si,s,lastS,targetRep,etich){
-  var done=!!s.completata;
+  var done=!!s.completata,_cl=_esCl(ei);
   var diff='',cmp=(s.peso!==''||s.rep!=='')?_cmpLast(s,lastS):null;
   if(cmp===1)diff='<span class="up" aria-label="meglio dell’ultima volta">▲</span>';
   else if(cmp===-1)diff='<span class="dn" aria-label="meno dell’ultima volta">▼</span>';
@@ -171,7 +175,7 @@ function setRowHTML(ei,si,s,lastS,targetRep,etich){
   if(_cpActive&&!done)h+='<div class="cp-hint">'+ic('timer')+'Contrazione di picco '+esc(_cpSec)+' s</div>';
   h+='<div class="set-row-swipe'+(done?' done':'')+(s.warmup?' wu':'')+'" data-ei="'+ei+'" data-si="'+si+'" id="set-row-'+ei+'-'+si+'">'+
     '<div class="set-n'+(done?' done':'')+'">'+(etich||(si+1))+diff+'</div>'+
-    '<input type="number" class="set-inp'+(_cpActive&&!done?' cp':'')+'" data-kg data-ei="'+ei+'" data-si="'+si+'" value="'+esc(s.peso)+'" placeholder="'+esc(_lastKg(lastS))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso serie '+(si+1)+(lastS&&+lastS.peso>0?', l\u2019ultima volta '+esc(fmtKg(lastS.peso))+' kg':'')+'" '+
+    '<input type="number" class="set-inp'+(_cpActive&&!done?' cp':'')+'" data-kg data-ei="'+ei+'" data-si="'+si+'" value="'+esc(s.peso)+'" placeholder="'+esc(_lastKg(lastS,_cl))+'" min="0" step="0.5" inputmode="decimal" aria-label="'+(_cl?'Peso aggiunto':'Peso')+' serie '+(si+1)+(lastS&&+lastS.peso>0?', l\u2019ultima volta '+esc(fmtKg(lastS.peso))+' kg':'')+'" '+
       'oninput="updSet('+ei+','+si+',\'peso\',this.value)"'+(done?' disabled':'')+'/>'+
     '<input type="text" class="set-inp" value="'+esc(s.rep)+'" placeholder="'+esc(targetRep||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni serie '+(si+1)+'" '+
       'oninput="updSet('+ei+','+si+',\'rep\',_digits(this))"'+(done?' disabled':'')+'/>'+
@@ -183,7 +187,7 @@ function setRowHTML(ei,si,s,lastS,targetRep,etich){
       var dDone=!!d.completata,dDis=(dDone||!done);
       h+='<div class="drop-row" id="drop-row-'+ei+'-'+si+'-'+di+'">'+
         '<div class="drop-n" aria-label="Drop '+(di+1)+'">↓'+(di+1)+'</div>'+
-        '<input type="number" class="set-inp" value="'+esc(d.peso)+'" placeholder="'+esc(_lastKg(lastS&&lastS.drops&&lastS.drops[di]))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'peso\',this.value)"/>'+
+        '<input type="number" class="set-inp" value="'+esc(d.peso)+'" placeholder="'+esc(_lastKg(lastS&&lastS.drops&&lastS.drops[di],_cl))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'peso\',this.value)"/>'+
         '<input type="text" class="set-inp" value="'+esc(d.rep)+'" placeholder="rip." inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'rep\',_digits(this))"/>'+
         '<div></div>'+
         '<button class="set-chk'+(dDone?' on':'')+(!done?' off':'')+'" data-a="toggle-drop" data-ei="'+ei+'" data-si="'+si+'" data-di="'+di+'" aria-label="Drop '+(di+1)+(dDone?' fatto':' da fare')+'">'+ic('check')+'</button>'+
@@ -193,10 +197,10 @@ function setRowHTML(ei,si,s,lastS,targetRep,etich){
   return h;
 }
 function warmupRowHTML(ei,wi,w,lastW){
-  var done=!!w.completata;
+  var done=!!w.completata,_cl=_esCl(ei);
   return '<div class="wu-row" id="wu-row-'+ei+'-'+wi+'">'+
     '<div class="set-n'+(done?' done':'')+'" style="font-size:13px">W'+(wi+1)+'</div>'+
-    '<input type="number" class="set-inp" value="'+esc(w.peso)+'" placeholder="'+esc(_lastKg(lastW))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'peso\',this.value)"/>'+
+    '<input type="number" class="set-inp" value="'+esc(w.peso)+'" placeholder="'+esc(_lastKg(lastW,_cl))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'peso\',this.value)"/>'+
     '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="'+esc((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].warmupRep)||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'rep\',_digits(this))"/>'+
     '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-warmup" data-ei="'+ei+'" data-wi="'+wi+'" aria-label="Riscaldamento '+(wi+1)+(done?' fatto':' da fare')+'">'+ic('check')+'</button>'+
   '</div>';
@@ -222,10 +226,11 @@ function exerciseHTML(e,ei){
     '<div class="ex-title">'+(chiudi?'<span class="ex-chev" aria-hidden="true">'+ic('chevdown')+'</span>':'')+(allDone&&!ch?'<span class="ok">'+ic('check')+'</span> ':'')+esc(e.nome)+(e.presa?'<span class="pill">'+esc(e.presa)+'</span>':'')+'</div>'+
     (ch?'<div class="ex-sub">'+stato+'<span>'+esc(e.target.serie)+' × '+esc(_tRepStr)+'</span></div>':
     '<div class="ex-sub"><span>'+esc(e.target.serie)+' × '+esc(_tRepStr)+'</span>'+(done>0?'<span><b>'+done+' di '+tot+'</b> fatte</span>':'')+
-      (_rec>0?'<span>Record '+fmtKg(_rec)+' kg</span>':'')+'</div>');
+      (_rec>0?'<span>Record '+_kgTesto(_rec,e.corpoLibero)+' kg</span>':'')+'</div>');
   var pills='';
   if(e.contrPeak)pills+='<span class="pill gn">'+ic('timer')+'Contrazione '+esc(e.contrPeakSec||2)+' s</span>';
   if(e.dropset)pills+='<span class="pill ind">'+ic('down')+'Dropset</span>';
+  if(e.corpoLibero)pills+='<span class="pill">Corpo libero</span>';
   if(pills)html+='<div class="pills">'+pills+'</div>';
   html+='</div><button class="icon-btn" data-a="sess-edit-es" data-ei="'+ei+'" aria-label="Modifica '+esc(e.nome)+'">'+ic('pencil')+'</button></div>';
   html+='<div class="ex-prog" aria-hidden="true"><div style="width:'+pct+'%"></div></div>';
@@ -234,7 +239,7 @@ function exerciseHTML(e,ei){
   // Ultima volta: una casella grande per serie, leggibile al volo tra una serie e l'altra
   if(_last.length){
     html+='<div class="ultima"><div class="ultima-h">Ultima volta'+(e.lastData?'<span> \u00B7 '+relDate(e.lastData)+'</span>':'')+'</div>'+
-      '<div class="ultima-v">'+_last.map(function(s){return '<span class="ultima-c">'+(s.peso>0?fmtKg(s.peso):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013')+'</span>';}).join('')+'</div>'+
+      '<div class="ultima-v">'+_last.map(function(s){return '<span class="ultima-c">'+(e.corpoLibero&&!(s.peso>0)?esc(s.rep||'\u2013')+'<i> rip.</i>':(s.peso>0?_kgTesto(s.peso,e.corpoLibero):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013'))+'</span>';}).join('')+'</div>'+
       (e.lastContrPeak?'<div class="ultima-n">Con contrazione di picco di '+esc(e.lastContrPeakSec)+' s</div>':'')+'</div>';
   } else {
     html+='<div class="ultima ultima-prima">Prima volta con questo esercizio</div>';
@@ -251,13 +256,13 @@ function exerciseHTML(e,ei){
   if(e.warmupSerie&&e.warmupSerie.length>0){
     html+='<div class="wu-box"><div class="wu-h"><span class="wu-t">Riscaldamento</span>';
     if(e.lastWarmupSerie&&e.lastWarmupSerie.length>0){
-      html+='<span class="wu-last">Ultima volta '+e.lastWarmupSerie.map(function(w){return (w.peso?fmtKg(w.peso):'')+'×'+esc(w.rep);}).join(' ')+'</span>';
+      html+='<span class="wu-last">Ultima volta '+e.lastWarmupSerie.map(function(w){return (w.peso?_kgTesto(w.peso,e.corpoLibero):'')+'×'+esc(w.rep);}).join(' ')+'</span>';
     }
     html+='</div>';
     e.warmupSerie.forEach(function(w,wi){html+=warmupRowHTML(ei,wi,w,(e.lastWarmupSerie||[])[wi]);});
     html+='</div>';
   }
-  html+='<div class="set-hdr" aria-hidden="true"><span>Serie</span><span>kg</span><span>Rip.</span><span id="hdr-w-'+ei+'">W</span><span></span></div>';
+  html+='<div class="set-hdr" aria-hidden="true"><span>Serie</span><span>'+(e.corpoLibero?'+kg':'kg')+'</span><span>Rip.</span><span id="hdr-w-'+ei+'">W</span><span></span></div>';
   e.serie.forEach(function(s,si){
     var _tRArr=(e.target&&e.target.repMode==='per_serie'&&e.target.rep)?String(e.target.rep).split(','):null;
     var _tRThis=_tRArr?(_tRArr[si]||e.target.rep||'')+'':String((e.target&&e.target.rep)||'')+'';
@@ -1157,7 +1162,8 @@ function _kgSugMostra(inp){
   if(!_sess||inp.value!==''||inp.disabled)return;
   var ei=+inp.dataset.ei,si=+inp.dataset.si,kg=_kgUltimo(ei,si);if(!kg)return;
   var b=document.createElement('button');
-  b.type='button';b.className='kg-sug';b.innerHTML='<span>Ultima volta</span>'+fmtKg(kg)+' kg';
+  var _cl=!!_sess.esercizi[ei].corpoLibero;
+  b.type='button';b.className='kg-sug';b.innerHTML='<span>Ultima volta</span>'+(_cl?'+':'')+fmtKg(kg)+' kg';
   b.setAttribute('aria-label','Scrivi il peso dell\u2019ultima volta: '+fmtKg(kg)+' kg');
   b.style.left=inp.offsetLeft+'px';
   // sopra il campo; sotto se in alto c'e' la barra del recupero
@@ -1249,7 +1255,7 @@ function _applicaAggiunte(){
     var p=_esInScheda(g,e),w=e.warmupSerie||[];
     if(a.tipo==='es'){
       if(p)return;
-      g.esercizi.push({id:e.esercizioId||uid(),nome:e.nome,presa:e.presa||'',serie:e.serie.length,
+      g.esercizi.push({id:e.esercizioId||uid(),nome:e.nome,presa:e.presa||'',serie:e.serie.length,corpoLibero:!!e.corpoLibero,
         rep:(e.target&&e.target.rep)||'',repMode:(e.target&&e.target.repMode)||'uniform',recupero:e.recupero||0,note:'',obiettivo:e.obiettivo||0,
         contrPeak:!!e.contrPeak,contrPeakSec:e.contrPeakSec||2,contrPeakConfig:e.contrPeakConfig||null,
         warmupEnabled:w.length>0,warmupCount:w.length,warmupRep:(w[0]&&w[0].rep)||'10',warmupRecupero:e.warmupRecupero||45,warmupPreRest:e.warmupPreRest||90,
@@ -1281,9 +1287,9 @@ function toggleSet(ei,si,force){
   if(!_sess)return;
   const s=_sess.esercizi[ei]&&_sess.esercizi[ei].serie[si];
   if(!s)return;
-  // avviso se manca il peso su una serie normale (non per gli esercizi a corpo libero: si puo' confermare)
-  // (non nei circuiti: si va veloci e spesso si lavora a corpo libero)
-  if(!force&&!s.completata&&!s.warmup&&!_sess.esercizi[ei].circuito&&(s.peso===''||s.peso===null||s.peso===undefined||+s.peso<=0)){
+  // avviso se manca il peso su una serie normale (si puo' segnare lo stesso); non nei circuiti (si va veloci)
+  // ne' negli esercizi a corpo libero (il peso e' solo quello aggiunto, facoltativo)
+  if(!force&&!s.completata&&!s.warmup&&!_sess.esercizi[ei].circuito&&!_sess.esercizi[ei].corpoLibero&&(s.peso===''||s.peso===null||s.peso===undefined||+s.peso<=0)){
     askChoice('Manca il peso','La serie '+(si+1)+' di '+(_sess.esercizi[ei].nome||'questo esercizio')+' non ha il peso. Vuoi segnarla come fatta lo stesso?',
       [{label:'Segna come fatta',kind:'',fn:function(){toggleSet(ei,si,true);}},
        {label:'Annulla',kind:'cancel',fn:null}]);
@@ -1681,6 +1687,7 @@ function openSessEditEs(ei){
   var presaEl=document.getElementById('es-presa'); if(presaEl)presaEl.value=e.presa||'';
   var obEl=document.getElementById('es-obiettivo'); if(obEl)obEl.value=e.obiettivo||'';
   var noEl=document.getElementById('es-note'); if(noEl)noEl.value=e.nota||'';
+  var clEl=document.getElementById('es-corpo'); if(clEl)clEl.checked=!!e.corpoLibero;
   // rep mode
   var repModeEl=document.getElementById('es-rep-mode');
   var repMode=(e.target&&e.target.repMode)||'uniform';
