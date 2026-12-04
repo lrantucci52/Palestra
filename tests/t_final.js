@@ -245,7 +245,8 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   ok(await E(()=>S.sessioni.length===1&&lastSessForGiorno(S.sessioni[0].schedaId)!==null),'annulla: sessione ripristinata');
 
   // ── 11. Correzioni della revisione finale ──
-  await E(()=>{closeMo();go('home');startSession(getScheda()[0].id);});await W(200);
+  // tutti gli esercizi aperti (l'apertura iniziale la prova t_apertura; il tasto Invio salta gli esercizi chiusi)
+  await E(()=>{closeMo();go('home');startSession(getScheda()[0].id);_sess.esercizi.forEach(e=>{e.chiuso=false;});renderSessionPage();});await W(200);
   await E(()=>{updSet(0,0,'peso','50');toggleSet(0,0);});await W(200);
   ok(await E(()=>_exTimers[0]&&_exTimers[0].running),'riordino in allenamento: recupero partito sul primo esercizio');
   await E(()=>{_dragState={originalEi:0,currentEi:2,card:document.getElementById('sess-es-0'),ghost:null};_endDrag();_dragState=null;});await W(1200);

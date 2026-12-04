@@ -13,6 +13,8 @@ for(const theme of ['dark','light']){
  await pg.goto(APP);await pg.waitForTimeout(400);
  const E=(f,a)=>pg.evaluate(f,a);const W=ms=>pg.waitForTimeout(ms);
  await E(()=>startSession('g1'));await W(400);
+ // qui si parte con tutti gli esercizi aperti (l'apertura iniziale, solo il primo, la prova t_apertura)
+ await E(()=>{_sess.esercizi.forEach(e=>{e.chiuso=false;});renderSessionPage();});await W(200);
  const card=i=>E(i=>{const c=document.getElementById('sess-es-'+i);const vis=s=>{const e=c.querySelector(s);return !!e&&getComputedStyle(e).display!=='none';};
    return {chiuso:c.classList.contains('chiuso'),serie:vis('.set-hdr'),timer:vis('.ex-timer'),note:vis('.ex-notes'),prog:vis('.ex-prog'),st:(c.querySelector('.ex-st')||{}).textContent||'',stc:(c.querySelector('.ex-st')||{className:''}).className,aria:(c.querySelector('.ex-tg')||{getAttribute:()=>null}).getAttribute('aria-expanded'),chev:!!c.querySelector('.ex-chev')};},i);
  let c=await card(0);ok(!c.chiuso&&c.serie&&c.chev&&c.aria==='true','all\'inizio: esercizi aperti, con la freccina sul nome');

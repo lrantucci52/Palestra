@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=27"/>
-<link rel="stylesheet" href="css/02-layout.css?v=27"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=27"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=27"/>
-<link rel="stylesheet" href="css/05-timer.css?v=27"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=27"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=27"/>
+<link rel="stylesheet" href="css/01-tema.css?v=28"/>
+<link rel="stylesheet" href="css/02-layout.css?v=28"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=28"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=28"/>
+<link rel="stylesheet" href="css/05-timer.css?v=28"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=28"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=28"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -48,6 +48,8 @@
       <div id="home-prog-badge"><span id="home-prog-label"></span></div>
     </div>
     <button class="home-av" type="button" data-a="open-settings-profilo" aria-label="Profilo e impostazioni"><span class="avatar md" id="home-avatar" aria-hidden="true"></span></button></div>
+    <!-- Promemoria del backup (solo se ci sono dati nuovi e l'ultimo backup ha piu' di una settimana) -->
+    <div id="home-bk"></div>
     <!-- Widget della Home (js/home.js): si scelgono e si spostano da Modifica o tenendo premuto un widget -->
     <div id="home-widgets"></div>
     <div id="home-piede"><button class="home-mod" type="button" data-a="home-widget"><span class="hm-n">Modifica</span><span class="hm-e"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Aggiungi widget</span></button></div>
@@ -382,7 +384,11 @@
         <div class="cell"><div class="cell-l"><div class="cell-t">Esercizi da aprire e chiudere</div><div class="cell-s">Tocca il nome di un esercizio per chiuderlo: resta solo lo stato delle serie</div></div>
           <label class="sw"><input type="checkbox" id="set-es-chiudibili" aria-label="Esercizi da aprire e chiudere" onchange="_setEsAutoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell" id="set-es-auto-row"><div class="cell-l"><div class="cell-t">Chiudi gli esercizi completati</div><div class="cell-s">Quando finisci tutte le serie l'esercizio si chiude da solo</div></div>
-          <label class="sw"><input type="checkbox" id="set-es-auto" aria-label="Chiudi gli esercizi completati"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+          <label class="sw"><input type="checkbox" id="set-es-auto" aria-label="Chiudi gli esercizi completati" onchange="_setEsAutoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <label class="cell cell-in" id="set-es-dopo-row"><span class="cell-t">Poi apri</span>
+          <span class="cell-selw"><select class="cell-sel" id="set-es-dopo">
+            <option value="successivo">Il successivo</option><option value="primo">Il primo da finire</option>
+          </select></span></label>
         <div class="cell"><div class="cell-l"><div class="cell-t">Timer a schermo intero</div><div class="cell-s">Ingrandisce il recupero a ogni serie</div></div>
           <label class="sw"><input type="checkbox" id="set-fullscreen-rest" aria-label="Timer a schermo intero"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
@@ -473,13 +479,26 @@
 
     <div class="set-pnl" id="set-p-backup">
       <div class="cells">
+        <div class="cell"><div class="cell-l"><div class="cell-t" id="set-bk-t">Nessun backup ancora</div><div class="cell-s bk-da" id="set-bk-s" hidden></div></div><span class="cell-v" id="set-bk-v"></span></div>
+      </div>
+      <div class="cells">
         <button class="cell cell-btn" data-a="export-data">Scarica un backup</button>
         <button class="cell cell-btn" data-a="import-data">Ripristina da un backup</button>
         <button class="cell cell-btn" data-a="export-csv">Esporta lo storico in CSV</button>
       </div>
       <input type="file" id="import-file-input" accept=".json,application/json" style="display:none"/>
       <div id="import-feedback" class="hint" style="color:var(--gn);display:none"></div>
-      <div class="hint">Il backup contiene scheda, storico, pesate e impostazioni. Fallo ogni tanto.</div>
+      <div class="hint set-f">Il backup contiene scheda, storico, pesate e impostazioni. Conservalo fuori dal telefono (per esempio in iCloud Drive).</div>
+      <div class="cells">
+        <div class="cell"><div class="cell-l"><div class="cell-t">Promemoria settimanale</div><div class="cell-s">Una notifica alle 9:00 del giorno scelto, se ci sono dati nuovi e l'ultimo backup ha più di una settimana</div></div>
+          <label class="sw"><input type="checkbox" id="set-bk-notifica" aria-label="Promemoria settimanale del backup" onchange="_bkUI()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <label class="cell cell-in" id="set-bk-giorno-row"><span class="cell-t">Giorno</span>
+          <span class="cell-selw"><select class="cell-sel" id="set-bk-giorno">
+            <option value="1">Lunedì</option><option value="2">Martedì</option><option value="3">Mercoledì</option><option value="4">Giovedì</option>
+            <option value="5">Venerdì</option><option value="6">Sabato</option><option value="0">Domenica</option>
+          </select></span></label>
+      </div>
+      <div class="hint set-f" id="set-bk-push" hidden>Per riceverla attiva le notifiche di GymBoard in <button class="link-tx" type="button" data-a="set-pnl" data-id="notifiche">Suono e notifiche</button>.</div>
     </div>
   </div>
 </div>
@@ -579,14 +598,14 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=27"></script>
-<script src="js/dati.js?v=27"></script>
-<script src="js/home.js?v=27"></script>
-<script src="js/scheda.js?v=27"></script>
-<script src="js/storico.js?v=27"></script>
-<script src="js/progressi.js?v=27"></script>
-<script src="js/allenamento.js?v=27"></script>
-<script src="js/impostazioni.js?v=27"></script>
-<script src="js/avvio.js?v=27"></script>
+<script src="js/utils.js?v=28"></script>
+<script src="js/dati.js?v=28"></script>
+<script src="js/home.js?v=28"></script>
+<script src="js/scheda.js?v=28"></script>
+<script src="js/storico.js?v=28"></script>
+<script src="js/progressi.js?v=28"></script>
+<script src="js/allenamento.js?v=28"></script>
+<script src="js/impostazioni.js?v=28"></script>
+<script src="js/avvio.js?v=28"></script>
 </body>
 </html>

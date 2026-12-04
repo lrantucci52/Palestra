@@ -1,4 +1,4 @@
-// Storico per programma, "Puoi aumentare", confronto peso+ripetizioni, peso precedente, ripetizioni numeriche
+// Storico per programma, "Obiettivo/Minimo raggiunto", confronto peso+ripetizioni, peso precedente, ripetizioni numeriche
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium,devices}=require('playwright');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
@@ -38,20 +38,21 @@ const DATA={settings:{restTimer:90},programmaAttivoId:'p1',
  ok(c.rec==='Record 90 kg','record calcolato dallo storico: 90 kg');
  ok(c.ph==='80,80,80','al posto di "kg" il peso della stessa serie l\'ultima volta ('+c.ph+')');
  ok(c.rep==='numeric/[0-9]*','ripetizioni: tastiera numerica');
- // Puoi aumentare
- ok(c.inc==='Puoi aumentare il carico','3×8 fatto 8, 8, 7 (1 in meno nell\'ultima): "Puoi aumentare il carico"');
- ok((await card(1)).inc==='Puoi aumentare il carico','range 8-10 fatto 8, 9, 8: basta il minimo, appare');
- ok((await card(2)).inc==='Puoi aumentare il carico','10, 8, 6, 4 fatto 10, 8, 6, 3: appare (1 in meno nell\'ultima)');
- ok((await card(3)).inc==='Puoi aumentare le ripetizioni','a corpo libero 3×8 fatto: "Puoi aumentare le ripetizioni"');
- ok((await card(4)).inc==='','obiettivo non numerico ("max"): non appare');
- ok((await card(5)).inc==='','8, 6, 8 (manca una serie centrale): non appare');
- const ci=await E(()=>[
+ // Com'e' andata l'ultima volta: "Obiettivo raggiunto" (tutte al massimo), "Minimo raggiunto" (tutte almeno al minimo), altrimenti niente
+ ok(c.inc==='','3×8 fatto 8, 8, 7: nessun messaggio di successo');
+ ok((await card(1)).inc==='Minimo raggiunto','range 8-10 fatto 8, 9, 8: "Minimo raggiunto"');
+ ok((await card(2)).inc==='','10, 8, 6, 4 fatto 10, 8, 6, 3: niente');
+ ok((await card(3)).inc==='Obiettivo raggiunto','a corpo libero 3×8 fatto 8, 8, 8: "Obiettivo raggiunto"');
+ ok((await card(4)).inc==='','obiettivo non numerico ("max"): non si valuta');
+ ok((await card(5)).inc==='','8, 6, 8 (manca una serie centrale): niente');
+ ok(await E(()=>/valuta un aumento/.test(document.querySelectorAll('.ex-card')[3].querySelector('.can-inc').textContent)&&!document.querySelectorAll('.ex-card')[1].querySelector('.can-inc').textContent.includes('aumento')),'"valuta un aumento" solo con l\'obiettivo raggiunto, mai col minimo');
+ const ci=await E(()=>{const F=(rep,r,extra)=>_canIncrease(Object.assign({serie:r.length,rep:rep},extra||{}),{serie:r.map(x=>({peso:60,rep:String(x),completata:true}))});return [
    _canIncrease({serie:3,rep:'8'},{serie:[{peso:80,rep:'8',completata:true},{peso:80,rep:'8',completata:true}]}),
-   _canIncrease({serie:3,rep:'8'},{serie:[{peso:80,rep:'8',completata:true},{peso:80,rep:'8',completata:true},{peso:80,rep:'6',completata:true}]}),
-   _canIncrease({serie:3,rep:'8'},{serie:[{peso:80,rep:'8',completata:true},{peso:80,rep:'7',completata:true},{peso:80,rep:'8',completata:true}]}),
+   F('8-10',[8,8,8,8]),F('8-10',[10,10,10,10]),F('8-10',[8,8,8,7]),F('8-10',[10,10,10,9]),F('8\u201310',[10,10,10,10]),
    _canIncrease({serie:2,rep:'8'},{serie:[{peso:60,rep:'10',completata:true,warmup:true},{peso:80,rep:'8',completata:true},{peso:80,rep:'8',completata:true}]}),
-   _canIncrease({serie:4,rep:'10,8,6,4',repMode:'per_serie'},{serie:[{peso:50,rep:'10',completata:true},{peso:55,rep:'8',completata:true},{peso:60,rep:'5',completata:true},{peso:65,rep:'4',completata:true}]})]);
- ok(JSON.stringify(ci)==='["","","","carico",""]','casi limite: serie mancanti, 2 in meno nell\'ultima, 1 in meno non nell\'ultima, riscaldamento escluso, 6→5 nella terza ('+JSON.stringify(ci)+')');
+   F('10,8,6,4',[10,8,6,4],{repMode:'per_serie'}),F('10,8,6,4',[10,8,5,4],{repMode:'per_serie'}),F('10,8-10,max',[10,9,20],{repMode:'per_serie'}),
+   F('max',[20,20]),F('AMRAP',[20,20]),F('12',[12,12,13])];});
+ ok(JSON.stringify(ci)==='["","min","max","","min","max","max","max","","min","","","max"]','casi: serie mancanti; 4×8-10 con 8-8-8-8 minimo, 10-10-10-10 obiettivo, 8-8-8-7 niente, 10-10-10-9 minimo; trattino lungo; riscaldamento escluso; obiettivi diversi per serie; serie non numeriche saltate; tutto non numerico niente ('+JSON.stringify(ci)+')');
  // confronto peso poi ripetizioni
  const cmp=await E(()=>{const L={peso:80,rep:'8'};return [_cmpLast({peso:82.5,rep:'5'},L),_cmpLast({peso:80,rep:'9'},L),_cmpLast({peso:80,rep:'8'},L),_cmpLast({peso:80,rep:'7'},L),_cmpLast({peso:77.5,rep:'12'},L),
    _cmpLast({peso:0,rep:'10'},{peso:0,rep:'8'}),_cmpLast({peso:80,rep:''},L),_cmpLast({peso:0,rep:'8'},L)];});
@@ -81,7 +82,7 @@ const DATA={settings:{restTimer:90},programmaAttivoId:'p1',
  await E(()=>[...document.querySelectorAll('#choice-acts button')][0].click());await W(400);
  const pC=await E(()=>S.programmi.find(p=>p.nome==='Volume'));ok(pC&&pC.storico==='condiviso','"Usa lo storico degli altri programmi": programma condiviso');
  await E(()=>{getScheda().push({id:'gC',nome:'C',colore:'#00f',esercizi:[{id:'c1',nome:'panca ',serie:3,rep:'8',recupero:90}]});save();startSession('gC');});await W(300);
- c=await card(0);ok(c.ult==='80 × 8 | 80 × 8 | 80 × 7'&&c.rec==='Record 90 kg'&&c.ph==='80,80,80'&&c.inc==='Puoi aumentare il carico','programma condiviso: Panca con ultima volta, record, peso precedente e "Puoi aumentare" dagli altri programmi');
+ c=await card(0);ok(c.ult==='80 × 8 | 80 × 8 | 80 × 7'&&c.rec==='Record 90 kg'&&c.ph==='80,80,80'&&c.inc==='','programma condiviso: Panca con ultima volta, record e peso precedente dagli altri programmi (8, 8, 7: nessun messaggio)');
  await E(()=>{_sess=null;document.getElementById('pg-session').classList.remove('on');clearAutoSave();});
  // senza allenamenti salvati: nessuna domanda
  await E(()=>{S.sessioni=[];openEditProgramma('');document.getElementById('new-prog-nome').value='Vuoto';saveProgramma();});await W(500);

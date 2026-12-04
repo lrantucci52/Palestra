@@ -32,24 +32,31 @@ function _startSessionTicker(){
   _syncSessionTimerUI();
   _sessInterval=setInterval(_syncSessionTimerUI,1000);
 }
-// "Puoi aumentare": l'ultima volta hai completato tutte le serie previste con almeno le ripetizioni previste
-// (per un intervallo come 8-10 basta il minimo, 8). Nell'ultima serie e' tollerata 1 ripetizione in meno.
-// Vale anche con ripetizioni diverse per serie (es. 10, 8, 6, 4). Risultato: 'carico', 'ripetizioni' o ''.
+// Ripetizioni previste per una serie: "8-10" -> {min:8,max:10}; "10" -> {min:10,max:10}; non numerico (es. "max") -> null
+function _repRange(t){
+  var m=/^\s*(\d+)(?:\s*[-\u2013\u2014]\s*(\d+))?\s*$/.exec(String(t==null?'':t));
+  if(!m||+m[1]<1)return null;
+  var a=+m[1],b=m[2]?+m[2]:a;return {min:Math.min(a,b),max:Math.max(a,b)};
+}
+// Com'e' andata l'ultima volta rispetto alle ripetizioni previste (mai cambi automatici del carico):
+// 'max' = tutte le serie previste fatte con il massimo delle ripetizioni (es. 4x8-10 fatto 10-10-10-10);
+// 'min' = tutte almeno al minimo (es. 8-8-8-8); '' = no (es. 8-8-8-7) o non valutabile.
+// Vale con ripetizioni diverse per serie (es. 10, 8, 6, 4); le serie con obiettivo non numerico non si valutano.
 function _canIncrease(e,lastPerf){
   if(!lastPerf)return '';
   var n=parseInt(e.serie,10)||0;if(n<1)return '';
   var perSerie=e.repMode==='per_serie',parts=String(e.rep||'').split(',');
   var done=(lastPerf.serie||[]).filter(function(s){return s&&s.completata!==false&&!s.warmup;});
   if(done.length<n)return '';
-  var conPeso=false;
+  var valutate=0,alMax=true;
   for(var i=0;i<n;i++){
     var t=perSerie?(parts[i]!==undefined?parts[i]:parts[parts.length-1]):e.rep;
-    var m=/^\s*(\d+)/.exec(String(t==null?'':t));if(!m||+m[1]<1)return ''; // obiettivo non numerico (es. "max"): non si valuta
-    var r=parseFloat(done[i].rep);if(!isFinite(r))return '';
-    if(r<(i===n-1?+m[1]-1:+m[1]))return '';
-    if(+done[i].peso>0)conPeso=true;
+    var rg=_repRange(t);if(!rg)continue;
+    var r=parseFloat(done[i].rep);if(!isFinite(r)||r<rg.min)return '';
+    if(r<rg.max)alMax=false;
+    valutate++;
   }
-  return conPeso?'carico':'ripetizioni';
+  return valutate?(alMax?'max':'min'):'';
 }
 function startSession(gId){
   try{
@@ -74,6 +81,10 @@ function startSession(gId){
         series.push({rep:'',peso:'',completata:false,warmup:false,drops:_drops});
       }
       var _lastEsData=_hist.length?_hist[0].ex:null;
+      // pesi dell'ultima volta utile, serie di lavoro nella loro posizione (una serie non fatta resta vuota):
+      // per la pillola sul campo kg vuoto
+      var _lastPesi=[];
+      _hist.some(function(h){var w=_pesiLavoro(h.ex.serie);if(!w.some(function(x){return x;}))return false;_lastPesi=w;return true;});
       var _wuSeries=[];
       if(e.warmupEnabled&&e.warmupCount>0){
         for(var wi=0;wi<e.warmupCount;wi++){_wuSeries.push({peso:'',rep:'',completata:false});}
@@ -82,7 +93,7 @@ function startSession(gId){
       esercizi.push({
         esercizioId:e.id,nome:e.nome,presa:e.presa||'',
         target:{serie:e.serie,rep:e.rep,repMode:e.repMode||'uniform'},
-        lastSerie:lastSerie,lastData:_lastPerf?_lastPerf.data:'',serie:series,
+        lastSerie:lastSerie,lastData:_lastPerf?_lastPerf.data:'',lastPesi:_lastPesi,serie:series,
         recordKg:Math.max(esRecordKg(_hist),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0),
         canIncrease:_canIncrease(e,_lastPerf),nota:e.note||'',recupero:e.recupero||0,
         supersetGroup:e.supersetGroup||'',
@@ -98,6 +109,8 @@ function startSession(gId){
       });
     });
     _sess={schedaId:gId,data:today(),esercizi:esercizi};
+    // esercizi apribili (Impostazioni › Allenamento): all'inizio e' aperto solo il primo (o tutto il suo superset)
+    if(S.settings.esChiudibili!==false&&esercizi.length){esercizi.forEach(function(x){x.chiuso=true;});_apriGruppo(0);}
     var _sn=document.getElementById('session-note');if(_sn)_sn.value='';
     closeMo();
     document.getElementById('pg-session').classList.add('on');
@@ -144,7 +157,7 @@ function setRowHTML(ei,si,s,lastS,targetRep){
   if(_cpActive&&!done)h+='<div class="cp-hint">'+ic('timer')+'Contrazione di picco '+esc(_cpSec)+' s</div>';
   h+='<div class="set-row-swipe'+(done?' done':'')+(s.warmup?' wu':'')+'" data-ei="'+ei+'" data-si="'+si+'" id="set-row-'+ei+'-'+si+'">'+
     '<div class="set-n'+(done?' done':'')+'">'+(si+1)+diff+'</div>'+
-    '<input type="number" class="set-inp'+(_cpActive&&!done?' cp':'')+'" value="'+esc(s.peso)+'" placeholder="'+esc(_lastKg(lastS))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso serie '+(si+1)+(lastS&&+lastS.peso>0?', l\u2019ultima volta '+esc(fmtKg(lastS.peso))+' kg':'')+'" '+
+    '<input type="number" class="set-inp'+(_cpActive&&!done?' cp':'')+'" data-kg data-ei="'+ei+'" data-si="'+si+'" value="'+esc(s.peso)+'" placeholder="'+esc(_lastKg(lastS))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso serie '+(si+1)+(lastS&&+lastS.peso>0?', l\u2019ultima volta '+esc(fmtKg(lastS.peso))+' kg':'')+'" '+
       'oninput="updSet('+ei+','+si+',\'peso\',this.value)"'+(done?' disabled':'')+'/>'+
     '<input type="text" class="set-inp" value="'+esc(s.rep)+'" placeholder="'+esc(targetRep||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni serie '+(si+1)+'" '+
       'oninput="updSet('+ei+','+si+',\'rep\',_digits(this))"'+(done?' disabled':'')+'/>'+
@@ -212,9 +225,13 @@ function exerciseHTML(e,ei){
   } else {
     html+='<div class="ultima ultima-prima">Prima volta con questo esercizio</div>';
   }
-  if(e.canIncrease){
-    html+='<div class="can-inc" role="note"><span class="ci-ic" aria-hidden="true">'+ic('up')+'</span><span><b>Puoi aumentare '+(e.canIncrease==='carico'?'il carico':'le ripetizioni')+'</b>'+
-      '<span class="ci-s">L\u2019ultima volta hai completato tutte le serie previste</span></span></div>';
+  // com'e' andata l'ultima volta: solo un'indicazione, il carico lo decide l'utente
+  if(e.canIncrease==='max'){
+    html+='<div class="can-inc" role="note"><span class="ci-ic" aria-hidden="true">'+ic('check')+'</span><span><b>Obiettivo raggiunto</b>'+
+      '<span class="ci-s">L\u2019ultima volta tutte le ripetizioni previste: valuta un aumento</span></span></div>';
+  } else if(e.canIncrease==='min'){
+    html+='<div class="can-inc min" role="note"><span class="ci-ic" aria-hidden="true">'+ic('check')+'</span><span><b>Minimo raggiunto</b>'+
+      '<span class="ci-s">L\u2019ultima volta tutte le serie almeno al minimo delle ripetizioni</span></span></div>';
   }
   // Riscaldamento
   if(e.warmupSerie&&e.warmupSerie.length>0){
@@ -431,6 +448,23 @@ function toggleWarmup(ei,si){
 function _esFinito(e){
   return !!e&&e.serie.length>0&&e.serie.every(function(s){return s.completata&&(s.drops||[]).every(function(d){return d.completata;});});
 }
+// Esercizi dello stesso superset (sempre aperti insieme); un esercizio da solo e' un gruppo di uno
+function _gruppoEs(ei){
+  var e=_sess.esercizi[ei];if(!e)return [];
+  if(!e.supersetGroup)return [ei];
+  var g=[];_sess.esercizi.forEach(function(x,i){if(x.supersetGroup===e.supersetGroup)g.push(i);});return g;
+}
+function _apriGruppo(ei){_gruppoEs(ei).forEach(function(i){_sess.esercizi[i].chiuso=false;});}
+// Dopo un esercizio finito (e chiuso da solo) si apre il prossimo da fare, se non ce n'e' gia' uno aperto.
+// Impostazioni › Allenamento: "il successivo" (quelli lasciati indietro restano chiusi) o "il primo da finire".
+function _apriProssimo(ei){
+  var L=_sess.esercizi;
+  if(L.some(function(x){return !x.chiuso&&!_esFinito(x);}))return -1;
+  var primo=S.settings.esApriDopo==='primo',t=-1;
+  for(var i=primo?0:ei+1;i<L.length;i++){if(!_esFinito(L[i])){t=i;break;}}
+  if(t>=0)_apriGruppo(t);
+  return t;
+}
 // Impostazioni › Allenamento › "Chiudi gli esercizi completati": l'esercizio appena finito si chiude da solo
 // dopo un attimo (si vede la spunta); non se nel frattempo si sta scrivendo o se e' stato riaperto/cambiato.
 function _autoChiudi(e){
@@ -441,22 +475,27 @@ function _autoChiudi(e){
     var ae=document.activeElement;
     if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&ae.closest&&ae.closest('#pg-session'))return;
     e.chiuso=true;
+    var nx=_apriProssimo(_sess.esercizi.indexOf(e));
     var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
     quickSaveSession();renderSessionPage();
     if(sc)sc.scrollTop=sy;
+    if(nx>=0)_gruppoEs(nx).forEach(function(i){var c=document.getElementById('sess-es-'+i);if(c)c.classList.add('apre');});
   },650);
 }
 // Apre o chiude un esercizio dell'allenamento (lo stato resta anche se l'app si chiude a meta')
 function toggleEs(ei){
   if(!_sess||!_sess.esercizi[ei])return;
-  var e=_sess.esercizi[ei];e.chiuso=!e.chiuso;
+  // si apre o chiude solo questo (gli altri restano come sono); aprendo un esercizio di un superset si apre tutto il superset
+  var e=_sess.esercizi[ei],apri=!!e.chiuso,g=apri?_gruppoEs(ei).filter(function(i){return _sess.esercizi[i].chiuso;}):[ei];
+  if(apri)_apriGruppo(ei);else e.chiuso=true;
   var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
   quickSaveSession();renderSessionPage();
   if(sc)sc.scrollTop=sy;
-  var c=document.getElementById('sess-es-'+ei);if(c&&!e.chiuso)c.classList.add('apre');
+  if(apri)g.forEach(function(i){var c=document.getElementById('sess-es-'+i);if(c)c.classList.add('apre');});
 }
 function renderSessionPage(){
   try{
+    _kgSugVia();
     if(!_sess)return;
     var g=giornoAnyById(_sess.schedaId);
     var totEs=_sess.esercizi.length;
@@ -900,6 +939,59 @@ function _updateRestFullscreen(){
 }
 function updSet(ei,si,field,val){
   try{if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].serie[si][field]=(field==='peso'?(parseFloat(String(val).replace(',','.'))||0):val);}catch(e){}
+}
+// ── Peso dell'ultima volta, su richiesta: toccando il campo kg vuoto di una serie di lavoro da fare compare
+// una pillola "Ultima volta 57,5 kg"; un tocco la scrive (solo il peso di quella serie: niente ripetizioni,
+// riscaldamento o drop, nessuna serie segnata, nessun timer) e la pillola diventa "Annulla" per qualche secondo.
+// Le serie corrispondono per posizione tra le serie di lavoro: una serie aggiunta oltre quelle dell'ultima volta resta vuota.
+// Pesi delle serie di lavoro (riscaldamento escluso) nella loro posizione; null se la serie non e' stata fatta o senza peso
+function _pesiLavoro(serie){
+  return (serie||[]).filter(function(z){return z&&!z.warmup;}).map(function(z){return z.completata!==false&&+z.peso>0?+z.peso:null;});
+}
+function _kgUltimo(ei,si){
+  var e=_sess&&_sess.esercizi[ei],s=e&&e.serie[si];
+  if(!s||s.warmup||s.completata)return 0;
+  var lp=e.lastPesi||_pesiLavoro(e.lastSerie);   // allenamenti iniziati con versioni precedenti: dalle serie dell'ultima volta
+  var k=0;for(var i=0;i<si;i++){if(!e.serie[i].warmup)k++;}
+  return +lp[k]>0?+lp[k]:0;
+}
+var _kgSug=null;
+function _kgSugVia(){if(!_kgSug)return;clearTimeout(_kgSug.timer);if(_kgSug.el.parentNode)_kgSug.el.parentNode.removeChild(_kgSug.el);_kgSug=null;}
+function _kgSugMostra(inp){
+  _kgSugVia();
+  if(!_sess||inp.value!==''||inp.disabled)return;
+  var ei=+inp.dataset.ei,si=+inp.dataset.si,kg=_kgUltimo(ei,si);if(!kg)return;
+  var b=document.createElement('button');
+  b.type='button';b.className='kg-sug';b.innerHTML='<span>Ultima volta</span>'+fmtKg(kg)+' kg';
+  b.setAttribute('aria-label','Scrivi il peso dell\u2019ultima volta: '+fmtKg(kg)+' kg');
+  b.style.left=inp.offsetLeft+'px';
+  // sopra il campo; sotto se in alto c'e' la barra del recupero
+  var top=document.querySelector('#pg-session .s-top'),lim=top?top.getBoundingClientRect().bottom:0;
+  if(inp.getBoundingClientRect().top-48<lim)b.classList.add('sotto');
+  // il tocco non toglie la tastiera al campo
+  b.addEventListener('pointerdown',function(ev){ev.preventDefault();});
+  b.addEventListener('mousedown',function(ev){ev.preventDefault();});
+  b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();_kgSugTocco();});
+  inp.parentNode.appendChild(b);
+  _kgSug={el:b,inp:inp,ei:ei,si:si,kg:kg,scritto:false,timer:0};
+}
+function _kgSugTocco(){
+  var k=_kgSug;if(!k||!_sess||!_sess.esercizi[k.ei])return;
+  var s=_sess.esercizi[k.ei].serie[k.si];
+  if(!k.scritto){
+    if(k.inp.value!==''||!s||s.completata)return _kgSugVia();
+    k.inp.value=String(k.kg);updSet(k.ei,k.si,'peso',k.kg);
+    k.inp.classList.remove('kg-ok');void k.inp.offsetWidth;k.inp.classList.add('kg-ok');
+    k.scritto=true;k.el.classList.add('ann');k.el.textContent='Annulla';
+    k.el.setAttribute('aria-label','Annulla: togli il peso appena scritto');
+    k.timer=setTimeout(_kgSugVia,4000);
+    quickSaveSession();
+  } else {
+    // si toglie solo il valore appena scritto (se nel frattempo non e' stato cambiato)
+    var inp=k.inp;
+    if(s&&!s.completata&&inp.value===String(k.kg)){inp.value='';s.peso='';quickSaveSession();}
+    _kgSugMostra(inp);
+  }
 }
 // "Aggiungi serie": si sceglie se e' una serie normale o di riscaldamento (che va sopra la prima serie)
 function addSet(ei){

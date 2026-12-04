@@ -261,3 +261,5 @@
 #notif-ntfy .inline{flex-wrap:wrap;}
 #notif-ntfy .inline .fi{flex:1 1 100%;}
 #notif-ntfy .inline .btn{flex:1 1 0;}
+/* Impostazioni › Backup: dati nuovi da salvare */
+.cell-s.bk-da{color:var(--or);}

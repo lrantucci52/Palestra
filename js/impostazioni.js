@@ -32,6 +32,7 @@ function _setRiepilogo(){
   var m=document.getElementById('set-notif-mode');v('notifiche',m&&m.value==='gymboard'?'GymBoard':'App ntfy');
   v('aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[_themeMode]||'');
   var nEs=(_tempEsDb||S.esDb||[]).length;v('esercizi',nEs?String(nEs):'');
+  var bk=_bkStato();v('backup',bk.ultimo?relDate(ymd(new Date(bk.ultimo))):'');
   // schermi stretti: il valore si nasconde se non ci sta per intero (il nome della categoria ha la precedenza)
   requestAnimationFrame(function(){
     document.querySelectorAll('#set-main .cell-v').forEach(function(el){
@@ -73,6 +74,9 @@ function setFotoRimuovi(){_tempFoto='';_setFotoUI();}
 function _setEsAutoVis(){
   var c=document.getElementById('set-es-chiudibili'),r=document.getElementById('set-es-auto-row');
   if(c&&r)r.style.display=c.checked?'':'none';
+  // "Poi apri": solo se gli esercizi finiti si chiudono da soli
+  var a=document.getElementById('set-es-auto'),d=document.getElementById('set-es-dopo-row');
+  if(d)d.style.display=c&&c.checked&&a&&a.checked?'':'none';
 }
 // Barra del recupero durante l'allenamento: pulsanti veloci o minuti e secondi (si salva con Salva)
 function setRestBarOpt(v){
@@ -93,12 +97,16 @@ function openSettings(pnl){
   if(_goEl)_goEl.value=S.settings.pesoObiettivo>0?S.settings.pesoObiettivo:'';
   _tempFoto=fotoOk(S.settings.foto)?S.settings.foto:'';_setFotoUI();
   var _swl=document.getElementById('set-w-list');if(_swl)_swl.innerHTML=_hwListaHTML(false);
+  var _bnEl=document.getElementById('set-bk-notifica');if(_bnEl)_bnEl.checked=S.settings.backupNotifica===true;
+  var _bgEl=document.getElementById('set-bk-giorno');if(_bgEl)_bgEl.value=String(_bkGiorno());
+  _bkUI();
   var _hdEl=document.getElementById('set-home-dettagli');
   if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
   var _ecEl=document.getElementById('set-es-chiudibili');
   if(_ecEl)_ecEl.checked=S.settings.esChiudibili!==false;
   var _eaEl=document.getElementById('set-es-auto');
   if(_eaEl)_eaEl.checked=S.settings.esChiudiAuto!==false;
+  var _edEl=document.getElementById('set-es-dopo');if(_edEl)_edEl.value=S.settings.esApriDopo==='primo'?'primo':'successivo';
   _setEsAutoVis();
   var _siEl=document.getElementById('set-scheda-inizia');if(_siEl)_siEl.checked=S.settings.schedaInizia!==false;
   var _sfEl=document.getElementById('set-scheda-fatti');if(_sfEl)_sfEl.checked=S.settings.schedaFatti!==false;
@@ -161,6 +169,8 @@ function saveSettings(){
   var _goS=document.getElementById('set-peso-obiettivo');
   if(_goS){var _gv=parseFloat(String(_goS.value).replace(',','.'));S.settings.pesoObiettivo=(_gv>=20&&_gv<=300)?Math.round(_gv*10)/10:0;}
   S.settings.foto=fotoOk(_tempFoto)?_tempFoto:'';
+  var _bnS=document.getElementById('set-bk-notifica');if(_bnS)S.settings.backupNotifica=_bnS.checked;
+  var _bgS=document.getElementById('set-bk-giorno');if(_bgS)S.settings.backupGiorno=parseInt(_bgS.value,10);
   var _swS=document.getElementById('set-w-list');
   if(_swS&&_swS.children.length)S.settings.homeWidgets=_hwLeggi(_swS);
   var _hdS=document.getElementById('set-home-dettagli');
@@ -169,6 +179,8 @@ function saveSettings(){
   if(_ecS)S.settings.esChiudibili=_ecS.checked;
   var _eaS=document.getElementById('set-es-auto');
   if(_eaS)S.settings.esChiudiAuto=_eaS.checked;
+  var _edS=document.getElementById('set-es-dopo');
+  if(_edS)S.settings.esApriDopo=_edS.value==='primo'?'primo':'successivo';
   if(_sess)renderSessionPage();   // allenamento in corso (ridotto): le nuove opzioni valgono subito
   var _siS=document.getElementById('set-scheda-inizia');if(_siS)S.settings.schedaInizia=_siS.checked;
   var _sfS=document.getElementById('set-scheda-fatti');if(_sfS)S.settings.schedaFatti=_sfS.checked;
@@ -285,7 +297,7 @@ function pushEnable(){
       });
     });
   }).then(function(sub){
-    _pushSave(sub.toJSON());_renderPushState();
+    _pushSave(sub.toJSON());_renderPushState();_bkUI();_bkPush();
     ping('Notifiche di GymBoard attive','ok');
   }).catch(function(e){
     _renderPushState();
@@ -322,6 +334,100 @@ function _pushRefresh(){
     else{try{localStorage.removeItem('gymboard-push');}catch(e){}}
   }).catch(function(){});
 }
+// ══════════════════════════════════════════
+// BACKUP: ultimo backup, promemoria scritto e (facoltativa) notifica settimanale alle 9:00 del giorno scelto
+// ══════════════════════════════════════════
+// Memoria 'gymboard-backup' (solo su questo telefono, non nei backup): ultimo = quando e' stato scaricato l'ultimo
+// backup; imp = impronta dei dati in quel momento (dati diversi = "dati nuovi da salvare"); push/pushEp = ora del
+// promemoria programmato sul server e per quale iscrizione. Al server va solo l'ora: niente scheda, pesi o storico.
+var BK_KEY='gymboard-backup',BK_SETTIMANA=7*864e5,_bkImp=null,_bkT=0,_bkReq=0;
+function _bkLeggi(){try{var b=JSON.parse(localStorage.getItem(BK_KEY)||'null');return b&&typeof b==='object'?b:{};}catch(e){return {};}}
+function _bkScrivi(b){try{localStorage.setItem(BK_KEY,JSON.stringify(b));}catch(e){}}
+// impronta dei dati (allenamenti, pesate, schede, record, elenchi): cambia se cambia qualcosa da salvare
+function _bkImpronta(){
+  var t=JSON.stringify([S.programmi,S.sessioni,S.peso,S.pr,S.esDb,S.presaDb]),h=5381;
+  for(var i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))|0;
+  return t.length+'.'+(h>>>0).toString(36);
+}
+// mai fatto un backup: si conta dalla prima registrazione utile (primo allenamento o prima pesata)
+function _bkPrimo(){
+  var m='';
+  S.sessioni.concat(S.peso||[]).forEach(function(x){var d=x&&String(x.data||'');if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!m||d<m))m=d;});
+  return m?new Date(m+'T00:00:00').getTime():0;
+}
+function _bkStato(){
+  var b=_bkLeggi(),ha=S.sessioni.length>0||(S.peso||[]).length>0;
+  if(_bkImp===null)_bkImp=_bkImpronta();
+  var ultimo=+b.ultimo||0,base=ultimo||_bkPrimo(),nuovi=ha&&_bkImp!==b.imp;
+  return {ultimo:ultimo,nuovi:nuovi,base:base,dovuto:nuovi&&base>0&&Date.now()>=base+BK_SETTIMANA};
+}
+// dopo ogni salvataggio (raggruppati): si ricalcola l'impronta, il promemoria e la riga della Home
+function _bkDopoSalva(){
+  clearTimeout(_bkT);
+  _bkT=setTimeout(function(){_bkImp=_bkImpronta();_bkAggiorna();},800);
+}
+function _bkFatto(){var b=_bkLeggi();b.ultimo=Date.now();b.imp=_bkImp=_bkImpronta();_bkScrivi(b);_bkAggiorna();}
+// dati appena ripristinati da un file di backup: sono gia' salvati in quel file
+function _bkImportato(){var b=_bkLeggi();b.imp=_bkImp=_bkImpronta();_bkScrivi(b);_bkAggiorna();}
+function _bkAggiorna(){_bkPush();_bkUI();_bkHome();}
+function _bkData(ts){var d=new Date(ts);return d.getDate()+' '+['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'][d.getMonth()]+' '+d.getFullYear();}
+// Home: una riga discreta, solo quando serve
+function _bkHome(){
+  var el=document.getElementById('home-bk');if(!el)return;
+  var st=_bkStato();
+  el.innerHTML=st.dovuto?'<button class="home-bk" type="button" data-a="open-backup">'+
+    '<span class="hb-ic" aria-hidden="true">'+ic('backup')+'</span>'+
+    '<span class="hb-t">'+(st.ultimo?'Dati nuovi da salvare':'Nessun backup ancora')+'</span><span class="hb-a">Backup</span>'+
+    '<span class="row-chev" aria-hidden="true">'+ic('chev')+'</span></button>':'';
+}
+// Impostazioni › Backup
+function _bkUI(){
+  var st=_bkStato(),t=document.getElementById('set-bk-t'),v=document.getElementById('set-bk-v'),s=document.getElementById('set-bk-s');
+  if(t)t.textContent=st.ultimo?'Ultimo backup':'Nessun backup ancora';
+  if(v)v.textContent=st.ultimo?_bkData(st.ultimo):'';
+  if(s){s.hidden=!st.dovuto;s.textContent=st.dovuto?'Dati nuovi da salvare':'';}
+  var c=document.getElementById('set-bk-notifica'),h=document.getElementById('set-bk-push'),g=document.getElementById('set-bk-giorno-row');
+  if(h)h.hidden=!(c&&c.checked&&!_pushActive());
+  if(g)g.style.display=c&&c.checked?'':'none';
+}
+function _bkApri(){closeMo();setTimeout(function(){openSettings('backup');},60);}
+// Giorno della settimana scelto (0 = domenica ... 6 = sabato; di base lunedi') alle 9:00, ora del telefono,
+// a partire da t: lo stesso giorno se e' quel giorno prima delle 9
+function _bkGiorno(){var g=parseInt(S.settings.backupGiorno,10);return g>=0&&g<=6?g:1;}
+function _bkProssimo(t,dow){
+  var d=new Date(t);d.setHours(9,0,0,0);d.setDate(d.getDate()+(dow-d.getDay()+7)%7);
+  if(d.getTime()<t)d.setDate(d.getDate()+7);
+  return d.getTime();
+}
+// Notifica facoltativa (Impostazioni › Backup): il server la manda alle 9 del giorno scelto anche con GymBoard chiusa,
+// solo se allora e' passata almeno una settimana dall'ultimo backup e ci sono dati nuovi; fatto il backup si annulla.
+function _bkPush(){
+  var sub=_pushSub(),b=_bkLeggi(),st=_bkStato();
+  var at=S.settings.backupNotifica===true&&sub&&st.nuovi&&st.base>0?_bkProssimo(Math.max(Date.now(),st.base+BK_SETTIMANA),_bkGiorno()):0;
+  var ep=sub?sub.endpoint:'';
+  if((+b.push||0)===at&&(!at||b.pushEp===ep))return;   // gia' a posto
+  if(!sub){b.push=0;_bkScrivi(b);return;}              // iscrizione revocata dall'iPhone: niente da annullare qui
+  var gen=++_bkReq;
+  fetch(PUSH_SERVER+(at?'/schedule':'/cancel'),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:JSON.stringify(at?{sub:sub,slot:'backup',at:at}:{sub:sub,slot:'backup'})})
+    .then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      if(gen!==_bkReq)return;
+      var b2=_bkLeggi();b2.push=at;b2.pushEp=ep;_bkScrivi(b2);
+    }).catch(function(){});   // senza rete: si riprova al prossimo salvataggio o alla prossima apertura
+}
+// All'avvio: stato iniziale, apertura dalla notifica (#backup) o dal tocco con GymBoard gia' aperta
+function _bkInit(){
+  _bkImp=_bkImpronta();_bkHome();
+  var hash=function(){
+    if(location.hash!=='#backup')return;
+    try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+    setTimeout(_bkApri,300);
+  };
+  hash();window.addEventListener('hashchange',hash);
+  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.gymboard==='apri-backup')_bkApri();});
+  setTimeout(_bkPush,1500);   // dopo il riallineamento dell'iscrizione alle notifiche
+}
 function exportCSV(){
   try{
     var rows=[['Data','Giorno','Esercizio','Serie','Peso(kg)','Rep','Warmup','Completata']];
@@ -354,6 +460,7 @@ function exportData(){
     a.download='gymboard-backup-'+today()+'.json';
     a.click();
     ping('Backup scaricato');
+    _bkFatto();
   }catch(e){ping('Errore export','err');}
 }
 // ══ IMPORTA JSON ══
@@ -388,6 +495,7 @@ function importData(file){
           save();load();migrateEsDb();
           _lastPreset=S.settings.restTimer||90;_restSec=_lastPreset;_restTotal=_lastPreset;
           renderAll();
+          if(!_keep.length)_bkImportato();   // backup completo: questi dati sono gia' salvati nel file
           closeMo();
           var fb=document.getElementById('import-feedback');
           if(fb){fb.textContent='Ripristinati '+nGiorni+' giorni e '+nSess+' allenamenti';fb.style.display='block';}

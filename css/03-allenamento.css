@@ -182,7 +182,10 @@ body:has(.sess-mini.on) .undo{bottom:calc(var(--bot-h) + var(--nav-b) + 76px);}
 .can-inc b{display:block;font-size:15px;font-weight:600;}
 .ci-s{display:block;font-size:13px;color:var(--mu);margin-top:1px;}
 .ci-ic{width:24px;height:24px;border-radius:50%;background:var(--gn);color:var(--on-gn);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
-.ci-ic svg.i{width:14px;height:14px;stroke-width:2.6;}
+.ci-ic svg.i{width:14px;height:14px;stroke-width:3;}
+/* minimo raggiunto: indicazione neutra, non un invito ad aumentare */
+.can-inc.min{background:var(--fill2);color:var(--tx);}
+.can-inc.min .ci-ic{background:var(--mu);color:var(--card);}
 
 
 /* Esercizi apribili e chiudibili (Impostazioni › Allenamento): tocco sul nome; chiuso = intestazione, stato e avanzamento */
@@ -202,3 +205,20 @@ body:has(.sess-mini.on) .undo{bottom:calc(var(--bot-h) + var(--nav-b) + 76px);}
 .ex-card.apre>:not(.ex-head){animation:exIn .22s ease;}
 @keyframes exIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion:reduce){.ex-card.apre>:not(.ex-head){animation:none;}.ex-chev{transition:none;}}
+
+/* Peso dell'ultima volta: pillola sopra il campo kg vuoto (compare solo toccandolo) */
+.set-row-swipe{position:relative;}
+.kg-sug{position:absolute;bottom:calc(100% + 6px);z-index:6;display:inline-flex;align-items:baseline;gap:6px;min-height:34px;padding:7px 13px;
+  border:none;border-radius:999px;background:var(--c3);color:var(--tx);font:inherit;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;
+  letter-spacing:-.01em;white-space:nowrap;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.32);-webkit-tap-highlight-color:transparent;
+  animation:kgIn .18s cubic-bezier(.2,.8,.2,1);transform-origin:20px 100%;}
+[data-theme="light"] .kg-sug{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06);}
+.kg-sug span{font-size:13px;font-weight:400;color:var(--mu);}
+.kg-sug.sotto{bottom:auto;top:calc(100% + 6px);transform-origin:20px 0;}
+.kg-sug.ann{color:var(--or);}
+.kg-sug::after{content:'';position:absolute;inset:-6px;}
+.kg-sug:active{opacity:.6;}
+.kg-sug:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+@keyframes kgIn{from{opacity:0;transform:translateY(4px) scale(.94);}to{opacity:1;transform:none;}}
+.set-inp.kg-ok{animation:kgOk .6s ease;}
+@keyframes kgOk{0%{box-shadow:0 0 0 0 var(--or);}30%{box-shadow:0 0 0 3px var(--or-soft);}100%{box-shadow:0 0 0 0 transparent;}}

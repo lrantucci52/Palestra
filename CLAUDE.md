@@ -33,7 +33,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 ## Controlli (cartella `tests/`)
 - `tests/esegui.sh` = giro completo (circa 15 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min).
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
-- Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
+- Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
+  pillola dell'ultimo peso), `t_backup`, `t_worker` (server delle notifiche, in locale), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
@@ -74,7 +75,10 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `fullscreenOnRest`, `esChiudibili`, `esChiudiAuto`, `streakMinDays`, `timerVolume`, `notifMode`, `ntfyTopic`,
   `homeDividi`, `homeDettagli`, `giorniChiusi`, `homeWidgets` (`[{id,on}]`: ordine e visibilita' dei widget),
   `homeEsercizio` (esercizio del widget "Esercizio in evidenza", chiave `esKey`), `schedaInizia` (riga "Inizia allenamento" in ogni giorno
-  della Scheda) e `schedaFatti` (giorni fatti/da fare questa settimana), entrambi attivi di base.
+  della Scheda) e `schedaFatti` (giorni fatti/da fare questa settimana), entrambi attivi di base; `esApriDopo`
+  (`successivo`|`primo`: esercizio da aprire dopo uno finito), `backupNotifica` (spento di base), `backupGiorno` (0-6, di base 1).
+- `gymboard-backup` (solo sul telefono, non nei backup): `ultimo` (ora dell'ultimo backup), `imp` (impronta dei dati
+  in quel momento: se cambia ci sono "dati nuovi"), `push`/`pushEp` (ora del promemoria programmato sul server).
 
 ## Home a widget (`js/home.js`)
 - Elenco in `HOME_WIDGET` (id, nome, titolo, icona; `off:true` = spento finche' non lo si aggiunge); ogni widget ha
@@ -85,6 +89,22 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   (`body.home-edit`: tremano, − li toglie, si trascinano, "Fine"/tocco fuori/cambio pagina per uscire).
   Spostamento dal vivo: `_rdInizia/_rdMuovi/_rdFine` (tocchi collegati da `_initHomeTouch`, chiamata in `avvio.js`).
 - Barra in basso: la pillola prende posizione e larghezza dalla voce aperta (`_navPill`, anche al ridimensionamento).
+
+## Allenamento: apertura esercizi, ultimi carichi, obiettivo
+- All'avvio (esercizi chiudibili) e' aperto solo il primo esercizio o il suo superset (`_apriGruppo`); aprendo un
+  membro di un superset si apre tutto il gruppo; finito un esercizio (chiusura automatica) si apre il prossimo
+  (`_apriProssimo`, Impostazioni: il successivo / il primo da finire), solo se non ce n'e' gia' uno da fare aperto.
+- Campo kg vuoto di una serie di lavoro: pillola "Ultima volta X kg" (`_kgSugMostra`/`_kgSugTocco`), poi "Annulla".
+  Pesi da `lastPesi` (ultima prestazione utile: serie di lavoro fatte, per posizione); mai ripetizioni, riscaldamento, drop.
+- `_canIncrease`: 'max' = "Obiettivo raggiunto" (valuta un aumento), 'min' = "Minimo raggiunto", '' = niente;
+  nessuna tolleranza, obiettivi per serie, quelli non numerici non si valutano; il carico non cambia mai da solo.
+
+## Backup e promemoria
+- Impostazioni › Backup: "Ultimo backup"/"Nessun backup ancora"; riga discreta in Home (`#home-bk`) se ci sono dati
+  nuovi ed e' passata una settimana dall'ultimo backup (mai fatto: dal primo allenamento o pesata).
+- Notifica facoltativa alle 9:00 del giorno scelto: `_bkPush` manda al server solo iscrizione + `slot:'backup'` + ora;
+  il testo lo scrive il server (`BACKUP` in `server/worker.js`), il tocco apre la sezione Backup (`#backup` o messaggio
+  dal service worker). Si annulla dopo il backup. Test: `t_backup` (app), `t_worker` (server, senza Cloudflare).
 
 ## Idee e cose lasciate aperte
 - Il recupero del singolo esercizio (foglio esercizio in Scheda) usa ancora l'elenco fisso di tempi.

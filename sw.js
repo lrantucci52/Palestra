@@ -1,7 +1,7 @@
 // GymBoard service worker: rende l'app disponibile anche senza connessione.
 // AGGIORNAMENTI: quando cambi un file in css/ o js/, aumenta lo stesso numero sia qui (V) sia
 // nei ?v= di Palestra.html. Cosi' il telefono scarica tutti i file nuovi insieme e non mescola versioni.
-var V = '27';
+var V = '28';
 var VERSION = 'gymboard-v' + V;
 var CSS_FILES = ['01-tema', '02-layout', '03-allenamento', '04-pagine', '05-timer', '06-fogli', '07-dettagli'];
 var JS_FILES = ['utils', 'dati', 'home', 'scheda', 'storico', 'progressi', 'allenamento', 'impostazioni', 'avvio'];
@@ -57,21 +57,31 @@ self.addEventListener('fetch', function (e) {
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
+  // promemoria del backup: notifica a parte (non sostituisce quella del recupero) e il tocco apre la sezione Backup
+  var backup = d.tag === 'gymboard-backup';
   e.waitUntil(self.registration.showNotification(d.title || 'GymBoard', {
     body: d.body || 'Recupero finito.',
     icon: './icons/icon-192.png',
     badge: './icons/icon-192.png',
-    tag: 'gymboard-timer', // una sola notifica di recupero alla volta
+    tag: backup ? 'gymboard-backup' : 'gymboard-timer', // una sola notifica di recupero alla volta
     renotify: true,
-    data: { url: './Palestra.html' }
+    data: { url: backup ? './Palestra.html#backup' : './Palestra.html' }
   }));
 });
 
 // Tocco sulla notifica: torna a GymBoard (o la apre)
+// (promemoria del backup: GymBoard aperta riceve un messaggio, altrimenti si apre con #backup)
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || './Palestra.html';
+  var backup = url.indexOf('#backup') >= 0;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-    for (var i = 0; i < list.length; i++) { if ('focus' in list[i]) return list[i].focus(); }
-    return self.clients.openWindow ? self.clients.openWindow('./Palestra.html') : null;
+    for (var i = 0; i < list.length; i++) {
+      if ('focus' in list[i]) {
+        if (backup) list[i].postMessage({ gymboard: 'apri-backup' });
+        return list[i].focus();
+      }
+    }
+    return self.clients.openWindow ? self.clients.openWindow(url) : null;
   }));
 });

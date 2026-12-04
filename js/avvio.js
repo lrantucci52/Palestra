@@ -86,6 +86,7 @@ document.addEventListener('click',function(e){
     else if(a==='home-widget'){openHomeWidget();}
     else if(a==='home-fine'){homeEdit(false);}
     else if(a==='home-w-togli'){homeWTogli(id);}
+    else if(a==='open-backup'){openSettings('backup');}
   }catch(err){console.error('click handler error:',err);}
 });
 // Tab progressi
@@ -114,6 +115,7 @@ document.querySelectorAll('.mo').forEach(function(m){
 try{renderHome();}catch(e){console.error('init error:',e);}
 try{_navPill('home');}catch(e){}
 try{_initHomeTouch();}catch(e){console.error('home touch init:',e);}
+try{_bkInit();}catch(e){console.error('backup init:',e);}
 window.addEventListener('resize',function(){_navPill();});
 // Applica il tema salvato e il manifest PWA all'avvio
 try{_initTheme();}catch(e){console.error('theme init:',e);}
@@ -179,6 +181,10 @@ document.addEventListener('visibilitychange',function(){
 // Tastiera: barra in basso nascosta mentre si scrive in un campo
 document.addEventListener('focusin',function(e){if(_isTyping(e.target))document.body.classList.add('kb-on');});
 document.addEventListener('focusout',_kbCheck);
+// Allenamento: pillola col peso dell'ultima volta sul campo kg vuoto (scompare scrivendo o lasciando il campo)
+document.addEventListener('focusin',function(e){if(e.target.matches&&e.target.matches('#pg-session input[data-kg]'))_kgSugMostra(e.target);});
+document.addEventListener('focusout',function(e){if(_kgSug&&e.target===_kgSug.inp)_kgSugVia();});
+document.addEventListener('input',function(e){if(_kgSug&&e.target===_kgSug.inp)_kgSugVia();});
 document.addEventListener('click',_kbCheck);
 // torna la connessione: ripete subito l'eventuale richiesta a ntfy non arrivata
 window.addEventListener('online',function(){_ntfyRetry();});

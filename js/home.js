@@ -436,6 +436,7 @@ function renderHome(){
     if(titolo)titolo.textContent=S.settings.nome?'Ciao, '+S.settings.nome:'Ciao';
     renderAvatar(document.getElementById('home-avatar'),S.settings.foto,S.settings.nome);
     if(sub)sub.textContent=GG_LUNGHI[d.getDay()]+' '+d.getDate()+' '+MM[d.getMonth()];
+    if(typeof _bkHome==='function')_bkHome();   // promemoria del backup (Impostazioni › Backup)
     var el=document.getElementById('home-widgets');if(!el)return;
     var html='';
     homeWidgets().forEach(function(w){

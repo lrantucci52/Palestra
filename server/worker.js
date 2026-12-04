@@ -4,7 +4,9 @@
 // - GymBoard (sull'iPhone) chiede POST /schedule con la sua iscrizione alle notifiche e l'ora di fine recupero;
 // - ogni iPhone ha un suo "timer" (Durable Object) che all'ora esatta manda la notifica tramite Apple (Web Push);
 // - POST /cancel annulla la notifica in attesa (pausa, salta, fine allenamento, fine recupero con l'app aperta);
-// - POST /status restituisce l'esito dell'ultimo invio (per la prova dalle Impostazioni).
+// - POST /status restituisce l'esito dell'ultimo invio (per la prova dalle Impostazioni);
+// - promemoria del backup (slot "backup", facoltativo): alle 9 del giorno scelto (ora del telefono, calcolata da GymBoard);
+//   testo fisso scritto qui, un tocco apre GymBoard nella sezione Backup.
 // Il server conosce solo l'indirizzo anonimo di notifica del telefono e l'ora: nessun dato degli allenamenti.
 //
 // Segreti (non nel codice): VAPID_JWK (chiave privata di firma, JSON) e VAPID_PUBLIC (chiave pubblica, base64url).
@@ -14,8 +16,18 @@ const ALLOWED_ORIGINS = ['https://lrantucci52.github.io'];
 const PUSH_HOSTS = ['web.push.apple.com', 'fcm.googleapis.com', 'updates.push.services.mozilla.com'];
 const PUSH_HOST_SUFFIXES = ['.push.apple.com', '.notify.windows.com'];
 const CONTACT = 'https://lrantucci52.github.io/Palestra/'; // "sub" della firma VAPID (richiesto da Apple)
-const MAX_AHEAD_MS = 3 * 60 * 60 * 1000; // al massimo 3 ore avanti
+const MAX_AHEAD_MS = 3 * 60 * 60 * 1000; // recupero e prova: al massimo 3 ore avanti
+const MAX_AHEAD_BACKUP_MS = 16 * 24 * 60 * 60 * 1000; // promemoria del backup: al massimo 16 giorni avanti
 const RETRY_WINDOW_MS = 20000; // se il servizio push non risponde, si riprova solo entro 20 s dall'ora prevista
+const RETRY_WINDOW_BACKUP_MS = 30 * 60 * 1000; // promemoria del backup: si riprova per mezz'ora
+// Promemoria del backup: testo fisso (dal telefono arriva solo l'ora)
+const BACKUP = {
+  title: 'GymBoard',
+  body: 'Ci sono dati nuovi da salvare: fai un backup.',
+  tag: 'gymboard-backup',
+  url: './Palestra.html#backup',
+  ttl: 12 * 3600 // se il telefono e' spento alle 9, arriva appena si riaccende (entro 12 ore)
+};
 
 export default {
   async fetch(req, env) {
@@ -35,18 +47,20 @@ export default {
     let d;
     try { d = await req.json(); } catch (e) { return json({ error: 'bad_json' }, 400, cors); }
     if (!d || !validSub(d.sub, env)) return json({ error: 'bad_subscription' }, 400, cors);
+    const slot = d.slot === 'test' ? 'test' : d.slot === 'backup' ? 'backup' : 'timer';
     if (path === '/schedule') {
       const at = Number(d.at);
-      if (!Number.isFinite(at) || at < Date.now() - 60000 || at > Date.now() + MAX_AHEAD_MS) return json({ error: 'bad_time' }, 400, cors);
+      const max = slot === 'backup' ? MAX_AHEAD_BACKUP_MS : MAX_AHEAD_MS;
+      if (!Number.isFinite(at) || at < Date.now() - 60000 || at > Date.now() + max) return json({ error: 'bad_time' }, 400, cors);
     }
-    const slot = d.slot === 'test' ? 'test' : 'timer';
+    d.slot = slot;
     const stub = env.TIMER.get(env.TIMER.idFromName(d.sub.endpoint + '|' + slot));
     const r = await stub.fetch('https://timer' + path, { method: 'POST', body: JSON.stringify(d) });
     return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
   }
 };
 
-// Un timer per iPhone (e uno separato per le prove)
+// Un timer per iPhone (e uno separato per le prove e uno per il promemoria del backup)
 export class Timer {
   constructor(state, env) { this.state = state; this.env = env; }
 
@@ -62,11 +76,12 @@ export class Timer {
     }
     // /schedule: sostituisce l'eventuale notifica in attesa
     const at = Math.max(Date.now(), Number(d.at));
+    const backup = d.slot === 'backup';
     await st.put('job', {
       sub: { endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth } },
-      title: String(d.title || 'GymBoard').slice(0, 80),
-      body: String(d.body || 'Recupero finito.').slice(0, 240),
-      at
+      title: backup ? BACKUP.title : String(d.title || 'GymBoard').slice(0, 80),
+      body: backup ? BACKUP.body : String(d.body || 'Recupero finito.').slice(0, 240),
+      at, backup
     });
     await st.setAlarm(at);
     return json({ ok: true, at });
@@ -78,13 +93,15 @@ export class Timer {
     if (!job) return;
     let status = 0, reason = '';
     try {
-      const res = await sendPush(job.sub, JSON.stringify({ title: job.title, body: job.body, at: job.at }), this.env);
+      const msg = { title: job.title, body: job.body, at: job.at };
+      if (job.backup) { msg.tag = BACKUP.tag; msg.url = BACKUP.url; }
+      const res = await sendPush(job.sub, JSON.stringify(msg), this.env, job.backup ? { ttl: BACKUP.ttl, urgency: 'normal' } : null);
       status = res.status;
       if (!res.ok) reason = (await res.text()).slice(0, 300);
     } catch (e) { reason = String(e && e.message || e).slice(0, 300); }
     await st.put('last', { status, reason, at: job.at, sentAt: Date.now() });
     const temporary = status === 0 || status === 429 || status >= 500;
-    if (temporary && Date.now() - job.at < RETRY_WINDOW_MS) throw new Error('push non riuscita (' + status + '), nuovo tentativo');
+    if (temporary && Date.now() - job.at < (job.backup ? RETRY_WINDOW_BACKUP_MS : RETRY_WINDOW_MS)) throw new Error('push non riuscita (' + status + '), nuovo tentativo');
     await st.delete('job');
   }
 }
@@ -106,15 +123,15 @@ function validSub(sub, env) {
 // ── Web Push: firma VAPID (RFC 8292) e cifratura aes128gcm (RFC 8291) ──
 let vapidKey = null, jwtCache = {};
 
-export async function sendPush(sub, payload, env) {
+export async function sendPush(sub, payload, env, opts) {
   const endpoint = new URL(sub.endpoint);
   const body = await encrypt(sub, new TextEncoder().encode(payload));
   const jwt = await vapidJwt(endpoint.origin, env);
   return fetch(sub.endpoint, {
     method: 'POST',
     headers: {
-      'TTL': '120',
-      'Urgency': 'high',
+      'TTL': String((opts && opts.ttl) || 120),
+      'Urgency': (opts && opts.urgency) || 'high',
       'Content-Encoding': 'aes128gcm',
       'Content-Type': 'application/octet-stream',
       'Authorization': 'vapid t=' + jwt + ', k=' + env.VAPID_PUBLIC

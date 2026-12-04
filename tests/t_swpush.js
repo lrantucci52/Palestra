@@ -21,5 +21,11 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await cdp.send('ServiceWorker.deliverPushMessage',{origin:U,registrationId:reg.registrationId,data:'testo non JSON'});await pg.waitForTimeout(800);
  n=await pg.evaluate(async()=>(await (await navigator.serviceWorker.ready).getNotifications()).map(x=>x.title+'|'+x.body));
  ok(n.length===1&&n[0]==='GymBoard|testo non JSON','messaggio non previsto: mostrata comunque (iPhone lo richiede), senza errori');
- const src=fs.readFileSync(D+'/sw.js','utf8');ok(/notificationclick/.test(src)&&/clients\.openWindow\('\.\/Palestra\.html'\)/.test(src),'tocco sulla notifica: apre GymBoard (o la porta in primo piano)');
+ // promemoria del backup: notifica a parte (non sostituisce quella del recupero), il tocco apre la sezione Backup
+ await send({title:'GymBoard',body:'Ci sono dati nuovi da salvare: fai un backup.',tag:'gymboard-backup',url:'./Palestra.html#backup'});
+ n=await pg.evaluate(async()=>(await (await navigator.serviceWorker.ready).getNotifications()).map(x=>({tag:x.tag,url:x.data&&x.data.url,b:x.body})));
+ const nb=n.find(x=>x.tag==='gymboard-backup'),nt=n.find(x=>x.tag==='gymboard-timer');
+ ok(n.length===2&&nb&&nb.url==='./Palestra.html#backup'&&/backup/.test(nb.b)&&nt&&nt.url==='./Palestra.html','promemoria del backup: notifica a parte, che porta alla sezione Backup');
+ const src=fs.readFileSync(D+'/sw.js','utf8');
+ ok(/notificationclick/.test(src)&&/clients\.openWindow\(url\)/.test(src)&&/postMessage\(\{ gymboard: 'apri-backup' \}\)/.test(src),'tocco sulla notifica: apre GymBoard (o la porta in primo piano), per il backup nella sezione Backup');
  ok(errs.length===0,'nessun errore JS');console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
