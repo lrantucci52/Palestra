@@ -10,7 +10,7 @@ function renderScheda(){
     renderProgBar();
     var sch=getScheda();
     var nEsTot=sch.reduce(function(a,g){return a+esPiatti(g).length;},0);
-    if(sub)sub.textContent=sch.length+(sch.length===1?' giorno, ':' giorni, ')+nEsTot+(nEsTot===1?' esercizio':' esercizi');
+    if(sub)sub.textContent=sch.length?sch.length+(sch.length===1?' giorno, ':' giorni, ')+nEsTot+(nEsTot===1?' esercizio':' esercizi'):'';
     const list=document.getElementById('scheda-list');
     if(!list)return;
     if(!sch.length){

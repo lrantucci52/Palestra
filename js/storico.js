@@ -31,7 +31,10 @@ function renderStorico(){
       return (s.esercizi||[]).some(function(e){return (e.nome||'').toLowerCase().includes(_sq);});
     });
     const sub=document.getElementById('storico-sub');
-    if(sub)sub.textContent=sorted.length+(sorted.length===1?' allenamento':' allenamenti')+(filterG||_sq?' trovati':'');
+    // nessun allenamento ancora: niente "0 allenamenti", ricerca e filtro (non c'e' nulla da cercare)
+    var _vuoto=!S.sessioni.length;
+    document.querySelectorAll('#pg-storico .search, #pg-storico .st-filter').forEach(function(x){x.style.display=_vuoto?'none':'';});
+    if(sub)sub.textContent=_vuoto?'':sorted.length+(sorted.length===1?' allenamento':' allenamenti')+(filterG||_sq?' trovati':'');
     const list=document.getElementById('storico-list');if(!list)return;
     if(!sorted.length){
       list.innerHTML='<div class="card"><div class="empty"><div class="et">'+((filterG||_sq)?'Nessun risultato':'Ancora nessun allenamento')+'</div><div class="es">'+((filterG||_sq)?'Prova a cercare un altro esercizio o a scegliere un altro giorno.':'Quando finisci e salvi un allenamento lo trovi qui.')+'</div></div></div>';

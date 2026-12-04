@@ -43,6 +43,16 @@ function renderProgressi(){
         if((e.serie||[]).some(function(z){return z.completata&&+z.peso>0;})){_recent=esKey(e.nome,e.presa||'');return true;}
         return false;});
     });
+    // nessun esercizio ancora (prima apertura): niente menu vuoti, solo un messaggio
+    var _nessuno=!_uniqueEs.length;
+    ['pnl-esercizi','pnl-1rm'].forEach(function(id){var p=document.getElementById(id);
+      if(p)p.querySelectorAll(':scope > .fl, :scope > .vol-toggle, :scope > .p-hint').forEach(function(x){x.style.display=_nessuno?'none':'';});});
+    var _pe=document.getElementById('prog-empty');
+    if(_pe){_pe.querySelector('.et').textContent=_nessuno?'Ancora nessun esercizio':'Ancora nessun dato';
+      _pe.querySelector('.es').textContent=_nessuno?'Aggiungi gli esercizi nella Scheda e fai il primo allenamento: qui vedrai come crescono i carichi.':
+        'Segna come fatte alcune serie con il peso di questo esercizio e qui vedrai come cresce.';}
+    if(_nessuno){var _rc=document.getElementById('rm-content');if(_rc)_rc.innerHTML='<div class="card"><div class="empty"><div class="et">Ancora nessun esercizio</div>'+
+      '<div class="es">Aggiungi gli esercizi nella Scheda e fai il primo allenamento: qui vedrai il massimale stimato.</div></div></div>';}
     const sel=document.getElementById('prog-sel');
     if(sel){
       var _prevSel=sel.value;

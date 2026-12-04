@@ -5,29 +5,6 @@
 // DATA MODEL
 // ══════════════════════════════════════════
 const KEY='gymboard-v1';
-const DEFAULT_SCHEDA=[
-  {id:'g1',nome:'Giorno A — Push',colore:'#f97316',esercizi:[
-    {id:'e1',nome:'Panca Piana',serie:4,rep:'8-10',note:''},
-    {id:'e2',nome:'Panca Inclinata',serie:3,rep:'10-12',note:''},
-    {id:'e3',nome:'Lento Avanti',serie:4,rep:'8-10',note:''},
-    {id:'e4',nome:'Alzate Laterali',serie:3,rep:'12-15',note:''},
-    {id:'e5',nome:'Push Down Tricipiti',serie:3,rep:'12-15',note:''}
-  ]},
-  {id:'g2',nome:'Giorno B — Pull',colore:'#8b5cf6',esercizi:[
-    {id:'e6',nome:'Lat Machine',serie:4,rep:'8-10',note:'Presa larga'},
-    {id:'e7',nome:'Rematore Bilanciere',serie:4,rep:'8-10',note:''},
-    {id:'e8',nome:'Pulley Basso',serie:3,rep:'10-12',note:''},
-    {id:'e9',nome:'Curl Bilanciere',serie:4,rep:'8-10',note:''},
-    {id:'e10',nome:'Curl Manubri',serie:3,rep:'10-12',note:''}
-  ]},
-  {id:'g3',nome:'Giorno C — Legs',colore:'#10b981',esercizi:[
-    {id:'e11',nome:'Squat',serie:4,rep:'8-10',note:''},
-    {id:'e12',nome:'Leg Press',serie:4,rep:'10-12',note:''},
-    {id:'e13',nome:'Leg Curl',serie:3,rep:'12-15',note:''},
-    {id:'e14',nome:'Leg Extension',serie:3,rep:'12-15',note:''},
-    {id:'e15',nome:'Calf Raises',serie:4,rep:'15-20',note:''}
-  ]}
-];
 let S={scheda:[],sessioni:[],settings:{restTimer:90,nome:''},pr:{},peso:[]};
 var _loadMigrated=false;   // true se load() ha convertito dati da salvare
 function load(){
@@ -37,8 +14,8 @@ function load(){
     // ── Multi-programma migration ──
     if(!S.programmi||!S.programmi.length){
       _loadMigrated=true;
-      const es=(S.scheda&&getScheda().length)?S.scheda:JSON.parse(JSON.stringify(DEFAULT_SCHEDA));
-      S.programmi=[{id:'p1',nome:'Programma 1',scheda:es}];
+      // prima apertura: scheda vuota, i giorni e gli esercizi li crea l'utente (dati vecchi: si tiene la loro scheda)
+      S.programmi=[{id:'p1',nome:'Programma 1',scheda:(S.scheda&&S.scheda.length)?S.scheda:[]}];
       S.programmaAttivoId='p1';
     }
     if(!S.programmaAttivoId||!S.programmi.find(p=>p.id===S.programmaAttivoId))
@@ -59,9 +36,13 @@ function load(){
     if(!S.presaDb) S.presaDb=[];
     if(!S.settings.altezza) S.settings.altezza=0;
   }catch(err){
-    S.programmi=[{id:'p1',nome:'Programma 1',scheda:JSON.parse(JSON.stringify(DEFAULT_SCHEDA))}];
-    S.programmaAttivoId='p1';S.scheda=S.programmi[0].scheda;
-    S.sessioni=[];S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
+    // dati salvati illeggibili: prima di ripartire se ne tiene una copia a parte (il prossimo salvataggio li
+    // sovrascriverebbe), cosi' restano recuperabili
+    try{var _raw=localStorage.getItem(KEY);if(_raw&&!localStorage.getItem(KEY+'-guasto'))localStorage.setItem(KEY+'-guasto',_raw);}catch(e){}
+    S={programmi:[{id:'p1',nome:'Programma 1',scheda:[]}],programmaAttivoId:'p1',sessioni:[],peso:[],pr:{},esDb:[],presaDb:[],
+      settings:{restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false,streakMinDays:3,timerVolume:1}};
+    S.scheda=getScheda();
+    setTimeout(function(){if(typeof ping==='function')ping('I dati salvati non si leggono: ne \u00e8 stata tenuta una copia a parte','err');},800);
   }
 }
 // Restituisce true se i dati sono stati scritti davvero (false: memoria piena, navigazione privata...)
