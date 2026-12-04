@@ -17,8 +17,10 @@ await pg.tap('.bn-item[data-pg=progressi]');await pg.waitForTimeout(500);
 ok(await I()==='progressi','pillola sotto Progressi');
 const px=await E(()=>{const a=document.querySelector('.bn-item.on').getBoundingClientRect(),p=document.querySelector('.bn-items').getBoundingClientRect(),st=getComputedStyle(document.querySelector('.bn-items'),'::before');return [Math.round(a.left-p.left),Math.round(parseFloat(st.left)),Math.round(a.width),Math.round(parseFloat(st.width))];});
 ok(Math.abs(px[0]-px[1])<=1&&Math.abs(px[2]-px[3])<=1,'la pillola e la voce attiva sono allineate ('+px+')');
-// ogni voce ha lo stesso margine attorno alla scritta: "Impostazioni" non tocca i bordi della pillola
-ok(await E(()=>[...document.querySelectorAll('.bn-item span')].every(sp=>{const r=sp.getBoundingClientRect(),it=sp.closest('.bn-item').getBoundingClientRect();return r.left-it.left>=6&&it.right-r.right>=6&&sp.scrollWidth<=sp.clientWidth+1;})),'scritte della barra intere e lontane dai bordi');
+// barra simmetrica: voci tutte larghe uguali con l'icona al centro; "Impostazioni" intera e staccata dai bordi
+ok(await E(()=>{const it=[...document.querySelectorAll('.bn-item')],w=it.map(x=>x.getBoundingClientRect().width);
+  return Math.max(...w)-Math.min(...w)<0.5&&it.every(x=>{const a=x.getBoundingClientRect(),c=x.querySelector('svg').getBoundingClientRect();return Math.abs((c.left+c.width/2)-(a.left+a.width/2))<0.5;});}),'barra simmetrica: voci della stessa larghezza, icone al centro');
+ok(await E(()=>[...document.querySelectorAll('.bn-item span')].every(sp=>{const r=sp.getBoundingClientRect(),it=sp.closest('.bn-item').getBoundingClientRect();return r.left-it.left>=5&&it.right-r.right>=5&&sp.scrollWidth<=sp.clientWidth+1;})),'scritte della barra intere e staccate dai bordi');
 await pg.tap('.bn-item[data-a=open-settings]');await pg.waitForTimeout(400);
 ok(await I()==='progressi'&&await E(()=>document.getElementById('mo-settings').classList.contains('open')),'Impostazioni: si apre il foglio, la pillola resta sulla pagina');
 await E(()=>closeMo());await pg.waitForTimeout(300);

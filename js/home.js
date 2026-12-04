@@ -230,7 +230,7 @@ function _wSettimana(){
     var f=!!fatto[g.id],sub='';
     if(f)sub='<span class="ok">Fatto '+_quando(fatto[g.id])+'</span>';
     else if(dett){
-      var nEs=(g.esercizi&&g.esercizi.length)||0,lastS=lastSessForGiorno(g.id);
+      var nEs=esPiatti(g).length,lastS=lastSessForGiorno(g.id);
       sub=nEs+(nEs===1?' esercizio':' esercizi')+' · '+(lastS?'ultima volta '+relDate(lastS.data):'mai fatto');
     }
     return '<div class="row wk-row'+(f?' fatto':'')+'" role="button" tabindex="0" data-a="start-session" data-id="'+esc(g.id)+'" aria-label="Inizia '+esc(g.nome)+'">'+
@@ -325,13 +325,16 @@ function _wProssimo(){
   S.sessioni.forEach(function(s){if(s.data>=sow)fatto[s.schedaId]=1;});
   var g=scheda.find(function(x){return !fatto[x.id];}),extra=!g;
   if(extra)g=scheda.slice().sort(function(a,b){var la=lastSessForGiorno(a.id),lb=lastSessForGiorno(b.id);return (la?la.data:'')<(lb?lb.data:'')?-1:(la?la.data:'')>(lb?lb.data:'')?1:0;})[0];
-  var es=g.esercizi||[],last=lastSessForGiorno(g.id);
+  var es=g.esercizi||[],nEs=esPiatti(g).length,last=lastSessForGiorno(g.id);
   var righe=es.slice(0,4).map(function(e){
-    var n=+e.serie||0,r=String(e.rep||'').trim();
-    return '<div class="wg-pe"><span class="wg-pe-n">'+esc(esLabel(e.nome,e.presa||''))+'</span>'+(n?'<span class="wg-pe-v">'+n+(r?' \u00D7 '+esc(r):' serie')+'</span>':'')+'</div>';
+    var n=+e.serie||0,r=String(e.rep||'').trim(),v;
+    if(e.tipo==='circuito'){var ng=+e.giri||0,nm=(e.esercizi||[]).length;v=ng+(ng===1?' giro':' giri')+' \u00B7 '+nm+(nm===1?' esercizio':' esercizi');}
+    else if(isCardio(e))v=+e.minuti>0?esc(+e.minuti)+' min':'Cardio';
+    else v=n?n+(r?' \u00D7 '+esc(r):' serie'):'';
+    return '<div class="wg-pe"><span class="wg-pe-n">'+esc(e.tipo==='circuito'?(e.nome||'Circuito'):esLabel(e.nome,e.presa||''))+'</span>'+(v?'<span class="wg-pe-v">'+v+'</span>':'')+'</div>';
   }).join('')+(es.length>4?'<div class="wg-pe wg-pe-a">e altri '+(es.length-4)+'</div>':'');
   var corpo='<div class="wg-b"><div class="wg-un"><span class="row-dot" style="background:'+esc(g.colore||'#FF9F0A')+'"></span><span class="wg-un-t">'+esc(g.nome)+'</span></div>'+
-    '<div class="wg-s">'+es.length+(es.length===1?' esercizio':' esercizi')+' · '+(last?'ultima volta '+relDate(last.data):'mai fatto')+'</div>'+
+    '<div class="wg-s">'+nEs+(nEs===1?' esercizio':' esercizi')+' · '+(last?'ultima volta '+relDate(last.data):'mai fatto')+'</div>'+
     (righe?'<div class="wg-pl">'+righe+'</div>':'')+
     '<button class="btn bp btn-lg wg-go" type="button" data-a="start-session" data-id="'+esc(g.id)+'">'+ic('play')+'Inizia</button></div>';
   return _wGuscio('prossimo',corpo,extra?'settimana completata':'','');
@@ -382,14 +385,14 @@ function _wVolume(){
 // ── Record e obiettivi: ultimi record battuti e avanzamento verso i pesi obiettivo degli esercizi della scheda ──
 function _wRecord(){
   var nomi={};
-  (S.programmi||[]).forEach(function(p){(p.scheda||[]).forEach(function(g){(g.esercizi||[]).forEach(function(e){if(e&&e.id)nomi[e.id]=e.nome;});});});
-  (S.scheda||[]).forEach(function(g){(g.esercizi||[]).forEach(function(e){if(e&&e.id&&!nomi[e.id])nomi[e.id]=e.nome;});});
+  (S.programmi||[]).forEach(function(p){(p.scheda||[]).forEach(function(g){esPiatti(g).forEach(function(e){if(e&&e.id)nomi[e.id]=e.nome;});});});
+  (S.scheda||[]).forEach(function(g){esPiatti(g).forEach(function(e){if(e&&e.id&&!nomi[e.id])nomi[e.id]=e.nome;});});
   S.sessioni.forEach(function(s){(s.esercizi||[]).forEach(function(e){if(e.esercizioId&&!nomi[e.esercizioId])nomi[e.esercizioId]=e.nome;});});
   var rec=Object.keys(S.pr||{}).filter(function(k){return nomi[k]&&S.pr[k]&&+S.pr[k].peso>0;})
     .map(function(k){return {nome:nomi[k],peso:+S.pr[k].peso,data:String(S.pr[k].data||'')};})
     .sort(function(a,b){return a.data<b.data?1:a.data>b.data?-1:0;}).slice(0,3);
   var ob=[];
-  getScheda().forEach(function(g){(g.esercizi||[]).forEach(function(e){
+  getScheda().forEach(function(g){esPiatti(g).forEach(function(e){
     if(!(+e.obiettivo>0))return;
     var mx=Math.max(esRecordKg(esHistory(e.id,e.nome,e.presa)),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0);
     ob.push({nome:e.nome,mx:mx,ob:+e.obiettivo,pct:Math.min(100,Math.round(mx/e.obiettivo*100))});

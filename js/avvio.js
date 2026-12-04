@@ -43,6 +43,17 @@ document.addEventListener('click',function(e){
     else if(a==='toggle-giorno'){toggleGiorno(id);}
     else if(a==='toggle-es'){toggleEs(+btn.dataset.ei);}
     else if(a==='open-esercizio'){openEsercizio(btn.dataset.gid||'',id);}
+    else if(a==='add-es'){aggiungiEs(btn.dataset.gid||'');}
+    else if(a==='toggle-cardio'){toggleCardio(+btn.dataset.ei);}
+    else if(a==='ci-giro'){ciGiro(id);}
+    else if(a==='ci-tempo'){ciTempo(+btn.dataset.ei,+btn.dataset.si);}
+    else if(a==='ci-add-giro'){ciAggiungiGiro(+btn.dataset.ei);}
+    else if(a==='open-cardio'){openCardio(btn.dataset.gid||'',id);}
+    else if(a==='open-circuito'){openCircuito(btn.dataset.gid||'',id);}
+    else if(a==='save-cardio'){saveCardio();}
+    else if(a==='save-circuito'){saveCircuito();}
+    else if(a==='del-cardio'){delCardio();}
+    else if(a==='del-circuito'){delCircuito();}
     else if(a==='save-esercizio'){saveEsercizio();}
     else if(a==='del-esercizio'){delEsercizio(id);}
     else if(a==='start-session'){startSession(id);}
@@ -115,6 +126,7 @@ document.querySelectorAll('.mo').forEach(function(m){
 try{renderHome();}catch(e){console.error('init error:',e);}
 try{_navPill('home');}catch(e){}
 try{_initHomeTouch();}catch(e){console.error('home touch init:',e);}
+try{_initSheetPull();}catch(e){console.error('sheet pull init:',e);}
 try{_bkInit();}catch(e){console.error('backup init:',e);}
 window.addEventListener('resize',function(){_navPill();});
 // Applica il tema salvato e il manifest PWA all'avvio

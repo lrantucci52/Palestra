@@ -20,7 +20,7 @@ function renderStorico(){
     if(filterG){
       var _fGiorno=giornoById(filterG);
       if(_fGiorno&&_fGiorno.esercizi&&_fGiorno.esercizi.length){
-        var _schedaNomi=new Set(_fGiorno.esercizi.map(function(e){return (e.nome||'').trim().toLowerCase();}));
+        var _schedaNomi=new Set(esPiatti(_fGiorno).map(function(e){return (e.nome||'').trim().toLowerCase();}));
         sorted=sorted.filter(function(s){
           return (s.esercizi||[]).some(function(e){return _schedaNomi.has((e.nome||'').trim().toLowerCase());});
         });
@@ -49,9 +49,10 @@ function renderStorico(){
         html+='<h2 class="list-h">'+esc(MM[+p[1]-1])+' '+esc(p[0])+'</h2><div class="list">';
       }
       const totSerie=sess.esercizi?sess.esercizi.reduce(function(a,e){return a+(e.serie?e.serie.filter(function(s){return s.completata;}).length:0);},0):0;
+      const nCd=(sess.esercizi||[]).filter(function(e){return isCardio(e)&&e.completata;}).length;
       const totVol=Math.round(sessVolume(sess));
       var dd=new Date(sess.data+'T12:00:00');
-      var info=[esc(sess.durata||0)+' min',totSerie+(totSerie===1?' serie':' serie')];
+      var info=[esc(sess.durata||0)+' min'];if(totSerie||!nCd)info.push(totSerie+' serie');if(nCd)info.push('cardio');
       if(totVol>0)info.push(totVol>=1000?fmtKg((totVol/1000).toFixed(1))+' t':totVol+' kg');
       html+='<div class="row" role="button" tabindex="0" data-a="open-storico-detail" data-id="'+esc(sess.id)+'">'+
         '<span class="date-tile" aria-hidden="true"><span class="dt-d">'+dd.getDate()+'</span><span class="dt-w">'+WD[dd.getDay()]+'</span></span>'+
@@ -76,7 +77,7 @@ function openStoricoDetail(sessId){
     if(delBtn)delBtn.dataset.id=sessId;
     // nomi presenti nelle schede (per segnalare esercizi non piu' in scheda)
     var _inScheda={};
-    (S.programmi||[]).forEach(function(p){(p.scheda||[]).forEach(function(gg){(gg.esercizi||[]).forEach(function(x){
+    (S.programmi||[]).forEach(function(p){(p.scheda||[]).forEach(function(gg){esPiatti(gg).forEach(function(x){
       if(x.id)_inScheda['id:'+x.id]=1;if(x.nome)_inScheda['n:'+x.nome.trim().toLowerCase()]=1;});});});
     var totSerie=0;
     (sess.esercizi||[]).forEach(function(e){totSerie+=(e.serie||[]).filter(function(s){return s.completata;}).length;});
@@ -93,19 +94,27 @@ function openStoricoDetail(sessId){
       '<div class="stat"><div class="stat-v" style="white-space:nowrap">'+(_vol>0?_volTxt:'\u2013')+'</div><div class="stat-l">Volume</div></div></div>';
     var any=false;
     (sess.esercizi||[]).forEach(function(e){
+      if(isCardio(e)){
+        if(!e.completata)return;
+        any=true;
+        html+='<div class="det-ex"><div class="det-ex-h"><div class="det-ex-t">'+esc(e.nome)+'<span class="pill cd">'+ic('cuore')+'Cardio</span></div></div>'+
+          '<div class="det-cd">'+esc(_cardioTesto(e)||'Fatto')+'</div></div>';
+        return;
+      }
       const serie=(e.serie||[]).filter(function(s){return s.completata;});
       if(!serie.length)return;
       any=true;
       var inS=(e.esercizioId&&_inScheda['id:'+e.esercizioId])||_inScheda['n:'+(e.nome||'').trim().toLowerCase()];
       var maxKg=Math.max.apply(null,serie.filter(function(s){return !s.warmup;}).map(function(s){return +s.peso||0;}).concat([0]));
       html+='<div class="det-ex"><div class="det-ex-h"><div class="det-ex-t">'+esc(e.nome)+(e.presa?'<span class="pill">'+esc(e.presa)+'</span>':'')+
+        (e.circuito?'<span class="pill ind">'+ic('ciclo')+esc(e.circuito.nome||'Circuito')+'</span>':'')+
         (!inS?'<span class="pill" title="Esercizio non più presente nella scheda">Non in scheda</span>':'')+'</div>'+
         (maxKg>0?'<div class="det-ex-v">max '+fmtKg(maxKg)+' kg</div>':'')+'</div><div class="det-rows">';
       (e.warmupSerie||[]).filter(function(w){return w.completata;}).forEach(function(w,wi){
         html+='<div class="det-row wu"><span class="det-n">W'+(wi+1)+'</span><span class="det-kg">'+(+w.peso>0?fmtKg(w.peso)+' kg':'–')+'</span><span class="det-rep">'+(w.rep?esc(w.rep)+' rip.':'')+'</span></div>';
       });
       serie.forEach(function(s,i){
-        html+='<div class="det-row"><span class="det-n">'+(i+1)+'</span><span class="det-kg">'+(+s.peso>0?fmtKg(s.peso)+' kg':'–')+'</span><span class="det-rep">'+(s.rep&&String(s.rep)!=='0'?esc(s.rep)+' rip.':'')+(s.warmup?', riscaldamento':'')+'</span></div>';
+        html+='<div class="det-row"><span class="det-n">'+(i+1)+'</span><span class="det-kg">'+(+s.peso>0?fmtKg(s.peso)+' kg':'–')+'</span><span class="det-rep">'+(e.modo==='tempo'?(s.sec!=null&&s.sec!==''?esc(s.sec)+' s':''):(s.rep&&String(s.rep)!=='0'?esc(s.rep)+' rip.':''))+(s.warmup?', riscaldamento':'')+'</span></div>';
         (s.drops||[]).filter(function(d){return d.completata;}).forEach(function(d,di){
           html+='<div class="det-row drop"><span class="det-n">↓'+(di+1)+'</span><span class="det-kg">'+(+d.peso>0?fmtKg(d.peso)+' kg':'–')+'</span><span class="det-rep">'+(d.rep?esc(d.rep)+' rip.':'')+'</span></div>';
         });

@@ -34,7 +34,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - `tests/esegui.sh` = giro completo (circa 15 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min).
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
-  pillola dell'ultimo peso), `t_backup`, `t_worker` (server delle notifiche, in locale), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
+  pillola dell'ultimo peso), `t_backup`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli`, `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
@@ -76,7 +76,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `homeDividi`, `homeDettagli`, `giorniChiusi`, `homeWidgets` (`[{id,on}]`: ordine e visibilita' dei widget),
   `homeEsercizio` (esercizio del widget "Esercizio in evidenza", chiave `esKey`), `schedaInizia` (riga "Inizia allenamento" in ogni giorno
   della Scheda) e `schedaFatti` (giorni fatti/da fare questa settimana), entrambi attivi di base; `esApriDopo`
-  (`successivo`|`primo`: esercizio da aprire dopo uno finito), `backupNotifica` (spento di base), `backupGiorno` (0-6, di base 1).
+  (`successivo`|`primo`: esercizio da aprire dopo uno finito), `backupNotifica` (spento di base), `backupGiorno` (0-6, di base 1),
+  `cardioParametri` (cardio con minuti e parametri, attivo di base).
 - `gymboard-backup` (solo sul telefono, non nei backup): `ultimo` (ora dell'ultimo backup), `imp` (impronta dei dati
   in quel momento: se cambia ci sono "dati nuovi"), `push`/`pushEp` (ora del promemoria programmato sul server).
 
@@ -88,7 +89,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Si modificano dal foglio `mo-home` (subito), da Impostazioni › Home (con Salva) o tenendo premuto un widget
   (`body.home-edit`: tremano, − li toglie, si trascinano, "Fine"/tocco fuori/cambio pagina per uscire).
   Spostamento dal vivo: `_rdInizia/_rdMuovi/_rdFine` (tocchi collegati da `_initHomeTouch`, chiamata in `avvio.js`).
-- Barra in basso: la pillola prende posizione e larghezza dalla voce aperta (`_navPill`, anche al ridimensionamento).
+- Barra in basso: voci tutte larghe uguali (simmetriche); la pillola prende posizione e larghezza dalla voce aperta
+  (`_navPill`, anche al ridimensionamento).
 
 ## Allenamento: apertura esercizi, ultimi carichi, obiettivo
 - All'avvio (esercizi chiudibili) e' aperto solo il primo esercizio o il suo superset (`_apriGruppo`); aprendo un
@@ -98,6 +100,18 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   Pesi da `lastPesi` (ultima prestazione utile: serie di lavoro fatte, per posizione); mai ripetizioni, riscaldamento, drop.
 - `_canIncrease`: 'max' = "Obiettivo raggiunto" (valuta un aumento), 'min' = "Minimo raggiunto", '' = niente;
   nessuna tolleranza, obiettivi per serie, quelli non numerici non si valutano; il carico non cambia mai da solo.
+
+## Circuiti e cardio (scheda annidata, allenamento piatto)
+- Nella scheda un giorno contiene esercizi normali, **cardio** (`tipo:'cardio'`, `minuti`, `parametri:[{nome,unita,valore}]`,
+  max 3, elenco `CARDIO_PARAM` + propri) e **circuiti** (`tipo:'circuito'`, `giri`, `pausaEs`, `pausaGiro`,
+  `esercizi:[{id,nome,modo:'rip'|'tempo',rep|sec,serie,pausa}]`, `serie` = serie a ogni giro, di base 1;
+  `pausaUguale` (di base vero: una sola `pausaEs`; falso: `pausa` dopo ogni esercizio, in allenamento `pausaDopo`).
+  Per "tutti gli esercizi del giorno" usare sempre `esPiatti(g)` (non `g.esercizi`). Fogli `mo-cardio`, `mo-circuito`.
+- In allenamento il circuito diventa esercizi normali uno dopo l'altro con `circuito` (id, giri, pause), `serieGiro`,
+  `modo`; si disegna come un blocco per giri (`circuitoHTML`), ordine e pause in `_circProssima`/`_circDopo`,
+  esercizi a tempo con `ciTempo` (conto alla rovescia, non segna la serie da solo). Il cardio: `cardioHTML`,
+  valori vuoti = "come da scheda" (`_cardioTesto`). Impostazione `cardioParametri` (spento = solo "Fatto").
+- Test: `t_circuito`. Fogli che si chiudono trascinando verso il basso: `_initSheetPull` (test `t_fogli`).
 
 ## Backup e promemoria
 - Impostazioni › Backup: "Ultimo backup"/"Nessun backup ancora"; riga discreta in Home (`#home-bk`) se ci sono dati

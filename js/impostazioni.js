@@ -108,6 +108,7 @@ function openSettings(pnl){
   if(_eaEl)_eaEl.checked=S.settings.esChiudiAuto!==false;
   var _edEl=document.getElementById('set-es-dopo');if(_edEl)_edEl.value=S.settings.esApriDopo==='primo'?'primo':'successivo';
   _setEsAutoVis();
+  var _cpEl=document.getElementById('set-cardio-par');if(_cpEl)_cpEl.checked=S.settings.cardioParametri!==false;
   var _siEl=document.getElementById('set-scheda-inizia');if(_siEl)_siEl.checked=S.settings.schedaInizia!==false;
   var _sfEl=document.getElementById('set-scheda-fatti');if(_sfEl)_sfEl.checked=S.settings.schedaFatti!==false;
   var _hvEl=document.getElementById('set-home-dividi');
@@ -181,7 +182,7 @@ function saveSettings(){
   if(_eaS)S.settings.esChiudiAuto=_eaS.checked;
   var _edS=document.getElementById('set-es-dopo');
   if(_edS)S.settings.esApriDopo=_edS.value==='primo'?'primo':'successivo';
-  if(_sess)renderSessionPage();   // allenamento in corso (ridotto): le nuove opzioni valgono subito
+  var _cpS=document.getElementById('set-cardio-par');if(_cpS)S.settings.cardioParametri=_cpS.checked;
   var _siS=document.getElementById('set-scheda-inizia');if(_siS)S.settings.schedaInizia=_siS.checked;
   var _sfS=document.getElementById('set-scheda-fatti');if(_sfS)S.settings.schedaFatti=_sfS.checked;
   var _hvS=document.getElementById('set-home-dividi');
@@ -197,6 +198,7 @@ function saveSettings(){
   if(_ntS)S.settings.ntfyTopic=_ntS.value.trim();
   var _nm=document.getElementById('set-notif-mode');
   if(_nm)S.settings.notifMode=_nm.value==='gymboard'?'gymboard':'ntfy';
+  if(_sess)renderSessionPage();   // allenamento in corso (ridotto): le nuove opzioni valgono subito (dopo averle lette tutte)
   _lastPreset=S.settings.restTimer;
   _restTotal=_lastPreset;
   _restSec=_lastPreset;
@@ -434,10 +436,12 @@ function exportCSV(){
     S.sessioni.forEach(function(sess){
       var gNome=(giornoAnyById(sess.schedaId)||{}).nome||'';
       (sess.esercizi||[]).forEach(function(e){
+        // cardio: una riga con minuti e parametri (al posto delle ripetizioni)
+        if(isCardio(e)){rows.push([sess.data,gNome,e.nome,'','',_cardioTesto(e),'no',e.completata?'si':'no']);return;}
         (e.serie||[]).forEach(function(s,si){
           rows.push([
             sess.data,gNome,e.nome,(si+1),
-            s.peso||'',s.rep||'',
+            s.peso||'',e.modo==='tempo'?(s.sec?s.sec+' s':''):(s.rep||''),
             s.warmup?'si':'no',
             s.completata?'si':'no'
           ]);
@@ -531,7 +535,7 @@ function renderEsDb(){
 }
 function _esDbUseCount(nome){
   var norm=nome.trim().toLowerCase(),cnt=0;
-  getScheda().forEach(function(g){(g.esercizi||[]).forEach(function(e){if((e.nome||'').trim().toLowerCase()===norm)cnt++;});});
+  getScheda().forEach(function(g){esPiatti(g).forEach(function(e){if((e.nome||'').trim().toLowerCase()===norm)cnt++;});});
   return cnt;
 }
 function addEsDbManual(){

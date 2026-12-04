@@ -148,7 +148,7 @@ function migrateEsDb(){
     };
     (S.programmi||[]).forEach(function(p){
       (p.scheda||[]).forEach(function(g){
-        (g.esercizi||[]).forEach(function(e){_add(e.nome);});
+        esPiatti(g).forEach(function(e){_add(e.nome);});
       });
     });
     (S.sessioni||[]).forEach(function(s){

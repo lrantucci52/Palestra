@@ -58,6 +58,8 @@ var _IC={
   down:'<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>',
   up:'<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>',
   trofeo:'<path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.2H5.2v1.3a3 3 0 0 0 2.6 3M16.5 6.2h2.3v1.3a3 3 0 0 1-2.6 3M12 14v3.6M8.6 20.2h6.8"/>',
+  ciclo:'<path d="M4.6 11.2A7.5 7.5 0 0 1 17.6 7l1.9 2"/><path d="M19.5 4.5V9H15"/><path d="M19.4 12.8A7.5 7.5 0 0 1 6.4 17l-1.9-2"/><path d="M4.5 19.5V15H9"/>',
+  cuore:'<path d="M12 19.6s-7.6-4.6-7.6-10A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.6 2.5c0 5.4-7.6 10-7.6 10z"/>',
   trash:'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2c.1.7.6 1.3 1.4 1.3h5.8c.8 0 1.3-.6 1.4-1.3L17.2 7"/>'
 };
 // Foto profilo: solo immagini salvate dall'app (data URL JPEG/PNG/WebP, dimensione limitata)
@@ -230,6 +232,29 @@ function relDate(ds){
   if(diff<365){var m=Math.floor(diff/30);return m===1?'un mese fa':m+' mesi fa';}
   var y=Math.floor(diff/365);return y===1?'un anno fa':y+' anni fa';
 }
+// ── Tipi di esercizio nella scheda ──
+// Un giorno contiene esercizi normali, cardio ({tipo:'cardio', minuti, parametri:[{nome,unita,valore}]}) e circuiti
+// ({tipo:'circuito', giri, pausaEs, pausaGiro, esercizi:[{id,nome,presa,modo:'rip'|'tempo',rep,sec}]}).
+// esPiatti: tutti gli esercizi del giorno in un solo elenco (quelli dei circuiti al loro posto, cardio compresi).
+function esPiatti(g){
+  var o=[];
+  ((g&&g.esercizi)||[]).forEach(function(e){
+    if(!e)return;
+    if(e.tipo==='circuito')(e.esercizi||[]).forEach(function(m){if(m)o.push(m);});else o.push(e);
+  });
+  return o;
+}
+function isCardio(e){return !!e&&e.tipo==='cardio';}
+// Parametri del cardio pronti da scegliere (nome e sigla); se ne possono aggiungere di propri
+var CARDIO_PARAM=[['Velocit\u00e0','km/h'],['Pendenza','%'],['Livello',''],['Resistenza',''],['Ritmo','RPM'],['Distanza','km'],['Calorie','kcal'],['Frequenza cardiaca','bpm'],['Potenza','W']];
+// "Velocita' 10 km/h" (testo semplice: va protetto con esc() prima di metterlo nella pagina)
+function fmtParam(p,v){return String(p.nome||'')+'\u00a0'+String(v)+(p.unita?'\u00a0'+String(p.unita):'');}
+// Riassunto del cardio: "20 min · Velocita' 10 km/h · Pendenza 5 %"
+function cardioRiassunto(min,par){
+  var t=[];if(+min>0)t.push((+min)+'\u00a0min');
+  (par||[]).forEach(function(p){if(p&&p.nome&&String(p.valore==null?'':p.valore).trim()!=='')t.push(fmtParam(p,p.valore));});
+  return t.join(' \u00B7 ');
+}
 function getScheda(){
   if(!S.programmi||!S.programmi.length)return S.scheda||[];
   var _p=S.programmi.find(p=>p.id===S.programmaAttivoId);
@@ -378,6 +403,49 @@ function _isTyping(el){
 // tolto dalla pagina mentre era attivo non avvisa quando perde la tastiera)
 function _kbCheck(){
   setTimeout(function(){document.body.classList.toggle('kb-on',_isTyping(document.activeElement));},60);
+}
+// Fogli (Impostazioni, esercizio, circuito...): si chiudono anche trascinandoli verso il basso, come sull'iPhone.
+// Si parte dalla barra in alto del foglio, oppure da qualunque punto se il foglio e' all'inizio; si decide al primo
+// movimento (verso il basso = trascina il foglio, altrimenti scorre). Oltre una soglia, o con uno scatto, si chiude.
+// Non per gli avvisi (conferme e scelte) ne' toccando i simboli per spostare (≡) e i menu.
+function _initSheetPull(){
+  var p=null;
+  var fine=function(chiudi){
+    var mb=p.mb;p=null;
+    if(chiudi){mb.style.transition='';mb.style.transform='';_sdBlockClick=Date.now()+400;closeMo();return;}
+    mb.style.transition='transform .32s cubic-bezier(.32,.72,0,1)';mb.style.transform='';
+    setTimeout(function(){mb.style.transition='';},340);
+  };
+  document.addEventListener('touchstart',function(e){
+    p=null;
+    if(e.touches.length!==1)return;
+    var mb=e.target.closest('.mo.open .mb2');
+    if(!mb||mb.closest('.mo-alert')||e.target.closest('.grip,.hw-grip,select,input[type=range]'))return;
+    var head=!!e.target.closest('.sh-h');
+    if(!head&&mb.scrollTop>0)return;
+    var t=e.touches[0];
+    p={mb:mb,x:t.clientX,y:t.clientY,head:head,on:false,dy:0,pts:[]};
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!p)return;
+    if(e.touches.length!==1||(typeof _rd!=='undefined'&&_rd)){if(p.on)fine(false);else p=null;return;}
+    var t=e.touches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;
+    if(!p.on){
+      if(!dx&&!dy)return;
+      if(dy>0&&dy>=Math.abs(dx)&&(p.head||p.mb.scrollTop<=0)){p.on=true;p.mb.style.transition='none';var ae=document.activeElement;if(ae&&ae.blur&&p.mb.contains(ae))ae.blur();}
+      else{p=null;return;}
+    }
+    e.preventDefault();
+    p.dy=Math.max(0,dy);p.mb.style.transform='translateY('+p.dy+'px)';
+    p.pts.push([Date.now(),t.clientY]);if(p.pts.length>5)p.pts.shift();
+  },{passive:false});
+  var su=function(){
+    if(!p)return;if(!p.on){p=null;return;}
+    var a=p.pts[0],b=p.pts[p.pts.length-1],v=a&&b&&b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0;   // px/ms verso il basso
+    fine(p.dy>Math.min(140,p.mb.offsetHeight*.25)||(p.dy>40&&v>.5));
+  };
+  document.addEventListener('touchend',su,{passive:true});
+  document.addEventListener('touchcancel',function(){if(p&&p.on)fine(false);p=null;},{passive:true});
 }
 function openMo(id){hideUndo();const el=document.getElementById(id);if(el)el.classList.add('open');}
 function closeMo(){

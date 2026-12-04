@@ -23,12 +23,14 @@ function renderProgressi(){
     var _uniqueEs=[];
     S.sessioni.forEach(function(sess){
       if(sess.esercizi)sess.esercizi.forEach(function(e){
+        if(isCardio(e))return;   // il cardio non ha carichi
         var k=esKey(e.nome,e.presa||'');
         if(k&&!_seenNm[k]){_seenNm[k]=true;_uniqueEs.push({key:k,nome:esLabel(e.nome,e.presa||'')});}
       });
     });
     getScheda().forEach(function(g){
-      if(g.esercizi)g.esercizi.forEach(function(e){
+      esPiatti(g).forEach(function(e){
+        if(isCardio(e))return;
         var k=esKey(e.nome,e.presa||'');
         if(k&&!_seenNm[k]){_seenNm[k]=true;_uniqueEs.push({key:k,nome:esLabel(e.nome,e.presa||'')});}
       });
@@ -93,7 +95,7 @@ function buildChart(esId){
     });
     // Cerca obiettivo per questo esercizio
     var _obTarget=0;
-    getScheda().forEach(function(g){(g.esercizi||[]).forEach(function(e){
+    getScheda().forEach(function(g){esPiatti(g).forEach(function(e){
       if(esKey(e.nome,e.presa||'')===esId&&e.obiettivo>0)_obTarget=e.obiettivo;
     });});
     const empty=document.getElementById('prog-empty'),canvas=document.getElementById('prog-chart'),stats=document.getElementById('prog-stats');

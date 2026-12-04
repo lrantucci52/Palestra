@@ -143,3 +143,113 @@
 .sd-day .day-chev{visibility:hidden;}
 .sd-compact .day.sd-above::before{top:-10px;}
 .sd-compact .day.sd-below::after{bottom:-10px;}
+
+/* ══ Cardio e circuiti ══ */
+/* etichetta "Cardio" (rosa, come le attivita' cardio sull'iPhone) e icona del circuito (indaco) */
+.pill.cd{background:rgba(255,55,95,.16);color:#FF6482;}
+[data-theme="light"] .pill.cd{background:rgba(255,45,85,.11);color:#C7143F;}
+.pill.cd svg.i{width:11px;height:11px;stroke-width:2.6;}
+.ex-title .pill.cd,.row-t .pill.cd,.det-ex-t .pill.cd,.cell-t .pill.cd{margin-left:8px;vertical-align:2px;}
+.circ-ic,.ex-circ-ic{display:inline-flex;color:var(--ind);margin-right:7px;vertical-align:-2px;}
+.circ-ic svg.i,.ex-circ-ic svg.i{width:18px;height:18px;stroke-width:2.3;}
+
+/* Scheda: circuito con i suoi esercizi in breve */
+.ex-circ-t{display:flex;align-items:center;font-weight:600;}
+.circ-l{display:flex;flex-direction:column;gap:6px;margin:10px 0 2px;}
+.circ-m{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:-.01em;min-width:0;}
+.circ-k{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--fill);color:var(--mu);font-size:12px;font-weight:600;
+  display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;}
+.circ-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.circ-v{flex-shrink:0;color:var(--mu);font-variant-numeric:tabular-nums;}
+
+/* Fogli Cardio e Circuito */
+.cd-p{gap:10px;}
+.cd-p .cell-t{flex-shrink:0;}
+.cd-p .cell-fw{flex:1;justify-content:flex-end;}
+.cd-p .cd-n{flex:1 1 auto;text-align:left;min-width:0;}
+.cd-p .cd-v{max-width:88px;text-align:right;}
+.cd-p .cd-u{flex:0 0 52px;width:52px;text-align:left;color:var(--mu);}
+.cd-x{position:relative;flex-shrink:0;width:22px;height:22px;padding:0;border:none;border-radius:50%;background:var(--rd);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.cd-x span{position:absolute;left:5.5px;right:5.5px;top:50%;height:2.2px;margin-top:-1.1px;border-radius:2px;background:#fff;}
+.cd-x::after{content:'';position:absolute;inset:-11px;}
+.cd-x:active{opacity:.6;}
+.cd-x:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+.cd-add{position:relative;gap:8px;}
+.cd-add svg.i{width:17px;height:17px;stroke-width:2.4;}
+.cd-add select{position:absolute;inset:0;width:100%;opacity:0;font-size:17px;cursor:pointer;}
+.cd-add:has(select:focus-visible){outline:2px solid var(--or);outline-offset:-2px;}
+#mo-circuito .cells>.cell-btn{gap:8px;}
+#mo-circuito .cells>.cell-btn svg.i{width:17px;height:17px;stroke-width:2.4;}
+.ci-m{align-items:center;gap:10px;padding-top:10px;padding-bottom:10px;}
+.ci-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;}
+.ci-c .ci-n{text-align:left;font-size:17px;}
+.ci-r2{display:flex;align-items:center;gap:8px;min-width:0;}
+.ci-m .hw-grip{margin-left:-2px;}
+
+/* Allenamento: cardio */
+.cd-ult{font-size:15px;color:var(--tx);line-height:1.35;}
+.cd-in{margin:2px 0 6px;}
+.cd-in .cell-in .cell-fi{text-align:right;}
+.cd-hint{font-size:13px;color:var(--mu);margin:0 4px 12px;line-height:1.35;}
+.cd-fatto{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:6px 0 10px;border:none;border-radius:12px;
+  background:var(--fill2);color:var(--tx);font:inherit;font-size:17px;font-weight:600;letter-spacing:-.015em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s;}
+.cd-fatto svg.i{width:18px;height:18px;stroke-width:3;color:var(--mu);}
+.cd-fatto.on{background:var(--gn-soft);color:var(--gn);}
+.cd-fatto.on svg.i{color:var(--gn);}
+.cd-fatto:active{opacity:.7;}
+.cd-fatto:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+
+/* Allenamento: circuito, un giro alla volta */
+.ci-gh{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:0 2px;border:none;border-top:.5px solid var(--sep);background:none;
+  color:var(--tx);font:inherit;font-size:15px;font-weight:600;letter-spacing:-.01em;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.ci-gh:active{opacity:.6;}
+.ci-gh:focus-visible{outline:2px solid var(--or);outline-offset:-2px;border-radius:8px;}
+.ci-gh-t{flex:1;}
+.ci-gh-s{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;}
+.ci-gh-s svg.i{width:14px;height:14px;stroke-width:2.8;}
+.ci-gh-s.ok{color:var(--gn);}
+.ci-gh-s.ora{color:var(--or);background:var(--or-soft);border-radius:999px;padding:3px 9px;}
+.ci-gh-c{display:flex;color:var(--mu);transition:transform .2s ease;transform:rotate(-90deg);}
+.ci-gh-c svg.i{width:14px;height:14px;stroke-width:2.6;}
+.ci-gh.aperto .ci-gh-c{transform:none;}
+.ci-giro{padding:0 0 6px;}
+.ci-es{border-radius:12px;padding:2px 0 0;}
+.ci-es.ora{background:var(--or-soft);margin:0 -8px 6px;padding:2px 8px 0;}
+.ci-es-t{display:flex;align-items:baseline;gap:8px;margin:6px 2px 6px;min-width:0;}
+.ci-es-n{font-size:15px;font-weight:600;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ci-es-p{flex-shrink:0;font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums;}
+.ex-card.circ .set-w:not(.ci-play){visibility:hidden;}
+.ci-play{color:var(--or);font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;}
+.ci-play svg.i{width:15px;height:15px;margin-left:2px;}
+.ci-play.run{background:var(--or);color:var(--or-tx);}
+.set-chk.pronto{animation:chkPronto 1s ease-in-out 3;}
+@keyframes chkPronto{0%,100%{box-shadow:0 0 0 0 transparent;}50%{box-shadow:0 0 0 5px var(--gn-soft);border-color:var(--gn);}}
+.ex-card.circ>.add-set{margin-top:2px;}
+
+/* Storico: cardio */
+.det-cd{font-size:15px;color:var(--tx);margin-top:4px;line-height:1.35;}
+/* testi lunghi di circuito e cardio: vanno a capo */
+.ex-card.circ .ex-sub span:last-child,.ex-card.cardio .ex-sub span:last-child{white-space:normal;}
+.ex-card.cardio .ex-head{margin-bottom:12px;}
+.ex-card.cardio.chiuso .ex-head{margin-bottom:0;}
+.cd-in .cell-fi:placeholder-shown+.cell-u{display:inline;}
+.ci-c .ci-n{color:var(--tx);}
+.ci-es.ora{background:rgba(255,159,10,.10);}
+[data-theme="light"] .ci-es.ora{background:rgba(255,149,0,.08);}
+[data-theme="light"] .cd-in{background:#F2F2F7;}
+.cd-in .cell-fi{color:var(--tx);font-weight:600;}
+.cd-in .cell-fi::placeholder{color:var(--mu);font-weight:400;}
+.cd-in .cell-fi:disabled{-webkit-text-fill-color:var(--mu);color:var(--mu);}
+/* Foglio Circuito: serie × ripetizioni (o secondi) */
+.ci-r2 .ci-s{flex:0 0 30px;width:30px;text-align:center;color:var(--tx);background:var(--fill2);border-radius:7px;min-height:30px;}
+.ci-x{flex-shrink:0;color:var(--mu);font-size:15px;}
+.ci-r2 .ci-v{flex:0 1 64px;min-width:40px;text-align:center;color:var(--tx);background:var(--fill2);border-radius:7px;}
+.ci-um{position:relative;display:inline-flex;align-items:center;gap:3px;flex-shrink:0;color:var(--or);font-size:15px;}
+.ci-um .ci-u{-webkit-appearance:none;appearance:none;border:none;background:none;color:var(--or);font:inherit;font-size:15px;padding:4px 14px 4px 2px;margin-right:-14px;cursor:pointer;}
+.ci-um-c{display:flex;pointer-events:none;}
+.ci-um-c svg.i{width:12px;height:12px;stroke-width:2.6;}
+.ci-um .ci-u:focus-visible{outline:2px solid var(--or);outline-offset:2px;border-radius:6px;}
+/* Pausa dopo ogni esercizio (circuito con pause diverse) */
+.ci-p{display:none;align-items:center;justify-content:space-between;gap:8px;font-size:15px;color:var(--mu);}
+.ci-diverse .ci-m:not(:last-child) .ci-p{display:flex;}
+.ci-p .ms-btn{font-size:15px;min-height:30px;padding:0 10px;}
