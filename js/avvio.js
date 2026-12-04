@@ -98,7 +98,7 @@ document.addEventListener('click',function(e){
     else if(a==='home-widget'){openHomeWidget();}
     else if(a==='home-fine'){homeEdit(false);}
     else if(a==='home-w-togli'){homeWTogli(id);}
-    else if(a==='open-backup'){openSettings('backup');}
+    else if(a==='bk-pw'){_bkPwApri('nuova');}
   }catch(err){console.error('click handler error:',err);}
 });
 // Tab progressi

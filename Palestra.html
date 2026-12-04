@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=35"/>
-<link rel="stylesheet" href="css/02-layout.css?v=35"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=35"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=35"/>
-<link rel="stylesheet" href="css/05-timer.css?v=35"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=35"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=35"/>
+<link rel="stylesheet" href="css/01-tema.css?v=37"/>
+<link rel="stylesheet" href="css/02-layout.css?v=37"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=37"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=37"/>
+<link rel="stylesheet" href="css/05-timer.css?v=37"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=37"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=37"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -537,13 +537,17 @@
         <div class="cell"><div class="cell-l"><div class="cell-t" id="set-bk-t">Nessun backup ancora</div><div class="cell-s bk-da" id="set-bk-s" hidden></div></div><span class="cell-v" id="set-bk-v"></span></div>
       </div>
       <div class="cells">
-        <button class="cell cell-btn" data-a="export-data">Scarica un backup</button>
+        <button class="cell cell-btn" data-a="export-data">Salva backup</button>
         <button class="cell cell-btn" data-a="import-data">Ripristina da un backup</button>
         <button class="cell cell-btn" data-a="export-csv">Esporta lo storico in CSV</button>
       </div>
       <input type="file" id="import-file-input" accept=".json,application/json" style="display:none"/>
       <div id="import-feedback" class="hint" style="color:var(--gn);display:none"></div>
-      <div class="hint set-f">Il backup contiene scheda, storico, pesate e impostazioni. Conservalo fuori dal telefono (per esempio in iCloud Drive).</div>
+      <div class="hint set-f">Il backup contiene scheda, storico, pesate e impostazioni. Con «Salva backup» scegli «Salva in File» e una cartella di iCloud Drive, così resta al sicuro anche se cambi telefono.</div>
+      <div class="cells">
+        <button class="cell set-go" type="button" data-a="bk-pw"><span class="cell-t">Password del backup</span><span class="cell-v" id="set-bk-pw-v">Nessuna</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+      </div>
+      <div class="hint set-f">Con la password il file del backup si apre solo con GymBoard e solo con quella password.</div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Promemoria settimanale</div><div class="cell-s">Una notifica alle 9:00 del giorno scelto, se ci sono dati nuovi e l'ultimo backup ha più di una settimana</div></div>
           <label class="sw"><input type="checkbox" id="set-bk-notifica" aria-label="Promemoria settimanale del backup" onchange="_bkUI()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
@@ -559,6 +563,21 @@
 </div>
 
 <!-- Programmi — lista -->
+<!-- Password del backup (nuova o per aprire un backup protetto) -->
+<div class="mo" id="mo-bkpw" role="dialog" aria-modal="true" aria-labelledby="bkpw-title">
+  <div class="mb2">
+    <div class="sh-h"><button class="sh-l" type="button" onclick="_bkPwChiudi()">Annulla</button><div class="sh-t" id="bkpw-title">Password del backup</div><button class="sh-r" type="button" id="bkpw-ok" onclick="_bkPwOk()">Salva</button></div>
+    <div class="fl"><label class="flb" for="bkpw-1" id="bkpw-1-l">Nuova password</label>
+      <input type="password" class="fi" id="bkpw-1" autocomplete="new-password" onkeydown="if(event.key==='Enter')_bkPwOk()">
+    </div>
+    <div class="fl" id="bkpw-2-wrap"><label class="flb" for="bkpw-2">Ripeti la password</label>
+      <input type="password" class="fi" id="bkpw-2" autocomplete="new-password" onkeydown="if(event.key==='Enter')_bkPwOk()">
+    </div>
+    <div class="hint bkpw-err" id="bkpw-err" role="alert"></div>
+    <div class="hint" id="bkpw-hint"></div>
+    <button class="btn-del" type="button" id="bkpw-togli" onclick="_bkPwTogli()" style="display:none">Togli la password</button>
+  </div>
+</div>
 <div class="mo" id="mo-programmi" role="dialog" aria-modal="true" aria-label="Programmi">
   <div class="mb2">
     <div class="sh-h"><span></span><div class="sh-t">Programmi</div><button class="sh-r" data-a="close-mo">Fine</button></div>
@@ -710,16 +729,16 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=35"></script>
-<script src="js/dati.js?v=35"></script>
-<script src="js/home.js?v=35"></script>
-<script src="js/scheda.js?v=35"></script>
-<script src="js/storico.js?v=35"></script>
-<script src="js/progressi.js?v=35"></script>
-<script src="js/allenamento.js?v=35"></script>
-<script src="js/circuiti.js?v=35"></script>
-<script src="js/recupero.js?v=35"></script>
-<script src="js/impostazioni.js?v=35"></script>
-<script src="js/avvio.js?v=35"></script>
+<script src="js/utils.js?v=37"></script>
+<script src="js/dati.js?v=37"></script>
+<script src="js/home.js?v=37"></script>
+<script src="js/scheda.js?v=37"></script>
+<script src="js/storico.js?v=37"></script>
+<script src="js/progressi.js?v=37"></script>
+<script src="js/allenamento.js?v=37"></script>
+<script src="js/circuiti.js?v=37"></script>
+<script src="js/recupero.js?v=37"></script>
+<script src="js/impostazioni.js?v=37"></script>
+<script src="js/avvio.js?v=37"></script>
 </body>
 </html>

@@ -36,7 +36,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - `tests/esegui.sh` = giro completo (circa 15 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min).
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
-  pillola dell'ultimo peso), `t_backup`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli`, `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli`, `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
@@ -161,6 +161,14 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   il testo lo scrive il server (`BACKUP` in `server/worker.js`); con `poi` (3 settimane dopo, calcolate dal telefono)
   il server lo ripete se viene ignorato e GymBoard non si riapre, il tocco apre la sezione Backup (`#backup` o messaggio
   dal service worker). Si annulla dopo il backup. Test: `t_backup` (app), `t_worker` (server, senza Cloudflare).
+- **Backup cifrato** (`t_bkcifrato`): password facoltativa (Impostazioni › Backup › Password del backup, foglio `mo-bkpw`).
+  File `{gymboard:'backup-cifrato',v:1,kdf:{nome,giri,sale},iv,dati}` = AES-GCM della copia, chiave PBKDF2-SHA256.
+  Sul telefono, in `gymboard-backup`, solo la chiave derivata (`ck`, `cs`, `cg`), mai la password; `noPw` = scelto di
+  salvare senza password (non lo richiede). Ripristino: stesso telefono e stessa password = senza chiederla; altrimenti la chiede.
+- "Salva backup" (e la riga della Home, che ora salva subito) usa la **condivisione dell'iPhone** (`navigator.share` con il
+  file: "Salva in File" › iCloud Drive); senza condivisione (computer) scarica. Safari rifiuta la condivisione se passa
+  troppo tempo dal tocco: il file si prepara **in anticipo** (`_bkPreparaPoi`, all'apertura di Backup e con la riga in Home);
+  se rifiutata comunque, avviso "Backup pronto" con Salva. Condivisione annullata = nessun backup segnato.
 
 ## Idee e cose lasciate aperte
 - Il recupero del singolo esercizio (foglio esercizio in Scheda) usa ancora l'elenco fisso di tempi.

@@ -27,8 +27,12 @@ const home=()=>E(()=>(document.querySelector('#home-bk .home-bk')||{}).textConte
 // 1. mai fatto un backup: si conta dal primo allenamento (12 giorni fa)
 ok(/Nessun backup ancora/.test(await home()),T+'mai fatto, primo allenamento 12 giorni fa: riga discreta in Home ("Nessun backup ancora")');
 ok(reqs.length===0,T+'notifica spenta di base: nessuna richiesta al server');
+ok(/Salva$/.test(await home()),T+'la riga ha il tasto "Salva"');
 await pg.click('#home-bk .home-bk');await W(400);
-ok(await E(()=>document.getElementById('mo-settings').classList.contains('open')&&document.getElementById('set-p-backup').classList.contains('on')),T+'tocco sulla riga: Impostazioni › Backup');
+ok(await E(()=>document.getElementById('mo-choice').classList.contains('open')&&document.getElementById('choice-title').textContent==='Proteggere il backup?'),T+'tocco sulla riga, nessuna password: chiede se proteggere il backup');
+await pg.click('#choice-acts .cancel');await W(300);
+await E(()=>openSettings('backup'));await W(400);
+ok(await E(()=>document.getElementById('mo-settings').classList.contains('open')&&document.getElementById('set-p-backup').classList.contains('on')),T+'Impostazioni › Backup');
 ok(await E(()=>document.getElementById('set-bk-t').textContent==='Nessun backup ancora'&&document.getElementById('set-bk-v').textContent===''&&!document.getElementById('set-bk-s').hidden),T+'Backup: "Nessun backup ancora" e "Dati nuovi da salvare"');
 ok(await E(()=>!document.getElementById('set-bk-notifica').checked&&document.getElementById('set-bk-giorno-row').style.display==='none'),T+'notifica spenta di base, il giorno compare solo accendendola');
 // 2. accendo la notifica, scelgo il giorno: richiesta con la sola ora, alle 9 di quel giorno
@@ -46,7 +50,9 @@ const n1=reqs.length;await E(()=>{_bkPush();});await W(400);
 ok(reqs.length===n1,T+'nulla di nuovo: nessuna richiesta ripetuta');
 // 3. backup fatto: data visibile, riga sparita, notifica annullata
 await E(()=>{closeMo();openSettings('backup');});await W(300);
-const dl=pg.waitForEvent('download');await pg.click('[data-a=export-data]');await dl;await W(1200);
+await pg.click('#set-p-backup [data-a=export-data]');await W(400);
+const dl=pg.waitForEvent('download');await pg.click('#choice-acts button:nth-child(2)');await dl;await W(1200);
+ok(await E(()=>document.getElementById('mo-settings').classList.contains('open')&&JSON.parse(localStorage.getItem('gymboard-backup')).noPw===1),T+'"Salva senza password": scaricato, Impostazioni ancora aperte, non lo chiede piu\'');
 ok(await E(()=>document.getElementById('set-bk-t').textContent==='Ultimo backup'&&/^\d{1,2} [a-z]{3} \d{4}$/.test(document.getElementById('set-bk-v').textContent)&&document.getElementById('set-bk-s').hidden),T+'dopo il backup: "Ultimo backup" con la data ('+await E(()=>document.getElementById('set-bk-v').textContent)+')');
 ok(reqs[reqs.length-1].path==='/cancel'&&reqs[reqs.length-1].body.slot==='backup'&&(await bk()).push===0,T+'notifica annullata sul server');
 await E(()=>{closeMo();go('home');});await W(200);
