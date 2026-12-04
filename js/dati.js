@@ -27,6 +27,8 @@ function load(){
     if(typeof S.settings.autoTimerLastEx==='undefined')S.settings.autoTimerLastEx=true;
     if(typeof S.settings.fullscreenOnRest==='undefined')S.settings.fullscreenOnRest=false;
     if(typeof S.settings.streakMinDays==='undefined')S.settings.streakMinDays=3;
+    // prima apertura in assoluto (nessun dato salvato): da mostrare la schermata di benvenuto (tolto quando la si chiude)
+    if(!d)S.settings.benvenuto=true;
     // numeri usati nei calcoli: un valore non valido (es. backup modificato a mano) torna a quello di base
     var _rt=Math.round(+S.settings.restTimer);S.settings.restTimer=_rt>0&&_rt<=3600?_rt:90;
     var _tv=+S.settings.timerVolume;S.settings.timerVolume=S.settings.timerVolume!=null&&_tv>=0&&_tv<=1?_tv:1.0;

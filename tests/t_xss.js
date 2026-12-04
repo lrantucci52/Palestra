@@ -22,6 +22,7 @@ fs.writeFileSync(__dirname+'/out/evil-backup.json',JSON.stringify(evil));
   await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto(APP);await pg.waitForTimeout(500);
+  await pg.evaluate(()=>bvFine());await pg.waitForTimeout(400);   // prima apertura: schermata di benvenuto chiusa
   await pg.evaluate(()=>{openSettings();});await pg.waitForTimeout(200);
   await pg.setInputFiles('#import-file-input',__dirname+'/out/evil-backup.json');await pg.waitForTimeout(400);
   await pg.click('#confirm-ok');await pg.waitForTimeout(600);

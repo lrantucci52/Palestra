@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=34"/>
-<link rel="stylesheet" href="css/02-layout.css?v=34"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=34"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=34"/>
-<link rel="stylesheet" href="css/05-timer.css?v=34"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=34"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=34"/>
+<link rel="stylesheet" href="css/01-tema.css?v=35"/>
+<link rel="stylesheet" href="css/02-layout.css?v=35"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=35"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=35"/>
+<link rel="stylesheet" href="css/05-timer.css?v=35"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=35"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=35"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -585,6 +585,63 @@
     <button class="btn-del" id="del-prog-btn" data-a="del-programma" style="display:none">Elimina programma</button>
   </div>
 </div>
+<!-- Benvenuto: solo alla prima apertura. Pagina 1: come funziona; 2-4: le impostazioni che cambiano di piu' l'allenamento -->
+<div class="bv" id="benvenuto" role="dialog" aria-modal="true" aria-labelledby="bv-t" hidden>
+  <div class="bv-top"><button class="btn-tx bv-salta" type="button" id="bv-salta" onclick="bvFine()">Salta</button></div>
+  <div class="bv-sc">
+    <section class="bv-pg bv-inst" data-n="-1" aria-labelledby="bv-ti">
+      <div class="bv-imp">Importante, leggi</div>
+      <h1 class="bv-t" id="bv-ti" tabindex="-1">Installa GymBoard sul telefono</h1>
+      <p class="bv-s">Così si apre come un'app: a tutto schermo, dalla Home e con le notifiche.</p>
+      <ol class="cells bv-sts">
+        <li class="bv-st"><span class="bv-stn" aria-hidden="true">1</span><span class="bv-stt">Su iPhone apri questa pagina in <b>Safari</b></span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m14.8 9.2-1.9 3.7-3.7 1.9 1.9-3.7z"/></svg></span></li>
+        <li class="bv-st"><span class="bv-stn" aria-hidden="true">2</span><span class="bv-stt">Tocca <b>Condividi</b></span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8.3 7.2 12 3.5l3.7 3.7"/><path d="M8.5 10.5H7a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/></svg></span></li>
+        <li class="bv-st"><span class="bv-stn" aria-hidden="true">3</span><span class="bv-stt">Scegli <b>Aggiungi alla schermata Home</b></span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></span></li>
+        <li class="bv-st"><span class="bv-stn" aria-hidden="true">4</span><span class="bv-stt">Apri GymBoard dall’icona sulla Home</span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M10.5 17.5h3"/></svg></span></li>
+      </ol>
+      <div class="hint bv-h">I dati salvati qui nel browser non passano all’app: installala prima di iniziare ad allenarti.</div>
+    </section>
+    <section class="bv-pg on" data-n="0">
+      <img class="bv-ic" src="icons/icon-192.png" alt="" width="76" height="76"/>
+      <h1 class="bv-t" id="bv-t" tabindex="-1">Benvenuto in GymBoard</h1>
+      <p class="bv-s">Come funziona, in breve.</p>
+      <div class="bv-ps">
+        <div class="bv-p"><span class="row-ic" style="background:#5E5CE6" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.8" width="14" height="17" rx="2.6"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg></span><div><div class="bv-pt">Crea la tua scheda</div><div class="bv-pd">Nella Scheda aggiungi i giorni e i loro esercizi.</div></div></div>
+        <div class="bv-p"><span class="row-ic" style="background:#30D158" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span><div><div class="bv-pt">Segna le serie</div><div class="bv-pd">Scrivi peso e ripetizioni, poi tocca la spunta. I numeri in grigio sono solo un promemoria.</div></div></div>
+        <div class="bv-p"><span class="row-ic" style="background:#FF9F0A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.8l2.4 1.6M10 3h4"/></svg></span><div><div class="bv-pt">Il recupero parte da solo</div><div class="bv-pd">Segnata una serie, parte il timer della pausa.</div></div></div>
+        <div class="bv-p"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h15"/><path d="M6.5 15.5 10.5 11l3 3 5-6"/></svg></span><div><div class="bv-pt">Rivedi i progressi</div><div class="bv-pd">Ogni allenamento finito resta nello Storico e nei grafici.</div></div></div>
+      </div>
+    </section>
+    <section class="bv-pg" data-n="1" aria-labelledby="bv-t1">
+      <h2 class="bv-t bv-t2" id="bv-t1" tabindex="-1">In allenamento</h2>
+      <p class="bv-s">Quanto riposi di solito tra una serie e l'altra?</p>
+      <div class="bv-rest" id="bv-rest-w"></div>
+      <div class="hint bv-h bv-hc">Tocca il tempo per cambiarlo. Potrai darne uno diverso a ogni esercizio.</div>
+      <div class="set-lb bv-lb" id="bv-fs-lb">Durante la pausa</div>
+      <div class="cells" role="radiogroup" aria-labelledby="bv-fs-lb">
+        <button class="cell bv-opt bv-fsopt" type="button" role="radio" data-fs="0" onclick="_bvFs(false)"><span class="cell-l"><span class="cell-t">Timer in alto</span><span class="cell-s">Piccolo, sopra gli esercizi: li vedi mentre il tempo scorre</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
+        <button class="cell bv-opt bv-fsopt" type="button" role="radio" data-fs="1" onclick="_bvFs(true)"><span class="cell-l"><span class="cell-t">Timer a tutto schermo</span><span class="cell-s">Numeri grandi, leggibili da lontano</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
+      </div>
+      <div class="set-lb bv-lb" id="bv-es-lb">Gli esercizi</div>
+      <div class="cells" role="radiogroup" aria-labelledby="bv-es-lb">
+        <button class="cell bv-opt bv-esopt" type="button" role="radio" data-es="1" onclick="_bvEs(true)"><span class="cell-l"><span class="cell-t">Uno alla volta</span><span class="cell-s">Finito un esercizio, si chiude e si apre il prossimo</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
+        <button class="cell bv-opt bv-esopt" type="button" role="radio" data-es="0" onclick="_bvEs(false)"><span class="cell-l"><span class="cell-t">Tutti aperti</span><span class="cell-s">Vedi tutti gli esercizi del giorno insieme</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
+      </div>
+    </section>
+    <section class="bv-pg" data-n="2" aria-labelledby="bv-t3">
+      <h2 class="bv-t bv-t2" id="bv-t3" tabindex="-1">La tua settimana</h2>
+      <p class="bv-s">Quante volte vuoi allenarti ogni settimana?</p>
+      <div class="cells" role="radiogroup" aria-labelledby="bv-t3"><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="1" onclick="_bvSett(1)">1 allenamento<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="2" onclick="_bvSett(2)">2 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="3" onclick="_bvSett(3)">3 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="4" onclick="_bvSett(4)">4 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="5" onclick="_bvSett(5)">5 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button></div>
+      <div class="hint bv-h">Le settimane in cui lo raggiungi contano nelle settimane di fila della Home.</div>
+    </section>
+  </div>
+  <div class="bv-bt">
+    <div class="bv-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+    <button class="btn bp btn-lg" type="button" id="bv-avanti" onclick="bvAvanti()">Continua</button>
+    <button class="btn-tx bv-ind" type="button" id="bv-ind" onclick="bvVai(_bvN-1)">Indietro</button>
+    <div class="bv-nota">Potrai cambiare tutto nelle Impostazioni.</div>
+  </div>
+</div>
 <!-- Toast -->
 <div class="notif" id="notif" role="status" aria-live="polite"></div>
 
@@ -653,16 +710,16 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=34"></script>
-<script src="js/dati.js?v=34"></script>
-<script src="js/home.js?v=34"></script>
-<script src="js/scheda.js?v=34"></script>
-<script src="js/storico.js?v=34"></script>
-<script src="js/progressi.js?v=34"></script>
-<script src="js/allenamento.js?v=34"></script>
-<script src="js/circuiti.js?v=34"></script>
-<script src="js/recupero.js?v=34"></script>
-<script src="js/impostazioni.js?v=34"></script>
-<script src="js/avvio.js?v=34"></script>
+<script src="js/utils.js?v=35"></script>
+<script src="js/dati.js?v=35"></script>
+<script src="js/home.js?v=35"></script>
+<script src="js/scheda.js?v=35"></script>
+<script src="js/storico.js?v=35"></script>
+<script src="js/progressi.js?v=35"></script>
+<script src="js/allenamento.js?v=35"></script>
+<script src="js/circuiti.js?v=35"></script>
+<script src="js/recupero.js?v=35"></script>
+<script src="js/impostazioni.js?v=35"></script>
+<script src="js/avvio.js?v=35"></script>
 </body>
 </html>

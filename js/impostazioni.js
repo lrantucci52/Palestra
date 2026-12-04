@@ -665,3 +665,83 @@ function installPWA(){
     if(btn)btn.style.display='none';
   });
 }
+// ══════════════════════════════════════════
+// BENVENUTO — solo alla prima apertura (S.settings.benvenuto, messo da load() quando non c'e' nessun dato).
+// Prima di tutto, solo se aperta dal browser (non dall'icona sulla Home): come installarla. Non si salta: "Ho capito"
+// si attiva dopo 6 secondi (BV_ATTESA). Poi pagina 0: come funziona; 1: in allenamento (recupero, timer in alto o a tutto schermo, esercizi uno alla volta
+// o tutti aperti); 2: allenamenti a settimana.
+// Solo domande a cui si risponde senza conoscere l'app: il resto ha gia' valori di base sensati (Impostazioni).
+// "Salta" (in alto, in ogni pagina) chiude subito: tiene le scelte gia' fatte nelle pagine viste, il resto resta di base
+// (i campi partono dai valori di base); "Crea la tua scheda" (ultima pagina) salva e apre il foglio del primo giorno.
+// ══════════════════════════════════════════
+var _bvN=0,_bvG=3,_bvFsOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=3,BV_ATTESA=6;
+// app aperta dall'icona della schermata Home (iPhone: navigator.standalone; altri: display-mode)
+function _bvInstallata(){try{return window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;}catch(e){return false;}}
+function bvMostra(){
+  var el=document.getElementById('benvenuto');if(!el||!S.settings||S.settings.benvenuto!==true)return;
+  var st=S.settings;
+  document.getElementById('bv-rest-w').innerHTML=minSecHTML('bv-rest',st.restTimer||90,'','Recupero');
+  _bvFs(st.fullscreenOnRest===true);
+  _bvEs(st.esChiudibili!==false&&st.esChiudiAuto!==false);
+  _bvSett(st.streakMinDays||3);
+  el.hidden=false;document.body.classList.add('bv-on');
+  if(_bvInstallata())bvVai(0);else _bvInst();
+  requestAnimationFrame(function(){el.classList.add('on');});
+}
+// pagina "Installa": senza Salta, Indietro e pallini; il pulsante conta i secondi e poi diventa "Ho capito"
+function _bvInst(){
+  _bvN=-1;
+  var el=document.getElementById('benvenuto'),b=document.getElementById('bv-avanti'),t=BV_ATTESA;
+  el.classList.add('inst');
+  document.querySelectorAll('#benvenuto .bv-pg').forEach(function(p){p.classList.toggle('on',p.dataset.n==='-1');});
+  var conta=function(){
+    if(t>0){b.disabled=true;b.textContent='Ho capito ('+t+')';t--;_bvAtt=setTimeout(conta,1000);}
+    else{b.disabled=false;b.textContent='Ho capito';_bvAtt=null;}
+  };
+  clearTimeout(_bvAtt);conta();
+  var h=document.getElementById('bv-ti');if(h)h.focus({preventScroll:true});
+}
+function bvVai(n){
+  _bvN=Math.max(0,Math.min(BV_PAGINE-1,n));
+  clearTimeout(_bvAtt);_bvAtt=null;
+  var el=document.getElementById('benvenuto');el.classList.remove('inst');
+  document.getElementById('bv-avanti').disabled=false;
+  document.querySelectorAll('#benvenuto .bv-pg').forEach(function(p){p.classList.toggle('on',+p.dataset.n===_bvN);});
+  document.querySelectorAll('#benvenuto .bv-dots i').forEach(function(d,i){d.classList.toggle('on',i===_bvN);});
+  document.getElementById('bv-avanti').textContent=_bvN===BV_PAGINE-1?'Crea la tua scheda':'Continua';
+  document.getElementById('bv-ind').style.visibility=_bvN?'':'hidden';
+  var sc=document.querySelector('#benvenuto .bv-sc');if(sc)sc.scrollTop=0;
+  var t=document.querySelector('#benvenuto .bv-pg.on .bv-t');if(t)t.focus({preventScroll:true});
+}
+function bvAvanti(){
+  if(_bvN<0){if(!_bvAtt)bvVai(0);return;}
+  if(_bvN<BV_PAGINE-1)return bvVai(_bvN+1);
+  bvFine();go('scheda');setTimeout(function(){openGiorno('');},320);
+}
+function _bvFs(on){
+  _bvFsOn=!!on;
+  document.querySelectorAll('#benvenuto .bv-fsopt').forEach(function(b){var y=(b.dataset.fs==='1')===_bvFsOn;b.classList.toggle('on',y);b.setAttribute('aria-checked',y?'true':'false');});
+}
+// "Uno alla volta" = esercizi da aprire e chiudere + chiusura automatica; "Tutti aperti" = non si chiudono
+function _bvEs(uno){
+  _bvUno=!!uno;
+  document.querySelectorAll('#benvenuto .bv-esopt').forEach(function(b){var y=(b.dataset.es==='1')===_bvUno;b.classList.toggle('on',y);b.setAttribute('aria-checked',y?'true':'false');});
+}
+// allenamenti a settimana: elenco con la spunta, come nelle scelte dell'iPhone
+function _bvSett(n){
+  _bvG=n>=1&&n<=5?n:3;
+  document.querySelectorAll('#benvenuto .bv-gopt').forEach(function(b){var on=+b.dataset.v===_bvG;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');});
+}
+// Inizia e Salta salvano allo stesso modo: i campi non toccati hanno i valori di base
+function bvFine(){
+  var el=document.getElementById('benvenuto'),st=S.settings;
+  {
+    var r=minSecVal('bv-rest');if(r>0&&r<=3600){st.restTimer=r;_lastPreset=r;_restSec=r;_restTotal=r;}
+    st.fullscreenOnRest=_bvFsOn;
+    st.esChiudibili=_bvUno;if(_bvUno)st.esChiudiAuto=true;
+    st.streakMinDays=_bvG;
+  }
+  delete st.benvenuto;save();
+  try{renderAll();}catch(e){}
+  if(el){el.classList.remove('on');document.body.classList.remove('bv-on');setTimeout(function(){el.hidden=true;},300);}
+}
