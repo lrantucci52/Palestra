@@ -887,15 +887,13 @@ function _bvSett(n){
   _bvG=n>=1&&n<=5?n:3;
   document.querySelectorAll('#benvenuto .bv-gopt').forEach(function(b){var on=+b.dataset.v===_bvG;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');});
 }
-// Inizia e Salta salvano allo stesso modo: i campi non toccati hanno i valori di base
+// "Crea la tua scheda" e "Salta" salvano allo stesso modo: le scelte non toccate hanno i valori di base
 function bvFine(){
   var el=document.getElementById('benvenuto'),st=S.settings;
-  {
-    var r=minSecVal('bv-rest');if(r>0&&r<=3600){st.restTimer=r;_lastPreset=r;_restSec=r;_restTotal=r;}
-    st.fullscreenOnRest=_bvFsOn;
-    st.esChiudibili=_bvUno;if(_bvUno)st.esChiudiAuto=true;
-    st.streakMinDays=_bvG;
-  }
+  var r=minSecVal('bv-rest');if(r>0&&r<=3600){st.restTimer=r;_lastPreset=r;_restSec=r;_restTotal=r;}
+  st.fullscreenOnRest=_bvFsOn;
+  st.esChiudibili=_bvUno;if(_bvUno)st.esChiudiAuto=true;
+  st.streakMinDays=_bvG;
   delete st.benvenuto;save();
   try{renderAll();}catch(e){}
   if(el){el.classList.remove('on');document.body.classList.remove('bv-on');setTimeout(function(){el.hidden=true;},300);}
