@@ -221,7 +221,7 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   ok(await E(()=>document.querySelector('#prog-heatmap .cal-m').textContent.length>0),'calendario: mese precedente');
 
   // ── 8. Backup e ripristino ──
-  const [dl]=await Promise.all([pg.waitForEvent('download'),E(()=>exportData())]);
+  const [dl]=await Promise.all([pg.waitForEvent('download'),E(()=>{const k='gymboard-backup',b=JSON.parse(localStorage.getItem(k)||'{}');b.noPw=1;localStorage.setItem(k,JSON.stringify(b));exportData();})]);
   const backup=fs.readFileSync(await dl.path(),'utf8');
   ok(JSON.parse(backup).peso.length===1,'backup scaricato con le pesate');
   await E(()=>{S.peso=[];S.pr={};save();});
@@ -286,7 +286,7 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   await E(()=>{load();migrateEsDb();});
   ok(await E(()=>S.esDb.length===0&&S.sessioni.length>0),'riaprendo l\'app l\'elenco resta vuoto e lo storico c\'e\'');
   // backup: porta anche i nomi tolti dall'elenco
-  const [dl2]=await Promise.all([pg.waitForEvent('download'),E(()=>exportData())]);
+  const [dl2]=await Promise.all([pg.waitForEvent('download'),E(()=>{const k='gymboard-backup',b=JSON.parse(localStorage.getItem(k)||'{}');b.noPw=1;localStorage.setItem(k,JSON.stringify(b));exportData();})]);
   const bk2=fs.readFileSync(await dl2.path(),'utf8');
   await E(()=>{S.esDbHidden=[];save();});
   await pg.setInputFiles('#import-file-input',{name:'b2.json',mimeType:'application/json',buffer:Buffer.from(bk2)});await W(300);

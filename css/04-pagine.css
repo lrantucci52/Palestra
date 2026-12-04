@@ -310,8 +310,10 @@
 .hb-ic{display:flex;flex-shrink:0;color:var(--or);}
 .hb-ic svg.i{width:18px;height:18px;}
 .hb-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.hb-a{flex-shrink:0;color:var(--or);}
-.home-bk .row-chev{margin-left:-6px;}
+.hb-a{flex-shrink:0;color:var(--or);font-weight:600;}
+/* Foglio della password del backup */
+.bkpw-err{color:var(--rd);min-height:0;}
+.bkpw-err:empty{display:none;}
 .home-edit .home-bk{display:none;}
 /* Pulsante sotto i widget: Modifica (in modifica: Aggiungi widget) */
 #home-piede{display:flex;justify-content:center;margin:22px 0 4px;}
