@@ -48,6 +48,17 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   ok(s1.u===sub.endpoint&&s1.h.TTL==='43200'&&s1.h.Urgency==='normal'&&/^vapid t=/.test(s1.h.Authorization),'inviato ad Apple: valido 12 ore (arriva anche se il telefono era spento), firma VAPID');
   ok(m1.title==='GymBoard'&&m1.tag==='gymboard-backup'&&m1.url==='./Palestra.html#backup'&&/backup/.test(m1.body),'contenuto (decifrato): testo, tag del backup e apertura della sezione Backup');
   ok(!(await ob.t.state.storage.get('job')),'dopo l\'invio non resta nulla in attesa (una sola notifica)');
+  // 2b. ripetizioni settimanali: dopo l'invio si passa alla settimana dopo; orari sbagliati o troppo lontani scartati
+  const set=7*giorno,t0=Date.now()+2*giorno;
+  r=await req('/schedule',{sub,slot:'backup',at:t0,poi:[t0+set,t0+2*set,t0-5,t0+3*set,t0+9*set,'x',t0+4*set,t0+5*set]});
+  let j=await ob.t.state.storage.get('job');
+  ok(r.status===200&&JSON.stringify(j.poi)===JSON.stringify([t0+set,t0+2*set,t0+3*set]),'ripetizioni: al massimo 4 voci, solo orari crescenti entro 6 settimane ('+(j.poi||[]).length+' tenute)');
+  const nPrima=sent.length;j.at=Date.now()-1000;j.poi=j.poi.map(t=>t);await ob.t.state.storage.put('job',j);
+  await ob.t.alarm();j=await ob.t.state.storage.get('job');
+  ok(sent.length===nPrima+1&&j&&j.at===t0+set&&j.poi.length===2&&ob.alarm()===t0+set,'promemoria ignorato: mandato, e riprogrammato per la settimana dopo');
+  r=await req('/schedule',{sub,at:Date.now()+90000,slot:'timer',poi:[Date.now()+set]});
+  ok(!((await objs[sub.endpoint+'|timer'].t.state.storage.get('job')).poi||[]).length,'il recupero non si ripete mai');
+  await req('/cancel',{sub,slot:'timer'});
   // 3. annullato (backup fatto): niente invio
   await req('/schedule',{sub,slot:'backup',at:Date.now()+3*giorno});
   r=await req('/cancel',{sub,slot:'backup'});

@@ -487,6 +487,7 @@ function _setRecSel(v){
   sel.classList.toggle('ph',v==='');
 }
 // "A corpo libero": il peso e' facoltativo (solo quello aggiunto); niente avviso "Manca il peso"
+var _togliFatteOk=false;   // l'utente ha confermato di togliere serie gia' fatte
 function _esCorpo(){var c=document.getElementById('es-corpo');return !!(c&&c.checked);}
 function saveEsercizio(){
   var _sbtn=document.querySelector('[data-a="save-esercizio"]');
@@ -605,6 +606,29 @@ function saveEsercizio(){
     var _sNEl=document.getElementById('es-nome');var _sNome=(_sNEl&&_sNEl.value.trim())||'';
     if(!_sNome){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Inserisci il nome','err');}
     var _sSerEl=document.getElementById('es-serie');var _sSerie=parseInt((_sSerEl&&_sSerEl.value)||4)||4;
+    // Meno serie: si tolgono prima quelle ancora da fare (dalla fine); se servirebbe togliere serie gia' fatte,
+    // prima si chiede, dicendo esattamente quali
+    var _sCur=_sess.esercizi[_sEi],_lav=[],_togli=[];
+    _sCur.serie.forEach(function(x,i){if(!x.warmup)_lav.push(i);});
+    if(_sSerie<_lav.length){
+      var _da=_lav.length-_sSerie,_k;
+      for(_k=_lav.length-1;_k>=0&&_togli.length<_da;_k--)if(!_sCur.serie[_lav[_k]].completata)_togli.push(_lav[_k]);
+      for(_k=_lav.length-1;_k>=0&&_togli.length<_da;_k--)if(_togli.indexOf(_lav[_k])<0)_togli.push(_lav[_k]);
+    }
+    var _fatte=_togli.filter(function(i){return _sCur.serie[i].completata;});
+    if(_fatte.length&&!_togliFatteOk){
+      _submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}
+      var _desc=_fatte.sort(function(a,b){return a-b;}).map(function(i){var x=_sCur.serie[i];
+        return (_lav.indexOf(i)+1)+' ('+(+x.peso>0?fmtKg(x.peso)+' kg':'0 kg')+' \u00D7 '+(x.rep||0)+')';});
+      askChoice(_fatte.length===1?'Togliere una serie gi\u00e0 fatta?':'Togliere '+_fatte.length+' serie gi\u00e0 fatte?',
+        'Passando a '+_sSerie+' serie '+(_fatte.length===1?'si perde la serie '+_desc[0]:'si perdono le serie '+_desc.slice(0,-1).join(', ')+' e '+_desc[_desc.length-1])+'.',[
+        // chiudendo l'avviso il foglio dimentica che l'esercizio e' dell'allenamento: si rimette prima di salvare
+        {label:'Togli',kind:'destructive',fn:function(){document.getElementById('es-sess-ei').value=String(_sEi);_togliFatteOk=true;saveEsercizio();}},
+        {label:'Annulla',kind:'cancel',fn:function(){document.getElementById('es-sess-ei').value=String(_sEi);
+          var w=document.getElementById('es-save-plan-wrap');if(w)w.style.display='';openMo('mo-esercizio');}}]);
+      return;
+    }
+    _togliFatteOk=false;
     var _sRecEl=document.getElementById('es-recupero');var _sRec=+((_sRecEl&&_sRecEl.value)||0);
     var _sPresaEl=document.getElementById('es-presa');var _sPresa=(_sPresaEl&&_sPresaEl.value.trim())||'';
     var _sObEl=document.getElementById('es-obiettivo');var _sOb=parseFloat((_sObEl&&_sObEl.value)||0)||0;
@@ -619,11 +643,15 @@ function saveEsercizio(){
     // Superset in sessione (per indice)
     var _sSsSel=document.getElementById('es-superset');
     var _sSsPartnerIdx=(_sSsSel&&_sSsSel.value!=='')?parseInt(_sSsSel.value):-1;
-    var _sSsGroup='';
-    if(_sSsPartnerIdx>=0&&_sess.esercizi[_sSsPartnerIdx]){
-      _sSsGroup=[_sEi,_sSsPartnerIdx].sort().join('_ss_');
-      _sess.esercizi[_sSsPartnerIdx].supersetGroup=_sSsGroup;
+    var _sSsGroup='',_sVecchioGr=_sess.esercizi[_sEi].supersetGroup||'';
+    if(_sSsPartnerIdx>=0&&_sess.esercizi[_sSsPartnerIdx]&&_sSsPartnerIdx!==_sEi){
+      var _sPart=_sess.esercizi[_sSsPartnerIdx];
+      // stesso gruppo se erano gia' insieme, altrimenti un gruppo nuovo (mai uno gia' usato da altri esercizi)
+      _sSsGroup=(_sVecchioGr&&_sPart.supersetGroup===_sVecchioGr)?_sVecchioGr:'ss_'+uid();
+      _sPart.supersetGroup=_sSsGroup;
     }
+    // il vecchio compagno, se non e' piu' in superset con questo esercizio, resta da solo (niente gruppo di uno)
+    if(_sVecchioGr&&_sVecchioGr!==_sSsGroup)_sess.esercizi.forEach(function(x,i){if(i!==_sEi&&x.supersetGroup===_sVecchioGr)x.supersetGroup='';});
     // Contrazione di picco
     var _sCpCb=document.getElementById('es-contr-peak');var _sCp=!!(_sCpCb&&_sCpCb.checked);
     var _sCpConf=[];var _sCpSec=2;
@@ -656,7 +684,7 @@ function saveEsercizio(){
     }
     // Aggiorna esercizio in sessione
     var _sEs=_sess.esercizi[_sEi];
-    var _oldSerie=_sEs.serie.length;
+    var _sNomePrima=_sEs.nome,_sPresaPrima=_sEs.presa||'';
     _sEs.nome=_sNome;_sEs.recupero=_sRec;_sEs.presa=_sPresa;_sEs.obiettivo=_sOb;_sEs.nota=_sNota;_sEs.corpoLibero=_sCl;
     _sEs.supersetGroup=_sSsGroup;
     _sEs.contrPeak=_sCp;_sEs.contrPeakSec=_sCpSec;_sEs.contrPeakConfig=_sCpConf;
@@ -675,10 +703,10 @@ function saveEsercizio(){
     _sEs.dropsetCount=_sDs&&_sDsConf.length?(_sDsConf[0].count||2):2;
     _sEs.target={serie:_sSerie,rep:_sRep,repMode:_sRepMode};
     // Adatta serie array se cambia il numero
-    if(_sSerie>_oldSerie){
-      for(var _si=_oldSerie;_si<_sSerie;_si++)_sEs.serie.push({rep:'',peso:'',completata:false,warmup:false,drops:[]});
-    } else if(_sSerie<_oldSerie){
-      _sEs.serie=_sEs.serie.slice(0,_sSerie);
+    if(_sSerie>_lav.length){
+      for(var _si=_lav.length;_si<_sSerie;_si++)_sEs.serie.push({rep:'',peso:'',completata:false,warmup:false,drops:[]});
+    } else if(_togli.length){
+      _togli.sort(function(a,b){return b-a;}).forEach(function(i){_sEs.serie.splice(i,1);});
     }
     // Applica i drop alle serie non ancora completate
     _sEs.serie.forEach(function(ser,i){
@@ -696,9 +724,15 @@ function saveEsercizio(){
       var _sGiorno=giornoById(_sess.schedaId);
       if(_sGiorno){
         var _sExIdx=_sGiorno.esercizi.findIndex(function(x){return x.id===_sEs.esercizioId;});
-        if(_sExIdx<0)_sExIdx=_sGiorno.esercizi.findIndex(function(x){return (x.nome||'').toLowerCase()===_sEs.nome.toLowerCase();});
+        if(_sExIdx<0)_sExIdx=_sGiorno.esercizi.findIndex(function(x){return !x.tipo&&esKey(x.nome,x.presa||'')===esKey(_sNomePrima,_sPresaPrima);});
         if(_sExIdx>=0){
           var _ex=_sGiorno.esercizi[_sExIdx];
+          _ex.nome=_sNome;
+          // superset anche nella scheda: compagno ritrovato per codice; senza compagno il gruppo si scioglie
+          var _pPart=_sSsGroup?_esInScheda(_sGiorno,_sess.esercizi[_sSsPartnerIdx]):null;
+          var _pVecchio=_ex.supersetGroup||'',_pGr=_pPart&&_pPart!==_ex?[_ex.id,_pPart.id].sort().join('_ss_'):'';
+          _ex.supersetGroup=_pGr;if(_pPart&&_pGr)_pPart.supersetGroup=_pGr;
+          if(_pVecchio&&_pVecchio!==_pGr)_sGiorno.esercizi.forEach(function(x){if(x!==_ex&&x.supersetGroup===_pVecchio)x.supersetGroup='';});
           _ex.serie=_sSerie;_ex.rep=_sRep;_ex.repMode=_sRepMode;_ex.recupero=_sRec;_ex.presa=_sPresa;_ex.note=_sNota;_ex.obiettivo=_sOb;_ex.corpoLibero=_sCl;
           _ex.contrPeak=_sCp;_ex.contrPeakSec=_sCpSec;_ex.contrPeakConfig=_sCpConf;
           _ex.warmupEnabled=_sWu;_ex.warmupCount=_sWuCount;_ex.warmupRep=_sWuRep;_ex.warmupRecupero=_sWuRec;_ex.warmupPreRest=_sWuPre;
@@ -800,11 +834,16 @@ function saveEsercizio(){
   var _oldPresa=idx>=0?(g.esercizi[idx].presa||''):'';
   var _oldKey=esKey(_oldEsNome,_oldPresa);
   var _newKey=esKey(nome,_presaVal);
+  // Allenamenti di QUESTO esercizio: stesso codice (o, per i dati vecchi senza codice, stesso nome e presa).
+  // Mai quelli di un altro esercizio con lo stesso nome (es. in un altro programma).
+  function _suoi(e){return e.esercizioId?e.esercizioId===id:esKey(e.nome,e.presa||'')===_oldKey;}
+  function _contaSuoi(){var n=0;S.sessioni.forEach(function(sess){(sess.esercizi||[]).forEach(function(e){if(!e.tipo&&_suoi(e))n++;});});return n;}
+  // Correzione: gli allenamenti passati prendono il nome e la presa nuovi
   function _doMerge(){
     var _mergedCount=0;
     S.sessioni.forEach(function(sess){
       if(sess.esercizi)sess.esercizi.forEach(function(e){
-        if(e.esercizioId===id||esKey(e.nome,e.presa||'')===_oldKey){e.nome=nome;e.presa=_presaVal;_mergedCount++;}
+        if(!e.tipo&&_suoi(e)){e.nome=nome;e.presa=_presaVal;e.esercizioId=id;_mergedCount++;}
       });
     });
     const _dbIdx=S.esDb?S.esDb.findIndex(function(n){return n.toLowerCase()===_oldEsNome.trim().toLowerCase();}):-1;
@@ -813,18 +852,22 @@ function saveEsercizio(){
     if(_mergedCount>0)ping('Storico aggiornato: '+_mergedCount+(_mergedCount===1?' voce':' voci'));
   }
   function _finalizeSave(){
-    if(idx>=0)g.esercizi[idx]=obj;else g.esercizi.push(obj);
+    // posizione cercata ora: l'unione puo' aver tolto un esercizio piu' in alto nello stesso giorno
+    var i=g.esercizi.findIndex(function(e){return e.id===obj.id||e.id===id;});
+    if(i>=0)g.esercizi[i]=obj;else g.esercizi.push(obj);
     g.esercizi.forEach(function(x){
-      if(x.id===id)return;
+      if(x===obj)return;
       if(x.id===_ssPartnerId){x.supersetGroup=_ssGroup;}
       else if(!_ssPartnerId&&x.supersetGroup&&x.supersetGroup===obj.supersetGroup){x.supersetGroup='';}
     });
+    // superset rimasto con un solo esercizio (il compagno e' stato unito o tolto): non e' piu' un superset
+    g.esercizi.forEach(function(x){if(x.supersetGroup&&!g.esercizi.some(function(y){return y!==x&&y.supersetGroup===x.supersetGroup;}))x.supersetGroup='';});
     if(!S.esDb)S.esDb=[];
     var _nNorm=nome.trim().toLowerCase();
     if(!S.esDb.some(function(n){return n.toLowerCase()===_nNorm;}))S.esDb.push(nome.trim());
     save();closeMo();renderAll();ping('Esercizio salvato');
   }
-  if(_oldKey&&_oldKey!==_newKey){
+  if(idx>=0&&_oldKey!==_newKey){
     var _conflictId=null;
     S.programmi.forEach(function(p){p.scheda.forEach(function(gg){gg.esercizi.forEach(function(x){
       if(x.id!==id&&!x.tipo&&esKey(x.nome,x.presa||'')===_newKey)_conflictId=x.id;   // solo esercizi con i pesi (non cardio o circuiti)
@@ -837,12 +880,25 @@ function saveEsercizio(){
             if(e.esercizioId===_conflictId){e.nome=nome;e.presa=_presaVal;e.esercizioId=id;}
           });
         });
+        if(S.pr&&S.pr[_conflictId]){var a=S.pr[_conflictId],b=S.pr[id];if(!b||+a.peso>+b.peso)S.pr[id]=a;delete S.pr[_conflictId];}
+        // nello stesso giorno il doppione sparisce (resta quello modificato); negli altri giorni resta, ora con lo stesso codice
         S.programmi.forEach(function(p){p.scheda.forEach(function(gg){
-          gg.esercizi=gg.esercizi.filter(function(x){return x.id!==_conflictId;});
+          if(gg===g)gg.esercizi=gg.esercizi.filter(function(x){return x.id!==_conflictId;});
+          else gg.esercizi.forEach(function(x){if(x.id===_conflictId)x.id=id;});
         });});
         ping('Esercizi uniti');
         _finalizeSave();
       },'Unisci');
+      return;
+    }
+    var _n=_contaSuoi();
+    if(_n>0){
+      // nome o presa cambiati: correzione (lo storico segue) o esercizio diverso da ora in poi (lo storico resta com'era)?
+      askChoice('Anche gli allenamenti passati?','\u201C'+esLabel(_oldEsNome,_oldPresa)+'\u201D diventa \u201C'+esLabel(nome,_presaVal)+'\u201D. '+
+        (_n===1?'L\u2019allenamento gi\u00e0 fatto cambia':'Gli '+_n+' allenamenti gi\u00e0 fatti cambiano')+' nome anche loro?',[
+        {label:'S\u00ec, correggi anche quelli',kind:'',fn:function(){_doMerge();_finalizeSave();}},
+        {label:'No, \u00e8 un esercizio nuovo',kind:'',fn:function(){obj.id=uid();_finalizeSave();}},
+        {label:'Annulla',kind:'cancel',fn:function(){openMo('mo-esercizio');}}]);
       return;
     }
     _doMerge();

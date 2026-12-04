@@ -79,17 +79,20 @@ function setChartPeriod(days,btn){
   var sel=document.getElementById('prog-sel');
   if(sel&&sel.value)buildChart(sel.value);
 }
+// Tutte le serie di un esercizio in un allenamento (lo stesso esercizio puo' comparire piu' volte: si contano tutte)
+function _serieDi(sess,esId){
+  var o=[];(sess.esercizi||[]).forEach(function(e){if(!e.tipo&&(esKey(e.nome,e.presa||'')===esId||(e.esercizioId&&e.esercizioId===esId)))o=o.concat(e.serie||[]);});
+  return o;
+}
 function buildChart(esId){
   try{
     const _cutoffC=(typeof _chartPeriod!=='undefined'&&_chartPeriod>0)?ymd(new Date(Date.now()-_chartPeriod*864e5)):null;
     const data=[];
     [...S.sessioni].filter(function(s){return s.data&&(!_cutoffC||s.data>=_cutoffC);}).sort(function(a,b){return a.data.localeCompare(b.data);}).forEach(function(sess){
       if(!sess.esercizi)return;
-      const es=sess.esercizi.find(function(e){
-        return esKey(e.nome,e.presa||'')===esId||(e.esercizioId&&e.esercizioId===esId);
-      });
-      if(es&&es.serie&&es.serie.length){
-        const pesi=es.serie.filter(function(s){return s.completata&&!s.warmup&&s.peso>0;}).map(function(s){return +s.peso;});
+      const ser=_serieDi(sess,esId);
+      if(ser.length){
+        const pesi=ser.filter(function(s){return s.completata&&!s.warmup&&s.peso>0;}).map(function(s){return +s.peso;});
         if(pesi.length)data.push({x:sess.data,y:Math.max(...pesi)});
       }
     });
@@ -114,8 +117,8 @@ function buildChart(esId){
     // 1RM estimate
     let rmEst='';
     try{
-      const sess=[...S.sessioni].sort((a,b)=>b.data.localeCompare(a.data)).find(s=>s.esercizi&&s.esercizi.find(e=>esKey(e.nome,e.presa||'')===esId));
-      if(sess){const es=sess.esercizi.find(e=>esKey(e.nome,e.presa||'')===esId);if(es&&es.serie){let best=0;es.serie.filter(s=>s.completata&&!s.warmup&&s.peso>0&&s.rep).forEach(s=>{const r=parseFloat(String(s.rep))||1;const rm=+s.peso*(1+r/30);if(rm>best)best=rm;});if(best>0)rmEst='<div class="stat"><div class="stat-v">'+fmtKg(best.toFixed(1))+'<span class="stat-u"> kg</span></div><div class="stat-l">Massimale stimato</div></div>';}}
+      const sess=[...S.sessioni].sort((a,b)=>b.data.localeCompare(a.data)).find(s=>_serieDi(s,esId).some(z=>z.completata&&!z.warmup&&z.peso>0));
+      if(sess){const ser=_serieDi(sess,esId);{let best=0;ser.filter(s=>s.completata&&!s.warmup&&s.peso>0&&s.rep).forEach(s=>{const r=parseFloat(String(s.rep))||1;const rm=+s.peso*(1+r/30);if(rm>best)best=rm;});if(best>0)rmEst='<div class="stat"><div class="stat-v">'+fmtKg(best.toFixed(1))+'<span class="stat-u"> kg</span></div><div class="stat-l">Massimale stimato</div></div>';}}
     }catch(e){}
     var _first=data[0].y,_lastV=data[data.length-1].y,_delta=+(_lastV-_first).toFixed(1);
     if(stats)stats.innerHTML='<div class="stats">'+
@@ -240,10 +243,10 @@ function render1RM(esId){
     .sort(function(a,b){return a.data.localeCompare(b.data);})
     .forEach(function(sess){
       if(!sess.esercizi)return;
-      var es=sess.esercizi.find(function(e){return esKey(e.nome,e.presa||'')===esId||(e.esercizioId&&e.esercizioId===esId);});
-      if(es&&es.serie){
+      var ser=_serieDi(sess,esId);
+      if(ser.length){
         var best=0;
-        es.serie.filter(function(s){return s.completata&&!s.warmup&&s.peso>0&&s.rep;}).forEach(function(s){
+        ser.filter(function(s){return s.completata&&!s.warmup&&s.peso>0&&s.rep;}).forEach(function(s){
           var r=parseFloat(String(s.rep))||1;
           if(r>=2&&r<=15){var rm=+s.peso*(1+r/30);if(rm>best)best=rm;}
         });

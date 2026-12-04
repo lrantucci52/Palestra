@@ -401,8 +401,19 @@ function restToggle(){
   }
   updateRestBar();
 }
+// Tempo scelto nella barra (30s, 1m... o minuti e secondi). Con un recupero in corso o in pausa vale per QUEL
+// recupero, che riparte dal tempo scelto (come +15/-15); senza recupero in corso prepara il prossimo.
 function restPreset(sec){
-  _lastPreset=sec;_restSec=sec;_restTotal=sec;
+  _lastPreset=sec;
+  var k=_activeExTimerKey,t=k!==null?_exTimers[k]:null;
+  if(t){
+    t.sec=sec;t.total=sec;
+    if(t.running){t.endTime=Date.now()+sec*1000;_restEndTime=t.endTime;}
+    _restSec=sec;_restTotal=sec;_restRunning=t.running;
+    updateExTimerDisplay(k);updateRestBar();_updateRestFullscreen();
+    return;
+  }
+  _restSec=sec;_restTotal=sec;
   clearInterval(_restInterval);_restInterval=null;_restRunning=false;
   updateRestBar();
 }

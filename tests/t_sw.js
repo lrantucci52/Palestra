@@ -48,7 +48,18 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   ok(k2.n===nFile,'aggiornamento: tutti i '+nFile+' file css/js nuovi in cache ('+k2.n+')');
   ok(await pg.evaluate(()=>window.__NUOVA_VERSIONE===true),'aggiornamento: alla riapertura gira il codice nuovo');
   ok(await pg.evaluate(()=>S.peso.length===1),'aggiornamento: dati conservati');
-  ok(errs.filter(e=>!/ERR_INTERNET_DISCONNECTED|Failed to fetch|net::/.test(e)).length===0,'nessun errore JS'+(errs.length?' (rete: '+errs.join(' | ')+')':''));
+  // AGGIORNAMENTO A META': un file dell'app non si scarica -> resta la versione completa in uso (anche offline)
+  const V3=V2+1;
+  fs.writeFileSync(D+'/sw.js',fs.readFileSync(D+'/sw.js','utf8').replace("var V = '"+V2+"';","var V = '"+V3+"';"));
+  fs.writeFileSync(D+'/Palestra.html',fs.readFileSync(D+'/Palestra.html','utf8').split('?v='+V2+'"').join('?v='+V3+'"'));
+  await ctx.route('**/js/allenamento.js?v='+V3,r=>r.fulfill({status:500,body:''}));
+  await pg.reload();await pg.waitForTimeout(2500);
+  const k3=await pg.evaluate(async()=>{const k=await caches.keys();const c=await caches.open(k[0]);return {names:k,n:(await c.keys()).length};});
+  ok(JSON.stringify(k3.names)==='["gymboard-v'+V2+'"]'&&k3.n>=nFile,'download a meta\': la versione completa resta in cache, niente cache nuova incompleta ('+k3.names+', '+k3.n+' file)');
+  await ctx.setOffline(true);await pg.reload();await pg.waitForTimeout(1500);
+  ok(await pg.evaluate(()=>typeof startSession==='function'&&typeof circuitoHTML==='function'&&typeof _ntfySync==='function'&&S.peso.length===1),'e senza rete l\'app si apre completa (si puo\' iniziare l\'allenamento), dati conservati');
+  await ctx.setOffline(false);await ctx.unroute('**/js/allenamento.js?v='+V3);
+  ok(errs.filter(e=>!/ERR_INTERNET_DISCONNECTED|Failed to fetch|net::|status code 500|Failed to load resource|ServiceWorker|service worker/i.test(e)).length===0,'nessun errore JS'+(errs.length?' (rete: '+errs.join(' | ')+')':''));
   console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);
   await b.close();
 })().catch(e=>{console.log(out.join('\n'));console.log('INTERROTTO',e.message);});

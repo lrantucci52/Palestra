@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=32"/>
-<link rel="stylesheet" href="css/02-layout.css?v=32"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=32"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=32"/>
-<link rel="stylesheet" href="css/05-timer.css?v=32"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=32"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=32"/>
+<link rel="stylesheet" href="css/01-tema.css?v=33"/>
+<link rel="stylesheet" href="css/02-layout.css?v=33"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=33"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=33"/>
+<link rel="stylesheet" href="css/05-timer.css?v=33"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=33"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=33"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -292,7 +292,7 @@
     <div class="cells">
       <label class="cell cell-in"><span class="cell-t">Giri</span>
         <span class="cell-fw"><input class="cell-fi num" id="ci-giri" type="number" placeholder="3" min="1" max="20" inputmode="numeric"/></span></label>
-      <div class="cell"><span class="cell-t">Pausa tra gli esercizi</span>
+      <div class="cell"><div class="cell-l"><div class="cell-t">Pausa tra gli esercizi</div><div class="cell-s">Vale anche tra le serie di uno stesso esercizio</div></div>
         <label class="sw"><input type="checkbox" id="ci-pausa-on" aria-label="Pausa tra gli esercizi" onchange="ciPauseVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       <label class="cell cell-in" id="ci-ptipo-row"><span class="cell-t">Pausa</span>
         <span class="cell-selw"><select class="cell-sel" id="ci-ptipo" onchange="ciPauseVis()">
@@ -653,16 +653,16 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=32"></script>
-<script src="js/dati.js?v=32"></script>
-<script src="js/home.js?v=32"></script>
-<script src="js/scheda.js?v=32"></script>
-<script src="js/storico.js?v=32"></script>
-<script src="js/progressi.js?v=32"></script>
-<script src="js/allenamento.js?v=32"></script>
-<script src="js/circuiti.js?v=32"></script>
-<script src="js/recupero.js?v=32"></script>
-<script src="js/impostazioni.js?v=32"></script>
-<script src="js/avvio.js?v=32"></script>
+<script src="js/utils.js?v=33"></script>
+<script src="js/dati.js?v=33"></script>
+<script src="js/home.js?v=33"></script>
+<script src="js/scheda.js?v=33"></script>
+<script src="js/storico.js?v=33"></script>
+<script src="js/progressi.js?v=33"></script>
+<script src="js/allenamento.js?v=33"></script>
+<script src="js/circuiti.js?v=33"></script>
+<script src="js/recupero.js?v=33"></script>
+<script src="js/impostazioni.js?v=33"></script>
+<script src="js/avvio.js?v=33"></script>
 </body>
 </html>

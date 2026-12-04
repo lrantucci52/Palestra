@@ -37,7 +37,9 @@ ok(await E(()=>document.getElementById('set-bk-giorno-row').style.display===''&&
 await E(()=>{document.getElementById('set-bk-giorno').value='3';saveSettings();});await W(1500);
 const r1=reqs[reqs.length-1]||{body:{}};
 const quando=await E(at=>{const d=new Date(at);return [d.getDay(),d.getHours(),d.getMinutes(),at>Date.now(),at-Date.now()<=7*864e5+60000];},r1.body.at||0);
-ok(r1.path==='/schedule'&&r1.body.slot==='backup'&&JSON.stringify(Object.keys(r1.body).sort())==='["at","slot","sub"]',T+'al server solo iscrizione, "backup" e ora: niente scheda, pesi o storico ('+Object.keys(r1.body).join(',')+')');
+ok(r1.path==='/schedule'&&r1.body.slot==='backup'&&JSON.stringify(Object.keys(r1.body).sort())==='["at","poi","slot","sub"]',T+'al server solo iscrizione, "backup" e orari: niente scheda, pesi o storico ('+Object.keys(r1.body).join(',')+')');
+const rip=await E(([at,poi])=>poi.map((t,i)=>{const d=new Date(t);return d.getDay()===3&&d.getHours()===9&&d.getMinutes()===0&&Math.round((t-(i?poi[i-1]:at))/864e5)===7;}),[r1.body.at||0,r1.body.poi||[]]);
+ok(rip.length===3&&rip.every(x=>x),T+'se ignorato si ripete per 3 settimane, sempre mercoledi\' alle 9 '+JSON.stringify(rip));
 ok(quando[0]===3&&quando[1]===9&&quando[2]===0&&quando[3]&&quando[4],T+'programmata il prossimo mercoledi\' alle 9:00 (ora del telefono) '+JSON.stringify(quando));
 ok((await bk()).push===r1.body.at,T+'ora programmata ricordata sul telefono');
 const n1=reqs.length;await E(()=>{_bkPush();});await W(400);

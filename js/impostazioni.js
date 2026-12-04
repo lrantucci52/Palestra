@@ -392,6 +392,9 @@ function _bkProssimo(t,dow){
   if(d.getTime()<t)d.setDate(d.getDate()+7);
   return d.getTime();
 }
+// Se il promemoria viene ignorato e GymBoard non si riapre, si ripete per altre 3 settimane, sempre alle 9 del
+// giorno scelto (calcolate qui, con l'ora legale giusta); riaprendo GymBoard tutto si riprogramma da capo
+function _bkPoi(at){var o=[],t=at;for(var i=0;i<3;i++){t=_bkProssimo(t+60000,_bkGiorno());o.push(t);}return o;}
 // Notifica facoltativa (Impostazioni › Backup): il server la manda alle 9 del giorno scelto anche con GymBoard chiusa,
 // solo se allora e' passata almeno una settimana dall'ultimo backup e ci sono dati nuovi; fatto il backup si annulla.
 function _bkPush(){
@@ -402,7 +405,7 @@ function _bkPush(){
   if(!sub){b.push=0;_bkScrivi(b);return;}              // iscrizione revocata dall'iPhone: niente da annullare qui
   var gen=++_bkReq;
   fetch(PUSH_SERVER+(at?'/schedule':'/cancel'),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
-    body:JSON.stringify(at?{sub:sub,slot:'backup',at:at}:{sub:sub,slot:'backup'})})
+    body:JSON.stringify(at?{sub:sub,slot:'backup',at:at,poi:_bkPoi(at)}:{sub:sub,slot:'backup'})})
     .then(function(r){
       if(!r.ok)throw new Error('HTTP '+r.status);
       if(gen!==_bkReq)return;

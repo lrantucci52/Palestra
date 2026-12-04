@@ -308,6 +308,29 @@ function _gruppoEs(ei){
   if(!e.supersetGroup)return [ei];
   var g=[];_sess.esercizi.forEach(function(x,i){if(x.supersetGroup===e.supersetGroup)g.push(i);});return g;
 }
+// Recupero dopo aver segnato la serie si dell'esercizio ei (o l'ultimo drop di quella serie). Una sola regola per
+// serie, drop e superset: il recupero parte quando il GIRO e' completo, cioe' la stessa serie di lavoro (stessa
+// posizione) e' fatta, drop compresi, in tutti gli esercizi del gruppo, in qualunque ordine siano state segnate.
+// Dura quanto il recupero piu' lungo del gruppo. Restituisce i secondi, oppure null se il giro non e' ancora finito.
+function _recuperoDopo(ei,si){
+  var e=_sess.esercizi[ei],s=e&&e.serie[si];if(!s)return null;
+  var fatta=function(x){return !!x&&x.completata&&(x.drops||[]).every(function(d){return d.completata;});};
+  var rec=function(x){return x.recupero>0?x.recupero:_lastPreset;};
+  if(!fatta(s))return null;
+  if(s.warmup)return rec(e);   // serie di riscaldamento: il recupero del suo esercizio
+  var lav=function(x){return x.serie.filter(function(z){return !z.warmup;});};
+  var k=lav(e).indexOf(s),gr=e.supersetGroup?_gruppoEs(ei):[ei];
+  for(var j=0;j<gr.length;j++){var l=lav(_sess.esercizi[gr[j]]);if(k<l.length&&!fatta(l[k]))return null;}
+  return Math.max.apply(null,gr.map(function(i){return rec(_sess.esercizi[i]);}));
+}
+// Avvia il recupero dopo una serie o un drop (se il giro e' completo). "Recupero anche dopo l'ultima serie"
+// (Impostazioni › Allenamento) spento: quando tutto il gruppo e' finito nessun recupero, e si ferma quello in corso.
+function _avviaRecuperoDopo(ei,si){
+  var sec=_recuperoDopo(ei,si);if(sec==null)return false;
+  var e=_sess.esercizi[ei],gr=e.supersetGroup?_gruppoEs(ei):[ei];
+  if(S.settings&&S.settings.autoTimerLastEx===false&&gr.every(function(i){return _esFinito(_sess.esercizi[i]);})){_fermaTimer();return false;}
+  startExTimer(ei,sec);return true;
+}
 function _apriGruppo(ei){_gruppoEs(ei).forEach(function(i){_sess.esercizi[i].chiuso=false;});}
 // Dopo un esercizio finito (e chiuso da solo) si apre il prossimo da fare, se non ce n'e' gia' uno aperto.
 // Impostazioni › Allenamento: "il successivo" (quelli lasciati indietro restano chiusi) o "il primo da finire".
@@ -583,37 +606,8 @@ function toggleSet(ei,si,force){
   if(_sc)_sc.scrollTop=_sy;
   if(s.completata)_autoChiudi(_sess.esercizi[ei]);
   if(s.completata&&_sess.esercizi[ei].circuito)_circDopo(ei,si);
-  else if(s.completata){
-    var _rec=(_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset;
-    var _shouldExTimer=true;
-    // SUPERSET: avvia il timer per-esercizio solo quando tutti hanno completato la stessa serie
-    var _sGrp=_sess.esercizi[ei]&&_sess.esercizi[ei].supersetGroup;
-    if(_sGrp){
-      var _gIdx=[];
-      _sess.esercizi.forEach(function(e,i2){if(e.supersetGroup===_sGrp)_gIdx.push(i2);});
-      if(_gIdx.length>1){
-        var _cnts=_gIdx.map(function(i2){return _sess.esercizi[i2].serie.filter(function(s){return s.completata;}).length;});
-        var _minC=Math.min.apply(null,_cnts),_maxC=Math.max.apply(null,_cnts);
-        if(_minC!==_maxC)_shouldExTimer=false;
-        else _rec=Math.max.apply(null,_gIdx.map(function(i2){return(_sess.esercizi[i2].recupero>0)?_sess.esercizi[i2].recupero:_lastPreset;}));
-      }
-    }
-    // Se la serie ha drops NON ancora completati → NON avviare timer (partirà dall'ultimo drop)
-    if(_shouldExTimer&&s.drops&&s.drops.length>0){
-      var _allDropsDone=s.drops.every(function(d){return d.completata;});
-      if(!_allDropsDone)_shouldExTimer=false;
-    }
-    // Timer grande (rest bar) NON parte in automatico — solo manuale
-    // Timer per-esercizio parte in automatico
-    if(_shouldExTimer){
-      // "Recupero anche dopo l'ultima serie" (Impostazioni › Allenamento), con ultima serie = quella che finisce
-      // l'esercizio, in qualunque ordine si segnino le serie:
-      // - attivo: il recupero dell'esercizio riparte da capo (gli altri timer si fermano);
-      // - spento: nessun recupero, e si ferma anche quello eventualmente ancora in corso.
-      if(_esFinito(_sess.esercizi[ei])&&S.settings&&S.settings.autoTimerLastEx===false)_fermaTimer();
-      else startExTimer(ei,_rec);
-    }
-  }
+  // recupero dell'esercizio (parte da solo quando il giro e' completo; se la serie ha drop, dopo l'ultimo drop)
+  else if(s.completata)_avviaRecuperoDopo(ei,si);
 }
 // ══════════════════════════════════════════
 // FINE SESSIONE
@@ -692,18 +686,28 @@ function _aggiunteHTML(){
 }
 function saveSession(){
   if(!_sess)return;
+  // Prima si salva; solo se il salvataggio riesce si chiude l'allenamento e si cancella la bozza.
+  // Se non riesce (es. memoria piena) tutto torna com'era: allenamento ancora aperto, bozza intatta, si puo' riprovare.
+  var _prima={programmi:JSON.stringify(S.programmi||[]),pr:JSON.stringify(S.pr||{}),n:S.sessioni.length};
   var _nAgg=_applicaAggiunte();   // aggiunte da tenere nella scheda (scelte nel riepilogo)
+  var rec=JSON.parse(JSON.stringify(_sess));
+  rec.id=uid();
+  const noteEl=document.getElementById('session-note');
+  rec.note=(noteEl&&noteEl.value.trim())||'';
+  if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
+  var _prMsg=typeof _newPRs!=='undefined'&&_newPRs.length?(_newPRs.length===1?', 1 nuovo record':', '+_newPRs.length+' nuovi record'):'';
+  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
+  S.sessioni.push(rec);
+  if(!save()){
+    S.sessioni.length=_prima.n;S.programmi=JSON.parse(_prima.programmi);S.pr=JSON.parse(_prima.pr);S.scheda=getScheda();
+    askChoice('Allenamento non salvato','La memoria del telefono è piena. L\u2019allenamento resta aperto: scarica un backup dalle Impostazioni, elimina qualche allenamento vecchio e riprova.',[{label:'OK',kind:'',fn:function(){openMo('mo-session-end');}}]);
+    return;
+  }
+  _newPRs=[];
   closeTimerFullscreen();_releaseWakeLock();
   clearAutoSave();_ntfyCancel();
-  _sess.id=uid();
-  const noteEl=document.getElementById('session-note');
-  _sess.note=(noteEl&&noteEl.value.trim())||'';
-  if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
-  var _prMsg=typeof _newPRs!=='undefined'&&_newPRs.length?(_newPRs.length===1?', 1 nuovo record':', '+_newPRs.length+' nuovi record'):'';_newPRs=[];
-  _sess.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
   if(_tempo){clearInterval(_tempo.iv);_tempo=null;}_giriAperti={};
-  S.sessioni.push(_sess);
-  save();closeMo();
+  closeMo();
   document.getElementById('pg-session').classList.remove('on');
   _stopSessionTicker();
   clearInterval(_restInterval);_restInterval=null;
@@ -787,17 +791,8 @@ function toggleDrop(ei,si,di){
   if(_sc2)_sc2.scrollTop=_sy2;
   if(!_wasCompleted)_autoChiudi(_sess.esercizi[ei]);
   // Avvia timer solo se si è COMPLETATO l'ultimo drop (non se si sta de-completando)
-  if(!_wasCompleted&&_allDropsDone){
-    // stessa regola delle serie: drop che finisce l'esercizio e recupero dopo l'ultima serie spento = nessun timer
-    var _autoDropOk=true;
-    if(S.settings&&S.settings.autoTimerLastEx===false&&_esFinito(_sess.esercizi[ei])){_autoDropOk=false;_fermaTimer();}
-    if(_autoDropOk){
-      // dopo il dropset: il recupero dell'esercizio (o quello predefinito)
-      var _dropRec=(_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset;
-      startExTimer(ei,_dropRec);
-      ping('Dropset finito: recupero avviato');
-    }
-  }
+  // ultimo drop fatto: stessa regola delle serie (anche nei superset)
+  if(!_wasCompleted&&_allDropsDone&&_avviaRecuperoDopo(ei,si))ping('Dropset finito: recupero avviato');
 }
 function updEsNote(ei,val){if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].nota=val;}
 // ══ AGGIUNGI ESERCIZIO AL VOLO ══
@@ -852,7 +847,9 @@ function openSessEditEs(ei){
   openEsercizio(gId,'');  // apre il modale base vuoto
   // Ora popola manualmente tutti i campi dal esercizio di sessione
   var nEl=document.getElementById('es-nome'); if(nEl)nEl.value=e.nome||'';
-  var sEl=document.getElementById('es-serie'); if(sEl)sEl.value=(e.target&&e.target.serie)||4;
+  // serie vere di questo allenamento (anche quelle aggiunte), non quelle previste dalla scheda
+  var _nLav=(e.serie||[]).filter(function(s){return !s.warmup;}).length;
+  var sEl=document.getElementById('es-serie'); if(sEl)sEl.value=_nLav||(e.target&&e.target.serie)||4;
   _setRecSel(e.recupero||0);
   var presaEl=document.getElementById('es-presa'); if(presaEl)presaEl.value=e.presa||'';
   var obEl=document.getElementById('es-obiettivo'); if(obEl)obEl.value=e.obiettivo||'';
@@ -933,7 +930,7 @@ function openSessEditEs(ei){
   if(ssSel&&_sess){
     ssSel.innerHTML='<option value="">Nessuno</option>';
     _sess.esercizi.forEach(function(x,xi){
-      if(xi!==ei){
+      if(xi!==ei&&!x.tipo&&!x.circuito){   // cardio ed esercizi dei circuiti non vanno in superset
         var o=document.createElement('option');
         o.value=xi;
         o.textContent=x.nome;

@@ -29,8 +29,7 @@ const DEFAULT_SCHEDA=[
   ]}
 ];
 let S={scheda:[],sessioni:[],settings:{restTimer:90,nome:''},pr:{},peso:[]};
-var _loadMigrated=false;
- // true se load() ha convertito dati da salvare
+var _loadMigrated=false;   // true se load() ha convertito dati da salvare
 function load(){
   try{
     const d=localStorage.getItem(KEY);
@@ -65,6 +64,7 @@ function load(){
     S.sessioni=[];S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
   }
 }
+// Restituisce true se i dati sono stati scritti davvero (false: memoria piena, navigazione privata...)
 function save(){
   try{
     if(!S.schemaVersion)S.schemaVersion=3;
@@ -76,6 +76,7 @@ function save(){
     var _kb=Math.round(_data.length/1024);
     // Avvisa se supera 3MB (su 5MB tipici)
     if(_kb>3000&&!_saveWarnShown){_saveWarnShown=true;ping('Memoria quasi piena ('+_kb+' KB): scarica un backup dalle Impostazioni','yw');}
+    return true;
   }catch(e){
     if(e.name==='QuotaExceededError'||e.code===22||e.code===1014){
       ping('Memoria piena: i dati non sono stati salvati. Scarica un backup ed elimina vecchi allenamenti','err');
@@ -84,6 +85,7 @@ function save(){
     } else {
       ping('Salvataggio non riuscito: '+e.message,'err');
     }
+    return false;
   }
 }
 var _saveWarnShown=false;

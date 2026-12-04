@@ -5,7 +5,7 @@
 set -u
 T="$(cd "$(dirname "$0")" && pwd)"; R="$(cd "$T/.." && pwd)"; cd "$T"; mkdir -p out
 echo "== codice (ESLint) e pagina (html-validate)"; ./lint.sh || echo "   ATTENZIONE: controllo del codice non superato"
-for t in t_zero t_aggiunte t_spieg t_ultima t_pull t_recupero t_eschiudi t_righe t_final t_giorni t_peso t_home t_widget t_apertura t_backup t_circuito t_fogli t_corpo t_foto t_storico t_xss t_nav t_mini t_audio t_swipe t_sri; do
+for t in t_zero t_aggiunte t_spieg t_ultima t_pull t_recupero t_eschiudi t_righe t_final t_giorni t_peso t_home t_widget t_apertura t_backup t_circuito t_fogli t_corpo t_superset t_dati t_foto t_storico t_xss t_nav t_mini t_audio t_swipe t_sri; do
   printf "%-14s " $t; timeout 500 node $t.js 2>&1 | grep -E "RISULTATO|INTERROTTO|FAIL" | tr '\n' ' '; echo
 done
 printf "%-14s " t_worker; timeout 60 node t_worker.js 2>&1 | grep -E "RISULTATO|FAIL|INTERROTTO"

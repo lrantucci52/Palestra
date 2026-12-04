@@ -52,6 +52,14 @@ export default {
       const at = Number(d.at);
       const max = slot === 'backup' ? MAX_AHEAD_BACKUP_MS : MAX_AHEAD_MS;
       if (!Number.isFinite(at) || at < Date.now() - 60000 || at > Date.now() + max) return json({ error: 'bad_time' }, 400, cors);
+      // promemoria del backup: fino a 4 ripetizioni settimanali gia' calcolate dal telefono (se il primo viene ignorato
+      // e GymBoard non si riapre); solo orari crescenti, entro 6 settimane
+      let prima = at;
+      d.poi = slot === 'backup' && Array.isArray(d.poi) ? d.poi.slice(0, 4).map(Number).filter(function (t) {
+        const ok = Number.isFinite(t) && t > prima && t <= Date.now() + 6 * 7 * 24 * 60 * 60 * 1000;
+        if (ok) prima = t;
+        return ok;
+      }) : [];
     }
     d.slot = slot;
     const stub = env.TIMER.get(env.TIMER.idFromName(d.sub.endpoint + '|' + slot));
@@ -81,7 +89,7 @@ export class Timer {
       sub: { endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth } },
       title: backup ? BACKUP.title : String(d.title || 'GymBoard').slice(0, 80),
       body: backup ? BACKUP.body : String(d.body || 'Recupero finito.').slice(0, 240),
-      at, backup
+      at, backup, poi: backup && Array.isArray(d.poi) ? d.poi : []
     });
     await st.setAlarm(at);
     return json({ ok: true, at });
@@ -102,6 +110,14 @@ export class Timer {
     await st.put('last', { status, reason, at: job.at, sentAt: Date.now() });
     const temporary = status === 0 || status === 429 || status >= 500;
     if (temporary && Date.now() - job.at < (job.backup ? RETRY_WINDOW_BACKUP_MS : RETRY_WINDOW_MS)) throw new Error('push non riuscita (' + status + '), nuovo tentativo');
+    // promemoria del backup ignorato: la settimana dopo si ripete (iscrizione scaduta, 404/410: basta)
+    const poi = (job.poi || []).filter(function (t) { return t > Date.now(); });
+    if (job.backup && poi.length && status !== 404 && status !== 410) {
+      job.at = poi.shift(); job.poi = poi;
+      await st.put('job', job);
+      await st.setAlarm(job.at);
+      return;
+    }
     await st.delete('job');
   }
 }

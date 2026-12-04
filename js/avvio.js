@@ -191,6 +191,12 @@ document.addEventListener('visibilitychange',function(){
   }
 });
 // Tastiera: barra in basso nascosta mentre si scrive in un campo
+// GymBoard aperta in due finestre (o schede): quando l'altra salva, qui si rileggono i dati,
+// cosi' il prossimo salvataggio di questa finestra non cancella quello che l'altra ha appena scritto
+window.addEventListener('storage',function(e){
+  if(e.key!==KEY||e.newValue==null)return;
+  try{load();renderAll();}catch(x){}
+});
 document.addEventListener('focusin',function(e){if(_isTyping(e.target))document.body.classList.add('kb-on');});
 document.addEventListener('focusout',_kbCheck);
 // Allenamento: pillola col peso dell'ultima volta sul campo kg vuoto (scompare scrivendo o lasciando il campo)

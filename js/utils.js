@@ -323,9 +323,11 @@ function esHistory(esId,nome,presa){
   _sessByDateDesc().forEach(function(sess){
     if(own&&!own[sess.schedaId])return;
     var list=sess.esercizi||[];
-    var ex=esId?list.find(function(x){return x.esercizioId===esId;}):null;
+    // stesso esercizio piu' volte nello stesso allenamento: conta quello con serie fatte (non uno rimasto vuoto)
+    var scegli=function(f){var m=list.filter(f);return m.find(function(x){return (x.serie||[]).some(function(z){return z.completata;});})||m[0]||null;};
+    var ex=esId?scegli(function(x){return x.esercizioId===esId;}):null;
     if(ex){byId.push({sess:sess,ex:ex});if(shared)byName.push({sess:sess,ex:ex});return;}
-    ex=list.find(function(x){return esKey(x.nome,x.presa||'')===key;});
+    ex=scegli(function(x){return esKey(x.nome,x.presa||'')===key;});
     if(ex)byName.push({sess:sess,ex:ex});
   });
   return shared?byName:(byId.length?byId:byName);
