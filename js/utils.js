@@ -1,5 +1,5 @@
 // GymBoard — Funzioni di base: dialoghi di conferma, icone, date, navigazione, messaggi
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
 
 function confirmDel(title,msg,cb,btnLabel){
   // Salva i modal aperti PRIMA di aprire la confirm (per ripristinarli se si annulla)
@@ -63,7 +63,7 @@ var _IC={
   trash:'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2c.1.7.6 1.3 1.4 1.3h5.8c.8 0 1.3-.6 1.4-1.3L17.2 7"/>'
 };
 // Foto profilo: solo immagini salvate dall'app (data URL JPEG/PNG/WebP, dimensione limitata)
-function fotoOk(f){return typeof f==='string'&&f.length<600000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/.test(f);}
+function fotoOk(f){return typeof f==='string'&&f.length<600000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(f);}
 // Avatar: la foto se c'e', altrimenti le iniziali del nome (o la sagoma), come sull'iPhone
 function renderAvatar(el,foto,nome){
   if(!el)return;

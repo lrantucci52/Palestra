@@ -1,5 +1,5 @@
 // GymBoard — Home a widget (scelti e ordinati da chi usa l'app), pagina Peso corporeo, calcolatori 1RM e IMC
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
 
 // ══════════════════════════════════════════
 // PESO CORPOREO

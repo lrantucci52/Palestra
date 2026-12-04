@@ -14,6 +14,6 @@ const {chromium}=require('playwright');
      return {over,out};});
    res.push(`${w}x${h} ${nome.length>15?'nome lungo':'nome corto'}: ${r.over?'SOVRAPPOSTO':'ok'} ${r.out?'FUORI SCHERMO':''}`);
   }
-  if(w===667)await pg.screenshot({path:'fs-land.png'});
+  if(w===667)await pg.screenshot({path:__dirname+'/out/fs-land.png'});
   await ctx.close();}
  console.log(res.join('\n'));await b.close();})();

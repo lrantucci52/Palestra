@@ -1,5 +1,5 @@
 // GymBoard — Progressi: grafici dei carichi, volume, frequenza, 1RM, calendario
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
 
 // ══════════════════════════════════════════
 // RENDER PROGRESSI

@@ -27,7 +27,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
   scrivono in chat.
 - Si lavora sul ramo di sviluppo indicato dalla sessione; il push su quel ramo pubblica l'app.
-- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (16 punti),
+- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (18 punti),
   e aggiornare il numero d'esempio in `README.md`. Sull'iPhone l'aggiornamento arriva alla seconda apertura;
   la versione in uso si legge in fondo alle Impostazioni.
 - Il server delle notifiche (`server/`, Cloudflare Worker) si ripubblica solo se serve davvero.
@@ -62,7 +62,10 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   annullata da una piu' avanti (es. `.ex-timer{gap}` in `07`). Misurare, non supporre.
   Gli interruttori (`.sw`) sono disegnati solo dal CSS (con `!important`): non colorarli da JS.
 - **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine di
-  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio).
+  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio).
+  Allenamento diviso in tre: `allenamento.js` (sessione, serie, fine, aggiunte, salvataggio), `circuiti.js` (cardio e
+  circuiti in allenamento), `recupero.js` (timer, notifiche, schermo intero, suono, schermo acceso). Un file nuovo va
+  aggiunto in `Palestra.html`, in `JS_FILES` di `sw.js` e in `tests/lint.sh`.
   ESLint va fatto sui file uniti (lo fa `lint.sh`). Testi dai dati sempre con `esc()` / `jsArg()`.
 - **Modifiche con sostituzioni di testo**: controllare sempre il diff; una sostituzione troppo ampia ha gia'
   cancellato due funzioni una volta (ESLint `no-undef` l'ha scoperto subito).
@@ -130,6 +133,6 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 
 ## Idee e cose lasciate aperte
 - Il recupero del singolo esercizio (foglio esercizio in Scheda) usa ancora l'elenco fisso di tempi.
-- `allenamento.js` e' grande (~1700 righe) e ci sono due sistemi di trascinamento (Scheda e allenamento):
+- Ci sono due sistemi di trascinamento (Scheda e allenamento):
   da riordinare solo con il confronto pixel e tutti i test.
 - `server/worker.js` contiene ancora `TEST_PUSH_HOST` (non impostata sul server, quindi senza effetto).

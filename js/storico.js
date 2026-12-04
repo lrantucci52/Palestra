@@ -1,5 +1,5 @@
 // GymBoard — Storico: elenco e dettaglio degli allenamenti
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
 
 // ══════════════════════════════════════════
 // RENDER STORICO

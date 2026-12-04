@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=31"/>
-<link rel="stylesheet" href="css/02-layout.css?v=31"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=31"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=31"/>
-<link rel="stylesheet" href="css/05-timer.css?v=31"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=31"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=31"/>
+<link rel="stylesheet" href="css/01-tema.css?v=32"/>
+<link rel="stylesheet" href="css/02-layout.css?v=32"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=32"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=32"/>
+<link rel="stylesheet" href="css/05-timer.css?v=32"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=32"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=32"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -173,7 +173,7 @@
 <div class="mo" id="mo-esercizio" role="dialog" aria-modal="true" aria-labelledby="es-mo-title">
   <div class="mb2">
     <div class="sh-h"><button class="sh-l" data-a="close-mo">Annulla</button><div class="sh-t" id="es-mo-title">Nuovo esercizio</div><button class="sh-r" data-a="save-esercizio">Salva</button></div>
-    <div class="fl" style="position:relative" id="es-nome-wrap"><label class="flb" for="es-nome">Nome</label>
+    <div class="fl" style="position:relative"><label class="flb" for="es-nome">Nome</label>
       <input type="text" class="fi" id="es-nome" placeholder="Es. Panca piana" autocomplete="off"
         oninput="filterEsDb(this)" onfocus="filterEsDb(this)"
         onblur="setTimeout(hideEsDbDrop,180)"
@@ -222,12 +222,12 @@
         <select class="fsel" id="es-superset"><option value="">Nessuno</option></select>
         <div class="hint">Il recupero parte solo quando hai fatto la serie di entrambi gli esercizi.</div>
       </div>
-      <div class="cells" id="es-contr-wrap">
+      <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Contrazione di picco</div><div class="cell-s">Tieni il muscolo contratto per qualche secondo a ogni ripetizione</div></div>
           <label class="sw"><input type="checkbox" id="es-contr-peak" aria-label="Contrazione di picco" onchange="togglePeakUI(this)"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div id="es-contr-per-serie" class="per-wrap in-cell" style="display:none"></div>
       </div>
-      <div class="cells" id="es-warmup-wrap">
+      <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Serie di riscaldamento</div><div class="cell-s">Prima delle serie vere, non contano nel volume</div></div>
           <label class="sw"><input type="checkbox" id="es-warmup" aria-label="Serie di riscaldamento" onchange="toggleWarmupUI(this)"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div id="es-warmup-config" class="in-cell" style="display:none;flex-direction:column;gap:0">
@@ -247,7 +247,7 @@
           </div>
         </div>
       </div>
-      <div class="cells" id="es-dropset-wrap">
+      <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Dropset</div><div class="cell-s">Abbassi il peso e continui subito; il recupero parte dopo l'ultimo drop</div></div>
           <label class="sw"><input type="checkbox" id="es-dropset" aria-label="Dropset" onchange="toggleDropsetUI(this)"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div id="es-dropset-config" class="per-wrap in-cell" style="display:none"></div>
@@ -379,7 +379,7 @@
         <button class="cell set-go" type="button" data-a="set-pnl" data-id="backup"><span class="row-ic" style="background:#30B0C7" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8.2 10.4 12 14.2l3.8-3.8"/><path d="M4.6 14.6v3.3c0 .9.7 1.6 1.6 1.6h11.6c.9 0 1.6-.7 1.6-1.6v-3.3"/></svg></span><span class="cell-t">Backup</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
       <div class="cells" id="btn-install-pwa-wrap">
-        <button class="cell cell-btn" id="btn-install-pwa" onclick="installPWA()">Installa l'app</button>
+        <button class="cell cell-btn" onclick="installPWA()">Installa l'app</button>
       </div>
       <div class="hint" id="app-version" style="text-align:center;margin-top:20px"></div>
     </div>
@@ -525,7 +525,7 @@
       <input type="text" class="fi" id="presadb-search-inp" placeholder="Cerca" oninput="renderPresaDb()" autocomplete="off" aria-label="Cerca tra le prese salvate"/>
       <div id="presadb-list" class="esdb-list"></div>
       <div id="presadb-empty" class="esdb-empty" style="display:none">Nessuna presa salvata. Si aggiungono da sole quando salvi un esercizio con una presa.</div>
-      <div id="presadb-add-wrap" class="inline" style="margin-top:10px">
+      <div class="inline" style="margin-top:10px">
         <input type="text" id="presadb-add-inp" class="fi" placeholder="Aggiungi una presa" onkeydown="if(event.key==='Enter')addPresaDbManual()" autocomplete="off" aria-label="Nuova presa"/>
         <button class="btn bg2" onclick="addPresaDbManual()">Aggiungi</button>
       </div>
@@ -653,14 +653,16 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=31"></script>
-<script src="js/dati.js?v=31"></script>
-<script src="js/home.js?v=31"></script>
-<script src="js/scheda.js?v=31"></script>
-<script src="js/storico.js?v=31"></script>
-<script src="js/progressi.js?v=31"></script>
-<script src="js/allenamento.js?v=31"></script>
-<script src="js/impostazioni.js?v=31"></script>
-<script src="js/avvio.js?v=31"></script>
+<script src="js/utils.js?v=32"></script>
+<script src="js/dati.js?v=32"></script>
+<script src="js/home.js?v=32"></script>
+<script src="js/scheda.js?v=32"></script>
+<script src="js/storico.js?v=32"></script>
+<script src="js/progressi.js?v=32"></script>
+<script src="js/allenamento.js?v=32"></script>
+<script src="js/circuiti.js?v=32"></script>
+<script src="js/recupero.js?v=32"></script>
+<script src="js/impostazioni.js?v=32"></script>
+<script src="js/avvio.js?v=32"></script>
 </body>
 </html>

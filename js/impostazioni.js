@@ -1,5 +1,5 @@
 // GymBoard — Impostazioni: preferenze, elenchi esercizi e prese, backup, tema, installazione
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
 
 // ══════════════════════════════════════════
 // SETTINGS

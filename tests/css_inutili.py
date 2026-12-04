@@ -4,7 +4,11 @@ import re,glob,sys
 import os
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','')
 code=''.join(open(f).read() for f in glob.glob(ROOT+'js/*.js'))+open(ROOT+'Palestra.html').read()
-def usata(c):return re.search(r'(?<![\w-])'+re.escape(c)+r'(?![\w-])',code) is not None
+# classi composte nel codice (es. 'wg-'+id): ogni classe con quel prefisso conta come usata
+PREFISSI=set(re.findall(r"(?<![\w-])([A-Za-z_][\w-]*-)'\s*\+",code))
+def usata(c):
+    if any(c.startswith(p) for p in PREFISSI):return True
+    return re.search(r'(?<![\w-])'+re.escape(c)+r'(?![\w-])',code) is not None
 def split_sel(sel):
     out=[];depth=0;cur=''
     for ch in sel:

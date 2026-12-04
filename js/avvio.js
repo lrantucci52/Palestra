@@ -1,5 +1,5 @@
 // GymBoard — Avvio: collegamento degli eventi e avvio dell'app (eseguito per ultimo, quando tutte le funzioni esistono)
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
 
 // Verifica disponibilità localStorage all'avvio
 (function(){
@@ -153,7 +153,6 @@ document.addEventListener('keydown',function(e){
     // la prima serie da fare tra quelle visibili (non negli esercizi chiusi)
     var firstBtn=[...document.querySelectorAll('#pg-session [data-a="toggle-set"]:not(.on)')].find(function(b){return b.offsetParent!==null;});
     if(firstBtn){firstBtn.click();}
-    return;
   }
 });
 document.addEventListener('touchstart', _unlockAudioElement, {once: true, passive: true});

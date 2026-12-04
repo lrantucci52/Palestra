@@ -1,0 +1,173 @@
+// GymBoard — Cardio e circuiti durante l'allenamento (nella scheda sono in scheda.js)
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
+
+// ══════════════════════════════════════════
+// CARDIO E CIRCUITI NELL'ALLENAMENTO
+// ══════════════════════════════════════════
+// Cardio: minuti e parametri da fare (dalla scheda); si scrivono solo i valori diversi, poi "Fatto".
+// Impostazioni › Allenamento › "Cardio con minuti e parametri" spento: solo "Fatto".
+function _cardioSess(e){
+  var h=esHistory(e.id,e.nome,''),ult=null;
+  for(var i=0;i<h.length;i++){if(isCardio(h[i].ex)&&h[i].ex.completata){ult={data:h[i].sess.data,testo:_cardioTesto(h[i].ex)};break;}}
+  return {esercizioId:e.id,nome:e.nome,presa:'',tipo:'cardio',minutiPrevisti:+e.minuti||0,minuti:'',
+    parametri:(e.parametri||[]).map(function(p){return {nome:String(p.nome||''),unita:String(p.unita||''),previsto:p.valore==null?'':String(p.valore),valore:''};}),
+    completata:false,serie:[],nota:e.note||'',ultima:ult};
+}
+// Fatto: i valori scritti, oppure quelli della scheda se lasciati vuoti
+function _cardioTesto(e){
+  var min=(e.minuti!==''&&e.minuti!=null)?+e.minuti:(+e.minutiPrevisti||0);
+  return cardioRiassunto(min,(e.parametri||[]).map(function(p){return {nome:p.nome,unita:p.unita,valore:(p.valore!==''&&p.valore!=null)?p.valore:p.previsto};}));
+}
+function cardioHTML(e,ei){
+  var chiudi=S.settings.esChiudibili!==false,ch=chiudi&&!!e.chiuso,fatto=!!e.completata,conPar=S.settings.cardioParametri!==false;
+  var piano=cardioRiassunto(e.minutiPrevisti,(e.parametri||[]).map(function(p){return {nome:p.nome,unita:p.unita,valore:p.previsto};}));
+  var stato=fatto?'<span class="ex-st ok">'+ic('check')+'Fatto</span>':'<span class="ex-st todo">Da fare</span>';
+  var h='<div class="ex-card cardio'+(ch?' chiuso':'')+'" id="sess-es-'+ei+'">'+
+    '<div class="ex-head"><div class="ex-hw'+(chiudi?' ex-tg':'')+'"'+(chiudi?' role="button" tabindex="0" data-a="toggle-es" data-ei="'+ei+'" aria-expanded="'+(!ch)+'" aria-label="'+esc(e.nome)+(ch?', chiuso: tocca per aprire':', tocca per chiudere')+'"':'')+'>'+
+      '<div class="ex-title">'+(chiudi?'<span class="ex-chev" aria-hidden="true">'+ic('chevdown')+'</span>':'')+(fatto&&!ch?'<span class="ok">'+ic('check')+'</span> ':'')+esc(e.nome)+
+        '<span class="pill cd">'+ic('cuore')+'Cardio</span></div>'+
+      '<div class="ex-sub">'+(ch?stato:'')+(piano?'<span>'+esc(piano)+'</span>':'')+'</div></div></div>';
+  if(e.ultima)h+='<div class="ultima"><div class="ultima-h">Ultima volta<span> · '+relDate(e.ultima.data)+'</span></div><div class="cd-ult">'+esc(e.ultima.testo||'Fatto')+'</div></div>';
+  if(conPar){
+    var dis=fatto?' disabled':'';
+    h+='<div class="cells cd-in">'+
+      '<label class="cell cell-in"><span class="cell-t">Minuti</span><span class="cell-fw"><input class="cell-fi num" type="number" inputmode="numeric" min="0" max="600" value="'+esc(e.minuti)+'" placeholder="'+esc(e.minutiPrevisti||'0')+'" oninput="updCardio('+ei+',-1,this.value)" aria-label="Minuti fatti"'+dis+'/><span class="cell-u">min</span></span></label>'+
+      (e.parametri||[]).map(function(p,k){
+        return '<label class="cell cell-in"><span class="cell-t">'+esc(p.nome)+'</span><span class="cell-fw"><input class="cell-fi num" type="text" inputmode="decimal" maxlength="12" value="'+esc(p.valore)+'" placeholder="'+esc(p.previsto||'–')+'" oninput="updCardio('+ei+','+k+',this.value)" aria-label="'+esc(p.nome)+(p.unita?' in '+esc(p.unita):'')+'"'+dis+'/>'+
+          (p.unita?'<span class="cell-u">'+esc(p.unita)+'</span>':'')+'</span></label>';}).join('')+
+      '</div>'+(fatto?'':'<div class="cd-hint">In grigio i valori della scheda: se li hai fatti così, non serve scriverli.</div>');
+  }
+  h+='<button class="cd-fatto'+(fatto?' on':'')+'" type="button" data-a="toggle-cardio" data-ei="'+ei+'" aria-pressed="'+fatto+'">'+ic('check')+(fatto?'Fatto':'Segna come fatto')+'</button>'+
+    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea></div>';
+  return h;
+}
+function updCardio(ei,k,v){
+  var e=_sess&&_sess.esercizi[ei];if(!e)return;v=String(v==null?'':v).trim();
+  if(k<0)e.minuti=v===''?'':String(Math.max(0,Math.min(600,Math.round(+v||0))));else if(e.parametri&&e.parametri[k])e.parametri[k].valore=v.slice(0,12);
+}
+function toggleCardio(ei){
+  var e=_sess&&_sess.esercizi[ei];if(!e||!isCardio(e))return;
+  e.completata=!e.completata;if(navigator.vibrate)navigator.vibrate(30);
+  var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
+  quickSaveSession();renderSessionPage();if(sc)sc.scrollTop=sy;
+  if(e.completata)_autoChiudi(e);
+}
+
+// Circuito: gli esercizi si fanno un giro alla volta, nell'ordine; ogni esercizio ha una serie per giro.
+// Finita una serie parte la pausa tra gli esercizi; finito il giro, la pausa di fine giro.
+var _giriAperti={},_tempo=null;
+function _circRange(ei){
+  var L=_sess.esercizi,c=L[ei]&&L[ei].circuito;if(!c)return null;
+  var a=ei,b=ei;
+  while(a>0&&L[a-1].circuito&&L[a-1].circuito.id===c.id)a--;
+  while(b<L.length-1&&L[b+1].circuito&&L[b+1].circuito.id===c.id)b++;
+  return {a:a,b:b+1,c:c};
+}
+// serie a ogni giro di un esercizio del circuito (es. squat 3x3: 3); la serie si e' del giro floor(si/n)
+function _nGiro(e){return Math.max(1,+e.serieGiro||1);}
+function _circGiri(r){var n=0;for(var i=r.a;i<r.b;i++){var e=_sess.esercizi[i];n=Math.max(n,Math.ceil(e.serie.length/_nGiro(e)));}return n;}
+// prossima serie da fare: nel primo giro non finito, esercizio dopo esercizio, serie dopo serie
+function _circProssima(r){
+  var gg=_circGiri(r);
+  for(var g=0;g<gg;g++)for(var i=r.a;i<r.b;i++){var e=_sess.esercizi[i],n=_nGiro(e);
+    for(var j=0;j<n;j++){var s=e.serie[g*n+j];if(s&&!s.completata)return {ei:i,si:g*n+j,g:g};}}
+  return null;
+}
+function _giroFatto(r,g){
+  for(var i=r.a;i<r.b;i++){var e=_sess.esercizi[i],n=_nGiro(e);for(var j=0;j<n;j++){var s=e.serie[g*n+j];if(s&&!s.completata)return false;}}
+  return true;
+}
+function circuitoHTML(r){
+  var L=_sess.esercizi,c=r.c,chiudi=S.settings.esChiudibili!==false,ch=chiudi&&!!L[r.a].chiuso,giri=_circGiri(r),nx=_circProssima(r),tot=0,fatte=0;
+  for(var i=r.a;i<r.b;i++){tot+=L[i].serie.length;fatte+=L[i].serie.filter(function(s){return s.completata;}).length;}
+  var stato=!nx?'<span class="ex-st ok">'+ic('check')+'Completato</span>':fatte?'<span class="ex-st part">Giro '+(nx.g+1)+' di '+giri+'</span>':'<span class="ex-st todo">Da fare</span>';
+  var h='<div class="ex-card circ'+(ch?' chiuso':'')+'" id="sess-circ-'+r.a+'">'+
+    '<div class="ex-head"><div class="ex-hw'+(chiudi?' ex-tg':'')+'"'+(chiudi?' role="button" tabindex="0" data-a="toggle-es" data-ei="'+r.a+'" aria-expanded="'+(!ch)+'" aria-label="'+esc(c.nome)+(ch?', chiuso: tocca per aprire':', tocca per chiudere')+'"':'')+'>'+
+      '<div class="ex-title">'+(chiudi?'<span class="ex-chev" aria-hidden="true">'+ic('chevdown')+'</span>':'')+'<span class="circ-ic" aria-hidden="true">'+ic('ciclo')+'</span>'+esc(c.nome||'Circuito')+'</div>'+
+      '<div class="ex-sub">'+(ch||fatte?stato:'')+'<span>'+esc(_circInfo({giri:giri,pausaEs:c.pausaEs,pausaUguale:c.pausaUguale,pausaGiro:c.pausaGiro}))+'</span></div></div></div>'+
+    '<div class="ex-prog" aria-hidden="true"><div style="width:'+(tot?Math.round(fatte/tot*100):0)+'%"></div></div>';
+  for(var si=0;si<giri;si++){
+    var fatto=_giroFatto(r,si),key=c.id+':'+si,ora=!!nx&&nx.g===si;
+    var aperto=_giriAperti[key]!==undefined?_giriAperti[key]:ora;
+    h+='<button class="ci-gh'+(aperto?' aperto':'')+'" type="button" data-a="ci-giro" data-id="'+esc(key)+'" aria-expanded="'+aperto+'">'+
+      '<span class="ci-gh-t">Giro '+(si+1)+'</span>'+
+      (fatto?'<span class="ci-gh-s ok">'+ic('check')+'Fatto</span>':ora?'<span class="ci-gh-s ora">Adesso</span>':'')+
+      '<span class="ci-gh-c" aria-hidden="true">'+ic('chevdown')+'</span></button>';
+    if(!aperto)continue;
+    h+='<div class="ci-giro">';
+    for(var k=r.a;k<r.b;k++){
+      var e=L[k],n=_nGiro(e),tempo=e.modo==='tempo',righe='';
+      for(var j=0;j<n;j++){
+        var q=si*n+j,s=e.serie[q];if(!s)continue;
+        var et=n>1?j+1:k-r.a+1;   // piu' serie: il numero della serie; una sola: il posto nel circuito
+        righe+=tempo?_tempoRigaHTML(k,q,s,e,et):setRowHTML(k,q,s,(e.lastSerie&&e.lastSerie[q])||null,String((e.target&&e.target.rep)||'').trim(),et);
+      }
+      if(!righe)continue;
+      var qui=!!nx&&nx.ei===k&&nx.g===si;
+      h+='<div class="ci-es'+(qui?' ora':'')+'"><div class="ci-es-t"><span class="ci-es-n">'+esc(esLabel(e.nome,e.presa||''))+'</span>'+
+        '<span class="ci-es-p">'+(n>1?n+' \u00D7 ':'')+(tempo?(+e.secPrevisti||0)+' s':esc((e.target&&e.target.rep)||'')+' rip.')+'</span></div>'+righe+'</div>';
+    }
+    h+='</div>';
+  }
+  return h+'<button class="add-set" data-a="ci-add-giro" data-ei="'+r.a+'">'+ic('plus')+'Aggiungi giro</button></div>';
+}
+// Serie a tempo: peso (facoltativo), secondi, conto alla rovescia, spunta
+function _tempoRigaHTML(ei,si,s,e,etich){
+  var done=!!s.completata,run=!!_tempo&&_tempo.ei===ei&&_tempo.si===si,last=(e.lastSerie&&e.lastSerie[si])||null,dis=done?' disabled':'';
+  return '<div class="set-row-swipe ci-tempo'+(done?' done':'')+'" data-ei="'+ei+'" data-si="'+si+'" id="set-row-'+ei+'-'+si+'">'+
+    '<div class="set-n'+(done?' done':'')+'">'+etich+'</div>'+
+    '<input type="number" class="set-inp" data-kg data-ei="'+ei+'" data-si="'+si+'" value="'+esc(s.peso)+'" placeholder="'+esc(_lastKg(last))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso, '+esc(e.nome)+', giro '+(Math.floor(si/_nGiro(e))+1)+'" oninput="updSet('+ei+','+si+',\'peso\',this.value)"'+dis+'/>'+
+    '<input type="text" class="set-inp" value="'+esc(s.sec==null?'':s.sec)+'" placeholder="'+(+e.secPrevisti||0)+' s" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Secondi, '+esc(e.nome)+', giro '+(Math.floor(si/_nGiro(e))+1)+'" oninput="updSet('+ei+','+si+',\'sec\',_digits(this))"'+dis+'/>'+
+    '<button class="set-w ci-play'+(run?' run':'')+'" type="button" id="ci-play-'+ei+'-'+si+'" data-a="ci-tempo" data-ei="'+ei+'" data-si="'+si+'" aria-label="'+(run?'Ferma il tempo':'Avvia '+(+e.secPrevisti||0)+' secondi')+'"'+dis+'>'+(run?fmtMinSec(Math.max(0,Math.ceil((_tempo.end-Date.now())/1000))):ic('play'))+'</button>'+
+    '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-set" data-ei="'+ei+'" data-si="'+si+'" aria-pressed="'+(done?'true':'false')+'" aria-label="'+esc(e.nome)+', giro '+(Math.floor(si/_nGiro(e))+1)+(done?' fatto':' da fare')+'">'+ic('check')+'</button>'+
+  '</div>';
+}
+function ciGiro(key){
+  var p=key.lastIndexOf(':'),cid=key.slice(0,p),si=+key.slice(p+1),ei=_sess.esercizi.findIndex(function(e){return e.circuito&&e.circuito.id===cid;});
+  if(ei<0)return;var r=_circRange(ei),nx=_circProssima(r);
+  var aperto=_giriAperti[key]!==undefined?_giriAperti[key]:(!!nx&&nx.g===si);
+  _giriAperti[key]=!aperto;
+  var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;renderSessionPage();if(sc)sc.scrollTop=sy;
+}
+function ciAggiungiGiro(ei){
+  var r=_circRange(ei);if(!r)return;var g=_circGiri(r);
+  for(var i=r.a;i<r.b;i++){var e=_sess.esercizi[i];while(e.serie.length<(g+1)*_nGiro(e))e.serie.push({rep:'',peso:'',completata:false,warmup:false,drops:[]});e.chiuso=false;}
+  var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;quickSaveSession();renderSessionPage();if(sc)sc.scrollTop=sy;
+}
+// Dopo una serie del circuito: pausa tra gli esercizi, o di fine giro; a circuito finito come dopo l'ultima serie
+function _circDopo(ei,si){
+  var r=_circRange(ei);if(!r)return;
+  var c=r.c,nx=_circProssima(r),sec;
+  // pausa dopo questo esercizio (uguale per tutti o sua), oppure quella di fine giro
+  var pe=_sess.esercizi[ei].pausaDopo;
+  if(nx)sec=_giroFatto(r,Math.floor(si/_nGiro(_sess.esercizi[ei])))?c.pausaGiro:(pe!=null?+pe:c.pausaEs);
+  else{if(S.settings&&S.settings.autoTimerLastEx===false){_fermaTimer();return;}sec=c.pausaGiro||_lastPreset;}
+  if(+sec>0)startExTimer(ei,+sec);else _fermaTimer();
+  if(nx){var row=document.getElementById('set-row-'+nx.ei+'-'+nx.si);if(row){var b=row.getBoundingClientRect();if(b.top<160||b.bottom>window.innerHeight-20)row.scrollIntoView({block:'center',behavior:'smooth'});}}
+}
+// Esercizio a tempo: tocco = conto alla rovescia (la pausa in corso si ferma); di nuovo = ferma e tiene il tempo fatto.
+// Allo zero: bip, e i secondi vanno nel campo; la serie si segna con la spunta.
+function ciTempo(ei,si){
+  var e=_sess&&_sess.esercizi[ei],s=e&&e.serie[si];if(!s||s.completata)return;
+  if(_tempo&&_tempo.ei===ei&&_tempo.si===si)return _tempoFine(true);
+  if(_tempo)_tempoFine(true);
+  _fermaTimer();
+  var tot=Math.max(1,+e.secPrevisti||+s.sec||30);
+  _tempo={ei:ei,si:si,tot:tot,start:Date.now(),end:Date.now()+tot*1000,iv:0};
+  _tempo.iv=setInterval(_tempoTick,250);_tempoTick();
+  if(typeof _acquireWakeLock==='function')_acquireWakeLock();
+}
+function _tempoTick(){
+  var t=_tempo;if(!t)return;
+  var rest=Math.max(0,Math.ceil((t.end-Date.now())/1000)),b=document.getElementById('ci-play-'+t.ei+'-'+t.si);
+  if(b){b.classList.add('run');b.textContent=fmtMinSec(rest);}
+  if(rest<=0)_tempoFine(false);
+}
+function _tempoFine(fermato){
+  var t=_tempo;if(!t)return;clearInterval(t.iv);_tempo=null;
+  var e=_sess&&_sess.esercizi[t.ei],s=e&&e.serie[t.si];
+  if(s&&!s.completata)s.sec=String(fermato?Math.min(t.tot,Math.round((Date.now()-t.start)/1000)):t.tot);
+  if(!fermato){try{playBeep();}catch(x){}if(navigator.vibrate)navigator.vibrate([200,100,200]);}
+  var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;quickSaveSession();renderSessionPage();if(sc)sc.scrollTop=sy;
+  var ck=document.querySelector('#set-row-'+t.ei+'-'+t.si+' .set-chk');if(ck&&!fermato)ck.classList.add('pronto');
+}

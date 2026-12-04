@@ -1,5 +1,5 @@
 // GymBoard — Scheda: giorni, esercizi (foglio di modifica), programmi, riordino trascinando
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
 
 // ══════════════════════════════════════════
 // RENDER SCHEDA
@@ -796,7 +796,7 @@ function saveEsercizio(){
     var _pNorm=_presaVal.toLowerCase();
     if(!S.presaDb.some(function(p){return p.toLowerCase()===_pNorm;}))S.presaDb.push(_presaVal);
   }
-  var _oldEsNome=idx>=0?(g.esercizi[idx].nome||''):'';;
+  var _oldEsNome=idx>=0?(g.esercizi[idx].nome||''):'';
   var _oldPresa=idx>=0?(g.esercizi[idx].presa||''):'';
   var _oldKey=esKey(_oldEsNome,_oldPresa);
   var _newKey=esKey(nome,_presaVal);

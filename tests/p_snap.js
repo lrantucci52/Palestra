@@ -1,5 +1,5 @@
 // Fotografa tutte le schermate di una copia dell'app (per il confronto pixel per pixel prima/dopo la pulizia)
-const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
+// (le foto vanno nella cartella indicata)
 // uso: node p_snap.js <cartella app> <cartella foto>
 const {chromium}=require('playwright');const fs=require('fs');
 const APP=process.argv[2],OUT=process.argv[3];fs.mkdirSync(OUT,{recursive:true});
@@ -18,7 +18,9 @@ const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
       esDb:['Panca Piana','Squat','Lat Machine'],presaDb:['Presa larga'],
       scheda:[{id:'g1',nome:'Petto e tricipiti',colore:'#FF9F0A',desc:'Spinta',esercizi:[{id:'e1',nome:'Panca Piana',serie:3,rep:'8-10',recupero:120,obiettivo:110,warmupEnabled:true},{id:'e2',nome:'Croci ai cavi',serie:3,rep:'12',dropset:true,contrPeak:true}]},
         {id:'g2',nome:'Schiena e bicipiti (giorno pesante)',colore:'#0A84FF',esercizi:[{id:'e6',nome:'Lat Machine',presa:'Presa larga',serie:4,rep:'10'}]},
-        {id:'g3',nome:'Gambe',colore:'#30D158',esercizi:[{id:'e11',nome:'Squat',serie:4,rep:'8'}]}],
+        {id:'g3',nome:'Gambe',colore:'#30D158',esercizi:[{id:'e11',nome:'Squat',serie:4,rep:'8'},{id:'e12',nome:'Trazioni',serie:3,rep:'8',corpoLibero:true},
+          {id:'k1',tipo:'cardio',nome:'Tapis roulant',minuti:20,parametri:[{nome:'Velocità',unita:'km/h',valore:'10'},{nome:'Pendenza',unita:'%',valore:'2'}]},
+          {id:'c1',tipo:'circuito',nome:'Finisher',giri:2,pausaEs:15,pausaUguale:true,pausaGiro:60,esercizi:[{id:'m1',nome:'Burpees',modo:'rip',rep:10,serie:1},{id:'m2',nome:'Plank',modo:'tempo',sec:30,serie:1}]}]}],
       sessioni:[{id:'s1',schedaId:'g1',data:d(9),durata:58,note:'Nota di prova',esercizi:[ex('e1','Panca Piana',95),ex('e2','Croci ai cavi',20)]},
         {id:'s2',schedaId:'g2',data:d(5),durata:50,esercizi:[ex('e6','Lat Machine',55,'Presa larga')]},
         {id:'s3',schedaId:'g1',data:d(1),durata:61,esercizi:[ex('e1','Panca Piana',100),ex('e2','Croci ai cavi',22)]}],
@@ -44,6 +46,10 @@ const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
    ['fullscreen',()=>openTimerFullscreen('rest',-1)],
    ['ridotto',()=>{closeTimerFullscreen();minimizeSession();}],
    ['fine',()=>{restoreSession();endSession();}],
+   ['cardio-foglio',()=>{closeMo();_sess=null;document.getElementById('pg-session').classList.remove('on');clearAutoSave();go('scheda');openCardio('g3','k1');}],
+   ['circuito-foglio',()=>{closeMo();openCircuito('g3','c1');}],
+   ['allen-circuito',()=>{closeMo();startSession('g3');S.settings.esChiudibili=false;updSet(1,0,'rep','8');toggleSet(1,0);renderSessionPage();}],
+   ['allen-circuito-giu',()=>{window.scrollTo(0,99999);}],
   ];
   for(const [name,f] of views){
     await pg.evaluate(f).catch(e=>errs.push(name+': '+e.message));await pg.waitForTimeout(250);

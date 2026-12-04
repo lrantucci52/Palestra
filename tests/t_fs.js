@@ -19,5 +19,5 @@ const {chromium}=require('playwright');
  await pg.setViewportSize({width:667,height:375});
  await pg.evaluate(()=>{_sess.esercizi[0].nome='Esercizio con un nome davvero molto molto lungo per la prova';openTimerFullscreen('ex',0);});await pg.waitForTimeout(300);
  r.orizzontale=await pg.evaluate(()=>{const x=document.querySelector('.fs-close').getBoundingClientRect(),t=document.querySelector('.fs-title').getBoundingClientRect();return !(x.bottom<t.top||x.top>t.bottom||x.right<t.left||x.left>t.right)?'SOVRAPPOSTI':'separati';});
- await pg.screenshot({path:'fs-land.png'});
+ await pg.screenshot({path:__dirname+'/out/fs-land.png'});
  console.log(JSON.stringify(r,null,1));console.log('errori:',errs.length?errs:'nessuno');await b.close();})();

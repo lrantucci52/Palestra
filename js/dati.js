@@ -1,5 +1,5 @@
 // GymBoard — Dati: modello, lettura e salvataggio in memoria, annulla
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, impostazioni, avvio.
+// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
 
 // ══════════════════════════════════════════
 // DATA MODEL
@@ -50,8 +50,10 @@ function load(){
     if(!S.settings) S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
     if(typeof S.settings.autoTimerLastEx==='undefined')S.settings.autoTimerLastEx=true;
     if(typeof S.settings.fullscreenOnRest==='undefined')S.settings.fullscreenOnRest=false;
-if(typeof S.settings.streakMinDays==='undefined')S.settings.streakMinDays=3;
-    if(typeof S.settings.timerVolume==='undefined')S.settings.timerVolume=1.0;
+    if(typeof S.settings.streakMinDays==='undefined')S.settings.streakMinDays=3;
+    // numeri usati nei calcoli: un valore non valido (es. backup modificato a mano) torna a quello di base
+    var _rt=Math.round(+S.settings.restTimer);S.settings.restTimer=_rt>0&&_rt<=3600?_rt:90;
+    var _tv=+S.settings.timerVolume;S.settings.timerVolume=S.settings.timerVolume!=null&&_tv>=0&&_tv<=1?_tv:1.0;
     if(!S.pr) S.pr={};
     if(!S.peso) S.peso=[];
     if(!S.esDb) S.esDb=[];
