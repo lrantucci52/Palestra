@@ -15,7 +15,7 @@ printf "%-14s " "t_fs2"; echo "problemi: $(timeout 200 node t_fs2.js 2>&1 | grep
 printf "%-14s " t_layout; timeout 590 node t_layout.js > out/layout.txt 2>&1; head -n1 out/layout.txt; grep -v "co sel" out/layout.txt | tail -n +2 | head -5
 printf "%-14s " t_monkey; timeout 590 node t_monkey.js 2>&1 | tail -n 1
 # service worker: su http (non file://) da una copia dell'app, che il test modifica
-C="$T/out/sw"; prep(){ mkdir -p "$C"; cp -r "$R/Palestra.html" "$R/sw.js" "$R/manifest.webmanifest" "$R/css" "$R/js" "$R/icons" "$C/";
+C="$T/out/sw"; prep(){ rm -rf "$C"; mkdir -p "$C"; cp -r "$R/Palestra.html" "$R/sw.js" "$R/manifest.webmanifest" "$R/css" "$R/js" "$R/icons" "$C/";
   sed -i "s/location.protocol==='https:'/(location.protocol==='https:'||location.hostname==='localhost')/g" "$C/js/impostazioni.js"; }
 prep; (cd "$C" && exec python3 -m http.server 8778 --bind 127.0.0.1 >/dev/null 2>&1) & SRV=$!; sleep 1
 printf "%-14s " t_sw; timeout 200 node t_sw.js "$C" 2>&1 | grep -E "RISULTATO|FAIL"

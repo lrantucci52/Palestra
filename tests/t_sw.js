@@ -14,14 +14,16 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   ok(JSON.stringify(keys.names)==='["gymboard-v'+V+'"]','una sola cache: '+keys.names);
   const html=fs.readFileSync(D+'/Palestra.html','utf8');
   const refs=[...html.matchAll(/(?:href|src)="((?:css|js)\/[^"]+)"/g)].map(m=>m[1]);
-  ok(refs.length===16&&refs.every(r=>keys.urls.some(u=>u.endsWith('/'+r))),'in cache tutti i 16 file css/js citati da Palestra.html ('+refs.length+')');
+  // tutti i file delle cartelle css/ e js/ sono citati dalla pagina e sono in cache (un file nuovo dimenticato si nota)
+  const nFile=fs.readdirSync(D+'/css').filter(f=>f.endsWith('.css')).length+fs.readdirSync(D+'/js').filter(f=>f.endsWith('.js')).length;
+  ok(refs.length===nFile&&refs.every(r=>keys.urls.some(u=>u.endsWith('/'+r))),'in cache tutti i '+nFile+' file css/js, tutti citati da Palestra.html ('+refs.length+')');
   ok(['Palestra.html','manifest.webmanifest','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png'].every(f=>keys.urls.some(u=>u.endsWith('/'+f)))&&keys.urls.some(u=>u.indexOf('chart.umd.min.js')>=0),'in cache pagina, manifest, icone e Chart.js ('+keys.urls.length+' file)');
   // dati di prova, poi OFFLINE
   await pg.evaluate(()=>{S.peso.push({data:'2026-12-02',kg:77.7});save();});
   await ctx.setOffline(true);
   await pg.reload();await pg.waitForTimeout(1200);
   const st=await pg.evaluate(()=>({ctrl:!!navigator.serviceWorker.controller,on:document.querySelector('.pg.on')&&document.querySelector('.pg.on').id,
-    bg:getComputedStyle(document.body).backgroundColor,fns:['renderHome','startSession','_ntfySync','importData','openSettings'].every(f=>typeof window[f]==='function'),
+    bg:getComputedStyle(document.body).backgroundColor,fns:['esc','load','renderHome','renderScheda','renderStorico','renderProgressi','startSession','circuitoHTML','_ntfySync','openSettings','importData'].every(f=>typeof window[f]==='function'),
     chart:typeof Chart,peso:S.peso.length,home:document.getElementById('pg-home').innerText.length}));
   ok(st.ctrl,'offline: pagina servita dal service worker');
   ok(st.on==='pg-home'&&st.home>50,'offline: Home visualizzata');
@@ -43,7 +45,7 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   await pg.reload();await pg.waitForTimeout(1500); // 2a apertura: versione nuova
   const k2=await pg.evaluate(async(V2)=>{const k=await caches.keys();const c=await caches.open('gymboard-v'+V2);return {names:k,n:(await c.keys()).filter(r=>r.url.endsWith('?v='+V2)).length};},V2);
   ok(JSON.stringify(k2.names)==='["gymboard-v'+V2+'"]','aggiornamento: cache nuova, quella vecchia eliminata ('+k2.names+')');
-  ok(k2.n===16,'aggiornamento: 16 file css/js nuovi in cache');
+  ok(k2.n===nFile,'aggiornamento: tutti i '+nFile+' file css/js nuovi in cache ('+k2.n+')');
   ok(await pg.evaluate(()=>window.__NUOVA_VERSIONE===true),'aggiornamento: alla riapertura gira il codice nuovo');
   ok(await pg.evaluate(()=>S.peso.length===1),'aggiornamento: dati conservati');
   ok(errs.filter(e=>!/ERR_INTERNET_DISCONNECTED|Failed to fetch|net::/.test(e)).length===0,'nessun errore JS'+(errs.length?' (rete: '+errs.join(' | ')+')':''));
