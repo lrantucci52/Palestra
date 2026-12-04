@@ -20,6 +20,7 @@ function setPnl(id){
   if(!id)_setRiepilogo();
   var ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#mo-settings .set-pnl')&&ae.blur)ae.blur();
   var mb=mo&&mo.querySelector('.mb2');if(mb)mb.scrollTop=0;
+  if(id==='backup')_bkPreparaPoi();
 }
 // Elenco delle categorie: solo i nomi (nessun valore accanto, che farebbe pensare che dentro ci sia solo quello);
 // in cima il profilo con nome e foto (letti dai campi: si aggiornano anche prima di Salva)
@@ -87,7 +88,7 @@ function openSettings(pnl){
   var _swl=document.getElementById('set-w-list');if(_swl)_swl.innerHTML=_hwListaHTML(false);
   var _bnEl=document.getElementById('set-bk-notifica');if(_bnEl)_bnEl.checked=S.settings.backupNotifica===true;
   var _bgEl=document.getElementById('set-bk-giorno');if(_bgEl)_bgEl.value=String(_bkGiorno());
-  _bkUI();
+  _bkUI();_bkPwUI();
   var _hdEl=document.getElementById('set-home-dettagli');
   if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
   var _ecEl=document.getElementById('set-es-chiudibili');
@@ -368,10 +369,10 @@ function _bkData(ts){var d=new Date(ts);return d.getDate()+' '+['gen','feb','mar
 function _bkHome(){
   var el=document.getElementById('home-bk');if(!el)return;
   var st=_bkStato();
-  el.innerHTML=st.dovuto?'<button class="home-bk" type="button" data-a="open-backup">'+
+  el.innerHTML=st.dovuto?'<button class="home-bk" type="button" data-a="export-data">'+
     '<span class="hb-ic" aria-hidden="true">'+ic('backup')+'</span>'+
-    '<span class="hb-t">'+(st.ultimo?'Dati nuovi da salvare':'Nessun backup ancora')+'</span><span class="hb-a">Backup</span>'+
-    '<span class="row-chev" aria-hidden="true">'+ic('chev')+'</span></button>':'';
+    '<span class="hb-t">'+(st.ultimo?'Dati nuovi da salvare':'Nessun backup ancora')+'</span><span class="hb-a">Salva</span></button>':'';
+  if(st.dovuto)_bkPreparaPoi();
 }
 // Impostazioni › Backup
 function _bkUI(){
@@ -449,25 +450,182 @@ function exportCSV(){
     ping('CSV scaricato');
   }catch(e){ping('Errore export CSV','err');}
 }
+// ══════════════════════════════════════════
+// BACKUP CIFRATO: password scelta dall'utente, file salvato con la condivisione dell'iPhone (Salva in File › iCloud)
+// ══════════════════════════════════════════
+// Il file cifrato: {gymboard:'backup-cifrato',v:1,kdf:{nome,giri,sale},iv,dati}; dati = AES-GCM 256 del backup (JSON),
+// chiave derivata dalla password con PBKDF2-SHA256. Sul telefono (in 'gymboard-backup', mai nei backup) si tiene solo la
+// chiave derivata e il suo sale (ck, cs), non la password: cosi' "Salva" non la richiede ogni volta.
+var BK_GIRI=310000,_bkPronto=null;
+function _b64(u){var s='',i;u=new Uint8Array(u);for(i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);}
+function _unb64(t){var s=atob(String(t||'')),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function _bkCryptoOk(){return !!(window.crypto&&crypto.subtle&&window.TextEncoder);}
+function _bkDeriva(pw,sale,giri){
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits'])
+    .then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:sale,iterations:giri},k,256);});
+}
+function _bkChiave(raw,uso){return crypto.subtle.importKey('raw',raw,'AES-GCM',false,[uso]);}
+function _bkHaPw(){var b=_bkLeggi();return !!(b.ck&&b.cs);}
+// testo del backup -> testo del file cifrato
+function _bkCifra(testo){
+  var b=_bkLeggi(),iv=crypto.getRandomValues(new Uint8Array(12));
+  return _bkChiave(_unb64(b.ck),'encrypt')
+    .then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(testo));})
+    .then(function(c){return JSON.stringify({gymboard:'backup-cifrato',v:1,kdf:{nome:'PBKDF2-SHA256',giri:+b.cg||BK_GIRI,sale:b.cs},iv:_b64(iv),dati:_b64(c)});});
+}
+function _bkDecifra(f,raw){
+  return _bkChiave(raw,'decrypt')
+    .then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:_unb64(f.iv)},k,_unb64(f.dati));})
+    .then(function(t){return JSON.parse(new TextDecoder().decode(t));});
+}
+function _bkNomeFile(){return 'gymboard-backup-'+today()+'.json';}
+// Prepara il file in anticipo (Home con promemoria, sezione Backup): al tocco su "Salva" la condivisione si apre
+// subito, ancora dentro al tocco (Safari la rifiuta se passa troppo tempo dal tocco).
+var _bkPT=0;
+function _bkPreparaPoi(){clearTimeout(_bkPT);_bkPT=setTimeout(function(){if(!_bkFileValido())_bkPrepara().catch(function(){});},600);}
+function _bkPrepara(){
+  var testo=JSON.stringify(S,null,2),cifra=_bkHaPw()&&_bkCryptoOk();
+  var p=cifra?_bkCifra(testo):Promise.resolve(testo);
+  var pr={testo:testo,cifra:cifra,file:null};_bkPronto=pr;
+  return p.then(function(t){pr.file=new File([t],_bkNomeFile(),{type:'application/json'});return pr;});
+}
+function _bkFileValido(){
+  var p=_bkPronto;
+  return p&&p.file&&p.cifra===(_bkHaPw()&&_bkCryptoOk())&&p.file.name===_bkNomeFile()&&p.testo===JSON.stringify(S,null,2)?p.file:null;
+}
+function _bkPuoCondividere(f){try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){return false;}}
+// consegna: condivisione dell'iPhone (Salva in File) se c'e', altrimenti download (computer)
+function _bkConsegna(f){
+  if(_bkPuoCondividere(f)){
+    navigator.share({files:[f]}).then(function(){ping('Backup salvato');_bkFatto();},function(e){
+      if(e&&e.name==='NotAllowedError')_bkProntoChiedi(f);   // troppo tempo dal tocco: si chiede un tocco nuovo
+      else if(!e||e.name!=='AbortError')_bkScarica(f);       // condivisione non riuscita: si scarica il file
+    });
+    return;
+  }
+  _bkScarica(f);
+}
+function _bkScarica(f){
+  var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},60000);
+  ping('Backup scaricato');_bkFatto();
+}
+// avviso con scelte che, finito, riapre i fogli che erano aperti (es. Impostazioni)
+function _bkChiedi(t,m,btns){
+  var prima=[].slice.call(document.querySelectorAll('.mo.open')).map(function(x){return x.id;});
+  askChoice(t,m,btns.map(function(b){return {label:b.label,kind:b.kind,fn:function(){
+    prima.forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('open');});
+    if(b.fn)b.fn();}};}));
+}
+function _bkProntoChiedi(f){
+  _bkChiedi('Backup pronto','Tocca Salva, poi «Salva in File» e scegli una cartella di iCloud Drive.',
+    [{label:'Salva',fn:function(){_bkConsegna(f);}},{label:'Annulla',kind:'cancel'}]);
+}
+// "Salva backup" (Impostazioni e riga della Home)
 function exportData(){
   try{
-    var json=JSON.stringify(S,null,2);
-    var b=new Blob([json],{type:'application/json'});
-    var a=document.createElement('a');
-    a.href=URL.createObjectURL(b);
-    a.download='gymboard-backup-'+today()+'.json';
-    a.click();
-    ping('Backup scaricato');
-    _bkFatto();
-  }catch(e){ping('Errore export','err');}
+    if(!_bkHaPw()&&!_bkLeggi().noPw&&_bkCryptoOk()){
+      _bkChiedi('Proteggere il backup?','Con una password il file si apre solo con GymBoard e solo con quella password.',[
+        {label:'Scegli una password',fn:function(){_bkPwApri('nuova',function(){_bkPrepara().then(function(p){_bkProntoChiedi(p.file);});});}},
+        {label:'Salva senza password',fn:function(){var b=_bkLeggi();b.noPw=1;_bkScrivi(b);exportData();}},
+        {label:'Annulla',kind:'cancel'}]);
+      return;
+    }
+    var f=_bkFileValido();
+    if(f){_bkConsegna(f);return;}
+    _bkPrepara().then(function(p){_bkConsegna(p.file);}).catch(function(){ping('Errore nel backup','err');});
+  }catch(e){ping('Errore nel backup','err');}
 }
-// ══ IMPORTA JSON ══
+// Password del backup: foglio con due campi (nuova) o uno (per aprire un file cifrato)
+var _bkPwCb=null,_bkPwPrima=[];
+function _bkPwApri(modo,cb){
+  _bkPwPrima=[].slice.call(document.querySelectorAll('.mo.open')).map(function(m){return m.id;});
+  document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open');});
+  _bkPwCb=cb;
+  var mo=document.getElementById('mo-bkpw');mo.dataset.modo=modo;
+  var apri=modo==='apri';
+  document.getElementById('bkpw-title').textContent=apri?'Backup protetto':(_bkHaPw()?'Cambia password':'Password del backup');
+  document.getElementById('bkpw-ok').textContent=apri?'Apri':'Salva';
+  document.getElementById('bkpw-2-wrap').style.display=apri?'none':'';
+  document.getElementById('bkpw-1-l').textContent=apri?'Password':'Nuova password';
+  document.getElementById('bkpw-hint').textContent=apri?'Scrivi la password scelta quando hai salvato questo backup.':
+    'Almeno 6 caratteri. Servirà per ripristinare il backup su un altro telefono: se la dimentichi, il backup non si può aprire.';
+  document.getElementById('bkpw-togli').style.display=!apri&&_bkHaPw()?'':'none';
+  ['bkpw-1','bkpw-2'].forEach(function(id){var i=document.getElementById(id);i.value='';i.autocomplete=apri?'current-password':'new-password';});
+  document.getElementById('bkpw-err').textContent='';
+  openMo('mo-bkpw');
+}
+function _bkPwChiudi(){
+  document.getElementById('mo-bkpw').classList.remove('open');
+  var ae=document.activeElement;if(ae&&ae.blur)ae.blur();_kbCheck();
+  _bkPwPrima.forEach(function(id){var el=document.getElementById(id);if(el&&id!=='mo-bkpw')el.classList.add('open');});
+  _bkPwPrima=[];
+}
+function _bkPwErr(t){document.getElementById('bkpw-err').textContent=t;}
+function _bkPwOk(){
+  var mo=document.getElementById('mo-bkpw'),btn=document.getElementById('bkpw-ok');
+  if(btn.disabled)return;
+  var p1=document.getElementById('bkpw-1').value,p2=document.getElementById('bkpw-2').value,cb=_bkPwCb;
+  if(mo.dataset.modo==='apri'){
+    if(!p1){_bkPwErr('Scrivi la password');return;}
+    btn.disabled=true;
+    Promise.resolve(cb&&cb(p1)).then(function(ok){
+      btn.disabled=false;
+      if(ok===false){_bkPwErr('Password sbagliata');return;}
+      _bkPwChiudi();
+    },function(){btn.disabled=false;_bkPwErr('Password sbagliata');});
+    return;
+  }
+  if(p1.length<6){_bkPwErr('Usa almeno 6 caratteri');return;}
+  if(p1!==p2){_bkPwErr('Le due password non coincidono');return;}
+  btn.disabled=true;
+  var sale=crypto.getRandomValues(new Uint8Array(16));
+  _bkDeriva(p1,sale,BK_GIRI).then(function(raw){
+    btn.disabled=false;
+    var b=_bkLeggi();b.ck=_b64(raw);b.cs=_b64(sale);b.cg=BK_GIRI;delete b.noPw;_bkScrivi(b);
+    _bkPronto=null;_bkPwChiudi();_bkPwUI();_bkPreparaPoi();
+    ping('Password salvata');
+    if(cb)cb();
+  },function(){btn.disabled=false;_bkPwErr('Non è stato possibile salvare la password');});
+}
+function _bkPwTogli(){
+  askChoice('Togliere la password?','I prossimi backup si potranno aprire senza password. Quelli già salvati restano protetti dalla password attuale.',[
+    {label:'Togli la password',kind:'destructive',fn:function(){
+      var b=_bkLeggi();delete b.ck;delete b.cs;delete b.cg;b.noPw=1;_bkScrivi(b);_bkPronto=null;
+      _bkPwPrima=_bkPwPrima.filter(function(id){return id!=='mo-bkpw';});
+      _bkPwPrima.forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('open');});_bkPwPrima=[];
+      _bkPwUI();_bkPreparaPoi();ping('Password tolta');}},
+    {label:'Annulla',kind:'cancel',fn:function(){openMo('mo-bkpw');}}]);
+}
+function _bkPwUI(){var v=document.getElementById('set-bk-pw-v');if(v)v.textContent=_bkHaPw()?'Attiva':'Nessuna';}
+// ══ RIPRISTINA (file normale o cifrato) ══
 function importData(file){
   if(!file)return;
   var reader=new FileReader();
   reader.onload=function(e){
+    var data;
+    try{data=JSON.parse(e.target.result);}catch(err){ping('Questo file non è un backup di GymBoard','err');return;}
+    if(data&&data.gymboard==='backup-cifrato')_bkApriCifrato(data);else _bkRipristina(data);
+  };
+  reader.onerror=function(){ping('Impossibile leggere il file','err');};
+  reader.readAsText(file);
+}
+function _bkApriCifrato(f){
+  if(!_bkCryptoOk()||!f.kdf||!f.iv||!f.dati){ping('Questo backup non si può aprire qui','err');return;}
+  var sale=_unb64(f.kdf.sale),giri=Math.min(5e6,Math.max(1000,+f.kdf.giri||BK_GIRI)),b=_bkLeggi();
+  var conPw=function(pw){
+    return _bkDeriva(pw,sale,giri).then(function(raw){return _bkDecifra(f,raw);})
+      .then(function(d){setTimeout(function(){_bkRipristina(d);},300);return true;},function(){return false;});
+  };
+  // stesso telefono e stessa password: si apre senza chiederla
+  if(b.ck&&b.cs===f.kdf.sale&&(+b.cg||BK_GIRI)===giri){
+    _bkDecifra(f,_unb64(b.ck)).then(_bkRipristina,function(){_bkPwApri('apri',conPw);});
+    return;
+  }
+  _bkPwApri('apri',conPw);
+}
+function _bkRipristina(data){
     try{
-      var data=JSON.parse(e.target.result);
       // Validazione minima
       var _v10=data.scheda&&Array.isArray(data.scheda);var _v11=data.programmi&&Array.isArray(data.programmi);if(!_v10&&!_v11)throw new Error('File non valido');
       var nSess=(data.sessioni&&data.sessioni.length)||0;
@@ -501,12 +659,9 @@ function importData(file){
         }
       );
     }catch(err){
-      ping('Questo file non \u00e8 un backup di GymBoard','err');
+      ping('Questo file non è un backup di GymBoard','err');
       console.error('import error:',err);
     }
-  };
-  reader.onerror=function(){ping('Impossibile leggere il file','err');};
-  reader.readAsText(file);
 }
 function renderEsDb(){
   var list=document.getElementById('esdb-list');
