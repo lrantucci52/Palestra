@@ -37,7 +37,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
   pillola dell'ultimo peso), `t_backup`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli`, `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
-  gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
+  gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
+  vuota, dati illeggibili), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
@@ -73,6 +74,11 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Su `file://` il service worker non si registra (solo https o localhost): per provarlo serve http.
 
 ## Dati (memoria locale del telefono)
+- **Prima apertura: nessun contenuto d'esempio** (niente giorni/esercizi preimpostati: la scheda la crea l'utente; restano
+  solo le preferenze di base). Schermate vuote: Home "Crea la tua scheda", Scheda "Nessun giorno", Storico e Progressi
+  senza menu/ricerca vuoti. Test: `t_primo`. I test che servono giorni ed esercizi usano `tests/scheda_prova.js`
+  (la vecchia scheda d'esempio, solo per i test: `semina(pg)` prima di `goto`).
+- Dati illeggibili all'apertura: copia in `gymboard-v1-guasto` (non sovrascritta) prima di ripartire vuoti.
 - `gymboard-v1`: tutto (`S`): `programmi[]` (ognuno con `scheda` = giorni con `esercizi`), `programmaAttivoId`,
   `sessioni[]`, `peso[]`, `pr`, `esDb`, `presaDb`, `settings`. Scheda attiva: `getScheda()`, giorno: `giornoById()`.
 - `gymboard-active`: allenamento in corso (ripresa dopo chiusura), `gymboard-theme`, `gymboard-push`.

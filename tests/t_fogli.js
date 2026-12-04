@@ -4,7 +4,7 @@ const {chromium,devices}=require('playwright');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 (async()=>{const b=await chromium.launch();
 const ctx=await b.newContext({...devices['iPhone 15 Pro']});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
-await pg.goto(APP);await pg.waitForTimeout(400);
+await require('./scheda_prova').semina(pg);await pg.goto(APP);await pg.waitForTimeout(400);
 const E=(f,a)=>pg.evaluate(f,a),W=ms=>pg.waitForTimeout(ms);
 const cdp=await ctx.newCDPSession(pg);const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
 const trascina=async(x,y,dy,passi,ms)=>{await touch('touchStart',x,y);for(let i=1;i<=passi;i++){await touch('touchMove',x,y+dy*i/passi);await W(ms);}await touch('touchEnd');await W(500);};

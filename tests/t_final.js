@@ -19,7 +19,9 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
 
   // ── 1. Primo avvio, app vuota ──
   await pg.goto(url);await W(600);
-  ok(await E(()=>getScheda().length===3&&S.sessioni.length===0),'primo avvio: scheda di esempio, nessuna sessione');
+  ok(await E(()=>getScheda().length===0&&S.sessioni.length===0&&/Crea la tua scheda/.test(document.getElementById('pg-home').textContent)),'primo avvio: nessuna scheda d\'esempio (la crea l\'utente), nessuna sessione');
+  // da qui: una scheda di tre giorni, come se l'avesse creata l'utente
+  await E(s=>{getScheda().push(...s);migrateEsDb();save();renderAll();},require('./scheda_prova').SCHEDA);   // (esercizi anche nell'elenco salvato, come creandoli)await W(300);
   ok(await E(()=>document.querySelectorAll('.wg-settimana .wk-row').length===3&&document.querySelector('.wg-settimana .wg-sub').textContent==='Da fare'),'Home: widget Allenamenti, "Da fare" con i 3 allenamenti');
   ok(await E(()=>document.querySelectorAll('.wg-settimana .wk-row.fatto').length===0),'Home: nessun allenamento ancora fatto questa settimana');
   ok(await E(()=>document.documentElement.getAttribute('data-theme')==='dark'&&localStorage.getItem('gymboard-theme')===null),'tema automatico di default: iPhone scuro -> app scura');

@@ -6,7 +6,7 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
 await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90}}));});
-await pg.goto(APP);await pg.waitForTimeout(400);
+await require('./scheda_prova').semina(pg);await pg.goto(APP);await pg.waitForTimeout(400);
 const cdp=await ctx.newCDPSession(pg);
 const touch=async(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
 const drag=async(x,y0,y1,ms)=>{await touch('touchStart',x,y0);const n=10;for(let i=1;i<=n;i++){await touch('touchMove',x,y0+(y1-y0)*i/n);await pg.waitForTimeout(ms/n);}await touch('touchEnd');};

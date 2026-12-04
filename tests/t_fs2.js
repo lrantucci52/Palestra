@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
  for(const [w,h] of [[375,667],[390,844],[430,932],[320,568],[667,375],[844,390],[932,430]]){
   const ctx=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true});
   await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
-  const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(300);
+  const pg=await ctx.newPage();await require('./scheda_prova').semina(pg);await pg.goto(APP);await pg.waitForTimeout(300);
   for(const nome of ['Panca piana','Esercizio con un nome davvero molto molto lungo per la prova']){
    await pg.evaluate(n=>{if(!_sess)startSession('g1');closeTimerFullscreen();_sess.esercizi[0].nome=n;openTimerFullscreen('ex',0);},nome);await pg.waitForTimeout(150);
    const r=await pg.evaluate(()=>{const ov=document.getElementById('rest-fs-overlay');const x=ov.querySelector('.fs-close').getBoundingClientRect();

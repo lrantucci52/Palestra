@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:375,height:667},hasTouch:true,isMobile:true});
  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
- await pg.goto(APP);await pg.waitForTimeout(400);
+ await require('./scheda_prova').semina(pg);await pg.goto(APP);await pg.waitForTimeout(400);
  await pg.evaluate(()=>{startSession('g1');updSet(0,0,'peso','20');toggleSet(0,0);openTimerFullscreen('ex',0);});await pg.waitForTimeout(300);
  const r={};
  r.touchAction=await pg.evaluate(()=>getComputedStyle(document.getElementById('rest-fs-overlay')).touchAction+' / '+getComputedStyle(document.getElementById('rest-fs-toggle')).touchAction);

@@ -24,7 +24,7 @@ ok(!(await vis('#prog-sel'))&&await E(()=>/Ancora nessun esercizio/.test(documen
 // 2. il primo giorno e il primo esercizio li crea l'utente: poi tutto ricompare
 await E(()=>{go('scheda');openGiorno('');document.getElementById('g-nome').value='Gambe';saveGiorno();});await W(400);
 const gid=await E(()=>getScheda()[0]&&getScheda()[0].id);
-await E(g=>{openEsercizio(g,'');document.getElementById('es-nome').value='Squat';_submitLock=false;saveEsercizio();},gid);await W(400);
+await E(g=>{openEsercizio(g,'');document.getElementById('es-nome').value='Squat';_setRecSel(0);_submitLock=false;saveEsercizio();},gid);await W(400);
 ok(await E(()=>getScheda().length===1&&getScheda()[0].esercizi[0].nome==='Squat'&&document.getElementById('scheda-sub').textContent==='1 giorno, 1 esercizio'),T+'primo giorno ed esercizio creati dall\'utente');
 await E(()=>{S.sessioni.push({id:'s1',schedaId:getScheda()[0].id,data:today(),durata:30,esercizi:[{esercizioId:getScheda()[0].esercizi[0].id,nome:'Squat',serie:[{peso:80,rep:'8',completata:true}]}]});save();go('storico');});await W(300);
 ok(await vis('#storico-search')&&await E(()=>document.getElementById('storico-sub').textContent==='1 allenamento'),T+'dopo il primo allenamento: Storico con ricerca e conteggio');

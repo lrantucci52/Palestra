@@ -7,7 +7,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90}}));});
- await pg.goto(APP);await pg.waitForTimeout(400);
+ await require('./scheda_prova').semina(pg);await pg.goto(APP);await pg.waitForTimeout(400);
  const E=(f,a)=>pg.evaluate(f,a),W=ms=>pg.waitForTimeout(ms);
  const vis=sel=>E(s=>{const e=document.querySelector(s);return !!e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0;},sel);
  await pg.tap('#pg-home [data-a="start-session"]');await W(500);

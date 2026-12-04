@@ -24,7 +24,7 @@ const sinkLog=async()=>{const r=await fetch(SINK+'/s/'+id);return (await r.json(
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{if(localStorage.getItem('__i'))return;localStorage.setItem('__i','1');
     localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90,ntfyTopic:'gymboard-riserva',notifMode:'gymboard'}}));});
-  await pg.goto(APP);await pg.waitForTimeout(500);
+  await require('./scheda_prova').semina(pg);await pg.goto(APP);await pg.waitForTimeout(500);
   const E=(f,a)=>pg.evaluate(f,a),W=ms=>pg.waitForTimeout(ms),last=()=>reqs[reqs.length-1]||{path:'',body:{}};
   // attende una condizione (le richieste al server vero partono in fila, una alla volta)
   const U=async(f,ms=5000)=>{for(let i=0;i<ms/100;i++){if(await f())return true;await W(100);}return false;};

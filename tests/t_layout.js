@@ -16,7 +16,7 @@ const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
         sessioni:[sess('s1','g1',40,[['e1','Panca Piana',57.5]]),sess('s0','g1',20,[['e1','Panca Piana',60],['e2','Panca Inclinata',22]]),sess('s2','g2',7,[['e6','Lat Machine',55,'Presa larga']]),sess('s3','g3',5,[['e11','Squat',120]]),sess('s4','g1',2,[['e1','Panca Piana',102.5],['e2','Panca Inclinata con manubri molto lungo',24]])],
         peso:[{data:d(30),kg:79.4},{data:d(3),kg:78.1},{data:d(0),kg:77.8}],pr:{e1:{peso:105}}}));
     });
-    await pg.goto(APP);await pg.waitForTimeout(600);
+    await require('./scheda_prova').semina(pg);await pg.goto(APP);await pg.waitForTimeout(600);
     const views=[
       ['home',()=>go('home')],['scheda',()=>go('scheda')],['storico',()=>go('storico')],
       ['progressi',()=>go('progressi')],['peso',()=>go('peso')],['peso-dal',()=>setPesoPeriodo(-1)],['progressi2',()=>go('progressi')],['volume',()=>document.querySelector('[data-ptab=volume]').click()],['frequenza',()=>document.querySelector('[data-ptab=frequenza]').click()],
