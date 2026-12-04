@@ -38,7 +38,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
   pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli`, `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
-  vuota, dati illeggibili), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
+  vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
@@ -74,7 +74,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Su `file://` il service worker non si registra (solo https o localhost): per provarlo serve http.
 
 ## Dati (memoria locale del telefono)
-- **Prima apertura: nessun contenuto d'esempio** (niente giorni/esercizi preimpostati: la scheda la crea l'utente; restano
+- **Prima apertura**: schermata di benvenuto (vedi `benvenuto` sotto), poi **nessun contenuto d'esempio** (niente giorni/esercizi preimpostati: la scheda la crea l'utente; restano
   solo le preferenze di base). Schermate vuote: Home "Crea la tua scheda", Scheda "Nessun giorno", Storico e Progressi
   senza menu/ricerca vuoti. Test: `t_primo`. I test che servono giorni ed esercizi usano `tests/scheda_prova.js`
   (la vecchia scheda d'esempio, solo per i test: `semina(pg)` prima di `goto`).
@@ -89,7 +89,15 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `homeEsercizio` (esercizio del widget "Esercizio in evidenza", chiave `esKey`), `schedaInizia` (riga "Inizia allenamento" in ogni giorno
   della Scheda) e `schedaFatti` (giorni fatti/da fare questa settimana), entrambi attivi di base; `esApriDopo`
   (`successivo`|`primo`: esercizio da aprire dopo uno finito), `backupNotifica` (spento di base), `backupGiorno` (0-6, di base 1),
-  `cardioParametri` (cardio con minuti e parametri, attivo di base).
+  `cardioParametri` (cardio con minuti e parametri, attivo di base), `benvenuto` (`true` solo alla prima apertura, quando
+  non c'e' nessun dato salvato: mostra la schermata di benvenuto `#benvenuto`, `bvMostra`/`bvFine` in `impostazioni.js`;
+  si toglie con "Crea la tua scheda" o "Salta", che salvano allo stesso modo: i campi partono dai valori di base).
+  Prima, solo se aperta dal browser (non dall'icona della Home, `_bvInstallata`): pagina "Installa" (passi secondo il telefono,
+  `_bvOs`: iPhone = Safari, Condividi, Aggiungi alla schermata Home, con l'avviso che i dati di Safari non passano all'app;
+  Android = menu del browser, Aggiungi a schermata Home/Installa app; dal computer tutti e due), senza Salta: "Ho capito" dopo 6 s (`BV_ATTESA`).
+  Poi tre pagine: come funziona (4 punti), In allenamento (recupero con le rotelle, timer in alto / a tutto schermo =
+  `fullscreenOnRest`, esercizi uno alla volta / tutti aperti = `esChiudibili`+`esChiudiAuto`), allenamenti a settimana
+  (`streakMinDays`). Solo domande comprensibili senza conoscere l'app; l'ultima apre la Scheda con "Nuovo giorno".
 - `gymboard-backup` (solo sul telefono, non nei backup): `ultimo` (ora dell'ultimo backup), `imp` (impronta dei dati
   in quel momento: se cambia ci sono "dati nuovi"), `push`/`pushEp` (ora del promemoria programmato sul server).
 

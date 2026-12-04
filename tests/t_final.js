@@ -20,6 +20,10 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   // ── 1. Primo avvio, app vuota ──
   await pg.goto(url);await W(600);
   ok(await E(()=>getScheda().length===0&&S.sessioni.length===0&&/Crea la tua scheda/.test(document.getElementById('pg-home').textContent)),'primo avvio: nessuna scheda d\'esempio (la crea l\'utente), nessuna sessione');
+  // schermata di benvenuto (prima apertura): si chiude con Salta
+  ok(await E(()=>!document.getElementById('benvenuto').hidden),'primo avvio: schermata di benvenuto');
+  await E(()=>bvVai(0));await W(200);await pg.click('#bv-salta');await W(450);
+  ok(await E(()=>document.getElementById('benvenuto').hidden&&S.settings.restTimer===90),'Salta: chiusa, valori di base');
   // da qui: una scheda di tre giorni, come se l'avesse creata l'utente
   await E(s=>{getScheda().push(...s);migrateEsDb();save();renderAll();},require('./scheda_prova').SCHEDA);   // (esercizi anche nell'elenco salvato, come creandoli)await W(300);
   ok(await E(()=>document.querySelectorAll('.wg-settimana .wk-row').length===3&&document.querySelector('.wg-settimana .wg-sub').textContent==='Da fare'),'Home: widget Allenamenti, "Da fare" con i 3 allenamenti');

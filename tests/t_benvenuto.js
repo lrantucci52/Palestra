@@ -1,0 +1,115 @@
+// Schermata di benvenuto: solo alla prima apertura (nessun dato salvato), mai a chi ha gia' dei dati.
+// Tre pagine (come funziona, allenamento, allenamenti a settimana); "Crea la tua scheda" salva e apre il primo giorno, "Salta" (in ogni pagina) chiude.
+const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
+const {chromium}=require('playwright');const fs=require('fs');
+const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
+let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
+(async()=>{const b=await chromium.launch();
+async function apri(theme,w,init){
+  const ctx=await b.newContext({viewport:{width:w,height:w===320?568:844},colorScheme:theme});
+  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
+  if(init)await ctx.addInitScript(init);
+  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  await pg.goto(APP);await pg.waitForTimeout(800);return {ctx,pg,errs};
+}
+const visBv=pg=>pg.evaluate(()=>{const e=document.getElementById('benvenuto');return !e.hidden&&e.classList.contains('on');});
+for(const theme of ['dark','light'])for(const w of [390,320]){
+  const T=theme+' '+w+': ';
+  // 1. prima apertura: si vede, niente esce dallo schermo, i pulsanti si raggiungono
+  let {ctx,pg,errs}=await apri(theme,w);
+  ok(await visBv(pg),T+'prima apertura: schermata di benvenuto');
+  // 0. nel browser, prima di tutto: come installarla; non si salta, "Ho capito" dopo 6 secondi
+  ok(await pg.evaluate(()=>_bvN===-1&&document.querySelector('.bv-pg.on').dataset.n==='-1'&&/Safari/.test(document.querySelector('.bv-pg.on').textContent)&&/Aggiungi alla schermata Home/.test(document.querySelector('.bv-pg.on').textContent)),T+'pagina "Installa" per prima (Safari, Condividi, Aggiungi alla schermata Home)');
+  ok(await pg.evaluate(()=>{const b=document.getElementById('bv-avanti');return b.disabled&&/^Ho capito \(\d\)$/.test(b.textContent)&&getComputedStyle(document.getElementById('bv-salta')).visibility==='hidden'&&getComputedStyle(document.querySelector('.bv-dots')).visibility==='hidden';}),T+'senza Salta e pallini, "Ho capito" bloccato con i secondi');
+  await pg.screenshot({path:__dirname+'/out/benvenuto-installa-'+theme+'-'+w+'.png'});
+  if(theme==='dark'&&w===390){
+    await pg.evaluate(()=>bvAvanti());await pg.waitForTimeout(200);
+    ok(await pg.evaluate(()=>_bvN===-1),T+'prima dei 6 secondi non si va avanti');
+    await pg.waitForTimeout(6300);
+    ok(await pg.evaluate(()=>{const b=document.getElementById('bv-avanti');return !b.disabled&&b.textContent==='Ho capito';}),T+'dopo 6 secondi: "Ho capito"');
+    await pg.click('#bv-avanti');await pg.waitForTimeout(350);
+  }else await pg.evaluate(()=>bvVai(0));
+  ok(await pg.evaluate(()=>_bvN===0&&getComputedStyle(document.getElementById('bv-salta')).visibility==='visible'),T+'poi "Come funziona", con Salta');
+  ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.bv-sc').scrollWidth<=document.querySelector('.bv-sc').clientWidth),T+'niente fuori schermo di lato');
+  ok(await pg.evaluate(()=>[...document.querySelectorAll('.bv-bt button')].every(x=>{const r=x.getBoundingClientRect();return r.bottom<=innerHeight&&r.height>=44;})),T+'Inizia e Salta visibili e grandi a sufficienza');
+  await pg.screenshot({path:__dirname+'/out/benvenuto-'+theme+'-'+w+'.png'});
+  ok(await pg.evaluate(()=>{const r=document.getElementById('bv-salta').getBoundingClientRect();return r.top>=0&&r.height>=44;}),T+'"Salta" in alto, raggiungibile');
+  if(w===390){
+    // 2. tre pagine: Continua / Indietro; le scelte restano tornando indietro; Inizia salva
+    await pg.click('#bv-avanti');await pg.waitForTimeout(350);
+    ok(await pg.evaluate(()=>_bvN===1&&document.querySelector('.bv-pg.on').dataset.n==='1'&&document.querySelectorAll('.bv-dots i.on').length===1),T+'Continua: pagina Allenamento');
+    await pg.click('#bv-rest');await pg.waitForTimeout(400);
+    ok(await pg.evaluate(()=>document.getElementById('tpick').classList.contains('open')),T+'il recupero si sceglie con le rotelle (sopra il benvenuto)');
+    await pg.evaluate(()=>{_tpVai(document.getElementById('tp-m'),2,false);_tpVai(document.getElementById('tp-s'),0,false);});
+    await pg.click('#tpick [data-tp="ok"]');await pg.waitForTimeout(300);
+    ok(await pg.evaluate(()=>document.querySelector('.bv-fsopt[data-fs="0"]').getAttribute('aria-checked')==='true'&&document.querySelector('.bv-esopt[data-es="1"]').getAttribute('aria-checked')==='true'),T+'di base: timer in alto, esercizi uno alla volta');
+    await pg.click('.bv-fsopt[data-fs="1"]');await pg.click('.bv-esopt[data-es="0"]');await pg.waitForTimeout(100);
+    ok(await pg.evaluate(()=>document.querySelectorAll('.bv-fsopt.on').length===1&&document.querySelectorAll('.bv-esopt.on').length===1),T+'una sola scelta per gruppo');
+    await pg.click('#bv-avanti');await pg.waitForTimeout(350);
+    ok(await pg.evaluate(()=>document.getElementById('bv-avanti').textContent==='Crea la tua scheda'&&document.querySelector('.bv-opt[data-v="3"]').getAttribute('aria-checked')==='true'),T+'ultima pagina: 3 a settimana spuntato, pulsante "Crea la tua scheda"');
+    await pg.click('#bv-ind');await pg.waitForTimeout(350);
+    ok(await pg.evaluate(()=>_bvN===1&&minSecVal('bv-rest')===120&&document.querySelector('.bv-fsopt.on').dataset.fs==='1'),T+'Indietro: le scelte restano');
+    await pg.click('#bv-avanti');await pg.waitForTimeout(350);
+    await pg.click('.bv-opt[data-v="4"]');
+    ok(await pg.evaluate(()=>document.querySelectorAll('.bv-gopt[aria-checked="true"]').length===1&&document.querySelector('.bv-gopt.on').dataset.v==='4'),T+'una sola scelta spuntata (4)');
+    await pg.screenshot({path:__dirname+'/out/benvenuto-'+theme+'-settimana.png'});
+    await pg.click('#bv-avanti');await pg.waitForTimeout(700);
+    ok(!(await visBv(pg))&&await pg.evaluate(()=>document.getElementById('benvenuto').hidden),T+'"Crea la tua scheda" chiude la schermata');
+    ok(await pg.evaluate(()=>curPage==='scheda'&&document.getElementById('mo-giorno').classList.contains('open')),T+'e apre la Scheda con il foglio "Nuovo giorno"');
+    await pg.evaluate(()=>closeMo());await pg.waitForTimeout(300);
+    const st=await pg.evaluate(()=>{const d=JSON.parse(localStorage.getItem('gymboard-v1'));const s=d.settings;return {r:s.restTimer,g:s.streakMinDays,f:'benvenuto' in s,lp:_lastPreset,fs:s.fullscreenOnRest,c:s.esChiudibili,a:s.esChiudiAuto};});
+    ok(st.r===120&&st.lp===120,T+'recupero 2:00 salvato e usato dal timer');
+    ok(st.fs===true&&st.c===false,T+'timer a tutto schermo e esercizi tutti aperti salvati');
+    ok(st.g===4,T+'4 allenamenti a settimana salvati');
+    ok(!st.f,T+'segno del benvenuto tolto');
+    await pg.evaluate(()=>{S=null;load();bvMostra();});await pg.waitForTimeout(300);
+    ok(!(await visBv(pg)),T+'alla riapertura non ricompare');
+  }else{
+    // 3. Salta (anche da una pagina interna): valori di base
+    for(let n=0;n<3;n++){await pg.evaluate(n=>bvVai(n),n);await pg.waitForTimeout(350);
+      ok(await pg.evaluate(()=>{const sc=document.querySelector('.bv-sc');return sc.scrollWidth<=sc.clientWidth;}),T+'pagina '+(n+1)+': niente fuori schermo di lato');}
+    await pg.evaluate(()=>bvVai(1));await pg.waitForTimeout(300);
+    await pg.click('#bv-salta');await pg.waitForTimeout(500);
+    const st=await pg.evaluate(()=>{const d=JSON.parse(localStorage.getItem('gymboard-v1'));const s=d.settings;return {r:s.restTimer,g:s.streakMinDays,f:'benvenuto' in s,fs:s.fullscreenOnRest,c:s.esChiudibili!==false,a:s.esChiudiAuto!==false};});
+    ok(!(await visBv(pg))&&st.r===90&&st.g===3&&!st.f&&st.fs===false&&st.c&&st.a,T+'Salta: chiude e tiene i valori di base');
+  }
+  ok(errs.length===0,T+'nessun errore JS '+errs.join('|'));
+  await ctx.close();
+}
+// 4. chi ha gia' dei dati (anche vecchi, senza programmi) non la vede
+for(const [nome,dati] of [['dati attuali',{programmi:[{id:'p1',nome:'Mio',scheda:[]}],programmaAttivoId:'p1',sessioni:[],settings:{restTimer:60}}],['dati vecchi',{scheda:[],sessioni:[],settings:{restTimer:60}}]]){
+  const ctx=await b.newContext({viewport:{width:390,height:844}});
+  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
+  await ctx.addInitScript(d=>{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('gymboard-v1',JSON.stringify(d));}},dati);
+  const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
+  ok(!(await visBv(pg))&&await pg.evaluate(()=>!('benvenuto' in S.settings)),'utente con '+nome+': nessun benvenuto');
+  ok(await pg.evaluate(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return !!e&&!e.closest('#benvenuto')&&getComputedStyle(document.getElementById('benvenuto')).display==='none';}),'utente con '+nome+': la schermata nascosta non copre i tocchi');
+  await ctx.close();
+}
+// 4b. app aperta dall'icona della Home: niente pagina "Installa", si parte da "Come funziona"
+{const ctx=await b.newContext({viewport:{width:390,height:844}});
+  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
+  await ctx.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{get:()=>true});});
+  const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
+  ok(await visBv(pg)&&await pg.evaluate(()=>_bvN===0&&!document.getElementById('benvenuto').classList.contains('inst')),'app installata: subito "Come funziona", senza pagina Installa');
+  await ctx.close();}
+// 4c. passi dell'installazione secondo il telefono: iPhone (Safari) o Android (menu del browser); dal computer tutti e due
+for(const [nome,ua,ios,and] of [['iPhone','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',true,false],
+  ['Android','Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',false,true],['computer',null,true,true]]){
+  for(const theme of ['dark','light']){
+  const ctx=await b.newContext({viewport:{width:390,height:844},colorScheme:theme,...(ua?{userAgent:ua}:{})});
+  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
+  const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
+  const v=await pg.evaluate(()=>{const s=q=>{const e=document.querySelector(q);return !!e&&e.offsetParent!==null;};return {ios:s('.bv-ios'),and:s('.bv-and'),lab:s('.bv-os'),h:s('.bv-ios-h')};});
+  ok(v.ios===ios&&v.and===and&&v.lab===(ios&&and)&&v.h===ios,theme+' '+nome+': passi '+(ios&&and?'per iPhone e Android, con il nome sopra':ios?'solo per iPhone':'solo per Android (niente Safari, niente avviso sui dati)'));
+  ok(await pg.evaluate(()=>{const sc=document.querySelector('.bv-sc');return sc.scrollWidth<=sc.clientWidth;}),theme+' '+nome+': niente fuori schermo di lato');
+  await pg.screenshot({path:__dirname+'/out/benvenuto-installa-'+nome+'-'+theme+'.png'});
+  await ctx.close();}
+}
+// 5. dati illeggibili: niente benvenuto (si ripara, non e' una prima apertura)
+{const ctx=await b.newContext({viewport:{width:390,height:844}});
+  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
+  await ctx.addInitScript(()=>{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('gymboard-v1','{rotto');}});
+  const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
+  ok(!(await visBv(pg)),'dati illeggibili: nessun benvenuto');await ctx.close();}
+console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log(out.join('\n'));console.log('INTERROTTO',e.message);process.exit(1);});
