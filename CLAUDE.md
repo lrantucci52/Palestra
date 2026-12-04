@@ -92,8 +92,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `cardioParametri` (cardio con minuti e parametri, attivo di base), `benvenuto` (`true` solo alla prima apertura, quando
   non c'e' nessun dato salvato: mostra la schermata di benvenuto `#benvenuto`, `bvMostra`/`bvFine` in `impostazioni.js`;
   si toglie con "Crea la tua scheda" o "Salta", che salvano allo stesso modo: i campi partono dai valori di base).
-  Prima, solo se aperta dal browser (non dall'icona della Home, `_bvInstallata`): pagina "Installa" (Safari, Condividi,
-  Aggiungi alla schermata Home; i dati del browser non passano all'app), senza Salta: "Ho capito" dopo 6 s (`BV_ATTESA`).
+  Prima, solo se aperta dal browser (non dall'icona della Home, `_bvInstallata`): pagina "Installa" (passi secondo il telefono,
+  `_bvOs`: iPhone = Safari, Condividi, Aggiungi alla schermata Home, con l'avviso che i dati di Safari non passano all'app;
+  Android = menu del browser, Aggiungi a schermata Home/Installa app; dal computer tutti e due), senza Salta: "Ho capito" dopo 6 s (`BV_ATTESA`).
   Poi tre pagine: come funziona (4 punti), In allenamento (recupero con le rotelle, timer in alto / a tutto schermo =
   `fullscreenOnRest`, esercizi uno alla volta / tutti aperti = `esChiudibili`+`esChiudiAuto`), allenamenti a settimana
   (`streakMinDays`). Solo domande comprensibili senza conoscere l'app; l'ultima apre la Scheda con "Nuovo giorno".

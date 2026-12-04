@@ -93,6 +93,19 @@ for(const [nome,dati] of [['dati attuali',{programmi:[{id:'p1',nome:'Mio',scheda
   const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
   ok(await visBv(pg)&&await pg.evaluate(()=>_bvN===0&&!document.getElementById('benvenuto').classList.contains('inst')),'app installata: subito "Come funziona", senza pagina Installa');
   await ctx.close();}
+// 4c. passi dell'installazione secondo il telefono: iPhone (Safari) o Android (menu del browser); dal computer tutti e due
+for(const [nome,ua,ios,and] of [['iPhone','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',true,false],
+  ['Android','Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',false,true],['computer',null,true,true]]){
+  for(const theme of ['dark','light']){
+  const ctx=await b.newContext({viewport:{width:390,height:844},colorScheme:theme,...(ua?{userAgent:ua}:{})});
+  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
+  const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
+  const v=await pg.evaluate(()=>{const s=q=>{const e=document.querySelector(q);return !!e&&e.offsetParent!==null;};return {ios:s('.bv-ios'),and:s('.bv-and'),lab:s('.bv-os'),h:s('.bv-ios-h')};});
+  ok(v.ios===ios&&v.and===and&&v.lab===(ios&&and)&&v.h===ios,theme+' '+nome+': passi '+(ios&&and?'per iPhone e Android, con il nome sopra':ios?'solo per iPhone':'solo per Android (niente Safari, niente avviso sui dati)'));
+  ok(await pg.evaluate(()=>{const sc=document.querySelector('.bv-sc');return sc.scrollWidth<=sc.clientWidth;}),theme+' '+nome+': niente fuori schermo di lato');
+  await pg.screenshot({path:__dirname+'/out/benvenuto-installa-'+nome+'-'+theme+'.png'});
+  await ctx.close();}
+}
 // 5. dati illeggibili: niente benvenuto (si ripara, non e' una prima apertura)
 {const ctx=await b.newContext({viewport:{width:390,height:844}});
   await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));

@@ -822,7 +822,8 @@ function installPWA(){
 }
 // ══════════════════════════════════════════
 // BENVENUTO — solo alla prima apertura (S.settings.benvenuto, messo da load() quando non c'e' nessun dato).
-// Prima di tutto, solo se aperta dal browser (non dall'icona sulla Home): come installarla. Non si salta: "Ho capito"
+// Prima di tutto, solo se aperta dal browser (non dall'icona sulla Home): come installarla (passi per iPhone o
+// Android secondo il telefono, tutti e due dal computer). Non si salta: "Ho capito"
 // si attiva dopo 6 secondi (BV_ATTESA). Poi pagina 0: come funziona; 1: in allenamento (recupero, timer in alto o a tutto schermo, esercizi uno alla volta
 // o tutti aperti); 2: allenamenti a settimana.
 // Solo domande a cui si risponde senza conoscere l'app: il resto ha gia' valori di base sensati (Impostazioni).
@@ -832,6 +833,12 @@ function installPWA(){
 var _bvN=0,_bvG=3,_bvFsOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=3,BV_ATTESA=6;
 // app aperta dall'icona della schermata Home (iPhone: navigator.standalone; altri: display-mode)
 function _bvInstallata(){try{return window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;}catch(e){return false;}}
+// sistema del telefono, per i passi dell'installazione: 'ios', 'and' (Android) o '' (computer: si vedono tutti e due)
+function _bvOs(){
+  var ua=navigator.userAgent||'';
+  if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1))return 'ios';
+  return /Android/i.test(ua)?'and':'';
+}
 function bvMostra(){
   var el=document.getElementById('benvenuto');if(!el||!S.settings||S.settings.benvenuto!==true)return;
   var st=S.settings;
@@ -848,6 +855,7 @@ function _bvInst(){
   _bvN=-1;
   var el=document.getElementById('benvenuto'),b=document.getElementById('bv-avanti'),t=BV_ATTESA;
   el.classList.add('inst');
+  var os=_bvOs();el.classList.toggle('os-ios',os==='ios');el.classList.toggle('os-and',os==='and');
   document.querySelectorAll('#benvenuto .bv-pg').forEach(function(p){p.classList.toggle('on',p.dataset.n==='-1');});
   var conta=function(){
     if(t>0){b.disabled=true;b.textContent='Ho capito ('+t+')';t--;_bvAtt=setTimeout(conta,1000);}
