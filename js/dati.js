@@ -40,16 +40,30 @@ function load(){
   }catch(err){
     // dati salvati illeggibili: prima di ripartire se ne tiene una copia a parte (il prossimo salvataggio li
     // sovrascriverebbe), cosi' restano recuperabili
-    try{var _raw=localStorage.getItem(KEY);if(_raw&&!localStorage.getItem(KEY+'-guasto'))localStorage.setItem(KEY+'-guasto',_raw);}catch(e){}
+    // Se la copia non si puo' fare (memoria piena) l'originale NON si sovrascrive: nessun salvataggio finche' la copia
+    // non riesce (si riprova a ogni salvataggio) o finche' non si sceglie Cancella tutti i dati.
+    _guastoDaCopiare=!_copiaGuasto();
     S={programmi:[{id:'p1',nome:'Programma 1',scheda:[]}],programmaAttivoId:'p1',sessioni:[],peso:[],pr:{},esDb:[],presaDb:[],
       settings:{restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false,streakMinDays:3,timerVolume:1}};
     S.scheda=getScheda();
-    setTimeout(function(){if(typeof ping==='function')ping('I dati salvati non si leggono: ne \u00e8 stata tenuta una copia a parte','err');},800);
+    setTimeout(function(){if(typeof ping==='function')ping(_guastoDaCopiare?'I dati salvati non si leggono e la memoria \u00e8 piena: restano com\u2019erano, niente verr\u00e0 salvato sopra':
+      'I dati salvati non si leggono: ne \u00e8 stata tenuta una copia a parte','err');},800);
   }
+}
+// Copia dei dati illeggibili in KEY-guasto (una sola volta: una copia gia' fatta non si sovrascrive). true = al sicuro.
+var _guastoDaCopiare=false;
+function _copiaGuasto(){
+  try{var _raw=localStorage.getItem(KEY);if(_raw&&!localStorage.getItem(KEY+'-guasto'))localStorage.setItem(KEY+'-guasto',_raw);return true;}
+  catch(e){return false;}
 }
 // Restituisce true se i dati sono stati scritti davvero (false: memoria piena, navigazione privata...)
 function save(){
   if(typeof _azzerato!=='undefined'&&_azzerato)return false;   // dati appena cancellati (Impostazioni › Backup): si sta ricaricando
+  // dati illeggibili non ancora copiati a parte: non si scrive sopra (si riprova la copia)
+  if(_guastoDaCopiare){
+    if(!_copiaGuasto()){_saveErrAt=Date.now();ping('Memoria piena: i dati non sono stati salvati. I vecchi dati illeggibili restano com\u2019erano','err');return false;}
+    _guastoDaCopiare=false;
+  }
   try{
     if(!S.schemaVersion)S.schemaVersion=3;
     _dataVer++;

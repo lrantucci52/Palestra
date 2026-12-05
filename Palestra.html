@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=38"/>
-<link rel="stylesheet" href="css/02-layout.css?v=38"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=38"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=38"/>
-<link rel="stylesheet" href="css/05-timer.css?v=38"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=38"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=38"/>
+<link rel="stylesheet" href="css/01-tema.css?v=39"/>
+<link rel="stylesheet" href="css/02-layout.css?v=39"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=39"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=39"/>
+<link rel="stylesheet" href="css/05-timer.css?v=39"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=39"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=39"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -317,7 +317,7 @@
     <div class="sh-h"><button class="sh-l" data-a="close-mo">Indietro</button><div class="sh-t">Allenamento finito</div><button class="sh-r" data-a="save-session">Salva</button></div>
     <div id="session-end-summary"></div>
     <div class="fl" style="margin-top:18px"><label class="flb" for="session-note">Note</label>
-      <textarea class="fta" id="session-note" placeholder="Come ti sei sentito, cosa ricordare la prossima volta"></textarea>
+      <textarea class="fta" id="session-note" oninput="if(_sess)_sess.note=this.value" onchange="quickSaveSession()" placeholder="Come ti sei sentito, cosa ricordare la prossima volta"></textarea>
     </div>
   </div>
 </div>
@@ -568,7 +568,7 @@
 <!-- Password del backup (nuova o per aprire un backup protetto) -->
 <div class="mo" id="mo-bkpw" role="dialog" aria-modal="true" aria-labelledby="bkpw-title">
   <div class="mb2">
-    <div class="sh-h"><button class="sh-l" type="button" onclick="_bkPwChiudi()">Annulla</button><div class="sh-t" id="bkpw-title">Password del backup</div><button class="sh-r" type="button" id="bkpw-ok" onclick="_bkPwOk()">Salva</button></div>
+    <div class="sh-h"><button class="sh-l" type="button" onclick="_bkPwChiudi()">Annulla</button><div class="sh-t" id="bkpw-title">Password</div><button class="sh-r" type="button" id="bkpw-ok" onclick="_bkPwOk()">Salva</button></div>
     <div class="fl"><label class="flb" for="bkpw-1" id="bkpw-1-l">Nuova password</label>
       <input type="password" class="fi" id="bkpw-1" autocomplete="new-password" onkeydown="if(event.key==='Enter')_bkPwOk()">
     </div>
@@ -742,16 +742,16 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=38"></script>
-<script src="js/dati.js?v=38"></script>
-<script src="js/home.js?v=38"></script>
-<script src="js/scheda.js?v=38"></script>
-<script src="js/storico.js?v=38"></script>
-<script src="js/progressi.js?v=38"></script>
-<script src="js/allenamento.js?v=38"></script>
-<script src="js/circuiti.js?v=38"></script>
-<script src="js/recupero.js?v=38"></script>
-<script src="js/impostazioni.js?v=38"></script>
-<script src="js/avvio.js?v=38"></script>
+<script src="js/utils.js?v=39"></script>
+<script src="js/dati.js?v=39"></script>
+<script src="js/home.js?v=39"></script>
+<script src="js/scheda.js?v=39"></script>
+<script src="js/storico.js?v=39"></script>
+<script src="js/progressi.js?v=39"></script>
+<script src="js/allenamento.js?v=39"></script>
+<script src="js/circuiti.js?v=39"></script>
+<script src="js/recupero.js?v=39"></script>
+<script src="js/impostazioni.js?v=39"></script>
+<script src="js/avvio.js?v=39"></script>
 </body>
 </html>

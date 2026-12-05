@@ -413,6 +413,8 @@ function restPreset(sec){
     updateExTimerDisplay(k);updateRestBar();_updateRestFullscreen();
     return;
   }
+  // recupero libero in corso: continua, con il nuovo tempo (come per quello di un esercizio)
+  if(_restRunning){_restSec=sec;_restTotal=sec;_restEndTime=Date.now()+sec*1000;updateRestBar();return;}
   _restSec=sec;_restTotal=sec;
   clearInterval(_restInterval);_restInterval=null;_restRunning=false;
   updateRestBar();

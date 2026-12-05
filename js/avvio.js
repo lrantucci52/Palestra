@@ -147,7 +147,8 @@ document.addEventListener('keydown',function(e){
   if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('role')==='button'){e.preventDefault();e.target.click();return;}
   // Esc chiude sempre il foglio aperto, anche mentre si scrive in un campo
   if(e.key==='Escape'){var _mo=document.querySelector('.mo.open');if(_mo){e.preventDefault();closeMo();return;}}
-  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
+  // nei campi e sui pulsanti (es. Fine) Invio e Spazio fanno la loro cosa normale
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||e.target.tagName==='BUTTON')return;
   // Esc senza modal aperto
   if(e.key==='Escape'){if(document.body.classList.contains('home-edit'))homeEdit(false);else closeMo();return;}
   // Space = play/pause rest timer (solo in sessione)
