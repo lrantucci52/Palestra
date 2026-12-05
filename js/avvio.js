@@ -58,9 +58,9 @@ document.addEventListener('click',function(e){
     else if(a==='save-esercizio'){saveEsercizio();}
     else if(a==='del-esercizio'){delEsercizio(id);}
     else if(a==='start-session'){startSession(id);}
-    else if(a==='toggle-set'){toggleSet(+btn.dataset.ei,+btn.dataset.si);}
-    else if(a==='toggle-drop'){toggleDrop(+btn.dataset.ei,+btn.dataset.si,+btn.dataset.di);}
-    else if(a==='toggle-warmup'){toggleWarmupSet(+btn.dataset.ei,+btn.dataset.wi);}
+    else if(a==='toggle-set'){if(!_autoAppena('s:'+btn.dataset.ei+':'+btn.dataset.si))toggleSet(+btn.dataset.ei,+btn.dataset.si);}
+    else if(a==='toggle-drop'){if(!_autoAppena('d:'+btn.dataset.ei+':'+btn.dataset.si+':'+btn.dataset.di))toggleDrop(+btn.dataset.ei,+btn.dataset.si,+btn.dataset.di);}
+    else if(a==='toggle-warmup'){if(!_autoAppena('w:'+btn.dataset.ei+':'+btn.dataset.wi))toggleWarmupSet(+btn.dataset.ei,+btn.dataset.wi);}
     else if(a==='add-set'){addSet(+btn.dataset.ei);}
     else if(a==='end-session'){endSession();}
     else if(a==='cancel-session'){cancelSession();}
@@ -141,6 +141,7 @@ try{_initTheme();}catch(e){console.error('theme init:',e);}
 try{_initPWA();}catch(e){console.error('pwa init:',e);}
 try{_pushRefresh();}catch(e){console.error('push init:',e);}
 try{bvMostra();}catch(e){console.error('benvenuto:',e);}
+try{_initAutoSpunta();}catch(e){console.error('spunta automatica:',e);}
 // ── Keyboard shortcuts ──
 document.addEventListener('keydown',function(e){
   // Righe e voci "a pulsante": Invio/Spazio come un tocco

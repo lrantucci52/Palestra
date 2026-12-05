@@ -79,7 +79,11 @@ function startSession(gId,_nuovo){
     const esercizi=[];_giriAperti={};if(_tempo){clearInterval(_tempo.iv);_tempo=null;}
     // un esercizio con i pesi (anche dentro un circuito: circ = dati del circuito, serie = giri)
     var _unEs=function(e,circ){
-      const _hist=esHistory(e.id,e.nome,e.presa);
+      // storico di questo programma (record, "Obiettivo raggiunto"); per "Ultima volta" e i numeri in grigio, se qui
+      // l'esercizio non e' mai stato fatto, quello degli altri programmi (stesso nome e presa): solo la prima volta
+      const _histP=esHistory(e.id,e.nome,e.presa);
+      const _altri=_histP.length?null:esHistoryAltri(e.nome,e.presa);
+      const _hist=_altri&&_altri.length?_altri:_histP;
       const _lastPerf=lastEsPerf(_hist);
       const lastSerie=_lastPerf?_lastPerf.serie:[];
       const series=[];
@@ -104,8 +108,9 @@ function startSession(gId,_nuovo){
         esercizioId:e.id,nome:e.nome,presa:e.presa||'',
         target:{serie:e.serie,rep:e.rep,repMode:e.repMode||'uniform'},
         lastSerie:lastSerie,lastData:_lastPerf?_lastPerf.data:'',lastPesi:_lastPesi,serie:series,
-        recordKg:Math.max(esRecordKg(_hist),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0),
-        canIncrease:_canIncrease(e,_lastPerf),nota:e.note||'',recupero:e.recupero||0,corpoLibero:!!e.corpoLibero,
+        lastProg:_hist===_altri&&_lastPerf?_progDi(_lastPerf.schedaId):'',
+        recordKg:Math.max(esRecordKg(_histP),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0),
+        canIncrease:_hist===_histP?_canIncrease(e,_lastPerf):'',nota:e.note||'',recupero:e.recupero||0,corpoLibero:!!e.corpoLibero,
         supersetGroup:e.supersetGroup||'',
         contrPeak:e.contrPeak||false,
         contrPeakConfig:e.contrPeakConfig||null,
@@ -247,7 +252,8 @@ function exerciseHTML(e,ei){
   var _last=(e.lastSerie||[]).filter(function(s){return s&&(+s.peso>0||+s.rep>0);});
   // Ultima volta: una casella grande per serie, leggibile al volo tra una serie e l'altra
   if(_last.length){
-    html+='<div class="ultima"><div class="ultima-h">Ultima volta'+(e.lastData?'<span> \u00B7 '+relDate(e.lastData)+'</span>':'')+'</div>'+
+    html+='<div class="ultima"><div class="ultima-h">Ultima volta'+(e.lastData?'<span> \u00B7 '+relDate(e.lastData)+'</span>':'')+
+      (e.lastProg?'<span> \u00B7 '+esc(e.lastProg)+'</span>':'')+'</div>'+
       '<div class="ultima-v">'+_last.map(function(s){return '<span class="ultima-c">'+(e.corpoLibero&&!(s.peso>0)?esc(s.rep||'\u2013')+'<i> rip.</i>':(s.peso>0?_kgTesto(s.peso,e.corpoLibero):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013'))+'</span>';}).join('')+'</div>'+
       (e.lastContrPeak?'<div class="ultima-n">Con contrazione di picco di '+esc(e.lastContrPeakSec)+' s</div>':'')+'</div>';
   } else {
@@ -620,6 +626,42 @@ function toggleSet(ei,si,force){
   // recupero dell'esercizio (parte da solo quando il giro e' completo; se la serie ha drop, dopo l'ultimo drop)
   else if(s.completata)_avviaRecuperoDopo(ei,si);
 }
+// ── Spunta automatica (Impostazioni › Allenamento, spenta di base: autoSpunta===true) ──
+// Una serie (o riscaldamento, o drop) si segna da sola quando ha peso e ripetizioni E la tastiera si chiude: finche'
+// si passa da un campo all'altro si aspetta (scrivendo "10" non scatta all'"1"). A corpo libero bastano le ripetizioni
+// (il peso e' facoltativo). Esercizi a tempo e cardio: mai. Mai valori scritti al posto dell'utente.
+var _autoPend={},_autoFatte={};
+function _autoOn(){return !!(S.settings&&S.settings.autoSpunta===true);}
+// campo cambiato (evento change: alla fine della scrittura) -> riga da controllare alla chiusura della tastiera
+function _autoSegna(el){
+  if(!_autoOn()||!_sess||!el||!el.closest)return;
+  var r=el.closest('.set-row-swipe, .wu-row, .drop-row');if(r&&r.id)_autoPend[r.id]=1;
+}
+function _autoPronta(x,cl){return !!x&&!x.completata&&(cl||+x.peso>0)&&parseFloat(x.rep)>0;}
+function _autoControlla(){
+  var ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;   // tastiera ancora aperta su un altro campo: si aspetta
+  var ids=Object.keys(_autoPend);_autoPend={};
+  if(!_autoOn()||!_sess)return;
+  ids.forEach(function(id){
+    var m=/^(set|wu|drop)-row-(\d+)-(\d+)(?:-(\d+))?$/.exec(id);if(!m)return;
+    var ei=+m[2],a=+m[3],e=_sess&&_sess.esercizi[ei];if(!e||isCardio(e)||e.modo==='tempo')return;
+    var cl=!!e.corpoLibero;
+    if(m[1]==='set'){if(_autoPronta(e.serie[a],cl)){_autoFatte['s:'+ei+':'+a]=Date.now();toggleSet(ei,a);}}
+    else if(m[1]==='wu'){if(_autoPronta(e.warmupSerie&&e.warmupSerie[a],cl)){_autoFatte['w:'+ei+':'+a]=Date.now();toggleWarmupSet(ei,a);}}
+    else{var s=e.serie[a];if(s&&s.completata&&_autoPronta(s.drops&&s.drops[+m[4]],cl)){_autoFatte['d:'+ei+':'+a+':'+m[4]]=Date.now();toggleDrop(ei,a,+m[4]);}}
+  });
+}
+// tocco sulla spunta subito dopo la spunta automatica della stessa serie (il tocco stesso ha chiuso la tastiera):
+// la serie resta segnata, il tocco non la toglie
+function _autoAppena(k){var t=_autoFatte[k];delete _autoFatte[k];return !!t&&Date.now()-t<1000;}
+function _initAutoSpunta(){
+  document.addEventListener('change',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('set-inp')&&t.closest('#pg-session'))_autoSegna(t);},true);
+  document.addEventListener('focusout',function(e){
+    var t=e.target;if(!t||!t.closest||!t.closest('#pg-session'))return;
+    setTimeout(_autoControlla,60);
+  },true);
+}
 // ══════════════════════════════════════════
 // FINE SESSIONE
 // ══════════════════════════════════════════
@@ -726,7 +768,7 @@ function saveSession(){
   rec.note=(noteEl&&noteEl.value.trim())||'';
   if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
   var _prMsg=typeof _newPRs!=='undefined'&&_newPRs.length?(_newPRs.length===1?', 1 nuovo record':', '+_newPRs.length+' nuovi record'):'';
-  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
+  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
   S.sessioni.push(rec);
   if(!save()){
     S.sessioni.length=_prima.n;S.programmi=JSON.parse(_prima.programmi);S.pr=JSON.parse(_prima.pr);S.scheda=getScheda();

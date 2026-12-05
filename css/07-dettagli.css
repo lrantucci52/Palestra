@@ -257,8 +257,9 @@
 .bv{position:fixed;inset:0;z-index:1200;background:var(--sheet);display:flex;flex-direction:column;opacity:0;transition:opacity .3s;}
 .bv.on{opacity:1;}
 .bv[hidden]{display:none;}
-.bv-sc{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;padding:calc(var(--safe-t) + 44px) 20px 16px;
-  width:100%;max-width:520px;margin:0 auto;}
+/* l'area che scorre comincia sotto "Salta" (margine, non spazio interno): scorrendo, il testo non passa sotto al pulsante */
+.bv-sc{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;margin-top:calc(var(--safe-t) + 44px);padding:0 20px 16px;
+  width:100%;max-width:520px;margin-left:auto;margin-right:auto;}
 .bv-pg{display:none;}
 .bv-pg.on{display:block;animation:bvIn .3s ease;}
 @keyframes bvIn{from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:none;}}
@@ -286,7 +287,7 @@
 .bv-dots i.on{background:var(--tx);}
 .bv-nota{font-size:12px;color:var(--mu);text-align:center;}
 body.bv-on{overflow:hidden;}
-@media (max-width:340px){.bv-sc{padding-top:calc(var(--safe-t) + 24px);}.bv-t{font-size:26px;}.bv-ic{width:60px;height:60px;border-radius:14px;margin-bottom:12px;}
+@media (max-width:340px){.bv-t{font-size:26px;}.bv-ic{width:60px;height:60px;border-radius:14px;margin-bottom:12px;}
   .bv-s{margin-bottom:20px;}.bv-ps{gap:16px;}.bv .cell-t{font-size:16px;}}
 .bv-top{position:absolute;top:calc(var(--safe-t) + 2px);right:12px;z-index:2;}
 .bv-top .btn-tx{padding:0 8px;}
@@ -294,7 +295,7 @@ body.bv-on{overflow:hidden;}
 .bv-rest .ms-btn{font-size:34px;font-weight:600;min-height:58px;padding:0 26px;border-radius:14px;}
 .bv-hc{text-align:center;margin:0 10px 26px;}
 .bv-lb{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.02em;margin:0 14px 7px;}
-.bv-fsopt .cell-t,.bv-fsopt .cell-s,.bv-esopt .cell-t,.bv-esopt .cell-s{display:block;}
+.bv-fsopt .cell-t,.bv-fsopt .cell-s,.bv-esopt .cell-t,.bv-esopt .cell-s,.bv-spopt .cell-t,.bv-spopt .cell-s{display:block;}
 .bv-lb+.cells+.bv-lb{margin-top:24px;}
 /* Benvenuto, pagina "Installa" (solo nel browser): non si salta, si legge */
 .bv.inst .bv-top,.bv.inst .bv-dots,.bv.inst .bv-ind,.bv.inst .bv-nota{visibility:hidden;}

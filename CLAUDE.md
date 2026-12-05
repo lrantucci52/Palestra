@@ -41,7 +41,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
-  rovinato, numeri delle righe su una riga), `t_report` (correzioni v39: password e backup con memoria piena, Cancella tutti i
+  rovinato, numeri delle righe su una riga), `t_spunta` (spunta automatica, ultima volta da altri programmi), `t_report` (correzioni v39: password e backup con memoria piena, Cancella tutti i
   dati che dice il vero, bozza non sovrascritta/salvata due volte, stesso giorno, obiettivo, massimale, CSV), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
@@ -93,7 +93,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `homeEsercizio` (esercizio del widget "Esercizio in evidenza", chiave `esKey`), `schedaInizia` (riga "Inizia allenamento" in ogni giorno
   della Scheda) e `schedaFatti` (giorni fatti/da fare questa settimana), entrambi attivi di base; `esApriDopo`
   (`successivo`|`primo`: esercizio da aprire dopo uno finito), `backupNotifica` (spento di base), `backupGiorno` (0-6, di base 1),
-  `cardioParametri` (cardio con minuti e parametri, attivo di base), `benvenuto` (`true` solo alla prima apertura, quando
+  `cardioParametri` (cardio con minuti e parametri, attivo di base), `autoSpunta` (spento di base: serie, riscaldamento e drop
+  si segnano da soli con peso e ripetizioni scritti, alla chiusura della tastiera; a corpo libero bastano le ripetizioni;
+  `_autoSegna`/`_autoControlla`/`_autoAppena` in allenamento.js; anche come domanda nel benvenuto), `benvenuto` (`true` solo alla prima apertura, quando
   non c'e' nessun dato salvato: mostra la schermata di benvenuto `#benvenuto`, `bvMostra`/`bvFine` in `impostazioni.js`;
   si toglie con "Crea la tua scheda" o "Salta", che salvano allo stesso modo: i campi partono dai valori di base).
   Prima, solo se aperta dal browser (non dall'icona della Home, `_bvInstallata`): pagina "Installa" (passi secondo il telefono,
@@ -165,6 +167,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   (`_apriProssimo`, Impostazioni: il successivo / il primo da finire), solo se non ce n'e' gia' uno da fare aperto.
 - Campo kg vuoto di una serie di lavoro: pillola "Ultima volta X kg" (`_kgSugMostra`/`_kgSugTocco`), poi "Annulla".
   Pesi da `lastPesi` (ultima prestazione utile: serie di lavoro fatte, per posizione); mai ripetizioni, riscaldamento, drop.
+- Programma partito da zero (`storico:'proprio'`): per un esercizio mai fatto li', "Ultima volta" e i numeri in grigio
+  vengono dagli altri programmi (stesso nome e presa, `esHistoryAltri`, con il nome del programma `lastProg`); record e
+  "Obiettivo raggiunto" no. Dalla prima volta fatto li', solo quel programma. Test: `t_spunta`.
 - `_canIncrease`: 'max' = "Obiettivo raggiunto" (valuta un aumento), 'min' = "Minimo raggiunto", '' = niente;
   nessuna tolleranza, obiettivi per serie, quelli non numerici non si valutano; il carico non cambia mai da solo.
 
