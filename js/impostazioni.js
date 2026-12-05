@@ -689,9 +689,10 @@ function _bkApriCifrato(f){
     return _bkDeriva(pw,sale,giri).then(function(raw){return _bkDecifra(f,raw);})
       .then(function(d){setTimeout(function(){_bkRipristina(d);},300);return true;},function(){return false;});
   };
-  // stesso telefono e stessa password: si apre senza chiederla
+  // stesso telefono e stessa password: si apre senza chiederla. Stesso sale (nuovo a ogni password scelta) = la chiave
+  // e' proprio quella del file: se non si apre, il file e' rovinato (chiedere la password direbbe "Password sbagliata")
   if(b.ck&&b.cs===f.kdf.sale&&(+b.cg||BK_GIRI)===giri){
-    _bkDecifra(f,_unb64(b.ck)).then(_bkRipristina,function(){_bkPwApri('apri',conPw);});
+    _bkDecifra(f,_unb64(b.ck)).then(_bkRipristina,function(){ping('Questo backup è danneggiato: i dati restano com’erano','err');});
     return;
   }
   _bkPwApri('apri',conPw);
