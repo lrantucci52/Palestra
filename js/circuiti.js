@@ -135,15 +135,51 @@ function ciAggiungiGiro(ei){
   var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;quickSaveSession();renderSessionPage();if(sc)sc.scrollTop=sy;
 }
 // Dopo una serie del circuito: pausa tra gli esercizi, o di fine giro; a circuito finito come dopo l'ultima serie
+// (tipo della pausa: un tempo scelto nella barra mentre scorre vale anche per le prossime dello stesso tipo)
 function _circDopo(ei,si){
   var r=_circRange(ei);if(!r)return;
-  var c=r.c,nx=_circProssima(r),sec;
+  var c=r.c,nx=_circProssima(r),sec,tipo;
   // pausa dopo questo esercizio (uguale per tutti o sua), oppure quella di fine giro
   var pe=_sess.esercizi[ei].pausaDopo;
-  if(nx)sec=_giroFatto(r,Math.floor(si/_nGiro(_sess.esercizi[ei])))?c.pausaGiro:(pe!=null?+pe:c.pausaEs);
-  else{if(S.settings&&S.settings.autoTimerLastEx===false){_fermaTimer();return;}sec=c.pausaGiro||_lastPreset;}
-  if(+sec>0)startExTimer(ei,+sec);else _fermaTimer();
+  if(nx){
+    if(_giroFatto(r,Math.floor(si/_nGiro(_sess.esercizi[ei])))){sec=c.pausaGiro;tipo='circ:giro';}
+    else if(pe!=null){sec=+pe;tipo='circ:dopo';}
+    else{sec=c.pausaEs;tipo='circ:es';}
+  }
+  else{if(S.settings&&S.settings.autoTimerLastEx===false){_fermaTimer();return;}sec=c.pausaGiro||_lastPreset;tipo=+c.pausaGiro?'circ:giro':'';}
+  if(+sec>0)startExTimer(ei,+sec,tipo);else _fermaTimer();
   if(nx){var row=document.getElementById('set-row-'+nx.ei+'-'+nx.si);if(row){var b=row.getBoundingClientRect();if(b.top<160||b.bottom>window.innerHeight-20)row.scrollIntoView({block:'center',behavior:'smooth'});}}
+}
+// Pausa che partira' dopo la serie nx del circuito, quando verra' segnata (stessa regola di _circDopo): {sec, tipo};
+// null se a circuito finito non parte nessun recupero
+function _circPausa(r,nx){
+  var L=_sess.esercizi,c=r.c,altre=false,giro=false;
+  for(var i=r.a;i<r.b;i++){
+    var n=_nGiro(L[i]);
+    L[i].serie.forEach(function(s,si){
+      if(s.completata||(i===nx.ei&&si===nx.si))return;
+      altre=true;if(Math.floor(si/n)===nx.g)giro=true;
+    });
+  }
+  if(!altre){
+    if(S.settings&&S.settings.autoTimerLastEx===false)return null;
+    return +c.pausaGiro?{sec:+c.pausaGiro,tipo:'circ:giro'}:{sec:_lastPreset,tipo:''};
+  }
+  if(!giro)return {sec:+c.pausaGiro||0,tipo:'circ:giro'};
+  var pe=L[nx.ei].pausaDopo;
+  return pe!=null?{sec:+pe,tipo:'circ:dopo'}:{sec:+c.pausaEs||0,tipo:'circ:es'};
+}
+// Pausa del circuito scelta nella barra: vale per il resto dell'allenamento. Pausa uguale per tutti: per tutti gli
+// esercizi del circuito; pause diverse: solo per quella dell'esercizio
+function _circPausaCambia(ei,tipo,sec){
+  var r=_circRange(ei);if(!r)return;
+  var L=_sess.esercizi,uguale=!r.c||r.c.pausaUguale!==false;
+  for(var i=r.a;i<r.b;i++){
+    var c=L[i].circuito;
+    if(tipo==='circ:giro'){if(c)c.pausaGiro=sec;}
+    else if(tipo==='circ:es'||uguale){if(c)c.pausaEs=sec;if(L[i].pausaDopo!=null)L[i].pausaDopo=sec;}
+  }
+  if(tipo==='circ:dopo')L[ei].pausaDopo=sec;
 }
 // Esercizio a tempo: tocco = conto alla rovescia (la pausa in corso si ferma); di nuovo = ferma e tiene il tempo fatto.
 // Allo zero: bip, e i secondi vanno nel campo; la serie si segna con la spunta.

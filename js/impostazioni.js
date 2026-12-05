@@ -129,7 +129,7 @@ function openSettings(pnl){
   var _verEl=document.getElementById('app-version');
   if(_verEl){var _vs=document.querySelector('script[src*="js/avvio.js"]'),_vm=_vs&&/[?&]v=(\d+)/.exec(_vs.getAttribute('src'));_verEl.textContent=_vm?'GymBoard, versione '+_vm[1]:'';}
   setPnl(pnl||'');
-  openMo('mo-settings');
+  openMo('mo-settings');_moSegna('mo-settings');
 }
 function previewVolume(inp){
   var v=+inp.value;
@@ -686,8 +686,9 @@ function _bkApriCifrato(f){
   try{sale=_unb64(f.kdf.sale);_unb64(f.iv);_unb64(f.dati);}catch(e){ping('Questo backup \u00e8 danneggiato: i dati restano com\u2019erano','err');return;}
   var giri=Math.min(5e6,Math.max(1000,+f.kdf.giri||BK_GIRI)),b=_bkLeggi();
   var conPw=function(pw){
-    return _bkDeriva(pw,sale,giri).then(function(raw){return _bkDecifra(f,raw);})
-      .then(function(d){setTimeout(function(){_bkRipristina(d);},300);return true;},function(){return false;});
+    var chiave=null;
+    return _bkDeriva(pw,sale,giri).then(function(raw){chiave={ck:_b64(raw),cs:f.kdf.sale,cg:giri};return _bkDecifra(f,raw);})
+      .then(function(d){setTimeout(function(){_bkRipristina(d,chiave);},300);return true;},function(){return false;});
   };
   // stesso telefono e stessa password: si apre senza chiederla. Stesso sale (nuovo a ogni password scelta) = la chiave
   // e' proprio quella del file: se non si apre, il file e' rovinato (chiedere la password direbbe "Password sbagliata")
@@ -719,7 +720,8 @@ function _bkPulisci(data){
   });
   return {programmi:progs,programmaAttivoId:attivo,sessioni:sess,scartati:sc};
 }
-function _bkRipristina(data){
+// chiave = {ck,cs,cg} del backup protetto appena aperto con la password (vedi _bkApriCifrato), altrimenti nulla
+function _bkRipristina(data,chiave){
     var _v=data&&typeof data==='object'&&(Array.isArray(data.scheda)||Array.isArray(data.programmi));
     if(!_v){ping('Questo file non \u00e8 un backup di GymBoard','err');return;}
     // il file si controlla e si pulisce prima di chiedere: i numeri detti sono quelli che verranno ripristinati
@@ -761,6 +763,9 @@ function _bkRipristina(data){
           renderAll();
         }catch(e){console.error('dopo il ripristino:',e);}
         if(!_keep.length)_bkImportato();   // backup completo: questi dati sono gia' salvati nel file
+        // backup protetto aperto con la password su un telefono senza password: la si tiene per i prossimi backup
+        // (solo la chiave, mai la password; non se su questo telefono si e' scelto di salvare senza password)
+        if(chiave){var bk=_bkLeggi();if(!(bk.ck&&bk.cs)&&!bk.noPw){bk.ck=chiave.ck;bk.cs=chiave.cs;bk.cg=chiave.cg;if(_bkScrivi(bk)){_bkPronto=null;_bkPwUI();}}}
         closeMo();
         var fb=document.getElementById('import-feedback');
         if(fb){fb.textContent='Ripristinati '+conta;fb.style.display='block';}
@@ -936,7 +941,7 @@ function installPWA(){
 // "Salta" (in alto, in ogni pagina) chiude subito: tiene le scelte gia' fatte nelle pagine viste, il resto resta di base
 // (i campi partono dai valori di base); "Crea la tua scheda" (ultima pagina) salva e apre il foglio del primo giorno.
 // ══════════════════════════════════════════
-var _bvN=0,_bvG=3,_bvFsOn=false,_bvSpOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=3,BV_ATTESA=6;
+var _bvN=0,_bvG=3,_bvFsOn=false,_bvSpOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=4,BV_ATTESA=6;
 // app aperta dall'icona della schermata Home (iPhone: navigator.standalone; altri: display-mode)
 function _bvInstallata(){try{return window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;}catch(e){return false;}}
 // sistema del telefono, per i passi dell'installazione: 'ios', 'and' (Android) o '' (computer: si parte da iPhone)

@@ -21,7 +21,7 @@ const COL=['#FF9F0A','#0A84FF','#30D158','#BF5AF2','#FF375F','#64D2FF','#FFD60A'
      for(let i=0;i<n;i++)sch.push({id:'g'+i,nome:nomi[i],colore:COL[i],esercizi:[{id:'e'+i,nome:'X',serie:3,rep:'8'}]});
      S.sessioni=[];for(let i=0;i<fatti;i++)S.sessioni.push({id:'s'+i,schedaId:'g'+i,data:ymd(new Date()),esercizi:[]});
      S.sessioni.push({id:'old',schedaId:'g'+(n-1),data:'2025-01-10',esercizi:[]});
-     S.settings.homeDividi=div;S.settings.homeDettagli=det;go('home');
+     S.settings.homeDividi=div;S.settings.homeDettagli=det;S.settings.homeWidgets=[{id:'settimana',on:true}];go('home');
      const vw=document.documentElement.clientWidth,p=[];
      const tit=[...document.querySelectorAll('.wg-settimana .wg-sub')].map(x=>x.textContent);
      const rows=[...document.querySelectorAll('.wg-settimana .wk-row')];

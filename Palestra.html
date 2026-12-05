@@ -92,6 +92,7 @@
   <div class="pg" id="pg-progressi">
     <div class="ph"><div><h1 class="pt">Progressi</h1></div></div>
     <div id="prog-peso-link"></div>
+    <div class="card" id="prog-vuoto"><div class="empty"><div class="et">Ancora nessun allenamento</div><div class="es">Quando salvi il primo allenamento, qui vedrai come crescono i carichi e quanto ti alleni.</div></div></div>
     <div class="p-tabs" role="tablist" aria-label="Sezioni progressi">
       <button class="p-tab on" data-ptab="esercizi" role="tab" aria-selected="true">Carichi</button>
       <button class="p-tab" data-ptab="volume" role="tab" aria-selected="false">Volume</button>
@@ -103,7 +104,7 @@
       <div class="fl"><label class="flb" for="prog-sel">Esercizio</label>
         <select class="fsel" id="prog-sel" onchange="buildChart(this.value)"></select>
       </div>
-      <div class="vol-toggle" role="group" aria-label="Periodo"><button class="vol-btn on" onclick="setChartPeriod(0,this)">Sempre</button><button class="vol-btn" onclick="setChartPeriod(90,this)">3 mesi</button><button class="vol-btn" onclick="setChartPeriod(180,this)">6 mesi</button></div>
+      <div class="vol-toggle" role="group" aria-label="Periodo"><button class="vol-btn" onclick="setChartPeriod(90,this)">3 mesi</button><button class="vol-btn" onclick="setChartPeriod(180,this)">6 mesi</button><button class="vol-btn on" onclick="setChartPeriod(0,this)">Sempre</button></div>
       <div class="card mb chart-card">
         <canvas id="prog-chart" aria-label="Grafico del peso massimo per allenamento"></canvas>
         <div id="prog-empty" class="empty" style="display:none">
@@ -193,7 +194,7 @@
         <label class="sw"><input type="checkbox" id="es-corpo" aria-label="Esercizio a corpo libero"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
     </div>
     <div class="fl"><label class="flb" for="es-recupero">Recupero</label>
-      <select class="fsel" id="es-recupero" required onchange="this.classList.toggle('ph',this.value==='')"><option value="" disabled>Seleziona</option><option value="0">Come nelle impostazioni</option><option value="30">30 secondi</option><option value="45">45 secondi</option><option value="60">1 minuto</option><option value="90">1 minuto e 30</option><option value="120">2 minuti</option><option value="180">3 minuti</option><option value="240">4 minuti</option></select>
+      <select class="fsel" id="es-recupero"><option value="0">Come nelle impostazioni</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">1 min</option><option value="90">1:30</option><option value="120">2 min</option><option value="180">3 min</option><option value="240">4 min</option></select>
     </div>
     <button id="es-adv-toggle" class="adv-tg" type="button" onclick="toggleEsAdv()" aria-controls="es-adv-section">
       <span>Opzioni avanzate</span><span id="es-adv-arrow" aria-hidden="true">▼</span>
@@ -241,9 +242,9 @@
           </div>
           <div class="fgr">
             <div class="fl"><label class="flb" for="es-warmup-recupero">Recupero tra le serie</label>
-              <select class="fsel" id="es-warmup-recupero"><option value="30">30 s</option><option value="45" selected>45 s</option><option value="60">60 s</option><option value="90">90 s</option></select></div>
+              <select class="fsel" id="es-warmup-recupero"><option value="30">30 s</option><option value="45" selected>45 s</option><option value="60">1 min</option><option value="90">1:30</option></select></div>
             <div class="fl"><label class="flb" for="es-warmup-pre-rest">Recupero dopo</label>
-              <select class="fsel" id="es-warmup-pre-rest"><option value="60">60 s</option><option value="90" selected>90 s</option><option value="120">2 min</option><option value="180">3 min</option></select></div>
+              <select class="fsel" id="es-warmup-pre-rest"><option value="60">1 min</option><option value="90" selected>1:30</option><option value="120">2 min</option><option value="180">3 min</option></select></div>
           </div>
         </div>
       </div>
@@ -460,12 +461,12 @@
           <label class="sw"><input type="checkbox" id="set-scheda-inizia" aria-label="Inizia dalla Scheda"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Fatti questa settimana</div><div class="cell-s">Segna i giorni già fatti questa settimana e quelli da fare</div></div>
           <label class="sw"><input type="checkbox" id="set-scheda-fatti" aria-label="Segna i giorni fatti questa settimana"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-        <label class="cell cell-in"><span class="cell-t">Settimana valida con</span>
+        <label class="cell cell-in"><span class="cell-t">Obiettivo settimanale</span>
           <span class="cell-selw"><select class="cell-sel" id="set-streak-days">
-            <option value="1">1 giorno</option><option value="2">2 giorni</option><option value="3" selected>3 giorni</option><option value="4">4 giorni</option><option value="5">5 giorni</option>
+            <option value="1">1 allenamento</option><option value="2">2 allenamenti</option><option value="3" selected>3 allenamenti</option><option value="4">4 allenamenti</option><option value="5">5 allenamenti</option>
           </select></span></label>
       </div>
-      <div class="hint set-f">Giorni di allenamento che servono perché una settimana conti nelle settimane di fila della Home.</div>
+      <div class="hint set-f">Allenamenti da fare ogni settimana (due nello stesso giorno contano come uno). Nella Home vedi da quante settimane di fila raggiungi l’obiettivo.</div>
     </div>
 
     <div class="set-pnl" id="set-p-notifiche">
@@ -517,7 +518,7 @@
 
     <div class="set-pnl" id="set-p-esercizi">
       <div class="set-h">Esercizi salvati</div>
-      <input type="text" id="esdb-search-inp" class="fi" placeholder="Cerca" oninput="renderEsDb()" autocomplete="off" aria-label="Cerca tra gli esercizi salvati"/>
+      <input type="text" id="esdb-search-inp" data-nomod class="fi" placeholder="Cerca" oninput="renderEsDb()" autocomplete="off" aria-label="Cerca tra gli esercizi salvati"/>
       <div id="esdb-list" class="esdb-list"></div>
       <div id="esdb-empty" class="esdb-empty" style="display:none">Nessun esercizio salvato.</div>
       <div class="inline" style="margin-top:10px">
@@ -527,7 +528,7 @@
       <button class="btn-tx-del" onclick="clearEsDb()">Svuota l'elenco</button>
 
       <div class="set-h">Prese salvate</div>
-      <input type="text" class="fi" id="presadb-search-inp" placeholder="Cerca" oninput="renderPresaDb()" autocomplete="off" aria-label="Cerca tra le prese salvate"/>
+      <input type="text" class="fi" id="presadb-search-inp" data-nomod placeholder="Cerca" oninput="renderPresaDb()" autocomplete="off" aria-label="Cerca tra le prese salvate"/>
       <div id="presadb-list" class="esdb-list"></div>
       <div id="presadb-empty" class="esdb-empty" style="display:none">Nessuna presa salvata. Si aggiungono da sole quando salvi un esercizio con una presa.</div>
       <div class="inline" style="margin-top:10px">
@@ -627,7 +628,7 @@
         <li class="bv-st"><span class="bv-stn" aria-hidden="true">3</span><span class="bv-stt">Scegli <b>Aggiungi alla schermata Home</b></span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></span></li>
         <li class="bv-st"><span class="bv-stn" aria-hidden="true">4</span><span class="bv-stt">Apri GymBoard dall’icona sulla Home</span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M10.5 17.5h3"/></svg></span></li>
       </ol>
-      <div class="hint bv-h">Su iPhone i dati salvati qui in Safari non passano all’app: installala prima di iniziare ad allenarti.</div>
+      <div class="bv-avv" role="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.6v5.6"/><circle cx="12" cy="16.3" r=".4" fill="currentColor"/></svg><span>Su iPhone i dati salvati qui in Safari non passano all’app: <b>installala prima di iniziare ad allenarti.</b></span></div>
       </div>
       <div class="bv-pan bv-and" id="bv-pan-and" role="tabpanel" aria-labelledby="bv-os-and">
       <ol class="cells bv-sts">
@@ -650,7 +651,7 @@
       <button class="btn-tx bv-rip" type="button" onclick="bvRipristina()">Hai già un backup? Ripristinalo</button>
     </section>
     <section class="bv-pg" data-n="1" aria-labelledby="bv-t1">
-      <h2 class="bv-t bv-t2" id="bv-t1" tabindex="-1">In allenamento</h2>
+      <h2 class="bv-t bv-t2" id="bv-t1" tabindex="-1">Il recupero</h2>
       <p class="bv-s">Quanto riposi di solito tra una serie e l'altra?</p>
       <div class="bv-rest" id="bv-rest-w"></div>
       <div class="hint bv-h bv-hc">Tocca il tempo per cambiarlo. Potrai darne uno diverso a ogni esercizio.</div>
@@ -659,7 +660,10 @@
         <button class="cell bv-opt bv-fsopt" type="button" role="radio" data-fs="0" onclick="_bvFs(false)"><span class="cell-l"><span class="cell-t">Timer in alto</span><span class="cell-s">Piccolo, sopra gli esercizi: li vedi mentre il tempo scorre</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
         <button class="cell bv-opt bv-fsopt" type="button" role="radio" data-fs="1" onclick="_bvFs(true)"><span class="cell-l"><span class="cell-t">Timer a tutto schermo</span><span class="cell-s">Numeri grandi, leggibili da lontano</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
       </div>
-      <div class="set-lb bv-lb" id="bv-sp-lb">Le serie</div>
+    </section>
+    <section class="bv-pg" data-n="2" aria-labelledby="bv-t2">
+      <h2 class="bv-t bv-t2" id="bv-t2" tabindex="-1">Le serie</h2>
+      <p class="bv-s" id="bv-sp-lb">Come vuoi segnarle?</p>
       <div class="cells" role="radiogroup" aria-labelledby="bv-sp-lb">
         <button class="cell bv-opt bv-spopt" type="button" role="radio" data-sp="0" onclick="_bvSp(false)"><span class="cell-l"><span class="cell-t">Le segni tu</span><span class="cell-s">Scritti peso e ripetizioni, tocchi la spunta</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
         <button class="cell bv-opt bv-spopt" type="button" role="radio" data-sp="1" onclick="_bvSp(true)"><span class="cell-l"><span class="cell-t">Si segnano da sole</span><span class="cell-s">Scritti peso e ripetizioni, appena chiudi la tastiera</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
@@ -670,15 +674,15 @@
         <button class="cell bv-opt bv-esopt" type="button" role="radio" data-es="0" onclick="_bvEs(false)"><span class="cell-l"><span class="cell-t">Tutti aperti</span><span class="cell-s">Vedi tutti gli esercizi del giorno insieme</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
       </div>
     </section>
-    <section class="bv-pg" data-n="2" aria-labelledby="bv-t3">
+    <section class="bv-pg" data-n="3" aria-labelledby="bv-t3">
       <h2 class="bv-t bv-t2" id="bv-t3" tabindex="-1">La tua settimana</h2>
       <p class="bv-s">Quante volte vuoi allenarti ogni settimana?</p>
       <div class="cells" role="radiogroup" aria-labelledby="bv-t3"><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="1" onclick="_bvSett(1)">1 allenamento<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="2" onclick="_bvSett(2)">2 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="3" onclick="_bvSett(3)">3 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="4" onclick="_bvSett(4)">4 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="5" onclick="_bvSett(5)">5 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button></div>
-      <div class="hint bv-h">Le settimane in cui lo raggiungi contano nelle settimane di fila della Home.</div>
+      <div class="hint bv-h">È il tuo obiettivo settimanale: nella Home vedi da quante settimane di fila lo raggiungi.</div>
     </section>
   </div>
   <div class="bv-bt">
-    <div class="bv-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+    <div class="bv-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
     <button class="btn bp btn-lg" type="button" id="bv-avanti" onclick="bvAvanti()">Continua</button>
     <button class="btn-tx bv-ind" type="button" id="bv-ind" onclick="bvVai(_bvN-1)">Indietro</button>
     <div class="bv-nota">Potrai cambiare tutto nelle Impostazioni.</div>

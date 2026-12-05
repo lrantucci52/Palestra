@@ -38,6 +38,7 @@ var _IC={
   gear:'<path d="M4 7h9.5M17.5 7H20M4 17h3M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   play:'<path d="M8 5.6v12.8a.9.9 0 0 0 1.4.8l10-6.4a.9.9 0 0 0 0-1.5l-10-6.4a.9.9 0 0 0-1.4.7z" fill="currentColor" stroke="none"/>',
   chev:'<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
+  info:'<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/>',
   back:'<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
   user:'<circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 19.6c1.1-3.4 3.9-5.1 7.2-5.1s6.1 1.7 7.2 5.1"/>',
   bell:'<path d="M6.4 16.6V11a5.6 5.6 0 0 1 11.2 0v5.6l1.6 1.9H4.8z"/><path d="M10 20.6a2.2 2.2 0 0 0 4 0"/>',
@@ -74,14 +75,17 @@ function renderAvatar(el,foto,nome){
   if(ini)el.textContent=ini;else el.innerHTML=ic('user');
 }
 // ── Tempo a minuti e secondi, come il Timer dell'iPhone ──
-// Il valore e' in una "pillola" (es. 1:30); toccandola si apre un foglio con due rotelle (minuti e secondi).
+// Il valore e' in una "pillola" (es. 1:30, 45 s, 2 min); toccandola si apre un foglio con due rotelle (minuti e secondi).
 function fmtMinSec(sec){sec=Math.max(0,Math.round(+sec||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+// Durata scritta in un solo modo in tutta l'app: "30 s", "45 s", "1 min", "1:30", "2 min", "7:35"
+// (i conti alla rovescia restano "02:30", come un orologio)
+function fmtDur(sec){sec=Math.max(0,Math.round(+sec||0));var m=Math.floor(sec/60),s=sec%60;return !m?s+' s':!s?m+' min':m+':'+String(s).padStart(2,'0');}
 function _minSecLbl(sec){var m=Math.floor(sec/60),s=sec%60;return (m?m+(m===1?' minuto':' minuti'):'')+(m&&s?' e ':'')+(s||!m?s+(s===1?' secondo':' secondi'):'');}
 // onch: nome di una funzione da chiamare quando il valore cambia (senza parentesi)
 function minSecHTML(id,sec,onch,lbl){
   sec=Math.max(0,Math.round(+sec||0));
   return '<button type="button" class="ms-btn" id="'+id+'" data-sec="'+sec+'" data-lbl="'+esc(lbl||'Tempo')+'"'+(onch?' data-onch="'+esc(onch)+'"':'')+
-    ' onclick="msApri(this)" aria-label="'+esc(lbl||'Tempo')+': '+_minSecLbl(sec)+'">'+fmtMinSec(sec)+'</button>';
+    ' onclick="msApri(this)" aria-label="'+esc(lbl||'Tempo')+': '+_minSecLbl(sec)+'">'+fmtDur(sec)+'</button>';
 }
 function minSecVal(id){var b=document.getElementById(id);return b?(parseInt(b.dataset.sec,10)||0):0;}
 var TP_H=34,TP_MAXM=15;   // altezza di una riga della rotella; minuti massimi
@@ -191,7 +195,7 @@ function _tpOk(){
   if(!_tp)return _tpChiudi();
   ['tp-m','tp-s'].forEach(function(id){_tpFissa(document.getElementById(id));});   // numero scritto e non ancora confermato
   var m=_tpVal(document.getElementById('tp-m')),s=_tpVal(document.getElementById('tp-s')),sec=m*60+s,b=_tp;
-  b.dataset.sec=sec;var bv=b.querySelector('.ms-v');(bv||b).textContent=fmtMinSec(sec);b.setAttribute('aria-label',(b.dataset.lbl||'Tempo')+': '+_minSecLbl(sec));
+  b.dataset.sec=sec;var bv=b.querySelector('.ms-v');(bv||b).textContent=fmtDur(sec);b.setAttribute('aria-label',(b.dataset.lbl||'Tempo')+': '+_minSecLbl(sec));
   _tpChiudi();
   var f=b.dataset.onch;if(f&&typeof window[f]==='function')window[f]();
 }
@@ -433,10 +437,12 @@ function _kbCheck(){
 function _initSheetPull(){
   var p=null;
   var fine=function(chiudi){
-    var mb=p.mb;p=null;
-    if(chiudi){mb.style.transition='';mb.style.transform='';_sdBlockClick=Date.now()+400;closeMo();return;}
+    var mb=p.mb,mo=mb.closest('.mo');p=null;
+    if(chiudi&&!(mo&&_moModificato(mo.id))){mb.style.transition='';mb.style.transform='';_sdBlockClick=Date.now()+400;closeMo();return;}
     mb.style.transition='transform .32s cubic-bezier(.32,.72,0,1)';mb.style.transform='';
     setTimeout(function(){mb.style.transition='';},340);
+    // modifiche non salvate: il foglio torna su e si chiede (come sull'iPhone)
+    if(chiudi){_sdBlockClick=Date.now()+400;_moChiediIgnora(mo.id);}
   };
   document.addEventListener('touchstart',function(e){
     p=null;
@@ -470,6 +476,47 @@ function _initSheetPull(){
   document.addEventListener('touchcancel',function(){if(p&&p.on)fine(false);p=null;},{passive:true});
 }
 function openMo(id){hideUndo();const el=document.getElementById(id);if(el)el.classList.add('open');}
+// Fogli che si salvano con "Salva" (Impostazioni, esercizio, giorno, cardio, circuito): chiusi col dito o toccando
+// fuori con modifiche non salvate, prima si chiede "Ignora modifiche" / "Continua a modificare" (come sull'iPhone).
+// L'impronta dei campi si prende all'apertura (_moSegna, a foglio riempito) e si confronta alla chiusura.
+// "Annulla" chiude senza chiedere: e' una scelta esplicita.
+var _moImp={};
+function _moSegna(id){_moImp[id]=_moImpronta(id);}
+function _moImpronta(id){
+  var mo=document.getElementById(id);if(!mo)return '';
+  var p=[];
+  mo.querySelectorAll('input,select,textarea,.ms-btn,.co.sel,.ci-m').forEach(function(el){
+    if(el.type==='file'||el.closest('[data-nomod]'))return;
+    if(el.classList.contains('ms-btn'))p.push(el.id+'='+el.dataset.sec);
+    else if(el.classList.contains('co'))p.push('colore='+el.dataset.c);
+    else if(el.classList.contains('ci-m'))p.push('riga='+el.dataset.id);
+    else p.push((el.id||el.getAttribute('aria-label')||el.className)+'='+(el.type==='checkbox'||el.type==='radio'?el.checked:el.value));
+  });
+  // Impostazioni: foto ed elenchi di esercizi e prese restano a parte fino a Salva
+  if(id==='mo-settings'&&S.settings)p.push(_tempFoto===(fotoOk(S.settings.foto)?S.settings.foto:''),
+    _tempEsDb===null||JSON.stringify(_tempEsDb)===JSON.stringify(S.esDb||[]),
+    _tempPresaDb===null||JSON.stringify(_tempPresaDb)===JSON.stringify(S.presaDb||[]));
+  return p.join('\n');
+}
+function _moModificato(id){return !!_moImp[id]&&_moImpronta(id)!==_moImp[id];}
+// chiusura col dito o toccando fuori
+function _moChiudiFuori(m){
+  if(m.classList.contains('mo-su')){m.classList.remove('open','mo-su');return;}   // fuori dalla domanda = continua a modificare
+  if(_moModificato(m.id))_moChiediIgnora(m.id);else closeMo();
+}
+// la domanda compare sopra il foglio, che resta aperto con tutto com'era
+function _moChiediIgnora(id){
+  var ch=document.getElementById('mo-choice');if(!ch)return;
+  document.getElementById('choice-title').textContent='Ignorare le modifiche?';
+  document.getElementById('choice-msg').textContent='Non le hai ancora salvate.';
+  var acts=document.getElementById('choice-acts');acts.innerHTML='';
+  [{label:'Ignora modifiche',kind:'destructive',fn:function(){ch.classList.remove('mo-su');closeMo();}},
+   {label:'Continua a modificare',kind:'cancel',fn:function(){ch.classList.remove('open','mo-su');}}].forEach(function(b){
+    var el=document.createElement('button');el.type='button';el.textContent=b.label;el.className=b.kind;el.onclick=b.fn;acts.appendChild(el);
+  });
+  var ae=document.activeElement;if(ae&&ae.blur&&ae.closest&&ae.closest('#'+id))ae.blur();
+  ch.classList.add('mo-su');openMo('mo-choice');
+}
 function closeMo(){
   // Reset modalità sessione se era aperto in quel contesto
   var _sei=document.getElementById('es-sess-ei');if(_sei)_sei.value='';
@@ -515,6 +562,7 @@ function renderAll(){
 // Avviso stile iOS con piu' scelte: btns=[{label,kind:'destructive'|'cancel'|'',fn}]
 function askChoice(title,msg,btns){
   document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open');});
+  document.getElementById('mo-choice').classList.remove('mo-su');
   document.getElementById('choice-title').textContent=title;
   document.getElementById('choice-msg').textContent=msg;
   var acts=document.getElementById('choice-acts');acts.innerHTML='';

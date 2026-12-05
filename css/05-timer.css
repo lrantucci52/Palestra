@@ -8,6 +8,7 @@
 .rest-row2 .rest-presets{flex:1;margin-top:0;}
 .rest-adj.sm{min-width:34px;width:34px;height:34px;padding:0;border-radius:17px;}
 .rest-adj.sm svg.i{width:15px;height:15px;}
+.rest-tx{display:none;}
 .stat-u{font-size:15px;font-weight:600;color:var(--mu);}
 .ss-tag svg.i{width:14px;height:14px;}
 

@@ -30,11 +30,14 @@ const ids=()=>E(()=>[...document.querySelectorAll('#home-widgets .wg')].map(w=>w
 const T=theme+': ';
 
 // ── 1. Widget di partenza e dati salvati ──
-ok(await ids()==='settimana,giorni,peso,ultimo,record,riepilogo,strumenti',T+'Home di partenza: i 7 widget scelti, nell\'ordine ('+await ids()+')');
-ok(await E(()=>homeWidgets().filter(w=>!w.on).map(w=>w.id).join(','))==='prossimo,esercizio,volume',T+'Prossimo, Esercizio e Volume spenti finche\' non si aggiungono');
+ok(await ids()==='prossimo,giorni,peso,ultimo,riepilogo,strumenti',T+'Home di partenza: i 6 widget scelti, "Prossimo allenamento" per primo ('+await ids()+')');
+ok(await E(()=>homeWidgets().filter(w=>!w.on).map(w=>w.id).join(','))==='settimana,esercizio,volume,record',T+'Allenamenti, Esercizio, Volume e Record spenti finche\' non si aggiungono');
 ok(await E(()=>{S.settings.homeWidgets=[null,{id:'x'},{id:'peso',on:false},{id:'peso',on:true},{id:'__proto__'},'a',{id:'ultimo'}];
-  return homeWidgets().map(w=>w.id+(w.on?'':'-')).join(',');})==='peso-,ultimo,prossimo-,settimana,giorni,esercizio-,volume-,record,riepilogo,strumenti',T+'dati manomessi: voci sconosciute e doppioni ignorati, i mancanti in fondo');
-await E(()=>{S.settings.homeWidgets=null;renderHome();});
+  return homeWidgets().map(w=>w.id+(w.on?'':'-')).join(',');})==='peso-,ultimo,prossimo,giorni,settimana-,esercizio-,volume-,record-,riepilogo,strumenti',T+'dati manomessi: voci sconosciute e doppioni ignorati, i mancanti in fondo');
+// i widget scelti e salvati restano come sono (anche Prossimo spento e Allenamenti acceso)
+ok(await E(()=>{S.settings.homeWidgets=HOME_WIDGET.map(w=>({id:w.id,on:w.id!=='prossimo'}));return homeWidgets().filter(w=>w.on).map(w=>w.id).join(',');})==='giorni,settimana,peso,ultimo,esercizio,volume,record,riepilogo,strumenti',T+'scelte salvate: restano quelle');
+// contenuti: tutti i widget accesi
+await E(()=>{S.settings.homeWidgets=HOME_WIDGET.map(w=>({id:w.id,on:true}));renderHome();});
 
 // ── 2. Contenuti ──
 ok(await E(()=>document.querySelector('.wg-settimana .wg-num').textContent==='1'&&document.querySelectorAll('.wg-seg span.on').length===1&&document.querySelectorAll('.wg-seg span').length===3),T+'Allenamenti: 1 di 3 fatti, tacche giuste');
@@ -43,7 +46,6 @@ ok(await E(()=>document.querySelector('.wg-ultimo .wg-un-t').textContent==='Pett
 ok(await E(()=>[...document.querySelectorAll('.wg-ultimo .wg-st-v')].map(x=>x.textContent).join('|')==='61min|'+(2400+2280+480).toLocaleString('it-IT')+'kg|9'),T+'Ultimo allenamento: durata, volume, serie');
 ok(await E(()=>{const r=[...document.querySelectorAll('.wg-record .wg-rr-n')].map(x=>x.textContent).join(',');const o=[...document.querySelectorAll('.wg-record .wg-ob-v')].map(x=>x.textContent).join(',');return r==='Panca Piana,Lat Machine'&&o==='100 / 110 kg,Raggiunto';}),T+'Record e obiettivi: record recenti e obiettivi (non raggiunti prima)');
 ok(await E(()=>document.querySelector('.wg-peso .wg-num').textContent==='78,5kg'&&!!document.querySelector('.wg-peso svg.wg-spark polyline')),T+'Peso: ultima pesata e andamento');
-await E(()=>{S.settings.homeWidgets=homeWidgets().map(w=>({id:w.id,on:true}));renderHome();});
 ok(await E(()=>/^Schiena/.test(document.querySelector('.wg-prossimo .wg-un-t').textContent)&&document.querySelectorAll('.wg-prossimo .wg-pe').length===1),T+'Prossimo allenamento: il primo da fare (Schiena) con i suoi esercizi');
 ok(await E(()=>document.querySelector('.wg-esercizio .wg-sel-t').textContent==='Panca Piana'&&document.querySelector('.wg-esercizio .wg-num').textContent==='100kg'&&/\+10 kg/.test(document.querySelector('.wg-esercizio .wg-s').textContent)),T+'Esercizio in evidenza: il piu\' allenato, ultimo peso e crescita');
 await E(()=>{const s=document.querySelector('.wg-esercizio select');s.value=esKey('Squat','');s.dispatchEvent(new Event('change'));});
@@ -59,7 +61,8 @@ for(const w of [320,390]){await pg.setViewportSize({width:w,height:852});await W
     if(document.documentElement.scrollWidth>innerWidth)r.push('scorrimento laterale');return r;});
   ok(p.length===0,T+w+'px: tutti i widget dentro le schede, titoli e numeri interi '+p.slice(0,4).join('; '));}
 await pg.setViewportSize({width:393,height:852});
-await E(()=>{S.settings.homeWidgets=null;save();renderHome();});
+// da qui: la Home com'era di base fino alla v41 (Allenamenti e Record accesi, Prossimo spento), salvata come scelta
+await E(()=>{S.settings.homeWidgets=['prossimo-','settimana','giorni','peso','ultimo','esercizio-','volume-','record','riepilogo','strumenti'].map(x=>({id:x.replace('-',''),on:!/-$/.test(x)}));save();renderHome();});
 
 // ── 4. Foglio "Widget della Home": interruttori e ≡ ──
 await pg.tap('#home-piede .home-mod');await W(400);
@@ -127,7 +130,7 @@ await E(()=>saveSettings());await W(400);
 ok(await E(()=>!document.querySelector('#home-widgets .wg-strumenti')&&homeWidgets().find(w=>w.id==='strumenti').on===false),T+'Salva: il widget tolto sparisce dalla Home');
 
 // ── 7. Tocchi che portano alle pagine ──
-await E(()=>{S.settings.homeWidgets=null;S.settings.homeEsercizio='';save();go('home');});
+await E(()=>{S.settings.homeWidgets=HOME_WIDGET.map(w=>({id:w.id,on:w.id!=='esercizio'&&w.id!=='volume'}));S.settings.homeEsercizio='';save();go('home');});
 await pg.tap('#home-widgets .wg-ultimo .wg-in');await W(400);
 ok(await E(()=>document.getElementById('mo-storico-detail').classList.contains('open')),T+'Ultimo allenamento: apre il dettaglio');
 await E(()=>closeMo());await W(300);

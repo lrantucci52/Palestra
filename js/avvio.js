@@ -70,9 +70,9 @@ document.addEventListener('click',function(e){
     else if(a==='rest-preset'){restPreset(+btn.dataset.sec);}
     else if(a==='rest-plus'){restAdjust(+15);}
     else if(a==='rest-minus'){restAdjust(-15);}
-    else if(a==='ex-timer-toggle'){stopExTimer(+btn.dataset.ei);}
-    else if(a==='ex-timer-plus'){adjustExTimer(+btn.dataset.ei,+15);}
-    else if(a==='ex-timer-minus'){adjustExTimer(+btn.dataset.ei,-15);}
+    else if(a==='rest-tempo'){restTempo();}
+    else if(a==='es-nota'){esNota(+btn.dataset.ei);}
+    else if(a==='ci-info'){ciInfo(btn);}
     else if(a==='open-storico-detail'){openStoricoDetail(id);}
     else if(a==='del-sessione'){delSessione(id);}
     else if(a==='close-mo'){closeMo();}
@@ -118,9 +118,9 @@ document.addEventListener('click',function(e){
   else if(tab.dataset.ptab==='1rm'){var rs=document.getElementById('rm-sel');if(rs&&rs.value)render1RM(rs.value);}
   else if(tab.dataset.ptab==='heatmap')renderCalendario();
 });
-// Chiudi modal cliccando fuori
+// Chiudi modal cliccando fuori (con modifiche non salvate prima si chiede)
 document.querySelectorAll('.mo').forEach(function(m){
-  m.addEventListener('click',function(e){if(e.target===m)closeMo();});
+  m.addEventListener('click',function(e){if(e.target===m)_moChiudiFuori(m);});
 });
 // ══════════════════════════════════════════
 // INIT
@@ -147,7 +147,11 @@ document.addEventListener('keydown',function(e){
   // Righe e voci "a pulsante": Invio/Spazio come un tocco
   if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('role')==='button'){e.preventDefault();e.target.click();return;}
   // Esc chiude sempre il foglio aperto, anche mentre si scrive in un campo
-  if(e.key==='Escape'){var _mo=document.querySelector('.mo.open');if(_mo){e.preventDefault();closeMo();return;}}
+  // (sulla domanda "Ignorare le modifiche?" Esc vale "Continua a modificare")
+  if(e.key==='Escape'){
+    var _su=document.querySelector('.mo.mo-su.open');if(_su){e.preventDefault();_su.classList.remove('open','mo-su');return;}
+    var _mo=document.querySelector('.mo.open');if(_mo){e.preventDefault();closeMo();return;}
+  }
   // nei campi e sui pulsanti (es. Fine) Invio e Spazio fanno la loro cosa normale
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||e.target.tagName==='BUTTON')return;
   // Esc senza modal aperto
@@ -192,7 +196,7 @@ document.addEventListener('visibilitychange',function(){
     if(!_t||!_t.running)return;
     _t.sec=Math.max(0,Math.round((_t.endTime-_now)/1000));
     if(_t.sec<=0)_exFinish(_t,+k,true);
-    else{updateExTimerDisplay(+k);_active=_t;}
+    else _active=_t;
   });
   if(_active){
     _restSec=_active.sec;_restRunning=true;_restEndTime=_active.endTime;

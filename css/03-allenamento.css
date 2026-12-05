@@ -16,34 +16,58 @@
 .s-nav-s{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums;}
 .s-body{max-width:640px;margin:0 auto;padding:14px 16px calc(32px + var(--safe-b));}
 
-/* Barra recupero */
+/* Barra recupero: in corso o in pausa (tempo grande, comandi, tempi veloci, avanzamento) */
 .rest-bar{max-width:640px;margin:0 auto;padding:6px 16px 10px;position:relative;}
 .rest-main{display:flex;align-items:center;gap:12px;}
 .rest-num{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:40px;font-weight:600;
   letter-spacing:-.02em;line-height:1;min-width:104px;color:var(--tx);transition:color .2s;}
 .rest-num.running{color:var(--or);}
 .rest-num.paused{color:var(--tx);}
-.rest-num.done{color:var(--gn);}
-.rest-num.idle{color:var(--tx);}
 .rest-actions{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:8px;}
-.rest-adj{min-width:44px;height:44px;padding:0 8px;border-radius:22px;border:none;background:var(--fill);color:var(--tx);
+.rest-adj{position:relative;min-width:44px;height:44px;padding:0 8px;border-radius:22px;border:none;background:var(--fill);color:var(--tx);
   font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;}
 .rest-adj svg.i{width:17px;height:17px;}
 .rest-adj:active{opacity:.6;}
-.rest-toggle-btn{min-width:96px;height:44px;padding:0 16px;border-radius:22px;border:none;cursor:pointer;
+.rest-toggle-btn{position:relative;min-width:96px;height:44px;padding:0 16px;border-radius:22px;border:none;cursor:pointer;
   font-size:17px;font-weight:600;letter-spacing:-.015em;background:var(--or-fill);color:var(--or-tx);touch-action:manipulation;}
 .rest-toggle-btn.running{background:var(--fill);color:var(--tx);}
-.rest-toggle-btn.done{background:var(--gn);color:var(--on-gn);}
 .rest-toggle-btn:active{opacity:.6;}
 .rest-presets{display:flex;background:var(--fill2);border-radius:9px;padding:2px;margin-top:10px;}
-.rest-preset-btn{flex:1;height:30px;border:none;border-radius:7px;background:none;color:var(--tx);
-  font-size:13px;font-weight:500;cursor:pointer;font-variant-numeric:tabular-nums;touch-action:manipulation;}
+/* tempi veloci: alti 30 px, ma si toccano su 44 (Apple) senza cambiare l'aspetto */
+.rest-preset-btn{position:relative;flex:1;height:30px;border:none;border-radius:7px;background:none;color:var(--tx);
+  font-size:13px;font-weight:500;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap;touch-action:manipulation;}
+.rest-preset-btn::after{content:'';position:absolute;inset:-7px 0;}
 .rest-preset-btn.sel{background:var(--c3);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.25);}
 [data-theme="light"] .rest-preset-btn.sel{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);}
 .rest-prog-track{height:3px;background:var(--fill2);border-radius:2px;margin-top:10px;overflow:hidden;}
 .rest-prog-fill{height:100%;border-radius:2px;transition:width .5s linear,background .3s;}
-.rest-bar.flash .rest-num{animation:restFlash .45s ease 2;}
 @keyframes restFlash{50%{opacity:.35}}
+/* Barra ferma: una riga ("Recupero", il tempo che partira', Avvia); toccando il tempo compaiono i tempi veloci */
+.rest-bar.idle{padding:0 16px 6px;}
+.rest-mini{display:flex;align-items:center;gap:8px;min-height:44px;}
+.rest-lbl{flex:1;min-width:0;display:flex;align-items:center;gap:7px;font-size:15px;letter-spacing:-.01em;color:var(--mu);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rest-lbl svg.i{width:17px;height:17px;}
+.rest-lbl.ok{color:var(--gn);font-weight:600;}
+.rest-lbl.ok svg.i{stroke-width:2.8;}
+.rest-bar.flash .rest-lbl{animation:restFlash .45s ease 2;}
+.rest-t,.rest-go{position:relative;flex-shrink:0;height:34px;border:none;border-radius:17px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:opacity .15s;}
+.rest-t{display:inline-flex;align-items:center;gap:5px;padding:0 10px 0 13px;background:var(--fill2);color:var(--tx);
+  font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:17px;font-weight:600;letter-spacing:-.01em;}
+.rest-go{padding:0 16px;background:var(--or-soft);color:var(--or);font-size:15px;font-weight:600;letter-spacing:-.01em;}
+.rest-t::after,.rest-go::after{content:'';position:absolute;inset:-5px -2px;}
+.rest-t:active,.rest-go:active{opacity:.55;}
+.rest-c{display:inline-flex;color:var(--mu);transition:transform .2s ease;}
+.rest-c svg.i{width:13px;height:13px;stroke-width:2.6;}
+.rest-bar.aperta .rest-c{transform:rotate(180deg);}
+.rest-bar.idle .rest-presets{margin:6px 0 4px;}
+.rest-bar.idle .rest-preset-btn::after{inset:-6px 0;}
+@media (prefers-reduced-motion:reduce){.rest-c{transition:none;}}
+/* sotto i 360 px, in corso: una riga sola; il tempo si tocca e compaiono tempi veloci, salta e schermo intero */
+button.rest-num{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0;border:none;background:none;cursor:pointer;
+  font-family:var(--font-num);-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+button.rest-num:active{opacity:.6;}
 
 /* Card esercizio */
 .ss-tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ind);margin:6px 4px 8px;}
@@ -64,16 +88,33 @@
 .pill.or{background:var(--or-soft);color:var(--or);}
 .ex-prog{height:3px;background:var(--fill2);border-radius:2px;margin:12px 0 10px;overflow:hidden;}
 .ex-prog div{height:100%;background:var(--gn);border-radius:2px;transition:width .35s;}
-.ultima{margin:2px 0 14px;}
-.ultima-h{font-size:13px;font-weight:600;color:var(--mu);margin-bottom:7px;}
+/* Ultima volta: una riga di testo (100 × 8 · 100 × 9 · …), a capo solo tra una serie e l'altra */
+.ultima{margin:2px 0 12px;}
+.ultima-h{font-size:13px;font-weight:600;color:var(--mu);margin-bottom:2px;}
 .ultima-h span{font-weight:400;}
-.ultima-v{display:flex;flex-wrap:wrap;gap:6px;}
-.ultima-c{font-family:var(--font-num);font-size:17px;font-weight:600;line-height:1.2;color:var(--tx);background:var(--fill2);
-  border-radius:10px;padding:6px 10px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.ultima-v{font-family:var(--font-num);font-size:17px;font-weight:600;line-height:1.4;color:var(--tx);font-variant-numeric:tabular-nums;}
+.ultima-c{white-space:nowrap;}
 .ultima-c i{font-style:normal;font-weight:500;color:var(--mu);}
-.ultima-n{font-size:13px;color:var(--mu);margin-top:6px;}
+.ultima-sep{font-weight:400;color:var(--mu);}
+.ultima-n{font-size:13px;color:var(--mu);margin-top:4px;}
 .ultima-prima{font-size:15px;color:var(--mu);}
-.set-hdr,.set-row-swipe,.drop-row,.wu-row{display:grid;grid-template-columns:30px 1fr 1fr 36px 44px;gap:8px;align-items:center;}
+/* Minimo raggiunto: etichetta piccola; la spiegazione si apre al tocco */
+.ci-min{margin-top:8px;}
+.ultima-prima+.ci-min{margin:-6px 0 12px;}
+.ci-pill{position:relative;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px 0 4px;border:none;border-radius:14px;
+  background:var(--fill2);color:var(--tx);font:inherit;font-size:13px;font-weight:600;letter-spacing:-.005em;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:opacity .15s;}
+.ci-pill::after{content:'';position:absolute;inset:-8px -4px;}
+.ci-pill:active{opacity:.55;}
+.ci-pill .ci-ic{width:20px;height:20px;margin:0;background:var(--mu);color:var(--card);}
+.ci-pill .ci-ic svg.i{width:12px;height:12px;}
+.ci-i{display:inline-flex;color:var(--mu);}
+.ci-i svg.i{width:15px;height:15px;}
+.ci-min .ci-s{font-size:13px;color:var(--mu);margin:6px 2px 0;}
+.ci-min .ci-s[hidden]{display:none;}
+.set-hdr,.set-row-swipe,.drop-row,.wu-row{display:grid;grid-template-columns:30px 1fr 1fr 44px;gap:8px;align-items:center;}
+/* nei circuiti resta la colonna del conto alla rovescia (esercizi a tempo) */
+.ex-card.circ .set-row-swipe{grid-template-columns:30px 1fr 1fr 36px 44px;}
 .set-hdr{font-size:12px;font-weight:600;color:var(--mu);text-align:center;margin-bottom:6px;}
 .set-row-swipe{margin-bottom:8px;border-radius:12px;transition:transform .15s,background .15s;}
 .set-row-swipe.swiping{transition:none;}
@@ -92,7 +133,6 @@
 .set-inp.cp{box-shadow:inset 0 0 0 1.5px var(--gn);}
 .set-w{width:36px;height:36px;border-radius:9px;border:none;cursor:pointer;background:none;color:var(--mu);
   font-size:13px;font-weight:700;touch-action:manipulation;}
-.set-w.on{background:var(--or-soft);color:var(--or);}
 .set-w:disabled{opacity:.5;}
 .set-chk{width:44px;height:44px;border-radius:50%;border:2px solid var(--bd3);background:none;color:transparent;
   cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation;transition:background .15s,border-color .15s;}
@@ -107,35 +147,25 @@
 .drop-n{font-size:12px;font-weight:700;color:var(--ind);text-align:center;}
 .drop-row .set-inp{height:38px;font-size:17px;background:var(--ind-soft);}
 .drop-row .set-inp:disabled{background:transparent;opacity:.5;}
-.drop-row .set-chk{width:38px;height:38px;justify-self:center;}
+.drop-row .set-chk,.wu-row .set-chk{position:relative;width:38px;height:38px;justify-self:center;}
+/* spunte del riscaldamento e dei drop: 38 px, ma si toccano su 44 */
+.drop-row .set-chk::after,.wu-row .set-chk::after{content:'';position:absolute;inset:-5px;border-radius:50%;}
 .drop-row .set-chk.on{background:var(--ind-fill);border-color:var(--ind-fill);color:#fff;}
 .drop-row .set-chk.off{opacity:.35;}
 .wu-box{border-radius:12px;background:var(--fill2);padding:10px 10px 4px;margin-bottom:12px;}
 .wu-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 8px;}
 .wu-t{font-size:13px;font-weight:600;color:var(--or);}
 .wu-last{font-size:12px;color:var(--mu);text-align:right;}
-.wu-row{grid-template-columns:30px 1fr 1fr 44px;margin-bottom:6px;}
+.wu-row{margin-bottom:6px;}
 .wu-row .set-inp{height:38px;font-size:17px;background:var(--card);}
-.wu-row .set-chk{width:38px;height:38px;justify-self:center;}
 .wu-row .set-chk.on{background:var(--or-fill);border-color:var(--or-fill);color:var(--or-tx);}
 .add-set{width:100%;min-height:40px;border:none;background:none;color:var(--or);font-size:15px;font-weight:600;
   cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;margin-top:2px;}
 .add-set:active{background:var(--fill2);}
 .add-set svg.i{width:15px;height:15px;stroke-width:2.5;}
-.ex-timer{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--fill2);margin-top:8px;}
-.ex-timer .ext-ic{color:var(--mu);display:flex;}
-.ex-timer .ext-ic svg.i{width:16px;height:16px;}
-.ext-num{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:17px;font-weight:600;min-width:52px;color:var(--mu3);}
-.ex-timer.run .ext-num{color:var(--or);}
-.ex-timer.done .ext-num{color:var(--gn);}
-.ext-track{flex:1;height:3px;background:var(--fill);border-radius:2px;overflow:hidden;}
-.ext-fill{height:100%;background:var(--mu);border-radius:2px;transition:width .9s linear;}
-.ex-timer.run .ext-fill{background:var(--or);}
-.ex-timer.done .ext-fill{background:var(--gn);}
-.ext-btn{height:32px;min-width:40px;padding:0 10px;border-radius:16px;border:none;background:var(--fill);color:var(--tx);
-  font-size:13px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums;touch-action:manipulation;}
-.ext-btn.main{background:var(--or-soft);color:var(--or);min-width:72px;}
-.ext-btn:active{opacity:.6;}
+/* fondo della scheda: "Aggiungi serie" e "Nota" su una riga (con una nota scritta resta solo "Aggiungi serie") */
+.ex-piede{display:flex;align-items:center;gap:8px;margin-top:2px;}
+.ex-piede .add-set{flex:1 1 0;width:auto;min-height:44px;margin-top:0;}
 .ex-notes{width:100%;margin-top:10px;background:none;border:none;border-top:.5px solid var(--sep);color:var(--tx);
   font-size:15px;padding:10px 2px 2px;resize:none;min-height:40px;outline:none;line-height:1.4;}
 .ex-notes::placeholder{color:var(--tx3);}

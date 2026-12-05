@@ -65,8 +65,19 @@ await pg.fill('#bkpw-1','segreta1');await pg.click('#bkpw-ok');await W(1600);
 ok(await open('mo-confirm'),T+'password giusta: conferma del ripristino');
 await pg.click('#confirm-ok');await W(500);
 ok(await E(()=>S.sessioni.length===1&&S.sessioni[0].esercizi[0].serie[0].peso===62.5),T+'ripristinato con la password');
-// annulla sul foglio: torna alle Impostazioni
-await E(()=>{closeMo();openSettings('backup');});await W(300);
+// la password resta per i prossimi backup (solo la chiave, come quando la si sceglie)
+ok(await E(s=>{const b=JSON.parse(localStorage.getItem('gymboard-backup'));return !!b.ck&&b.cs===s&&!JSON.stringify(b).includes('segreta1');},f.kdf.sale)&&
+  await E(()=>{closeMo();openSettings('backup');return document.getElementById('set-bk-pw-v').textContent;})==='Attiva',T+'dopo il ripristino con la password: Password "Attiva", sul telefono solo la chiave');
+const f2=await E(async()=>JSON.parse(await _bkCifra(JSON.stringify({prova:1}))));
+ok(JSON.stringify(await decifra(f2,'segreta1').catch(()=>null))==='{"prova":1}',T+'il backup successivo si apre con la stessa password');
+// telefono dove si e' scelto di salvare senza password: la scelta resta
+await E(()=>{const b=JSON.parse(localStorage.getItem('gymboard-backup'));delete b.ck;delete b.cs;delete b.cg;b.noPw=1;localStorage.setItem('gymboard-backup',JSON.stringify(b));S.sessioni=[];save();closeMo();openSettings('backup');});await W(400);
+await pg.setInputFiles('#import-file-input',fp);await W(600);
+await pg.fill('#bkpw-1','segreta1');await pg.click('#bkpw-ok');await W(1600);
+await pg.click('#confirm-ok');await W(500);
+ok(await E(()=>{const b=JSON.parse(localStorage.getItem('gymboard-backup'));return S.sessioni.length===1&&!b.ck&&b.noPw===1;}),T+'scelto "senza password" su questo telefono: ripristinato, la scelta resta');
+// annulla sul foglio: torna alle Impostazioni (di nuovo come un altro telefono)
+await E(()=>{const b=JSON.parse(localStorage.getItem('gymboard-backup'));delete b.noPw;localStorage.setItem('gymboard-backup',JSON.stringify(b));closeMo();openSettings('backup');});await W(300);
 await pg.setInputFiles('#import-file-input',fp);await W(600);
 await pg.click('#mo-bkpw .sh-l');await W(300);
 ok(!(await open('mo-bkpw'))&&await open('mo-settings'),T+'Annulla: di nuovo in Backup');
