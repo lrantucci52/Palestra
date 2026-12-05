@@ -8,6 +8,7 @@ Gira nel browser e si installa sull'iPhone da Safari con "Aggiungi alla schermat
 
 ```
 Palestra.html          la pagina: solo struttura (HTML), collega i file qui sotto
+index.html             indirizzo corto (lrantucci52.github.io/Palestra/): apre subito Palestra.html
 css/                   stile, caricato in ordine numerico (le regole dopo prevalgono)
   01-tema.css          colori chiaro/scuro, caratteri, icone, base
   02-layout.css        barra in basso, pagine, card, liste, pulsanti, campi, messaggi

@@ -2,6 +2,7 @@
 
 App web personale per l'allenamento in palestra, usata **su iPhone** come app installata dalla schermata Home
 (PWA). Pubblicata con GitHub Pages: https://lrantucci52.github.io/Palestra/Palestra.html
+(anche dall'indirizzo corto https://lrantucci52.github.io/Palestra/: `index.html` rimanda a `Palestra.html`).
 Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavorare, regole, trappole note.
 
 ## Come lavorare con l'utente
