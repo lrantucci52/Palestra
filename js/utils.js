@@ -279,18 +279,30 @@ var _dataVer=0,_sortCache={ref:null,len:-1,ver:-1,arr:[]};
 function _sessByDateDesc(){
   var c=_sortCache;
   if(c.ref!==S.sessioni||c.len!==S.sessioni.length||c.ver!==_dataVer){
-    c.arr=S.sessioni.filter(function(s){return s.data;}).sort(function(a,b){return a.data<b.data?1:a.data>b.data?-1:0;}); // date AAAA-MM-GG: confronto diretto, piu' veloce
+    c.arr=_perDataDesc(S.sessioni);
     c.ref=S.sessioni;c.len=S.sessioni.length;c.ver=_dataVer;
   }
   return c.arr;
+}
+// Dalla piu' recente; nello stesso giorno l'ultima salvata (sta piu' avanti nell'elenco) viene prima.
+// Date AAAA-MM-GG: confronto diretto, piu' veloce.
+function _perDataDesc(list){
+  return list.map(function(s,i){return {s:s,i:i};}).filter(function(x){return x.s&&x.s.data;})
+    .sort(function(a,b){return a.s.data<b.s.data?1:a.s.data>b.s.data?-1:b.i-a.i;}).map(function(x){return x.s;});
+}
+// Massimale stimato di una serie (Epley); con 1 ripetizione e' il peso stesso; oltre 15 ripetizioni non e' affidabile: 0
+function rmStima(peso,rep){
+  var p=+peso,r=parseFloat(String(rep));
+  if(!(p>0)||!(r>=1)||r>15)return 0;
+  return r===1?p:p*(1+r/30);
 }
 // Volume (kg x ripetizioni) di un esercizio: serie fatte, non di riscaldamento, piu' i loro drop fatti.
 // Unico calcolo per Storico, Progressi, Calendario e riepilogo: stesso numero ovunque.
 function esVolume(e){
   var v=0;
   (e.serie||[]).forEach(function(s){
-    if(!s.completata||s.warmup||!(+s.peso>0))return;
-    v+=(+s.peso)*(parseFloat(s.rep)||0);
+    if(!s.completata||s.warmup)return;
+    if(+s.peso>0)v+=(+s.peso)*(parseFloat(s.rep)||0);   // i drop contano anche se la serie principale e' senza peso
     (s.drops||[]).forEach(function(d){if(d.completata&&+d.peso>0)v+=(+d.peso)*(parseFloat(d.rep)||0);});
   });
   return v;
@@ -299,15 +311,10 @@ function sessVolume(sess){return (sess.esercizi||[]).reduce(function(a,e){return
 function lastSessForGiorno(gId){
   return _sessByDateDesc().find(s=>s.schedaId===gId)||null;
 }
-function lastPesoPerEsNome(nomeKey){
-  const sessions=_sessByDateDesc();
-  for(const sess of sessions){
-    const es=sess.esercizi&&sess.esercizi.find(e=>(e.nome||'').trim().toLowerCase()===nomeKey);
-    if(es&&es.serie&&es.serie.length){
-      const pesi=es.serie.filter(s=>s.completata&&!s.warmup&&s.peso>0).map(s=>+s.peso);
-      if(pesi.length)return Math.max(...pesi);
-    }
-  }
+// Peso piu' alto dell'ultimo allenamento con pesi di un esercizio della scheda (stesso esercizio: codice, o nome e presa)
+function lastPesoEs(e){
+  var h=esHistory(e.id,e.nome,e.presa||'');
+  for(var i=0;i<h.length;i++){var m=esRecordKg([h[i]]);if(m>0)return m;}
   return null;
 }
 // ── Storico di un esercizio (dal piu' recente), secondo il programma in uso ──

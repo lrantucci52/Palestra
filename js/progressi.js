@@ -38,7 +38,7 @@ function renderProgressi(){
     _uniqueEs.sort(function(a,b){return a.nome.localeCompare(b.nome);});
     // esercizio mostrato all'apertura: quello allenato piu' di recente (non il primo in ordine alfabetico)
     var _recent=null;
-    [...S.sessioni].filter(function(s){return s.data;}).sort(function(a,b){return b.data.localeCompare(a.data);}).some(function(sess){
+    _perDataDesc(S.sessioni).some(function(sess){
       return (sess.esercizi||[]).some(function(e){
         if((e.serie||[]).some(function(z){return z.completata&&+z.peso>0;})){_recent=esKey(e.nome,e.presa||'');return true;}
         return false;});
@@ -59,7 +59,10 @@ function renderProgressi(){
       sel.innerHTML=_uniqueEs.map(function(e){return '<option value="'+esc(e.key)+'">'+esc(e.nome)+'</option>';}).join('');
       var _pick=(_prevSel&&_seenNm[_prevSel])?_prevSel:(_recent&&_seenNm[_recent]?_recent:(_uniqueEs[0]&&_uniqueEs[0].key));
       if(_pick){sel.value=_pick;buildChart(_pick);}
-      else{var emp=document.getElementById('prog-empty');if(emp)emp.style.display='';}
+      else{var emp=document.getElementById('prog-empty');if(emp)emp.style.display='';
+        // nessun esercizio (es. dopo un ripristino vuoto): via anche il grafico e i numeri di prima
+        if(progChart){progChart.destroy();progChart=null;}   // prima: Chart.js rimette lo stile iniziale del grafico
+        var _cv=document.getElementById('prog-chart'),_st=document.getElementById('prog-stats');if(_cv)_cv.style.display='none';if(_st)_st.innerHTML='';}
     }
     const rmSel=document.getElementById('rm-sel');
     if(rmSel){
@@ -127,8 +130,8 @@ function buildChart(esId){
     // 1RM estimate
     let rmEst='';
     try{
-      const sess=[...S.sessioni].sort((a,b)=>b.data.localeCompare(a.data)).find(s=>_serieDi(s,esId).some(z=>z.completata&&!z.warmup&&z.peso>0));
-      if(sess){const ser=_serieDi(sess,esId);{let best=0;ser.filter(s=>s.completata&&!s.warmup&&s.peso>0&&s.rep).forEach(s=>{const r=parseFloat(String(s.rep))||1;const rm=+s.peso*(1+r/30);if(rm>best)best=rm;});if(best>0)rmEst='<div class="stat"><div class="stat-v">'+fmtKg(best.toFixed(1))+'<span class="stat-u"> kg</span></div><div class="stat-l">Massimale stimato</div></div>';}}
+      const sess=_perDataDesc(S.sessioni).find(s=>_serieDi(s,esId).some(z=>z.completata&&!z.warmup&&z.peso>0));
+      if(sess){const ser=_serieDi(sess,esId);{let best=0;ser.filter(s=>s.completata&&!s.warmup&&s.peso>0&&s.rep).forEach(s=>{const rm=rmStima(s.peso,s.rep);if(rm>best)best=rm;});if(best>0)rmEst='<div class="stat"><div class="stat-v">'+fmtKg(best.toFixed(1))+'<span class="stat-u"> kg</span></div><div class="stat-l">Massimale stimato</div></div>';}}
     }catch(e){}
     var _first=data[0].y,_lastV=data[data.length-1].y,_delta=+(_lastV-_first).toFixed(1);
     if(stats)stats.innerHTML='<div class="stats">'+
@@ -257,15 +260,14 @@ function render1RM(esId){
       if(ser.length){
         var best=0;
         ser.filter(function(s){return s.completata&&!s.warmup&&s.peso>0&&s.rep;}).forEach(function(s){
-          var r=parseFloat(String(s.rep))||1;
-          if(r>=2&&r<=15){var rm=+s.peso*(1+r/30);if(rm>best)best=rm;}
+          var rm=rmStima(s.peso,s.rep);if(rm>best)best=rm;
         });
         if(best>0)data.push({x:sess.data,y:+best.toFixed(2)});
       }
   });
   if(!data.length){
     el.innerHTML='<div class="card"><div class="empty"><div class="et">Ancora nessuna stima</div>'+
-      '<div class="es">Serve almeno una serie fatta con peso e da 2 a 15 ripetizioni.</div></div></div>';
+      '<div class="es">Serve almeno una serie fatta con peso e da 1 a 15 ripetizioni.</div></div></div>';
     return;
   }
   var mx=Math.max.apply(null,data.map(function(d){return d.y;}));
@@ -278,7 +280,7 @@ function render1RM(esId){
     '<div class="stat"><div class="stat-v">'+fmtKg(last.toFixed(1))+'<span class="stat-u"> kg</span></div><div class="stat-l">Ultima stima '+trendHtml+'</div></div>'+
     '<div class="stat"><div class="stat-v">'+fmtKg(mx.toFixed(1))+'<span class="stat-u"> kg</span></div><div class="stat-l">Stima migliore</div></div></div>'+
     '<div class="card mb chart-card"><canvas id="rm-chart" aria-label="Massimale stimato nel tempo"></canvas></div>'+
-    '<div class="hint">Ogni punto \u00e8 il miglior massimale stimato dell\u2019allenamento, con la formula di Epley: peso \u00d7 (1 + ripetizioni / 30). Contano solo le serie da 2 a 15 ripetizioni.</div>';
+    '<div class="hint">Ogni punto \u00e8 il miglior massimale stimato dell\u2019allenamento, con la formula di Epley: peso \u00d7 (1 + ripetizioni / 30). Con 1 ripetizione vale il peso sollevato; contano le serie fino a 15 ripetizioni.</div>';
   setTimeout(function(){
     var canvas=document.getElementById('rm-chart');if(!canvas)return;
     if(rmChart)rmChart.destroy();
@@ -302,6 +304,15 @@ function render1RM(esId){
       }
     });
   },50);
+}
+// Tocco su un giorno del calendario: un allenamento si apre; piu' allenamenti nello stesso giorno: si sceglie quale
+function calApri(data){
+  var l=S.sessioni.filter(function(s){return s.data===data;});
+  if(l.length<2){if(l[0])openStoricoDetail(l[0].id);return;}
+  askChoice(fmtData(data),'Quale allenamento vuoi vedere?',l.map(function(s){
+    var g=giornoAnyById(s.schedaId);
+    return {label:((g&&g.nome)||'Allenamento')+(s.durata?', '+s.durata+' min':''),kind:'',fn:function(){openStoricoDetail(s.id);}};
+  }).concat([{label:'Annulla',kind:'cancel',fn:null}]));
 }
 function renderCalendario(){
   var el=document.getElementById('prog-heatmap');if(!el)return;
@@ -338,7 +349,7 @@ function renderCalendario(){
       var g=giornoAnyById(d.sessions[0].schedaId);
       var col=(g&&g.colore)||'#FF9F0A';
       var multi=d.sessions.length>1?'<span class="cal-multi" aria-hidden="true"></span>':'';
-      return '<div class="cal-day trained'+(isToday?' today':'')+'" role="button" tabindex="0" aria-label="'+d.day+', '+esc((g&&g.nome)||'allenamento')+'" style="--dc:'+esc(col)+'" onclick="openStoricoDetail(\''+jsArg(d.sessions[0].id)+'\')">'+d.day+multi+'</div>';
+      return '<div class="cal-day trained'+(isToday?' today':'')+'" role="button" tabindex="0" aria-label="'+d.day+', '+esc((g&&g.nome)||'allenamento')+'" style="--dc:'+esc(col)+'" onclick="calApri(\''+d.date+'\')">'+d.day+multi+'</div>';
     }else if(isToday){
       return '<div class="cal-day today">'+d.day+'</div>';
     }else if(isFuture){

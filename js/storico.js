@@ -15,17 +15,9 @@ function renderStorico(){
     }
     var filterG=fSel?fSel.value:'';
     var _sq=(document.getElementById('storico-search')&&document.getElementById('storico-search').value||'').trim().toLowerCase();
-    var sorted=[...S.sessioni].filter(function(s){return s.data;}).sort(function(a,b){return b.data.localeCompare(a.data);});
+    var sorted=_perDataDesc(S.sessioni);
+    // filtro per giorno: gli allenamenti registrati con quel giorno (anche se nel frattempo gli esercizi sono cambiati)
     if(filterG)sorted=sorted.filter(function(s){return s.schedaId===filterG;});
-    if(filterG){
-      var _fGiorno=giornoById(filterG);
-      if(_fGiorno&&_fGiorno.esercizi&&_fGiorno.esercizi.length){
-        var _schedaNomi=new Set(esPiatti(_fGiorno).map(function(e){return (e.nome||'').trim().toLowerCase();}));
-        sorted=sorted.filter(function(s){
-          return (s.esercizi||[]).some(function(e){return _schedaNomi.has((e.nome||'').trim().toLowerCase());});
-        });
-      }
-    }
     if(_sq)sorted=sorted.filter(function(s){
       if((s.data||'').includes(_sq))return true;
       return (s.esercizi||[]).some(function(e){return (e.nome||'').toLowerCase().includes(_sq);});
@@ -105,7 +97,7 @@ function openStoricoDetail(sessId){
         return;
       }
       const serie=(e.serie||[]).filter(function(s){return s.completata;});
-      if(!serie.length)return;
+      if(!serie.length&&!(e.warmupSerie||[]).some(function(w){return w.completata;}))return;
       any=true;
       var inS=(e.esercizioId&&_inScheda['id:'+e.esercizioId])||_inScheda['n:'+(e.nome||'').trim().toLowerCase()];
       var maxKg=Math.max.apply(null,serie.filter(function(s){return !s.warmup;}).map(function(s){return +s.peso||0;}).concat([0]));

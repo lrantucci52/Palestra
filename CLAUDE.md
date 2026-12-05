@@ -40,7 +40,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
-  rovinato, numeri delle righe su una riga), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
+  rovinato, numeri delle righe su una riga), `t_report` (correzioni v39: password e backup con memoria piena, Cancella tutti i
+  dati che dice il vero, bozza non sovrascritta/salvata due volte, stesso giorno, obiettivo, massimale, CSV), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
@@ -133,6 +134,15 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Bozza dell'allenamento (`gymboard-active`): si offre **sempre** (`_checkRecovery`); oltre `REC_VECCHIO` (180 min)
   "Allenamento non salvato" e si riprende con la durata salvata, non con le ore passate; "Elimina" chiede conferma.
   Memoria piena durante l'allenamento: un solo avviso (`_bozzaAvvisata`).
+  La bozza ha un `id` fisso (quello dell'allenamento salvato: la stessa bozza non si salva due volte), la nota del
+  riepilogo e il recupero in corso (`rest`, ripreso con `_riprendiRecupero`). Con una bozza non ripresa, iniziare un
+  altro allenamento chiede "Riprendi quello" / "Elimina e inizia".
+- `_bkScrivi` restituisce `true`/`false`: password e scelte del backup si dicono salvate solo se scritte. Il file preparato
+  vale solo con la stessa chiave (`ck`). "Contiene tutti i dati" (Cancella tutti i dati) solo se `impT` (impronta con le
+  impostazioni, del file **consegnato**) e' uguale a quella di adesso.
+- Dati illeggibili e copia `-guasto` non riuscita (memoria piena): `_guastoDaCopiare`, `save()` non scrive sopra.
+- Ordine degli allenamenti: `_perDataDesc` (stesso giorno: l'ultimo salvato prima). Massimale stimato: `rmStima`
+  (1 ripetizione = il peso; oltre 15 nessuna stima), uguale in Carichi e 1RM.
 - Dopo un salvataggio fallito, per 2,8 s `ping` non mostra messaggi di riuscita (`_saveErrAt`): sarebbero falsi.
 - **Cancella tutti i dati** (Impostazioni › Backup, in fondo, `azzeraChiedi`/`_azzera`): avviso con invito al backup
   (o data dell'ultimo, se aggiornato), pulsante rosso attivo dopo `AZ_ATTESA` (5 s). Toglie dati, bozza, copia guasta,

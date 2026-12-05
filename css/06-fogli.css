@@ -173,6 +173,7 @@
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M1 5 4.5 1.5 8 5M1 9l3.5 3.5L8 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;}
 .cell-sel:focus-visible{outline:2px solid var(--or);outline-offset:2px;border-radius:6px;}
 .set-f{margin:-6px 16px 22px;}
+.btn-del+.set-f{margin-top:8px;}
 .set-pnl .cells+.cells{margin-top:22px;}
 .cell-fi:placeholder-shown+.cell-u{display:none;}
 

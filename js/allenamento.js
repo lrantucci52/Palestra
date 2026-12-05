@@ -58,10 +58,19 @@ function _canIncrease(e,lastPerf){
   }
   return valutate?(alMax?'max':'min'):'';
 }
-function startSession(gId){
+function startSession(gId,_nuovo){
   try{
     // un allenamento alla volta: se ce n'e' gia' uno (ridotto), si riapre quello
     if(_sess){restoreSession();ping('Hai gi\u00e0 un allenamento in corso: finiscilo o esci prima di iniziarne un altro');return;}
+    // allenamento interrotto non ancora ripreso: iniziarne un altro lo cancellerebbe, quindi si chiede
+    if(!_nuovo&&_bozzaSalvata()){
+      askChoice('Allenamento non finito','Hai un allenamento interrotto. Se ne inizi un altro, quello verr\u00e0 eliminato.',[
+        {label:'Riprendi quello',kind:'',fn:function(){_checkRecovery();var y=document.getElementById('rec-yes');if(y)y.click();}},
+        {label:'Elimina e inizia',kind:'destructive',fn:function(){
+          clearAutoSave();var b=document.getElementById('recovery-banner');if(b&&b.parentNode)b.parentNode.removeChild(b);startSession(gId,true);}},
+        {label:'Annulla',kind:'cancel',fn:null}]);
+      return;
+    }
     const g=giornoById(gId);if(!g)return ping('Errore: giorno non trovato, riapri il modale','err');
     _sessSec=0;
     clearInterval(_restInterval);_restInterval=null;
@@ -122,7 +131,7 @@ function startSession(gId){
       } else if(isCardio(e))esercizi.push(_cardioSess(e));
       else _unEs(e,null);
     });
-    _sess={schedaId:gId,data:today(),esercizi:esercizi};
+    _sess={id:uid(),schedaId:gId,data:today(),esercizi:esercizi};   // id fisso: la stessa bozza non si salva due volte
     // esercizi apribili (Impostazioni › Allenamento): all'inizio e' aperto solo il primo (o tutto il suo superset)
     if(S.settings.esChiudibili!==false&&esercizi.length){esercizi.forEach(function(x){x.chiuso=true;});_apriGruppo(0);}
     var _sn=document.getElementById('session-note');if(_sn)_sn.value='';
@@ -433,8 +442,10 @@ function _renderMini(){
     '<span class="sm-go">Riprendi</span>';
 }
 // ══ SERIE: VALORI, PESO DELL'ULTIMA VOLTA, AGGIUNTA, SEGNATA ══
+// peso scritto in un campo: virgola o punto; mai negativo (un "-5" vale 0)
+function _kgVal(v){var n=parseFloat(String(v).replace(',','.'));return n>0?n:0;}
 function updSet(ei,si,field,val){
-  try{if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].serie[si][field]=(field==='peso'?(parseFloat(String(val).replace(',','.'))||0):val);}catch(e){}
+  try{if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].serie[si][field]=(field==='peso'?_kgVal(val):val);}catch(e){}
 }
 // ── Peso dell'ultima volta, su richiesta: toccando il campo kg vuoto di una serie di lavoro da fare compare
 // una pillola "Ultima volta 57,5 kg"; un tocco la scrive (solo il peso di quella serie: niente ripetizioni,
@@ -664,7 +675,9 @@ function endSession(){
     '</div>'+
     (esRiep?'<div class="set-h">Rispetto all’ultima volta</div><div class="cells">'+esRiep+'</div>':'')+_aggiunteHTML();
   // nessuna serie fatta: prima di salvare si chiede conferma
-  if(totSerie===0&&!nCardio){
+  // anche le sole serie di riscaldamento contano: l'allenamento non e' vuoto
+  var nWu=_sess.esercizi.reduce(function(a,e){return a+(e.warmupSerie||[]).filter(function(w){return w.completata;}).length;},0);
+  if(totSerie===0&&!nCardio&&!nWu){
     confirmDel(
       'Allenamento vuoto',
       'Non hai segnato nessuna serie. Vuoi salvarlo comunque?',
@@ -675,34 +688,8 @@ function endSession(){
     openMo('mo-session-end');
   }
 }
-// Riepilogo: le modifiche dell'allenamento, ognuna con l'interruttore per tenerla nella scheda (spento di base)
-function _aggiunteHTML(){
-  _aggCorrenti=_aggiunte();if(!_aggCorrenti.length)return '';
-  var g=giornoById(_sess.schedaId);
-  return '<div class="set-h">Da tenere nella scheda</div><div class="cells">'+_aggCorrenti.map(function(a,i){
-    return '<div class="cell"><div class="cell-l"><div class="cell-t">'+esc(a.txt)+'</div><div class="cell-s">'+esc(a.sub)+'</div></div>'+
-      '<label class="sw"><input type="checkbox" id="agg-'+i+'" aria-label="Tieni nella scheda: '+esc(a.txt)+', '+esc(a.sub)+'"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>';
-  }).join('')+'</div><div class="hint">Durante l\u2019allenamento hai cambiato queste cose rispetto alla scheda. Attiva quelle da tenere in '+esc((g&&g.nome)||'questo giorno')+' per le prossime volte.</div>';
-}
-function saveSession(){
-  if(!_sess)return;
-  // Prima si salva; solo se il salvataggio riesce si chiude l'allenamento e si cancella la bozza.
-  // Se non riesce (es. memoria piena) tutto torna com'era: allenamento ancora aperto, bozza intatta, si puo' riprovare.
-  var _prima={programmi:JSON.stringify(S.programmi||[]),pr:JSON.stringify(S.pr||{}),n:S.sessioni.length};
-  var _nAgg=_applicaAggiunte();   // aggiunte da tenere nella scheda (scelte nel riepilogo)
-  var rec=JSON.parse(JSON.stringify(_sess));
-  rec.id=uid();
-  const noteEl=document.getElementById('session-note');
-  rec.note=(noteEl&&noteEl.value.trim())||'';
-  if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
-  var _prMsg=typeof _newPRs!=='undefined'&&_newPRs.length?(_newPRs.length===1?', 1 nuovo record':', '+_newPRs.length+' nuovi record'):'';
-  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
-  S.sessioni.push(rec);
-  if(!save()){
-    S.sessioni.length=_prima.n;S.programmi=JSON.parse(_prima.programmi);S.pr=JSON.parse(_prima.pr);S.scheda=getScheda();
-    askChoice('Allenamento non salvato','La memoria del telefono è piena. L\u2019allenamento resta aperto: scarica un backup dalle Impostazioni, elimina qualche allenamento vecchio e riprova.',[{label:'OK',kind:'',fn:function(){openMo('mo-session-end');}}]);
-    return;
-  }
+// Allenamento salvato: si chiude tutto (timer, bozza, pagina)
+function _chiudiSessione(){
   _newPRs=[];
   closeTimerFullscreen();_releaseWakeLock();
   clearAutoSave();_ntfyCancel();
@@ -715,6 +702,39 @@ function saveSession(){
   Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});_exTimers={};
   _activeExTimerKey=null;_restTotal=_lastPreset;
   _sess=null;_sessSec=0;_sessStartTime=0;_renderMini();
+}
+// Riepilogo: le modifiche dell'allenamento, ognuna con l'interruttore per tenerla nella scheda (spento di base)
+function _aggiunteHTML(){
+  _aggCorrenti=_aggiunte();if(!_aggCorrenti.length)return '';
+  var g=giornoById(_sess.schedaId);
+  return '<div class="set-h">Da tenere nella scheda</div><div class="cells">'+_aggCorrenti.map(function(a,i){
+    return '<div class="cell"><div class="cell-l"><div class="cell-t">'+esc(a.txt)+'</div><div class="cell-s">'+esc(a.sub)+'</div></div>'+
+      '<label class="sw"><input type="checkbox" id="agg-'+i+'" aria-label="Tieni nella scheda: '+esc(a.txt)+', '+esc(a.sub)+'"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>';
+  }).join('')+'</div><div class="hint">Durante l\u2019allenamento hai cambiato queste cose rispetto alla scheda. Attiva quelle da tenere in '+esc((g&&g.nome)||'questo giorno')+' per le prossime volte.</div>';
+}
+function saveSession(){
+  if(!_sess)return;
+  // gia' salvato (es. dalla stessa bozza aperta in un'altra finestra): non si aggiunge una seconda volta
+  if(_sess.id&&S.sessioni.some(function(x){return x.id===_sess.id;})){_chiudiSessione();renderAll();ping('Allenamento gi\u00e0 salvato');return;}
+  // Prima si salva; solo se il salvataggio riesce si chiude l'allenamento e si cancella la bozza.
+  // Se non riesce (es. memoria piena) tutto torna com'era: allenamento ancora aperto, bozza intatta, si puo' riprovare.
+  var _prima={programmi:JSON.stringify(S.programmi||[]),pr:JSON.stringify(S.pr||{}),n:S.sessioni.length};
+  var _nAgg=_applicaAggiunte();   // aggiunte da tenere nella scheda (scelte nel riepilogo)
+  var rec=JSON.parse(JSON.stringify(_sess));
+  rec.id=_sess.id||uid();
+  const noteEl=document.getElementById('session-note');
+  rec.note=(noteEl&&noteEl.value.trim())||'';
+  if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
+  var _prMsg=typeof _newPRs!=='undefined'&&_newPRs.length?(_newPRs.length===1?', 1 nuovo record':', '+_newPRs.length+' nuovi record'):'';
+  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
+  S.sessioni.push(rec);
+  if(!save()){
+    S.sessioni.length=_prima.n;S.programmi=JSON.parse(_prima.programmi);S.pr=JSON.parse(_prima.pr);S.scheda=getScheda();
+    askChoice('Allenamento non salvato','La memoria del telefono è piena. L\u2019allenamento resta aperto: scarica un backup dalle Impostazioni, elimina qualche allenamento vecchio e riprova.',[{label:'OK',kind:'',fn:function(){openMo('mo-session-end');}}]);
+    return;
+  }
+  _newPRs=[];
+  _chiudiSessione();
   renderAll();ping('Allenamento salvato'+_prMsg+(_nAgg?', scheda aggiornata':''));
   _pgScroll.storico=0; // l'allenamento appena salvato e' in cima allo Storico
   if(curPage==='storico')window.scrollTo(0,0);
@@ -741,7 +761,7 @@ function updWarmup(ei,wi,field,val){
   if(!_sess||!_sess.esercizi[ei])return;
   var _e=_sess.esercizi[ei];
   if(!_e.warmupSerie||!_e.warmupSerie[wi])return;
-  _e.warmupSerie[wi][field]=(field==='peso'?(parseFloat(String(val).replace(',','.'))||0):val);
+  _e.warmupSerie[wi][field]=(field==='peso'?_kgVal(val):val);
 }
 function toggleWarmupSet(ei,wi){
   if(!_sess||!_sess.esercizi[ei])return;
@@ -772,7 +792,7 @@ function updDrop(ei,si,di,field,val){
   if(!_sess||!_sess.esercizi[ei])return;
   var _s=_sess.esercizi[ei].serie[si];
   if(!_s||!_s.drops||!_s.drops[di])return;
-  _s.drops[di][field]=(field==='peso'?(parseFloat(String(val).replace(',','.'))||0):val);
+  _s.drops[di][field]=(field==='peso'?_kgVal(val):val);
 }
 function toggleDrop(ei,si,di){
   if(!_sess||!_sess.esercizi[ei])return;
@@ -957,7 +977,9 @@ var _autoSaveInterval=null;
 var _bozzaAvvisata=false;   // bozza dell'allenamento non salvata (memoria piena): avviso una volta sola
 function quickSaveSession(){
   if(!_sess)return;
-  try{localStorage.setItem('gymboard-active',JSON.stringify({sess:_sess,sessSec:_sessSec,sessStartTime:_sessStartTime,savedAt:Date.now()}));_bozzaAvvisata=false;}
+  // recupero in corso: si riprende da dove era (se l'allenamento si riapre prima della fine)
+  var rest=_restRunning&&_restEndTime>Date.now()?{ei:_activeExTimerKey,end:_restEndTime,tot:_restTotal}:null;
+  try{localStorage.setItem('gymboard-active',JSON.stringify({sess:_sess,sessSec:_sessSec,sessStartTime:_sessStartTime,savedAt:Date.now(),rest:rest}));_bozzaAvvisata=false;}
   catch(e){
     if(!_bozzaAvvisata&&document.visibilityState==='visible'){_bozzaAvvisata=true;
       ping('Memoria piena: se chiudi GymBoard questo allenamento non si riprende. Finiscilo e salvalo','err');}
@@ -968,6 +990,8 @@ function startAutoSave(){
   quickSaveSession();
   _autoSaveInterval=setInterval(quickSaveSession,15000);
 }
+// c'e' una bozza salvata (allenamento interrotto, anche se non ancora ripreso)?
+function _bozzaSalvata(){try{return !!localStorage.getItem('gymboard-active');}catch(e){return false;}}
 function clearAutoSave(){
   clearInterval(_autoSaveInterval);_autoSaveInterval=null;
   try{localStorage.removeItem('gymboard-active');}catch(e){}
@@ -1008,9 +1032,11 @@ function _checkRecovery(){
       // recente: l'ora di inizio vera (il tempo ad app chiusa conta); vecchio: la durata salvata
       _sessStartTime=!vecchio&&rec.sessStartTime?rec.sessStartTime:(Date.now()-((+rec.sessSec||0)*1000));
       _sessSec=Math.max(0,Math.floor((Date.now()-_sessStartTime)/1000));
+      var _sn=document.getElementById('session-note');if(_sn)_sn.value=_sess.note||'';
       document.getElementById('pg-session').classList.add('on');
       renderSessionPage();
       _startSessionTicker();
+      _riprendiRecupero(rec.rest);
       startAutoSave();
       via();
     };
@@ -1026,6 +1052,15 @@ function _checkRecovery(){
       },300);
     };
   }catch(e){console.error('recovery error',e);}
+}
+// Recupero che scorreva quando l'allenamento si e' chiuso: se non e' ancora finito riparte con il tempo che manca
+function _riprendiRecupero(r){
+  try{
+    if(!r||!(+r.end>Date.now()))return;
+    var rest=Math.max(1,Math.round((+r.end-Date.now())/1000)),tot=Math.max(rest,+r.tot||rest);
+    if(r.ei!=null&&_sess.esercizi[r.ei]){startExTimer(+r.ei,rest);var t=_exTimers[+r.ei];if(t){t.total=tot;}_restTotal=tot;updateRestBar();updateExTimerDisplay(+r.ei);}
+    else{_restSec=rest;_restTotal=tot;_restRunning=false;restToggle();}
+  }catch(e){}
 }
 // ══════════════════════════════════════════
 // DRAG & DROP ESERCIZI IN SESSIONE

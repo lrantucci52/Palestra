@@ -32,7 +32,7 @@ for(const ord of perm(passi)){
 }
 ok(giusti===24,'superset: tutti i 24 ordini, il recupero (120 s, il piu\' lungo) parte solo quando il giro e\' completo'+(sbagliati.length?' — sbagliati: '+sbagliati.slice(0,3).join(' | '):''));
 // ── 2. esercizio da solo: dopo ogni serie, il suo recupero ──
-await E(()=>{_sess=null;startSession('g1');});await avvia();
+await E(()=>{_sess=null;localStorage.removeItem('gymboard-active');startSession('g1');});await avvia();
 let r=await E(()=>{const v=[];[1,0].forEach(k=>{_sess.esercizi[2].serie[k].peso='10';window.__rec=[];toggleSet(2,k);v.push(window.__rec.map(x=>x[1]).join());});return v;});
 ok(JSON.stringify(r)==='["45","45"]','esercizio da solo: 45 s dopo ogni serie, in qualunque ordine ('+r+')');
 // ── 3. superset con drop: giro = Lento (2 drop) + Alzate; tutti gli 8 ordini consentiti ──
@@ -52,12 +52,12 @@ for(const ord of perm(g3)){
 }
 ok(ok3===8,'superset con dropset: in tutti gli 8 ordini il recupero parte una volta sola, a giro finito (ultimo drop compreso), con 120 s'+(sb3.length?' — '+sb3.join(' | '):''));
 // ── 4. "Recupero anche dopo l'ultima serie" spento: a gruppo finito nessun recupero ──
-await E(()=>{S.settings.autoTimerLastEx=false;_sess=null;startSession('g1');});await avvia();
+await E(()=>{S.settings.autoTimerLastEx=false;_sess=null;localStorage.removeItem('gymboard-active');startSession('g1');});await avvia();
 r=await E(()=>{const v=[];[[0,0],[1,0],[0,1],[1,1]].forEach(([ei,k])=>{_sess.esercizi[ei].serie[k].peso='50';window.__rec=[];toggleSet(ei,k);v.push(window.__rec.map(x=>x[1]).join()||'-');});return v;});
 ok(JSON.stringify(r)==='["-","120","-","-"]','recupero dopo l\'ultima serie spento: 120 s dopo il primo giro, niente dopo l\'ultimo ('+r+')');
 await E(()=>{S.settings.autoTimerLastEx=true;});
 // ── 5. togliere la spunta e rimetterla: si ricalcola ──
-await E(()=>{_sess=null;startSession('g1');});await avvia();
+await E(()=>{_sess=null;localStorage.removeItem('gymboard-active');startSession('g1');});await avvia();
 r=await E(()=>{const v=[],t=(ei,k)=>{_sess.esercizi[ei].serie[k].peso='50';window.__rec=[];toggleSet(ei,k);v.push(window.__rec.map(x=>x[1]).join()||'-');};
   t(0,0);t(1,0);t(1,0);t(1,0);return v;});
 ok(JSON.stringify(r)==='["-","120","-","120"]','spunta tolta e rimessa: il giro torna completo e il recupero riparte ('+r+')');

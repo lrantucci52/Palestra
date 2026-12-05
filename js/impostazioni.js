@@ -339,10 +339,12 @@ function _pushRefresh(){
 // promemoria programmato sul server e per quale iscrizione. Al server va solo l'ora: niente scheda, pesi o storico.
 var BK_KEY='gymboard-backup',BK_SETTIMANA=7*864e5,_bkImp=null,_bkT=0,_bkReq=0;
 function _bkLeggi(){try{var b=JSON.parse(localStorage.getItem(BK_KEY)||'null');return b&&typeof b==='object'?b:{};}catch(e){return {};}}
-function _bkScrivi(b){if(_azzerato)return;try{localStorage.setItem(BK_KEY,JSON.stringify(b));}catch(e){}}
+// true se scritto davvero (false: memoria piena): chi dice "fatto" all'utente lo controlla
+function _bkScrivi(b){if(_azzerato)return false;try{localStorage.setItem(BK_KEY,JSON.stringify(b));return true;}catch(e){return false;}}
 // impronta dei dati (allenamenti, pesate, schede, record, elenchi): cambia se cambia qualcosa da salvare
-function _bkImpronta(){
-  var t=JSON.stringify([S.programmi,S.sessioni,S.peso,S.pr,S.esDb,S.presaDb]),h=5381;
+// tutto=true: anche le impostazioni (serve per dire se l'ultimo backup contiene proprio tutto, Cancella tutti i dati)
+function _bkImpronta(tutto){
+  var t=JSON.stringify([S.programmi,S.sessioni,S.peso,S.pr,S.esDb,S.presaDb].concat(tutto?[S.settings]:[])),h=5381;
   for(var i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))|0;
   return t.length+'.'+(h>>>0).toString(36);
 }
@@ -363,9 +365,14 @@ function _bkDopoSalva(){
   clearTimeout(_bkT);
   _bkT=setTimeout(function(){_bkImp=_bkImpronta();_bkAggiorna();},800);
 }
-function _bkFatto(){var b=_bkLeggi();b.ultimo=Date.now();b.imp=_bkImp=_bkImpronta();_bkScrivi(b);_bkAggiorna();}
+// f = file consegnato: conta il contenuto del file (preparato prima), non i dati di adesso
+function _bkFatto(f){
+  var b=_bkLeggi();b.ultimo=Date.now();
+  b.imp=f&&f._imp?f._imp:_bkImpronta();b.impT=f&&f._impT?f._impT:_bkImpronta(true);
+  _bkImp=_bkImpronta();_bkScrivi(b);_bkAggiorna();
+}
 // dati appena ripristinati da un file di backup: sono gia' salvati in quel file
-function _bkImportato(){var b=_bkLeggi();b.imp=_bkImp=_bkImpronta();_bkScrivi(b);_bkAggiorna();}
+function _bkImportato(){var b=_bkLeggi();b.imp=_bkImp=_bkImpronta();b.impT=_bkImpronta(true);_bkScrivi(b);_bkAggiorna();}
 function _bkAggiorna(){_bkPush();_bkUI();_bkHome();}
 function _bkData(ts){var d=new Date(ts);return d.getDate()+' '+['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'][d.getMonth()]+' '+d.getFullYear();}
 // Home: una riga discreta, solo quando serve
@@ -430,19 +437,20 @@ function _bkInit(){
 }
 function exportCSV(){
   try{
-    var rows=[['Data','Giorno','Esercizio','Serie','Peso(kg)','Rep','Warmup','Completata']];
-    S.sessioni.forEach(function(sess){
+    // una riga per ogni serie, con il suo tipo: riscaldamento, lavoro, drop (dopo la sua serie), cardio
+    var rows=[['Data','Giorno','Esercizio','Tipo','Serie','Peso(kg)','Rep','Completata']];
+    _perDataDesc(S.sessioni).slice().reverse().forEach(function(sess){
       var gNome=(giornoAnyById(sess.schedaId)||{}).nome||'';
       (sess.esercizi||[]).forEach(function(e){
+        var riga=function(tipo,n,x){rows.push([sess.data,gNome,e.nome,tipo,n,x.peso||'',e.modo==='tempo'&&tipo!=='drop'?(x.sec?x.sec+' s':''):(x.rep||''),x.completata?'si':'no']);};
         // cardio: una riga con minuti e parametri (al posto delle ripetizioni)
-        if(isCardio(e)){rows.push([sess.data,gNome,e.nome,'','',_cardioTesto(e),'no',e.completata?'si':'no']);return;}
-        (e.serie||[]).forEach(function(s,si){
-          rows.push([
-            sess.data,gNome,e.nome,(si+1),
-            s.peso||'',e.modo==='tempo'?(s.sec?s.sec+' s':''):(s.rep||''),
-            s.warmup?'si':'no',
-            s.completata?'si':'no'
-          ]);
+        if(isCardio(e)){rows.push([sess.data,gNome,e.nome,'cardio','','',_cardioTesto(e),e.completata?'si':'no']);return;}
+        (e.warmupSerie||[]).forEach(function(w,wi){riga('riscaldamento','W'+(wi+1),w);});
+        var n=0;
+        (e.serie||[]).forEach(function(s){
+          if(s.warmup){riga('riscaldamento','W',s);return;}
+          n++;riga('lavoro',n,s);
+          (s.drops||[]).forEach(function(d,di){riga('drop',n+'.'+(di+1),d);});
         });
       });
     });
@@ -489,18 +497,19 @@ function _bkPreparaPoi(){clearTimeout(_bkPT);_bkPT=setTimeout(function(){if(!_bk
 function _bkPrepara(){
   var testo=JSON.stringify(S,null,2),cifra=_bkHaPw()&&_bkCryptoOk();
   var p=cifra?_bkCifra(testo):Promise.resolve(testo);
-  var pr={testo:testo,cifra:cifra,file:null};_bkPronto=pr;
-  return p.then(function(t){pr.file=new File([t],_bkNomeFile(),{type:'application/json'});return pr;});
+  var pr={testo:testo,cifra:cifra,ck:cifra?_bkLeggi().ck:'',file:null},imp=_bkImpronta(),impT=_bkImpronta(true);_bkPronto=pr;
+  return p.then(function(t){pr.file=new File([t],_bkNomeFile(),{type:'application/json'});pr.file._imp=imp;pr.file._impT=impT;return pr;});
 }
 function _bkFileValido(){
   var p=_bkPronto;
-  return p&&p.file&&p.cifra===(_bkHaPw()&&_bkCryptoOk())&&p.file.name===_bkNomeFile()&&p.testo===JSON.stringify(S,null,2)?p.file:null;
+  // stessa password (anche se cambiata da un'altra finestra), stesso giorno, stessi dati
+  return p&&p.file&&p.cifra===(_bkHaPw()&&_bkCryptoOk())&&(!p.cifra||p.ck===_bkLeggi().ck)&&p.file.name===_bkNomeFile()&&p.testo===JSON.stringify(S,null,2)?p.file:null;
 }
 function _bkPuoCondividere(f){try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){return false;}}
 // consegna: condivisione dell'iPhone (Salva in File) se c'e', altrimenti download (computer)
 function _bkConsegna(f){
   if(_bkPuoCondividere(f)){
-    navigator.share({files:[f]}).then(function(){ping('Backup salvato');_bkFatto();},function(e){
+    navigator.share({files:[f]}).then(function(){ping('Backup salvato');_bkFatto(f);},function(e){
       if(e&&e.name==='NotAllowedError')_bkProntoChiedi(f);   // troppo tempo dal tocco: si chiede un tocco nuovo
       else if(!e||e.name!=='AbortError')_bkScarica(f);       // condivisione non riuscita: si scarica il file
     });
@@ -511,7 +520,7 @@ function _bkConsegna(f){
 function _bkScarica(f){
   var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);},60000);
-  ping('Backup scaricato');_bkFatto();
+  ping('Backup scaricato');_bkFatto(f);
 }
 // avviso con scelte che, finito, riapre i fogli che erano aperti (es. Impostazioni)
 function _bkChiedi(t,m,btns){
@@ -530,7 +539,8 @@ function exportData(){
     if(!_bkHaPw()&&!_bkLeggi().noPw&&_bkCryptoOk()){
       _bkChiedi('Proteggere il backup?','Con una password il file si apre solo con GymBoard e solo con quella password.',[
         {label:'Scegli una password',fn:function(){_bkPwApri('nuova',function(){_bkPrepara().then(function(p){_bkProntoChiedi(p.file);});});}},
-        {label:'Salva senza password',fn:function(){var b=_bkLeggi();b.noPw=1;_bkScrivi(b);exportData();}},
+        {label:'Salva senza password',fn:function(){var b=_bkLeggi();b.noPw=1;
+          if(!_bkScrivi(b)){ping('Memoria piena: scelta non salvata','err');return;}exportData();}},
         {label:'Annulla',kind:'cancel'}]);
       return;
     }
@@ -547,7 +557,7 @@ function _bkPwApri(modo,cb){
   _bkPwCb=cb;
   var mo=document.getElementById('mo-bkpw');mo.dataset.modo=modo;
   var apri=modo==='apri';
-  document.getElementById('bkpw-title').textContent=apri?'Backup protetto':(_bkHaPw()?'Cambia password':'Password del backup');
+  document.getElementById('bkpw-title').textContent=apri?'Backup protetto':(_bkHaPw()?'Cambia password':'Password');
   document.getElementById('bkpw-ok').textContent=apri?'Apri':'Salva';
   document.getElementById('bkpw-2-wrap').style.display=apri?'none':'';
   document.getElementById('bkpw-1-l').textContent=apri?'Password':'Nuova password';
@@ -585,7 +595,9 @@ function _bkPwOk(){
   var sale=crypto.getRandomValues(new Uint8Array(16));
   _bkDeriva(p1,sale,BK_GIRI).then(function(raw){
     btn.disabled=false;
-    var b=_bkLeggi();b.ck=_b64(raw);b.cs=_b64(sale);b.cg=BK_GIRI;delete b.noPw;_bkScrivi(b);
+    var b=_bkLeggi();b.ck=_b64(raw);b.cs=_b64(sale);b.cg=BK_GIRI;delete b.noPw;
+    // memoria piena: la password NON e' salvata e lo si dice (il prossimo backup sarebbe senza protezione)
+    if(!_bkScrivi(b)){_bkPwErr('Memoria del telefono piena: password non salvata');return;}
     _bkPronto=null;_bkPwChiudi();_bkPwUI();_bkPreparaPoi();
     ping('Password salvata');
     if(cb)cb();
@@ -594,7 +606,9 @@ function _bkPwOk(){
 function _bkPwTogli(){
   askChoice('Togliere la password?','I prossimi backup si potranno aprire senza password. Quelli già salvati restano protetti dalla password attuale.',[
     {label:'Togli la password',kind:'destructive',fn:function(){
-      var b=_bkLeggi();delete b.ck;delete b.cs;delete b.cg;b.noPw=1;_bkScrivi(b);_bkPronto=null;
+      var b=_bkLeggi();delete b.ck;delete b.cs;delete b.cg;b.noPw=1;
+      if(!_bkScrivi(b)){ping('Memoria piena: password non tolta','err');openMo('mo-bkpw');return;}
+      _bkPronto=null;
       _bkPwPrima=_bkPwPrima.filter(function(id){return id!=='mo-bkpw';});
       _bkPwPrima.forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('open');});_bkPwPrima=[];
       _bkPwUI();_bkPreparaPoi();ping('Password tolta');}},
@@ -612,10 +626,13 @@ var AZ_ATTESA=5,_azT=0;
 function azzeraChiedi(){
   _bkPreparaPoi();   // file del backup pronto: "Salva prima un backup" apre subito la condivisione
   _bkImp=_bkImpronta();   // impronta di adesso (quella in memoria si aggiorna poco dopo ogni salvataggio)
-  var st=_bkStato(),ha=S.sessioni.length>0||(S.peso||[]).length>0||getScheda().length>0;
+  // l'ultimo backup contiene tutto solo se i dati (impostazioni comprese) sono identici a quelli del file consegnato
+  var st=_bkStato(),bk=_bkLeggi(),coperto=st.ultimo&&bk.impT&&bk.impT===_bkImpronta(true);
+  var ha=S.sessioni.length>0||(S.peso||[]).length>0||(S.programmi||[]).some(function(p){return (p.scheda||[]).length>0;});
   var msg='Scheda, allenamenti, pesate e impostazioni verranno cancellati da questo telefono. '+
-    (st.ultimo&&!st.nuovi?'Il tuo ultimo backup ('+_bkData(st.ultimo)+') contiene tutti i dati: ripristinandolo torna tutto com\u2019era.':
-      ha?'Prima salva un backup: ripristinandolo torna tutto com\u2019era.':'');
+    (coperto?'Il tuo ultimo backup ('+_bkData(st.ultimo)+') contiene tutti i dati: ripristinandolo torna tutto com\u2019era.':
+      ha?'Prima salva un backup: ripristinandolo torna tutto com\u2019era.':'')+
+    (_sess||_bozzaSalvata()?' L\u2019allenamento in corso non \u00e8 nel backup e verr\u00e0 perso: finiscilo prima.':'');
   askChoice('Cancellare tutti i dati?',msg.trim(),[
     {label:'Salva prima un backup',kind:'',fn:function(){openMo('mo-settings');exportData();}},
     {label:'Cancella tutti i dati',kind:'destructive',fn:_azzera},
@@ -663,7 +680,9 @@ function importData(file){
 }
 function _bkApriCifrato(f){
   if(!_bkCryptoOk()||!f.kdf||!f.iv||!f.dati){ping('Questo backup non si può aprire qui','err');return;}
-  var sale=_unb64(f.kdf.sale),giri=Math.min(5e6,Math.max(1000,+f.kdf.giri||BK_GIRI)),b=_bkLeggi();
+  var sale;
+  try{sale=_unb64(f.kdf.sale);_unb64(f.iv);_unb64(f.dati);}catch(e){ping('Questo backup \u00e8 danneggiato: i dati restano com\u2019erano','err');return;}
+  var giri=Math.min(5e6,Math.max(1000,+f.kdf.giri||BK_GIRI)),b=_bkLeggi();
   var conPw=function(pw){
     return _bkDeriva(pw,sale,giri).then(function(raw){return _bkDecifra(f,raw);})
       .then(function(d){setTimeout(function(){_bkRipristina(d);},300);return true;},function(){return false;});
@@ -676,19 +695,26 @@ function _bkApriCifrato(f){
   _bkPwApri('apri',conPw);
 }
 // Backup letto dal file -> dati puliti, tutti insieme (un file danneggiato non lascia i dati a meta': errore e nulla cambia)
+// scartati = pezzi rovinati lasciati fuori (elenchi non validi, voci non leggibili, date impossibili): si dice prima di ripristinare
+function _bkDataOk(d){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;
+  var t=new Date(d+'T12:00:00');return !isNaN(t)&&ymd(t)===d;   // es. 2026-02-31 non esiste
+}
 function _bkPulisci(data){
+  var sc=0;
   var obj=function(x){return !!x&&typeof x==='object'&&!Array.isArray(x);};
-  var arr=function(x){return Array.isArray(x)?x:[];};
-  var giorni=function(sch){return arr(sch).filter(obj).map(function(g){g.esercizi=arr(g.esercizi).filter(obj);if(!g.id)g.id=uid();return g;});};
+  var arr=function(x){if(x!=null&&!Array.isArray(x))sc++;return Array.isArray(x)?x:[];};
+  var tieni=function(a,f){var r=a.filter(f);sc+=a.length-r.length;return r;};
+  var giorni=function(sch){return tieni(arr(sch),obj).map(function(g){g.esercizi=tieni(arr(g.esercizi),obj);if(!g.id)g.id=uid();return g;});};
   var progs=Array.isArray(data.programmi)&&data.programmi.length?data.programmi.filter(obj):[{id:'p1',nome:'Programma 1',scheda:data.scheda}];
   if(!progs.length)throw new Error('nessun programma');
   progs.forEach(function(p){if(!p.id)p.id=uid();if(!p.nome)p.nome='Programma';p.scheda=giorni(p.scheda);});
   var attivo=progs.some(function(p){return p.id===data.programmaAttivoId;})?data.programmaAttivoId:progs[0].id;
-  var sess=arr(data.sessioni).filter(function(x){return obj(x)&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.data||''));}).map(function(x){
-    x.esercizi=arr(x.esercizi).filter(obj);x.esercizi.forEach(function(e){if(!isCardio(e))e.serie=arr(e.serie).filter(obj);});
+  var sess=tieni(arr(data.sessioni),function(x){return obj(x)&&_bkDataOk(String(x.data||''));}).map(function(x){
+    x.esercizi=tieni(arr(x.esercizi),obj);x.esercizi.forEach(function(e){if(!isCardio(e))e.serie=tieni(arr(e.serie),obj);});
     return x.id?x:Object.assign({},x,{id:uid()});
   });
-  return {programmi:progs,programmaAttivoId:attivo,sessioni:sess};
+  return {programmi:progs,programmaAttivoId:attivo,sessioni:sess,scartati:sc};
 }
 function _bkRipristina(data){
     var _v=data&&typeof data==='object'&&(Array.isArray(data.scheda)||Array.isArray(data.programmi));
@@ -707,6 +733,7 @@ function _bkRipristina(data){
     confirmDel(
       'Ripristinare il backup?',
       'Contiene '+conta+', che sostituiscono scheda e storico attuali.'+
+        (pul.scartati?' Alcune parti del file sono rovinate e verranno tralasciate.':'')+
         (_keep.length?' Restano come sono '+_keep.join(' e ')+'.':' Anche pesate e impostazioni verranno sostituite.'),
       function(){
         var prima=JSON.stringify(S);
@@ -715,7 +742,7 @@ function _bkRipristina(data){
         if(data.settings&&typeof data.settings==='object'&&!Array.isArray(data.settings))S.settings=data.settings;
         if(S.settings)delete S.settings.benvenuto;   // ripristinato dal benvenuto: e' gia' fatto
         if(_has('pr'))S.pr=data.pr&&typeof data.pr==='object'?data.pr:{};
-        if(_has('peso'))S.peso=(Array.isArray(data.peso)?data.peso:[]).filter(function(x){return x&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.data||''))&&+x.kg>0;});
+        if(_has('peso'))S.peso=(Array.isArray(data.peso)?data.peso:[]).filter(function(x){return x&&_bkDataOk(String(x.data||''))&&+x.kg>0;});
         if(_has('esDb'))S.esDb=Array.isArray(data.esDb)?data.esDb:[];
         if(_has('presaDb'))S.presaDb=Array.isArray(data.presaDb)?data.presaDb:[];
         if(_has('esDbHidden'))S.esDbHidden=Array.isArray(data.esDbHidden)?data.esDbHidden:[];

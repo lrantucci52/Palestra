@@ -53,7 +53,7 @@ function renderScheda(){
         if(e.warmupEnabled)pills+='<span class="pill or">Riscaldamento</span>';
         var ob='';
         if(e.obiettivo>0){
-          var mx=lastPesoPerEsNome(e.nome.trim().toLowerCase())||0;
+          var mx=lastPesoEs(e)||0;   // stesso esercizio (non uno con lo stesso nome ma altra presa)
           var pct=Math.min(100,Math.round(mx/e.obiettivo*100));
           ob='<span class="ob-wrap"><span class="ob-label"><span>Obiettivo '+fmtKg(e.obiettivo)+' kg</span><span'+(pct>=100?' class="ob-reached"':'')+'>'+(pct>=100?'raggiunto':pct+'%')+'</span></span>'+
             '<span class="ob-track" style="display:block"><span class="ob-fill" style="display:block;width:'+pct+'%;background:'+(pct>=100?'var(--gn)':'var(--or)')+'"></span></span></span>';

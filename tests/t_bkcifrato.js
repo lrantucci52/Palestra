@@ -25,7 +25,7 @@ await E(()=>openSettings('backup'));await W(400);
 ok(await E(()=>document.getElementById('set-bk-pw-v').textContent)==='Nessuna',T+'Password del backup: "Nessuna"');
 await pg.click('[data-a=bk-pw]');await W(400);
 ok(await open('mo-bkpw')&&!(await open('mo-settings')),T+'tocco: foglio della password');
-ok(await E(()=>document.getElementById('bkpw-title').textContent==='Password del backup'&&document.getElementById('bkpw-2-wrap').style.display===''&&document.getElementById('bkpw-togli').style.display==='none'),T+'due campi, niente "Togli"');
+ok(await E(()=>document.getElementById('bkpw-title').textContent==='Password'&&document.getElementById('bkpw-2-wrap').style.display===''&&document.getElementById('bkpw-togli').style.display==='none'),T+'due campi, niente "Togli"');
 await pg.screenshot({path:__dirname+'/out/bkpw-'+theme+'-'+w+'.png'});
 await pg.fill('#bkpw-1','abc');await pg.fill('#bkpw-2','abc');await pg.click('#bkpw-ok');await W(200);
 ok(/almeno 6/.test(await errTx()),T+'troppo corta: avviso');
