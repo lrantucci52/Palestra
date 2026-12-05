@@ -991,7 +991,7 @@ function startAutoSave(){
   _autoSaveInterval=setInterval(quickSaveSession,15000);
 }
 // c'e' una bozza salvata (allenamento interrotto, anche se non ancora ripreso)?
-function _bozzaSalvata(){try{return !!localStorage.getItem('gymboard-active');}catch(e){return false;}}
+function _bozzaSalvata(){try{var r=JSON.parse(localStorage.getItem('gymboard-active')||'null');return !!(r&&r.sess&&Array.isArray(r.sess.esercizi));}catch(e){return false;}}
 function clearAutoSave(){
   clearInterval(_autoSaveInterval);_autoSaveInterval=null;
   try{localStorage.removeItem('gymboard-active');}catch(e){}
