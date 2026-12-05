@@ -139,10 +139,10 @@ function delSessione(id){
       S.sessioni.splice(_i,1);
       _prDopoTolti([_sessBackup]);   // un record venuto da questo allenamento (es. peso scritto male) non resta
       save();closeMo();renderAll();
-      // si reinserisce con push (piu' robusto di splice su un indice che puo' essere cambiato)
+      // si rimette al suo posto (l'ordine conta tra due allenamenti dello stesso giorno)
       showUndo('\u201C'+_label+'\u201D eliminato',function(){
         if(!S.sessioni.find(function(s){return s.id===_sessBackup.id;})){
-          S.sessioni.push(_sessBackup);S.pr=JSON.parse(_prPrima);
+          S.sessioni.splice(Math.min(_i,S.sessioni.length),0,_sessBackup);S.pr=JSON.parse(_prPrima);
         }
         save();renderAll();
       });

@@ -91,6 +91,7 @@ function openSettings(pnl){
   _bkUI();_bkPwUI();
   var _hdEl=document.getElementById('set-home-dettagli');
   if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
+  var _asEl=document.getElementById('set-auto-spunta');if(_asEl)_asEl.checked=S.settings.autoSpunta===true;
   var _ecEl=document.getElementById('set-es-chiudibili');
   if(_ecEl)_ecEl.checked=S.settings.esChiudibili!==false;
   var _eaEl=document.getElementById('set-es-auto');
@@ -168,6 +169,7 @@ function saveSettings(){
   if(_swS&&_swS.children.length)S.settings.homeWidgets=_hwLeggi(_swS);
   var _hdS=document.getElementById('set-home-dettagli');
   S.settings.homeDettagli=!!(_hdS&&_hdS.checked);
+  var _asS=document.getElementById('set-auto-spunta');if(_asS)S.settings.autoSpunta=_asS.checked;
   var _ecS=document.getElementById('set-es-chiudibili');
   if(_ecS)S.settings.esChiudibili=_ecS.checked;
   var _eaS=document.getElementById('set-es-auto');
@@ -933,7 +935,7 @@ function installPWA(){
 // "Salta" (in alto, in ogni pagina) chiude subito: tiene le scelte gia' fatte nelle pagine viste, il resto resta di base
 // (i campi partono dai valori di base); "Crea la tua scheda" (ultima pagina) salva e apre il foglio del primo giorno.
 // ══════════════════════════════════════════
-var _bvN=0,_bvG=3,_bvFsOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=3,BV_ATTESA=6;
+var _bvN=0,_bvG=3,_bvFsOn=false,_bvSpOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=3,BV_ATTESA=6;
 // app aperta dall'icona della schermata Home (iPhone: navigator.standalone; altri: display-mode)
 function _bvInstallata(){try{return window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;}catch(e){return false;}}
 // sistema del telefono, per i passi dell'installazione: 'ios', 'and' (Android) o '' (computer: si parte da iPhone)
@@ -948,6 +950,7 @@ function bvMostra(){
   document.getElementById('bv-rest-w').innerHTML=minSecHTML('bv-rest',st.restTimer||90,'','Recupero');
   _bvFs(st.fullscreenOnRest===true);
   _bvEs(st.esChiudibili!==false&&st.esChiudiAuto!==false);
+  _bvSp(st.autoSpunta===true);
   _bvSett(st.streakMinDays||3);
   el.hidden=false;document.body.classList.add('bv-on');
   if(_bvInstallata())bvVai(0);else _bvInst();
@@ -994,6 +997,11 @@ function _bvFs(on){
   _bvFsOn=!!on;
   document.querySelectorAll('#benvenuto .bv-fsopt').forEach(function(b){var y=(b.dataset.fs==='1')===_bvFsOn;b.classList.toggle('on',y);b.setAttribute('aria-checked',y?'true':'false');});
 }
+// "Si segnano da sole" = spunta automatica (autoSpunta)
+function _bvSp(on){
+  _bvSpOn=!!on;
+  document.querySelectorAll('#benvenuto .bv-spopt').forEach(function(b){var y=(b.dataset.sp==='1')===_bvSpOn;b.classList.toggle('on',y);b.setAttribute('aria-checked',y?'true':'false');});
+}
 // "Uno alla volta" = esercizi da aprire e chiudere + chiusura automatica; "Tutti aperti" = non si chiudono
 function _bvEs(uno){
   _bvUno=!!uno;
@@ -1009,6 +1017,7 @@ function bvFine(){
   var st=S.settings;
   var r=minSecVal('bv-rest');if(r>0&&r<=3600){st.restTimer=r;_lastPreset=r;_restSec=r;_restTotal=r;}
   st.fullscreenOnRest=_bvFsOn;
+  st.autoSpunta=_bvSpOn;
   st.esChiudibili=_bvUno;if(_bvUno)st.esChiudiAuto=true;
   st.streakMinDays=_bvG;
   delete st.benvenuto;save();

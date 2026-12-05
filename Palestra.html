@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=39"/>
-<link rel="stylesheet" href="css/02-layout.css?v=39"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=39"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=39"/>
-<link rel="stylesheet" href="css/05-timer.css?v=39"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=39"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=39"/>
+<link rel="stylesheet" href="css/01-tema.css?v=40"/>
+<link rel="stylesheet" href="css/02-layout.css?v=40"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=40"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=40"/>
+<link rel="stylesheet" href="css/05-timer.css?v=40"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=40"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=40"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -433,6 +433,11 @@
         <button class="vol-btn" type="button" data-restbar-opt="minsec" onclick="setRestBarOpt('minsec')">Minuti e secondi</button>
       </div>
       <div class="hint set-f">Pulsanti veloci (30 s, 1 min…) oppure un tempo qualsiasi scelto con minuti e secondi.</div>
+      <div class="set-h set-h-sm">Serie</div>
+      <div class="cells">
+        <div class="cell"><div class="cell-l"><div class="cell-t">Segna la serie da sola</div><div class="cell-s">Quando hai scritto peso e ripetizioni e chiudi la tastiera, senza toccare la spunta</div></div>
+          <label class="sw"><input type="checkbox" id="set-auto-spunta" aria-label="Segna la serie da sola"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      </div>
       <div class="set-h set-h-sm">Esercizi</div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Esercizi da aprire e chiudere</div><div class="cell-s">Tocca il nome di un esercizio per chiuderlo: resta solo lo stato delle serie</div></div>
@@ -654,6 +659,11 @@
         <button class="cell bv-opt bv-fsopt" type="button" role="radio" data-fs="0" onclick="_bvFs(false)"><span class="cell-l"><span class="cell-t">Timer in alto</span><span class="cell-s">Piccolo, sopra gli esercizi: li vedi mentre il tempo scorre</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
         <button class="cell bv-opt bv-fsopt" type="button" role="radio" data-fs="1" onclick="_bvFs(true)"><span class="cell-l"><span class="cell-t">Timer a tutto schermo</span><span class="cell-s">Numeri grandi, leggibili da lontano</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
       </div>
+      <div class="set-lb bv-lb" id="bv-sp-lb">Le serie</div>
+      <div class="cells" role="radiogroup" aria-labelledby="bv-sp-lb">
+        <button class="cell bv-opt bv-spopt" type="button" role="radio" data-sp="0" onclick="_bvSp(false)"><span class="cell-l"><span class="cell-t">Le segni tu</span><span class="cell-s">Scritti peso e ripetizioni, tocchi la spunta</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
+        <button class="cell bv-opt bv-spopt" type="button" role="radio" data-sp="1" onclick="_bvSp(true)"><span class="cell-l"><span class="cell-t">Si segnano da sole</span><span class="cell-s">Scritti peso e ripetizioni, appena chiudi la tastiera</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
+      </div>
       <div class="set-lb bv-lb" id="bv-es-lb">Gli esercizi</div>
       <div class="cells" role="radiogroup" aria-labelledby="bv-es-lb">
         <button class="cell bv-opt bv-esopt" type="button" role="radio" data-es="1" onclick="_bvEs(true)"><span class="cell-l"><span class="cell-t">Uno alla volta</span><span class="cell-s">Finito un esercizio, si chiude e si apre il prossimo</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
@@ -742,16 +752,16 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=39"></script>
-<script src="js/dati.js?v=39"></script>
-<script src="js/home.js?v=39"></script>
-<script src="js/scheda.js?v=39"></script>
-<script src="js/storico.js?v=39"></script>
-<script src="js/progressi.js?v=39"></script>
-<script src="js/allenamento.js?v=39"></script>
-<script src="js/circuiti.js?v=39"></script>
-<script src="js/recupero.js?v=39"></script>
-<script src="js/impostazioni.js?v=39"></script>
-<script src="js/avvio.js?v=39"></script>
+<script src="js/utils.js?v=40"></script>
+<script src="js/dati.js?v=40"></script>
+<script src="js/home.js?v=40"></script>
+<script src="js/scheda.js?v=40"></script>
+<script src="js/storico.js?v=40"></script>
+<script src="js/progressi.js?v=40"></script>
+<script src="js/allenamento.js?v=40"></script>
+<script src="js/circuiti.js?v=40"></script>
+<script src="js/recupero.js?v=40"></script>
+<script src="js/impostazioni.js?v=40"></script>
+<script src="js/avvio.js?v=40"></script>
 </body>
 </html>

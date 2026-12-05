@@ -173,6 +173,18 @@ const [dl]=await Promise.all([pg.waitForEvent('download'),E(()=>exportCSV())]);
 const csv=fs.readFileSync(await dl.path(),'utf8');
 ok(/"Tipo"/.test(csv)&&/"riscaldamento","W1","40"/.test(csv)&&/"lavoro","1","80"/.test(csv)&&/"drop","1.1","60"/.test(csv),'CSV: riscaldamento, lavoro e drop su righe proprie');
 
+// ── Annulla dopo aver cambiato programma: il giorno torna nel suo programma; allenamento rimesso al suo posto
+await reset();
+await E(()=>{S.programmi.push({id:'p9',nome:'Altro',scheda:[{id:'z1',nome:'Z',esercizi:[]}]});save();delGiorno('g2');});await W(300);
+await E(()=>{S.programmaAttivoId='p9';S.scheda=getScheda();save();renderAll();doUndo();});await W(300);
+ok(await E(()=>S.programmi[0].scheda.some(g=>g.id==='g2')&&!S.programmi[1].scheda.some(g=>g.id==='g2')),'giorno eliminato, cambiato programma, Annulla: torna nel programma giusto');
+await reset();
+await E(()=>{delSessione('s1');});await W(200);await E(()=>{var b=[...document.querySelectorAll('#mo-confirm button')].find(x=>/Elimina/.test(x.textContent));if(b)b.click();});await W(300);
+await E(()=>doUndo());await W(200);
+ok(await E(()=>S.sessioni.map(x=>x.id).join()==='s1,s2,s3,s4'),'allenamento eliminato e Annulla: torna al suo posto ('+await E(()=>S.sessioni.map(x=>x.id).join())+')');
+await reset();
+await E(()=>{S.programmi.push({id:'p9',nome:'Altro',scheda:[]});save();openEsercizio('g1','cu');delEsercizio('cu');S.programmaAttivoId='p9';S.scheda=getScheda();doUndo();});await W(300);
+ok(await E(()=>S.programmi[0].scheda[0].esercizi.some(e=>e.id==='cu')),'esercizio eliminato, cambiato programma, Annulla: torna');
 ok(!errs.length,'nessun errore JavaScript '+JSON.stringify(errs.slice(0,3)));
 console.log(out.join('\n'));console.log('RISULTATO: '+pass+' ok, '+fail+' falliti');
 await b.close();process.exit(fail?1:0);})().catch(e=>{console.log('INTERROTTO',e);process.exit(1);});

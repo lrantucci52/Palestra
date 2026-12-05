@@ -339,9 +339,22 @@ function esHistory(esId,nome,presa){
   });
   return shared?byName:(byId.length?byId:byName);
 }
+// Lo stesso esercizio (nome e presa) in tutti i programmi, dal piu' recente: per "Ultima volta" in un programma
+// in cui non e' mai stato fatto (vedi startSession)
+function esHistoryAltri(nome,presa){
+  var key=esKey(nome,presa||''),r=[];
+  _sessByDateDesc().forEach(function(sess){
+    var m=(sess.esercizi||[]).filter(function(x){return x&&esKey(x.nome,x.presa||'')===key;});
+    var ex=m.find(function(x){return (x.serie||[]).some(function(z){return z&&z.completata;});})||m[0];
+    if(ex)r.push({sess:sess,ex:ex});
+  });
+  return r;
+}
+// nome del programma che contiene un giorno ('' se non c'e' piu')
+function _progDi(gId){var p=(S.programmi||[]).find(function(p){return (p.scheda||[]).some(function(g){return g.id===gId;});});return p?p.nome||'':'';}
 // Ultima prestazione: serie e data dell'allenamento piu' recente (con serie) nello storico
 function lastEsPerf(hist){
-  for(var i=0;i<hist.length;i++){var ex=hist[i].ex;if(ex.serie&&ex.serie.length)return {serie:ex.serie,data:hist[i].sess.data};}
+  for(var i=0;i<hist.length;i++){var ex=hist[i].ex;if(ex.serie&&ex.serie.length)return {serie:ex.serie,data:hist[i].sess.data,schedaId:hist[i].sess.schedaId};}
   return null;
 }
 // Peso piu' alto mai fatto (serie normali fatte) nello storico
