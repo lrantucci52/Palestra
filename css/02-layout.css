@@ -73,7 +73,7 @@ body.kb-on .bot-nav{transform:translateY(calc(100% + var(--nav-b) + 8px));opacit
 .stats{display:flex;background:var(--card);border-radius:var(--r);padding:14px 0;}
 .stat{flex:1;padding:0 14px;min-width:0;}
 .stat+.stat{border-left:.5px solid var(--sep);}
-.stat-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1;}
+.stat-v{white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1;}
 .stat-l{font-size:13px;color:var(--mu);margin-top:3px;line-height:1.25;}
 
 /* ── Pulsanti ── */

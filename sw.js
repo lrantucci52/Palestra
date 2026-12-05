@@ -1,7 +1,7 @@
 // GymBoard service worker: rende l'app disponibile anche senza connessione.
 // AGGIORNAMENTI: quando cambi un file in css/ o js/, aumenta lo stesso numero sia qui (V) sia
 // nei ?v= di Palestra.html. Cosi' il telefono scarica tutti i file nuovi insieme e non mescola versioni.
-var V = '37';
+var V = '38';
 var VERSION = 'gymboard-v' + V;
 var CSS_FILES = ['01-tema', '02-layout', '03-allenamento', '04-pagine', '05-timer', '06-fogli', '07-dettagli'];
 var JS_FILES = ['utils', 'dati', 'home', 'scheda', 'storico', 'progressi', 'allenamento', 'circuiti', 'recupero', 'impostazioni', 'avvio'];
@@ -30,7 +30,9 @@ self.addEventListener('install', function (e) {
   var locali = APP_FILES.filter(function (u) { return u.indexOf('./') === 0; });
   var esterni = APP_FILES.filter(function (u) { return u.indexOf('./') !== 0; });
   e.waitUntil(caches.open(VERSION).then(function (c) {
-    return c.addAll(locali).then(function () {
+    // cache:'reload' = sempre dal server, mai dalla cache HTTP del browser (GitHub Pages la tiene 10 minuti: senza,
+    // un aggiornamento appena pubblicato potrebbe salvare la pagina VECCHIA sotto la versione nuova)
+    return c.addAll(locali.map(function (u) { return new Request(u, { cache: 'reload' }); })).then(function () {
       return Promise.all(esterni.map(function (u) { return c.add(u).catch(function () { return _daCacheVecchia(c, u); }); }));
     });
   }).then(function () { return self.skipWaiting(); }, function (err) {

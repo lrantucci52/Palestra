@@ -313,7 +313,14 @@ body.bv-on{overflow:hidden;}
 .bv-bt .btn-lg:disabled{opacity:.45;}
 @media (max-width:340px){.bv-inst .bv-t{font-size:23px;}.bv-inst .bv-s{font-size:15px;margin-bottom:16px;}.bv-imp{margin-bottom:10px;}
   .bv-st{min-height:46px;padding:7px 12px;font-size:15px;}.bv-st+.bv-st::before{left:46px;}}
-/* passi per iPhone o per Android secondo il telefono; dal computer tutti e due, con il nome sopra */
-.bv-os{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.02em;margin:0 14px 7px;}
-.bv-sts+.bv-os{margin-top:20px;}
-.bv.os-ios .bv-os,.bv.os-and .bv-os,.bv.os-ios .bv-and,.bv.os-and .bv-ios,.bv.os-and .bv-ios-h{display:none;}
+/* passi per iPhone o per Android: si sceglie con il controllo a due voci (all'inizio quello del telefono; dal computer iPhone) */
+.bv-seg{margin:0 0 14px;}
+.bv-seg .vol-btn{height:34px;font-size:15px;}
+.bv.os-ios .bv-and,.bv.os-and .bv-ios{display:none;}
+/* "Hai gia' un backup? Ripristinalo" e avvisi (ripristino, password) sopra il benvenuto */
+.bv-rip{display:block;margin:28px auto 4px;font-size:15px;}
+body.bv-on .mo{z-index:1250;}
+/* pulsante di un avviso non ancora attivo (es. "Cancella tutti i dati" nei primi secondi): grigio, come su iPhone */
+.alert-a button:disabled{opacity:.35;cursor:default;}
+.alert-a button:disabled:active{background:none;}
+.set-go .cell-v{text-overflow:ellipsis;}

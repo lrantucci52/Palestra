@@ -239,10 +239,11 @@ function _wSettimana(){
       '<span class="row-play" aria-hidden="true">'+ic('play')+'</span></div>';
   };
   var gruppo=function(tit,arr){return (tit?'<div class="wg-sub">'+tit+'</div>':'')+'<div class="wg-list">'+arr.map(riga).join('')+'</div>';};
-  // tacche: una per allenamento della scheda, piene per quelli gia' fatti (tutte verdi a settimana completata)
+  // tacche: una per allenamento della scheda, piene per quelli gia' fatti (tutte verdi quando sono fatti tutti)
+  // ("Tutti i giorni fatti", non "settimana completata": l'obiettivo della settimana e' un'altra cosa, widget Questa settimana)
   var tacche='<div class="wg-seg'+(tutti?' ok':'')+'" role="img" aria-label="'+fatti.length+' allenamenti fatti su '+scheda.length+'">'+
     scheda.map(function(g){return '<span'+(fatto[g.id]?' class="on"':'')+'></span>';}).join('')+'</div>';
-  var stato=tutti?'<div class="wg-fatto">'+ic('check')+'Settimana completata</div>':
+  var stato=tutti?'<div class="wg-fatto">'+ic('check')+'Tutti i giorni fatti</div>':
     '<div class="wg-kpi"><span class="wg-num">'+fatti.length+'</span><span class="wg-di">di '+scheda.length+' fatti</span></div>';
   var corpo='<div class="wg-b wg-sb">'+stato+tacche+'</div>';
   if(!dividi)corpo+=gruppo('',scheda);
@@ -337,7 +338,7 @@ function _wProssimo(){
     '<div class="wg-s">'+nEs+(nEs===1?' esercizio':' esercizi')+' · '+(last?'ultima volta '+relDate(last.data):'mai fatto')+'</div>'+
     (righe?'<div class="wg-pl">'+righe+'</div>':'')+
     '<button class="btn bp btn-lg wg-go" type="button" data-a="start-session" data-id="'+esc(g.id)+'">'+ic('play')+'Inizia</button></div>';
-  return _wGuscio('prossimo',corpo,extra?'settimana completata':'','');
+  return _wGuscio('prossimo',corpo,extra?'tutti fatti':'','');
 }
 // ── Esercizio in evidenza: il peso piu' alto di ogni allenamento (ultime 12 volte), scelto dal menu nel widget ──
 // Esercizi allenati (nome e presa), dal piu' frequente negli ultimi 90 giorni

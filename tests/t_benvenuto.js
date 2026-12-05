@@ -93,17 +93,25 @@ for(const [nome,dati] of [['dati attuali',{programmi:[{id:'p1',nome:'Mio',scheda
   const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
   ok(await visBv(pg)&&await pg.evaluate(()=>_bvN===0&&!document.getElementById('benvenuto').classList.contains('inst')),'app installata: subito "Come funziona", senza pagina Installa');
   await ctx.close();}
-// 4c. passi dell'installazione secondo il telefono: iPhone (Safari) o Android (menu del browser); dal computer tutti e due
-for(const [nome,ua,ios,and] of [['iPhone','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',true,false],
-  ['Android','Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',false,true],['computer',null,true,true]]){
+// 4c. passi dell'installazione: controllo a due voci iPhone / Android, all'inizio quello del telefono (dal computer iPhone);
+//     si vedono solo i passi della voce scelta, e toccando l'altra voce si passa all'altro telefono
+for(const [nome,ua,os] of [['iPhone','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1','ios'],
+  ['Android','Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36','and'],['computer',null,'ios']]){
   for(const theme of ['dark','light']){
   const ctx=await b.newContext({viewport:{width:390,height:844},colorScheme:theme,...(ua?{userAgent:ua}:{})});
   await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
   const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
-  const v=await pg.evaluate(()=>{const s=q=>{const e=document.querySelector(q);return !!e&&e.offsetParent!==null;};return {ios:s('.bv-ios'),and:s('.bv-and'),lab:s('.bv-os'),h:s('.bv-ios-h')};});
-  ok(v.ios===ios&&v.and===and&&v.lab===(ios&&and)&&v.h===ios,theme+' '+nome+': passi '+(ios&&and?'per iPhone e Android, con il nome sopra':ios?'solo per iPhone':'solo per Android (niente Safari, niente avviso sui dati)'));
+  const stato=()=>pg.evaluate(()=>{const s=q=>{const e=document.querySelector(q);return !!e&&e.offsetParent!==null;};
+    const sel=[...document.querySelectorAll('#benvenuto .bv-seg [role=tab]')].filter(t=>t.getAttribute('aria-selected')==='true').map(t=>t.dataset.os);
+    return {ios:s('#bv-pan-ios'),and:s('#bv-pan-and'),seg:s('#benvenuto .bv-seg'),sel:sel.join(','),h:s('#bv-pan-ios .bv-h')};});
+  let v=await stato();
+  ok(v.seg&&v.sel===os&&v.ios===(os==='ios')&&v.and===(os==='and')&&v.h===(os==='ios'),theme+' '+nome+': scelta iPhone/Android su '+(os==='ios'?'iPhone':'Android')+', solo quei passi');
   ok(await pg.evaluate(()=>{const sc=document.querySelector('.bv-sc');return sc.scrollWidth<=sc.clientWidth;}),theme+' '+nome+': niente fuori schermo di lato');
   await pg.screenshot({path:__dirname+'/out/benvenuto-installa-'+nome+'-'+theme+'.png'});
+  const altro=os==='ios'?'and':'ios';
+  await pg.click('#bv-os-'+altro);await pg.waitForTimeout(150);
+  v=await stato();
+  ok(v.sel===altro&&v.ios===(altro==='ios')&&v.and===(altro==='and'),theme+' '+nome+': toccando '+(altro==='ios'?'iPhone':'Android')+' si vedono i suoi passi');
   await ctx.close();}
 }
 // 5. dati illeggibili: niente benvenuto (si ripara, non e' una prima apertura)

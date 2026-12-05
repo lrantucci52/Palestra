@@ -28,7 +28,7 @@ const COL=['#FF9F0A','#0A84FF','#30D158','#BF5AF2','#FF375F','#64D2FF','#FFD60A'
      if(rows.length!==n)p.push('righe '+rows.length+' invece di '+n);
      const atteso=!div||fatti===n?[]:fatti?['Da fare','Già fatti']:['Da fare'];
      if(tit.join('|')!==atteso.join('|'))p.push('titoli '+tit.join('|'));
-     if(fatti===n&&!document.querySelector('.wg-settimana .wg-fatto'))p.push('manca Settimana completata');
+     if(fatti===n&&!document.querySelector('.wg-settimana .wg-fatto'))p.push('manca Tutti i giorni fatti');
      if(fatti<n&&document.querySelector('.wg-settimana .wg-num').textContent!==String(fatti))p.push('numero dei fatti');
      if(document.querySelectorAll('.wg-seg span').length!==n||document.querySelectorAll('.wg-seg span.on').length!==fatti)p.push('tacche');
      // ogni allenamento compare una sola volta, nell'ordine della scheda dentro ogni elenco

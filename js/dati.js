@@ -49,6 +49,7 @@ function load(){
 }
 // Restituisce true se i dati sono stati scritti davvero (false: memoria piena, navigazione privata...)
 function save(){
+  if(typeof _azzerato!=='undefined'&&_azzerato)return false;   // dati appena cancellati (Impostazioni › Backup): si sta ricaricando
   try{
     if(!S.schemaVersion)S.schemaVersion=3;
     _dataVer++;
@@ -61,6 +62,7 @@ function save(){
     if(_kb>3000&&!_saveWarnShown){_saveWarnShown=true;ping('Memoria quasi piena ('+_kb+' KB): scarica un backup dalle Impostazioni','yw');}
     return true;
   }catch(e){
+    _saveErrAt=Date.now();   // per qualche secondo nessun "salvato" copre questo errore (ping)
     if(e.name==='QuotaExceededError'||e.code===22||e.code===1014){
       ping('Memoria piena: i dati non sono stati salvati. Scarica un backup ed elimina vecchi allenamenti','err');
     } else if(e.name==='SecurityError'){
@@ -71,7 +73,20 @@ function save(){
     return false;
   }
 }
-var _saveWarnShown=false;
+var _saveWarnShown=false,_saveErrAt=0;
+// Record (S.pr) dopo aver tolto allenamenti o esercizi dallo storico: per gli esercizi toccati il record non puo'
+// superare il peso piu' alto rimasto (es. 800 scritto per sbaglio al posto di 80, poi l'allenamento eliminato);
+// senza piu' serie con peso il record si toglie. Non ne crea di nuovi. tolti = allenamenti (o pezzi) tolti.
+function _prDopoTolti(tolti){
+  if(!S.pr)return;
+  var ids={};(tolti||[]).forEach(function(s){(s&&s.esercizi||[]).forEach(function(e){if(e&&e.esercizioId&&S.pr[e.esercizioId])ids[e.esercizioId]=1;});});
+  Object.keys(ids).forEach(function(id){
+    var mx=0,dt='';
+    S.sessioni.forEach(function(s){(s.esercizi||[]).forEach(function(e){if(!e||e.esercizioId!==id)return;
+      (e.serie||[]).forEach(function(z){if(z&&z.completata&&!z.warmup&&+z.peso>mx){mx=+z.peso;dt=s.data||'';}});});});
+    if(!(mx>0))delete S.pr[id];else if(+S.pr[id].peso>mx)S.pr[id]={peso:mx,data:dt};
+  });
+}
 // Sistema Undo
 var _undoState=null;
 var _UNDO_MS=5500;

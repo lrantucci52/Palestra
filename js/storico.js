@@ -94,7 +94,7 @@ function openStoricoDetail(sessId){
       '<div class="sum-stats">'+
       '<div class="stat"><div class="stat-v">'+esc(sess.durata||0)+'</div><div class="stat-l">Minuti</div></div>'+
       '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
-      '<div class="stat"><div class="stat-v" style="white-space:nowrap">'+(_vol>0?_volTxt:'\u2013')+'</div><div class="stat-l">Volume</div></div></div>';
+      '<div class="stat"><div class="stat-v">'+(_vol>0?_volTxt:'\u2013')+'</div><div class="stat-l">Volume</div></div></div>';
     var any=false;
     (sess.esercizi||[]).forEach(function(e){
       if(isCardio(e)){
@@ -136,25 +136,23 @@ function delSessione(id){
   var _sessIdx=S.sessioni.findIndex(function(s){return s.id===id;});
   if(_sessIdx<0)return;
   var _sessBackup=JSON.parse(JSON.stringify(S.sessioni[_sessIdx]));
-  // Costruisci etichetta leggibile per il messaggio
-  var _d=_sessBackup.data?new Date(_sessBackup.data).toLocaleDateString('it-IT',{day:'2-digit',month:'short'}):'sessione';
+  // etichetta leggibile: "Petto del 3 dic"
+  var _d=_sessBackup.data?_dataBreve(_sessBackup.data):'';
   var _g=giornoAnyById(_sessBackup.schedaId);
-  var _label=(_g?_g.nome:(_sessBackup.nomeGiorno||_sessBackup.schedaNome||'Sessione'))+' del '+_d;
-  // si chiede conferma prima di eliminare
-  confirmDel(
-    'Elimina sessione',
-    'Sei sicuro di voler eliminare "'+_label+'"? Questa azione è reversibile solo tramite Annulla.',
+  var _label=(_g?_g.nome:(_sessBackup.nomeGiorno||_sessBackup.schedaNome||'Allenamento'))+(_d?' del '+_d:'');
+  confirmDel('Eliminare l\u2019allenamento?','\u201C'+_label+'\u201D sparisce dallo Storico e dai grafici. Potrai annullare subito dopo.',
     function(){
-      S.sessioni.splice(_sessIdx,1);
+      var _i=S.sessioni.findIndex(function(s){return s.id===id;});if(_i<0)return;
+      var _prPrima=JSON.stringify(S.pr||{});
+      S.sessioni.splice(_i,1);
+      _prDopoTolti([_sessBackup]);   // un record venuto da questo allenamento (es. peso scritto male) non resta
       save();closeMo();renderAll();
       // si reinserisce con push (piu' robusto di splice su un indice che puo' essere cambiato)
-      showUndo('"'+_label+'" eliminata',function(){
+      showUndo('\u201C'+_label+'\u201D eliminato',function(){
         if(!S.sessioni.find(function(s){return s.id===_sessBackup.id;})){
-          S.sessioni.push(_sessBackup);
+          S.sessioni.push(_sessBackup);S.pr=JSON.parse(_prPrima);
         }
         save();renderAll();
       });
-    },
-    'Conferma'
-  );
+    },'Elimina');
 }
