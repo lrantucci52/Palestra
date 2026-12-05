@@ -114,8 +114,9 @@ function delGiorno(id){
     if(_gIdx<0)return;
     var _gBackup=JSON.parse(JSON.stringify(_scheda[_gIdx]));
     var _sessBackup=withHist?S.sessioni.filter(function(s){return s.schedaId===id;}).map(function(s){return JSON.parse(JSON.stringify(s));}):[];
+    var _prPrima=JSON.stringify(S.pr||{});
     setScheda(_scheda.filter(function(g){return g.id!==id;}));
-    if(withHist)S.sessioni=S.sessioni.filter(function(s){return s.schedaId!==id;});
+    if(withHist){S.sessioni=S.sessioni.filter(function(s){return s.schedaId!==id;});_prDopoTolti(_sessBackup);}
     save();renderAll();
     showUndo('“'+(_gBackup.nome||'Giorno')+'” eliminato'+(withHist?' con il suo storico':''),function(){
       var _s=getScheda();
@@ -124,6 +125,7 @@ function delGiorno(id){
       _sessBackup.forEach(function(sv){
         if(!S.sessioni.find(function(x){return x.id===sv.id;}))S.sessioni.push(sv);
       });
+      if(withHist)S.pr=JSON.parse(_prPrima);
       save();renderAll();
     });
   };
@@ -521,10 +523,12 @@ function saveEsercizio(){
     var _fSsSel=document.getElementById('es-superset');
     var _fSsIdx=(_fSsSel&&_fSsSel.value!=='')?parseInt(_fSsSel.value):-1;
     var _fSsGroup='';
-    var _fNewIdx=_sess.esercizi.length;
     if(_fSsIdx>=0&&_sess.esercizi[_fSsIdx]){
-      _fSsGroup=[_fNewIdx,_fSsIdx].sort().join('_ss_');
+      // gruppo nuovo (mai uno gia' usato): il vecchio compagno di quell'esercizio, rimasto solo, non e' piu' in superset
+      var _fVecchio=_sess.esercizi[_fSsIdx].supersetGroup||'';
+      _fSsGroup='ss_'+uid();
       _sess.esercizi[_fSsIdx].supersetGroup=_fSsGroup;
+      if(_fVecchio){var _fRest=_sess.esercizi.filter(function(x){return x.supersetGroup===_fVecchio;});if(_fRest.length===1)_fRest[0].supersetGroup='';}
     }
     // Contrazione di picco
     var _fCpCb=document.getElementById('es-contr-peak');var _fCp=!!(_fCpCb&&_fCpCb.checked);
@@ -936,7 +940,8 @@ function delEsercizio(esId){
 function renderProgBar(){
   var wrap=document.getElementById('prog-bar-wrap');if(!wrap)return;
   var p=S.programmi.find(p=>p.id===S.programmaAttivoId);
-  if(!p){wrap.innerHTML='';return;}
+  // un solo programma, ancora vuoto (prima apertura): la riga non serve (un programma nuovo si crea con il +)
+  if(!p||(S.programmi.length===1&&!(p.scheda||[]).length)){wrap.innerHTML='';return;}
   wrap.innerHTML='<div class="list"><div class="row" role="button" tabindex="0" data-a="open-programmi">'+
     '<span class="row-main"><span class="row-t">Programma</span></span>'+
     '<span class="row-val">'+esc(p.nome)+'</span><span class="row-chev">'+ic('chev')+'</span></div></div>';
@@ -1000,18 +1005,23 @@ function delProgramma(){
   var iEl=document.getElementById('new-prog-id');
   var id=(iEl&&iEl.value)||'';
   if(!id||S.programmi.length<=1)return ping('Non puoi eliminare l\'unico programma','err');
-  var _prog=S.programmi.find(function(p){return p.id===id;});
-  var _nomeP=_prog?_prog.nome:'programma';
-  confirmDel(
-    'Elimina programma',
-    'Sei sicuro di voler eliminare "'+_nomeP+'"? Questa azione è reversibile solo tramite Annulla.',
+  var _pi=S.programmi.findIndex(function(p){return p.id===id;});if(_pi<0)return;
+  var _prog=S.programmi[_pi],_nomeP=_prog.nome||'Programma',_nG=(_prog.scheda||[]).length;
+  confirmDel('Eliminare \u201C'+_nomeP+'\u201D?',
+    (_nG?(_nG===1?'Il suo giorno sparisce':'I suoi '+_nG+' giorni spariscono')+' dalla scheda. ':'')+'Gli allenamenti gi\u00e0 fatti restano nello Storico.',
     function(){
-      S.programmi=S.programmi.filter(function(p){return p.id!==id;});
+      var _i=S.programmi.findIndex(function(p){return p.id===id;});if(_i<0||S.programmi.length<=1)return;
+      var _bak=JSON.parse(JSON.stringify(S.programmi[_i])),_attivo=S.programmaAttivoId;
+      S.programmi.splice(_i,1);
       if(S.programmaAttivoId===id)S.programmaAttivoId=S.programmi[0].id;
-      S.scheda=getScheda();save();closeMo();renderAll();ping('Programma eliminato');
-    },
-    'Conferma'
-  );
+      S.scheda=getScheda();save();closeMo();renderAll();
+      showUndo('\u201C'+_nomeP+'\u201D eliminato',function(){
+        if(S.programmi.some(function(p){return p.id===_bak.id;}))return;
+        S.programmi.splice(Math.min(_i,S.programmi.length),0,_bak);
+        if(_attivo===_bak.id)S.programmaAttivoId=_bak.id;
+        S.scheda=getScheda();save();renderAll();
+      });
+    },'Elimina');
 }
 // ══ RIORDINA ESERCIZI IN SCHEDA ══
 // ══ RIORDINA ESERCIZI IN SESSIONE ══

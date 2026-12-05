@@ -99,6 +99,7 @@ document.addEventListener('click',function(e){
     else if(a==='home-fine'){homeEdit(false);}
     else if(a==='home-w-togli'){homeWTogli(id);}
     else if(a==='bk-pw'){_bkPwApri('nuova');}
+    else if(a==='azzera'){azzeraChiedi();}
   }catch(err){console.error('click handler error:',err);}
 });
 // Tab progressi
@@ -129,7 +130,12 @@ try{_navPill('home');}catch(e){}
 try{_initHomeTouch();}catch(e){console.error('home touch init:',e);}
 try{_initSheetPull();}catch(e){console.error('sheet pull init:',e);}
 try{_bkInit();}catch(e){console.error('backup init:',e);}
-window.addEventListener('resize',function(){_navPill();});
+window.addEventListener('resize',function(){_navPill();_statsAdatta();});
+// una riga di numeri nuova (pagina, foglio, widget) si adatta appena compare
+try{new MutationObserver(function(ms){
+  for(var i=0;i<ms.length;i++)for(var j=0,ns=ms[i].addedNodes;j<ns.length;j++){var n=ns[j];
+    if(n.nodeType===1&&(n.matches('.stats,.sum-stats')||n.querySelector('.stats,.sum-stats'))){_statsAdatta();return;}}
+}).observe(document.body,{childList:true,subtree:true});_statsAdatta();}catch(e){}
 // Applica il tema salvato e il manifest PWA all'avvio
 try{_initTheme();}catch(e){console.error('theme init:',e);}
 try{_initPWA();}catch(e){console.error('pwa init:',e);}
@@ -159,6 +165,7 @@ document.addEventListener('keydown',function(e){
 document.addEventListener('touchstart', _unlockAudioElement, {once: true, passive: true});
 document.addEventListener('click', _unlockAudioElement, {once: true, passive: true});
 // ══ VISIBILITYCHANGE ══
+var _giornoVisto=today();
 document.addEventListener('visibilitychange',function(){
   if(document.hidden){
     // App va in background → salva subito e assicura la notifica di fine recupero
@@ -167,6 +174,8 @@ document.addEventListener('visibilitychange',function(){
     return;
   }
   // ── App torna in primo piano ──
+  // giorno cambiato mentre era chiusa (es. aperta la mattina dopo): data, "oggi/ieri" e settimana si ridisegnano
+  if(today()!==_giornoVisto){_giornoVisto=today();try{renderAll();}catch(x){}}
   // Aggiorna session timer display subito (sync)
   if(_sess&&_sessStartTime>0){
     _sessSec=Math.floor((Date.now()-_sessStartTime)/1000);
@@ -195,7 +204,10 @@ document.addEventListener('visibilitychange',function(){
 // GymBoard aperta in due finestre (o schede): quando l'altra salva, qui si rileggono i dati,
 // cosi' il prossimo salvataggio di questa finestra non cancella quello che l'altra ha appena scritto
 window.addEventListener('storage',function(e){
-  if(e.key!==KEY||e.newValue==null)return;
+  if(e.key!==KEY)return;
+  // l'altra finestra ha cancellato tutti i dati (Impostazioni › Backup): si riparte da capo anche qui,
+  // altrimenti il prossimo salvataggio di questa finestra rimetterebbe i dati vecchi
+  if(e.newValue==null){if(!_azzerato){_sess=null;_azzerato=true;location.reload();}return;}
   try{load();renderAll();}catch(x){}
 });
 document.addEventListener('focusin',function(e){if(_isTyping(e.target))document.body.classList.add('kb-on');});

@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=37"/>
-<link rel="stylesheet" href="css/02-layout.css?v=37"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=37"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=37"/>
-<link rel="stylesheet" href="css/05-timer.css?v=37"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=37"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=37"/>
+<link rel="stylesheet" href="css/01-tema.css?v=38"/>
+<link rel="stylesheet" href="css/02-layout.css?v=38"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=38"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=38"/>
+<link rel="stylesheet" href="css/05-timer.css?v=38"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=38"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=38"/>
 
 
   <meta name="theme-color" content="#000000" id="meta-theme-color"/>
@@ -276,7 +276,7 @@
     </div>
     <div class="set-h set-h-sm">Parametri</div>
     <div class="cells" id="cd-par"></div>
-    <div class="hint set-f">Fino a 3, con i valori da fare: durante l'allenamento li trovi già scritti.</div>
+    <div class="hint set-f">Fino a 3, con i valori da fare: durante l'allenamento li vedi in grigio come promemoria.</div>
     <div class="fl"><label class="flb" for="cd-note">Nota</label>
       <input type="text" class="fi" id="cd-note" placeholder="Facoltativa" maxlength="120"/></div>
     <input type="hidden" id="cd-id"/><input type="hidden" id="cd-gid"/>
@@ -545,7 +545,7 @@
       <div id="import-feedback" class="hint" style="color:var(--gn);display:none"></div>
       <div class="hint set-f">Il backup contiene scheda, storico, pesate e impostazioni. Con «Salva backup» scegli «Salva in File» e una cartella di iCloud Drive, così resta al sicuro anche se cambi telefono.</div>
       <div class="cells">
-        <button class="cell set-go" type="button" data-a="bk-pw"><span class="cell-t">Password del backup</span><span class="cell-v" id="set-bk-pw-v">Nessuna</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="bk-pw"><span class="cell-t">Password</span><span class="cell-v" id="set-bk-pw-v">Nessuna</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
       <div class="hint set-f">Con la password il file del backup si apre solo con GymBoard e solo con quella password.</div>
       <div class="cells">
@@ -558,6 +558,8 @@
           </select></span></label>
       </div>
       <div class="hint set-f" id="set-bk-push" hidden>Per riceverla attiva le notifiche di GymBoard in <button class="link-tx" type="button" data-a="set-pnl" data-id="notifiche">Suono e notifiche</button>.</div>
+      <button class="btn-del" type="button" data-a="azzera">Cancella tutti i dati</button>
+      <div class="hint set-f">GymBoard torna come alla prima apertura. Ripristinando un backup torna tutto com’era.</div>
     </div>
   </div>
 </div>
@@ -612,20 +614,23 @@
       <div class="bv-imp">Importante, leggi</div>
       <h1 class="bv-t" id="bv-ti" tabindex="-1">Installa GymBoard sul telefono</h1>
       <p class="bv-s">Così si apre come un'app: a tutto schermo, dalla Home e con le notifiche.</p>
-      <div class="bv-os" id="bv-os-ios">iPhone</div>
-      <ol class="cells bv-sts bv-ios" aria-labelledby="bv-os-ios">
+      <div class="vol-toggle bv-seg" role="tablist" aria-label="Il tuo telefono"><button class="vol-btn" type="button" role="tab" id="bv-os-ios" data-os="ios" aria-controls="bv-pan-ios" onclick="_bvOsScegli('ios')">iPhone</button><button class="vol-btn" type="button" role="tab" id="bv-os-and" data-os="and" aria-controls="bv-pan-and" onclick="_bvOsScegli('and')">Android</button></div>
+      <div class="bv-pan bv-ios" id="bv-pan-ios" role="tabpanel" aria-labelledby="bv-os-ios">
+      <ol class="cells bv-sts">
         <li class="bv-st"><span class="bv-stn" aria-hidden="true">1</span><span class="bv-stt">Apri questa pagina in <b>Safari</b></span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m14.8 9.2-1.9 3.7-3.7 1.9 1.9-3.7z"/></svg></span></li>
         <li class="bv-st"><span class="bv-stn" aria-hidden="true">2</span><span class="bv-stt">Tocca <b>Condividi</b></span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8.3 7.2 12 3.5l3.7 3.7"/><path d="M8.5 10.5H7a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/></svg></span></li>
         <li class="bv-st"><span class="bv-stn" aria-hidden="true">3</span><span class="bv-stt">Scegli <b>Aggiungi alla schermata Home</b></span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></span></li>
         <li class="bv-st"><span class="bv-stn" aria-hidden="true">4</span><span class="bv-stt">Apri GymBoard dall’icona sulla Home</span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M10.5 17.5h3"/></svg></span></li>
       </ol>
-      <div class="bv-os" id="bv-os-and">Android</div>
-      <ol class="cells bv-sts bv-and" aria-labelledby="bv-os-and">
+      <div class="hint bv-h">Su iPhone i dati salvati qui in Safari non passano all’app: installala prima di iniziare ad allenarti.</div>
+      </div>
+      <div class="bv-pan bv-and" id="bv-pan-and" role="tabpanel" aria-labelledby="bv-os-and">
+      <ol class="cells bv-sts">
         <li class="bv-st"><span class="bv-stn" aria-hidden="true">1</span><span class="bv-stt">Nel browser apri il <b>menu</b></span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="18.5" r="1.3"/></svg></span></li>
         <li class="bv-st"><span class="bv-stn" aria-hidden="true">2</span><span class="bv-stt">Scegli <b>Aggiungi a schermata Home</b> o <b>Installa app</b></span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></span></li>
         <li class="bv-st"><span class="bv-stn" aria-hidden="true">3</span><span class="bv-stt">Apri GymBoard dall’icona sulla Home</span><span class="bv-sti" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M10.5 17.5h3"/></svg></span></li>
       </ol>
-      <div class="hint bv-h bv-ios-h">Su iPhone i dati salvati qui in Safari non passano all’app: installala prima di iniziare ad allenarti.</div>
+      </div>
     </section>
     <section class="bv-pg on" data-n="0">
       <img class="bv-ic" src="icons/icon-192.png" alt="" width="76" height="76"/>
@@ -637,6 +642,7 @@
         <div class="bv-p"><span class="row-ic" style="background:#FF9F0A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.8l2.4 1.6M10 3h4"/></svg></span><div><div class="bv-pt">Il recupero parte da solo</div><div class="bv-pd">Segnata una serie, parte il timer della pausa.</div></div></div>
         <div class="bv-p"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h15"/><path d="M6.5 15.5 10.5 11l3 3 5-6"/></svg></span><div><div class="bv-pt">Rivedi i progressi</div><div class="bv-pd">Ogni allenamento finito resta nello Storico e nei grafici.</div></div></div>
       </div>
+      <button class="btn-tx bv-rip" type="button" onclick="bvRipristina()">Hai già un backup? Ripristinalo</button>
     </section>
     <section class="bv-pg" data-n="1" aria-labelledby="bv-t1">
       <h2 class="bv-t bv-t2" id="bv-t1" tabindex="-1">In allenamento</h2>
@@ -736,16 +742,16 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=37"></script>
-<script src="js/dati.js?v=37"></script>
-<script src="js/home.js?v=37"></script>
-<script src="js/scheda.js?v=37"></script>
-<script src="js/storico.js?v=37"></script>
-<script src="js/progressi.js?v=37"></script>
-<script src="js/allenamento.js?v=37"></script>
-<script src="js/circuiti.js?v=37"></script>
-<script src="js/recupero.js?v=37"></script>
-<script src="js/impostazioni.js?v=37"></script>
-<script src="js/avvio.js?v=37"></script>
+<script src="js/utils.js?v=38"></script>
+<script src="js/dati.js?v=38"></script>
+<script src="js/home.js?v=38"></script>
+<script src="js/scheda.js?v=38"></script>
+<script src="js/storico.js?v=38"></script>
+<script src="js/progressi.js?v=38"></script>
+<script src="js/allenamento.js?v=38"></script>
+<script src="js/circuiti.js?v=38"></script>
+<script src="js/recupero.js?v=38"></script>
+<script src="js/impostazioni.js?v=38"></script>
+<script src="js/avvio.js?v=38"></script>
 </body>
 </html>

@@ -205,16 +205,18 @@ function saveSettings(){
     });
   }
   var finish=function(delHist){
+    var _removedCount=0;
     if(_tempEsDb!==null){
-      var _removedCount=0;
+      var _tolti=[];
       if(delHist){
         S.sessioni.forEach(function(sess){
           if(sess.esercizi){
             var before=sess.esercizi.length;
-            sess.esercizi=sess.esercizi.filter(function(e){return _removedNorm.indexOf((e.nome||'').trim().toLowerCase())<0;});
+            sess.esercizi=sess.esercizi.filter(function(e){var via=_removedNorm.indexOf((e.nome||'').trim().toLowerCase())>=0;if(via)_tolti.push(e);return !via;});
             _removedCount+=before-sess.esercizi.length;
           }
         });
+        _prDopoTolti([{esercizi:_tolti}]);   // i record di quegli esercizi non restano
       }
       // i nomi tolti non vengono piu' reinseriti in automatico all'avvio
       if(!S.esDbHidden)S.esDbHidden=[];
@@ -223,12 +225,13 @@ function saveSettings(){
       var _vis={};S.esDb.forEach(function(n){_vis[n.toLowerCase().trim()]=1;});
       S.esDbHidden=S.esDbHidden.filter(function(k){return !_vis[k];});
       _tempEsDb=null;
-      if(_removedCount>0){save();renderAll();_chiudi();ping(_removedCount+(_removedCount===1?' esercizio eliminato':' esercizi eliminati')+' dallo storico','yw');
-        if(_tempPresaDb!==null){S.presaDb=_tempPresaDb.slice();_tempPresaDb=null;save();}
-        return;}
     }
+    // prese prima di chiudere: chiudendo dentro una categoria si riapre l'elenco, che rilegge le prese salvate
     if(_tempPresaDb!==null){S.presaDb=_tempPresaDb.slice();_tempPresaDb=null;}
-    save();renderAll();_chiudi();ping('Impostazioni salvate');
+    var ok=save();renderAll();_chiudi();
+    if(!ok)return;   // memoria piena: resta l'avviso dell'errore
+    if(_removedCount>0)ping(_removedCount+(_removedCount===1?' esercizio eliminato':' esercizi eliminati')+' dallo storico','yw');
+    else ping('Impostazioni salvate');
   };
   if(_affSess>0){
     var _lbl=_removedNames.length===1?'\u201C'+_removedNames[0]+'\u201D':_removedNames.length+' esercizi';
@@ -336,7 +339,7 @@ function _pushRefresh(){
 // promemoria programmato sul server e per quale iscrizione. Al server va solo l'ora: niente scheda, pesi o storico.
 var BK_KEY='gymboard-backup',BK_SETTIMANA=7*864e5,_bkImp=null,_bkT=0,_bkReq=0;
 function _bkLeggi(){try{var b=JSON.parse(localStorage.getItem(BK_KEY)||'null');return b&&typeof b==='object'?b:{};}catch(e){return {};}}
-function _bkScrivi(b){try{localStorage.setItem(BK_KEY,JSON.stringify(b));}catch(e){}}
+function _bkScrivi(b){if(_azzerato)return;try{localStorage.setItem(BK_KEY,JSON.stringify(b));}catch(e){}}
 // impronta dei dati (allenamenti, pesate, schede, record, elenchi): cambia se cambia qualcosa da salvare
 function _bkImpronta(){
   var t=JSON.stringify([S.programmi,S.sessioni,S.peso,S.pr,S.esDb,S.presaDb]),h=5381;
@@ -598,6 +601,54 @@ function _bkPwTogli(){
     {label:'Annulla',kind:'cancel',fn:function(){openMo('mo-bkpw');}}]);
 }
 function _bkPwUI(){var v=document.getElementById('set-bk-pw-v');if(v)v.textContent=_bkHaPw()?'Attiva':'Nessuna';}
+// ══ CANCELLA TUTTI I DATI (Impostazioni › Backup): GymBoard torna come alla prima apertura ══
+// Avviso con tre scelte: "Salva prima un backup" (per poter rimettere tutto com'era), "Cancella tutti i dati" (si puo'
+// toccare solo dopo AZ_ATTESA secondi, per non cancellare per sbaglio) e "Annulla".
+// Si cancellano: dati (scheda, storico, pesate, impostazioni), allenamento in corso, copia dei dati illeggibili, tema,
+// stato del backup e promemoria sul server. Restano: l'iscrizione alle notifiche di questo telefono (vale per il
+// telefono, non per i dati) e la chiave della password del backup, cosi' i backup protetti gia' salvati si
+// ripristinano anche senza ricordare la password.
+var AZ_ATTESA=5,_azT=0;
+function azzeraChiedi(){
+  _bkPreparaPoi();   // file del backup pronto: "Salva prima un backup" apre subito la condivisione
+  _bkImp=_bkImpronta();   // impronta di adesso (quella in memoria si aggiorna poco dopo ogni salvataggio)
+  var st=_bkStato(),ha=S.sessioni.length>0||(S.peso||[]).length>0||getScheda().length>0;
+  var msg='Scheda, allenamenti, pesate e impostazioni verranno cancellati da questo telefono. '+
+    (st.ultimo&&!st.nuovi?'Il tuo ultimo backup ('+_bkData(st.ultimo)+') contiene tutti i dati: ripristinandolo torna tutto com\u2019era.':
+      ha?'Prima salva un backup: ripristinandolo torna tutto com\u2019era.':'');
+  askChoice('Cancellare tutti i dati?',msg.trim(),[
+    {label:'Salva prima un backup',kind:'',fn:function(){openMo('mo-settings');exportData();}},
+    {label:'Cancella tutti i dati',kind:'destructive',fn:_azzera},
+    {label:'Annulla',kind:'cancel',fn:function(){openMo('mo-settings');}}]);
+  // il pulsante rosso si attiva dopo qualche secondo (conto alla rovescia scritto accanto)
+  var b=[].slice.call(document.querySelectorAll('#choice-acts button')).filter(function(x){return x.className==='destructive';})[0];
+  if(!b)return;
+  var t=AZ_ATTESA;clearInterval(_azT);
+  var conta=function(){
+    if(!b.isConnected){clearInterval(_azT);return;}
+    if(t>0){b.disabled=true;b.textContent='Cancella tutti i dati ('+t+')';t--;}
+    else{b.disabled=false;b.textContent='Cancella tutti i dati';clearInterval(_azT);}
+  };
+  conta();_azT=setInterval(conta,1000);
+}
+var _azzerato=false;   // dati cancellati, in attesa di ricaricare: niente piu' salvataggi
+function _azzera(){
+  clearInterval(_azT);
+  try{
+    // allenamento in corso: timer fermi, avviso di fine recupero annullato
+    if(_sess){try{_ntfyCancel();}catch(e){}clearAutoSave();_sess=null;}
+    // promemoria del backup gia' programmato sul server: si annulla
+    var sub=_pushSub(),b=_bkLeggi();
+    if(sub&&+b.push)fetch(PUSH_SERVER+'/cancel',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({sub:sub,slot:'backup'})}).catch(function(){});
+    [KEY,KEY+'-guasto','gymboard-active','gymboard-theme'].forEach(function(k){localStorage.removeItem(k);});
+    var tieni={};['ck','cs','cg'].forEach(function(k){if(b[k]!=null)tieni[k]=b[k];});
+    if(tieni.ck)_bkScrivi(tieni);else localStorage.removeItem(BK_KEY);
+    _azzerato=true;
+  }catch(e){ping('Non \u00e8 stato possibile cancellare i dati','err');_azzerato=false;return;}
+  // come alla prima apertura: si ricarica GymBoard (benvenuto, nessun dato)
+  setTimeout(function(){location.reload();},400);
+}
 // ══ RIPRISTINA (file normale o cifrato) ══
 function importData(file){
   if(!file)return;
@@ -624,44 +675,69 @@ function _bkApriCifrato(f){
   }
   _bkPwApri('apri',conPw);
 }
+// Backup letto dal file -> dati puliti, tutti insieme (un file danneggiato non lascia i dati a meta': errore e nulla cambia)
+function _bkPulisci(data){
+  var obj=function(x){return !!x&&typeof x==='object'&&!Array.isArray(x);};
+  var arr=function(x){return Array.isArray(x)?x:[];};
+  var giorni=function(sch){return arr(sch).filter(obj).map(function(g){g.esercizi=arr(g.esercizi).filter(obj);if(!g.id)g.id=uid();return g;});};
+  var progs=Array.isArray(data.programmi)&&data.programmi.length?data.programmi.filter(obj):[{id:'p1',nome:'Programma 1',scheda:data.scheda}];
+  if(!progs.length)throw new Error('nessun programma');
+  progs.forEach(function(p){if(!p.id)p.id=uid();if(!p.nome)p.nome='Programma';p.scheda=giorni(p.scheda);});
+  var attivo=progs.some(function(p){return p.id===data.programmaAttivoId;})?data.programmaAttivoId:progs[0].id;
+  var sess=arr(data.sessioni).filter(function(x){return obj(x)&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.data||''));}).map(function(x){
+    x.esercizi=arr(x.esercizi).filter(obj);x.esercizi.forEach(function(e){if(!isCardio(e))e.serie=arr(e.serie).filter(obj);});
+    return x.id?x:Object.assign({},x,{id:uid()});
+  });
+  return {programmi:progs,programmaAttivoId:attivo,sessioni:sess};
+}
 function _bkRipristina(data){
-    try{
-      // Validazione minima
-      var _v10=data.scheda&&Array.isArray(data.scheda);var _v11=data.programmi&&Array.isArray(data.programmi);if(!_v10&&!_v11)throw new Error('File non valido');
-      var nSess=(data.sessioni&&data.sessioni.length)||0;
-      var nGiorni=(data.scheda&&data.scheda.length)||(data.programmi&&data.programmi.reduce(function(a,p){return a+((p.scheda&&p.scheda.length)||0);},0))||0;
-      // si sostituisce solo cio' che il file contiene (un backup completo contiene tutto)
-      var _has=function(k){return Object.prototype.hasOwnProperty.call(data,k);};
-      var _keep=[];
-      if(!_has('peso'))_keep.push('le pesate');
-      if(!_has('settings'))_keep.push('le impostazioni');
-      confirmDel(
-        'Ripristinare il backup?',
-        'Contiene '+nGiorni+' giorni e '+nSess+' allenamenti, che sostituiscono scheda e storico attuali.'+
-          (_keep.length?' Restano come sono '+_keep.join(' e ')+'.':' Anche pesate e impostazioni verranno sostituite.'),
-        function(){
-          if(data.programmi){S.programmi=data.programmi;S.programmaAttivoId=data.programmaAttivoId||data.programmi[0].id;}else{S.programmi=[{id:'p1',nome:'Programma 1',scheda:data.scheda||[]}];S.programmaAttivoId='p1';}S.scheda=getScheda();
-          S.sessioni=(data.sessioni||[]).map(function(s){return s.id?s:Object.assign({},s,{id:uid()});});
-          if(data.settings)S.settings=data.settings;
-          if(_has('pr'))S.pr=data.pr||{};
-          if(_has('peso'))S.peso=data.peso||[];
-          if(_has('esDb'))S.esDb=data.esDb||[];
-          if(_has('presaDb'))S.presaDb=data.presaDb||[];
-          if(_has('esDbHidden'))S.esDbHidden=data.esDbHidden||[];
-          save();load();migrateEsDb();
+    var _v=data&&typeof data==='object'&&(Array.isArray(data.scheda)||Array.isArray(data.programmi));
+    if(!_v){ping('Questo file non \u00e8 un backup di GymBoard','err');return;}
+    // il file si controlla e si pulisce prima di chiedere: i numeri detti sono quelli che verranno ripristinati
+    var pul;
+    try{pul=_bkPulisci(JSON.parse(JSON.stringify(data)));}
+    catch(e){console.error('backup:',e);ping('Questo backup \u00e8 danneggiato: i dati restano com\u2019erano','err');return;}
+    var nSess=pul.sessioni.length,nGiorni=pul.programmi.reduce(function(a,p){return a+p.scheda.length;},0);
+    var conta=nGiorni+(nGiorni===1?' giorno e ':' giorni e ')+nSess+(nSess===1?' allenamento':' allenamenti');
+    // si sostituisce solo cio' che il file contiene (un backup completo contiene tutto)
+    var _has=function(k){return Object.prototype.hasOwnProperty.call(data,k);};
+    var _keep=[];
+    if(!_has('peso'))_keep.push('le pesate');
+    if(!_has('settings'))_keep.push('le impostazioni');
+    confirmDel(
+      'Ripristinare il backup?',
+      'Contiene '+conta+', che sostituiscono scheda e storico attuali.'+
+        (_keep.length?' Restano come sono '+_keep.join(' e ')+'.':' Anche pesate e impostazioni verranno sostituite.'),
+      function(){
+        var prima=JSON.stringify(S);
+        S.programmi=pul.programmi;S.programmaAttivoId=pul.programmaAttivoId;S.scheda=getScheda();
+        S.sessioni=pul.sessioni;
+        if(data.settings&&typeof data.settings==='object'&&!Array.isArray(data.settings))S.settings=data.settings;
+        if(S.settings)delete S.settings.benvenuto;   // ripristinato dal benvenuto: e' gia' fatto
+        if(_has('pr'))S.pr=data.pr&&typeof data.pr==='object'?data.pr:{};
+        if(_has('peso'))S.peso=(Array.isArray(data.peso)?data.peso:[]).filter(function(x){return x&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.data||''))&&+x.kg>0;});
+        if(_has('esDb'))S.esDb=Array.isArray(data.esDb)?data.esDb:[];
+        if(_has('presaDb'))S.presaDb=Array.isArray(data.presaDb)?data.presaDb:[];
+        if(_has('esDbHidden'))S.esDbHidden=Array.isArray(data.esDbHidden)?data.esDbHidden:[];
+        if(!save()){
+          // memoria piena: tutto resta com'era (anche in memoria) e lo si dice chiaramente
+          S=JSON.parse(prima);S.scheda=getScheda();renderAll();
+          askChoice('Backup non ripristinato','La memoria del telefono \u00e8 piena: i dati restano com\u2019erano.',[{label:'OK',kind:'',fn:null}]);
+          return;
+        }
+        try{
+          load();migrateEsDb();
           _lastPreset=S.settings.restTimer||90;_restSec=_lastPreset;_restTotal=_lastPreset;
           renderAll();
-          if(!_keep.length)_bkImportato();   // backup completo: questi dati sono gia' salvati nel file
-          closeMo();
-          var fb=document.getElementById('import-feedback');
-          if(fb){fb.textContent='Ripristinati '+nGiorni+' giorni e '+nSess+' allenamenti';fb.style.display='block';}
-          ping('Backup ripristinato');
-        }
-      );
-    }catch(err){
-      ping('Questo file non è un backup di GymBoard','err');
-      console.error('import error:',err);
-    }
+        }catch(e){console.error('dopo il ripristino:',e);}
+        if(!_keep.length)_bkImportato();   // backup completo: questi dati sono gia' salvati nel file
+        closeMo();
+        var fb=document.getElementById('import-feedback');
+        if(fb){fb.textContent='Ripristinati '+conta;fb.style.display='block';}
+        ping('Backup ripristinato');
+        if(document.body.classList.contains('bv-on'))_bvChiudi();
+      },'Ripristina'
+    );
 }
 function renderEsDb(){
   var list=document.getElementById('esdb-list');
@@ -672,7 +748,7 @@ function renderEsDb(){
   var filtered=q?db.filter(function(n){return n.toLowerCase().indexOf(q)>=0;}):db;
   if(!filtered.length){
     list.innerHTML='';
-    if(emp){emp.style.display='';emp.textContent=q&&db.length?'Nessun risultato per "'+q+'"':'Nessun esercizio nel database ancora.';}
+    if(emp){emp.style.display='';emp.textContent=q&&db.length?'Nessun risultato per "'+q+'"':'Ancora nessun esercizio salvato.';}
     return;
   }
   if(emp)emp.style.display='none';
@@ -695,21 +771,21 @@ function addEsDbManual(){
   if(_tempEsDb===null)_tempEsDb=(S.esDb&&S.esDb.length)?S.esDb.slice():[];
   var norm=val.toLowerCase();
   if(_tempEsDb.some(function(n){return n.toLowerCase()===norm;}))
-    return ping('Esercizio gi\xe0 presente nel database','yw');
+    return ping('Esercizio gi\xe0 nell\u2019elenco','yw');
   _tempEsDb.push(val);
   inp.value='';
   renderEsDb();
   ping('Aggiunto. Tocca Salva in alto per confermare','ok');
 }
 function clearEsDb(){
-  if(!(S.esDb&&S.esDb.length))return ping('Database già vuoto','err');
-  confirmDel('Svuota database','Rimuovere tutti i '+S.esDb.length+' esercizi dal database?',function(){
+  if(!(S.esDb&&S.esDb.length))return ping('L’elenco è già vuoto','err');
+  confirmDel('Svuotare l\u2019elenco?','Tutti i '+S.esDb.length+' esercizi salvati escono dall\u2019elenco. Scheda e storico restano come sono.',function(){
     // i nomi svuotati non vengono reinseriti in automatico alla riapertura (lo storico resta)
     if(!S.esDbHidden)S.esDbHidden=[];
     S.esDb.forEach(function(n){var k=n.toLowerCase().trim();if(S.esDbHidden.indexOf(k)<0)S.esDbHidden.push(k);});
-    S.esDb=[];_tempEsDb=null;
-    save();renderEsDb();ping('Elenco svuotato');
-  });
+    S.esDb=[];_tempEsDb=[];
+    save();openMo('mo-settings');renderEsDb();ping('Elenco svuotato');   // le Impostazioni restano aperte, con le altre modifiche
+  },'Svuota');
 }
 // ══════════════════════════════════════════
 // DATABASE PRESE
@@ -737,11 +813,11 @@ function delPresaDb(nome){
   renderPresaDb();ping('Rimossa. Tocca Salva in alto per confermare','yw');
 }
 function clearPresaDb(){
-  if(!(S.presaDb&&S.presaDb.length))return ping('Database prese già vuoto','err');
-  confirmDel('Svuota prese','Rimuovere tutte le '+S.presaDb.length+' prese salvate?',function(){
-    S.presaDb=[];_tempPresaDb=null;
-    save();renderPresaDb();ping('Elenco svuotato');
-  });
+  if(!(S.presaDb&&S.presaDb.length))return ping('L’elenco è già vuoto','err');
+  confirmDel('Svuotare l\u2019elenco delle prese?','Tutte le '+S.presaDb.length+' prese salvate escono dall\u2019elenco. Scheda e storico restano come sono.',function(){
+    S.presaDb=[];_tempPresaDb=[];
+    save();openMo('mo-settings');renderPresaDb();ping('Elenco svuotato');
+  },'Svuota');
 }
 function addPresaDbManual(){
   var inp=document.getElementById('presadb-add-inp');
@@ -823,7 +899,7 @@ function installPWA(){
 // ══════════════════════════════════════════
 // BENVENUTO — solo alla prima apertura (S.settings.benvenuto, messo da load() quando non c'e' nessun dato).
 // Prima di tutto, solo se aperta dal browser (non dall'icona sulla Home): come installarla (passi per iPhone o
-// Android secondo il telefono, tutti e due dal computer). Non si salta: "Ho capito"
+// Android, scelti con un controllo a due voci: all'inizio quello del telefono, dal computer iPhone). Non si salta: "Ho capito"
 // si attiva dopo 6 secondi (BV_ATTESA). Poi pagina 0: come funziona; 1: in allenamento (recupero, timer in alto o a tutto schermo, esercizi uno alla volta
 // o tutti aperti); 2: allenamenti a settimana.
 // Solo domande a cui si risponde senza conoscere l'app: il resto ha gia' valori di base sensati (Impostazioni).
@@ -833,7 +909,7 @@ function installPWA(){
 var _bvN=0,_bvG=3,_bvFsOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=3,BV_ATTESA=6;
 // app aperta dall'icona della schermata Home (iPhone: navigator.standalone; altri: display-mode)
 function _bvInstallata(){try{return window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;}catch(e){return false;}}
-// sistema del telefono, per i passi dell'installazione: 'ios', 'and' (Android) o '' (computer: si vedono tutti e due)
+// sistema del telefono, per i passi dell'installazione: 'ios', 'and' (Android) o '' (computer: si parte da iPhone)
 function _bvOs(){
   var ua=navigator.userAgent||'';
   if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1))return 'ios';
@@ -855,7 +931,7 @@ function _bvInst(){
   _bvN=-1;
   var el=document.getElementById('benvenuto'),b=document.getElementById('bv-avanti'),t=BV_ATTESA;
   el.classList.add('inst');
-  var os=_bvOs();el.classList.toggle('os-ios',os==='ios');el.classList.toggle('os-and',os==='and');
+  _bvOsScegli(_bvOs()||'ios');
   document.querySelectorAll('#benvenuto .bv-pg').forEach(function(p){p.classList.toggle('on',p.dataset.n==='-1');});
   var conta=function(){
     if(t>0){b.disabled=true;b.textContent='Ho capito ('+t+')';t--;_bvAtt=setTimeout(conta,1000);}
@@ -863,6 +939,12 @@ function _bvInst(){
   };
   clearTimeout(_bvAtt);conta();
   var h=document.getElementById('bv-ti');if(h)h.focus({preventScroll:true});
+}
+// iPhone o Android (controllo a due voci della pagina Installa): si vedono solo i passi di quel telefono
+function _bvOsScegli(os){
+  os=os==='and'?'and':'ios';
+  var el=document.getElementById('benvenuto');el.classList.toggle('os-ios',os==='ios');el.classList.toggle('os-and',os==='and');
+  document.querySelectorAll('#benvenuto .bv-seg .vol-btn').forEach(function(b){var on=b.dataset.os===os;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
 }
 function bvVai(n){
   _bvN=Math.max(0,Math.min(BV_PAGINE-1,n));
@@ -897,12 +979,19 @@ function _bvSett(n){
 }
 // "Crea la tua scheda" e "Salta" salvano allo stesso modo: le scelte non toccate hanno i valori di base
 function bvFine(){
-  var el=document.getElementById('benvenuto'),st=S.settings;
+  var st=S.settings;
   var r=minSecVal('bv-rest');if(r>0&&r<=3600){st.restTimer=r;_lastPreset=r;_restSec=r;_restTotal=r;}
   st.fullscreenOnRest=_bvFsOn;
   st.esChiudibili=_bvUno;if(_bvUno)st.esChiudiAuto=true;
   st.streakMinDays=_bvG;
   delete st.benvenuto;save();
   try{renderAll();}catch(e){}
+  _bvChiudi();
+}
+function _bvChiudi(){
+  var el=document.getElementById('benvenuto');clearTimeout(_bvAtt);_bvAtt=null;
   if(el){el.classList.remove('on');document.body.classList.remove('bv-on');setTimeout(function(){el.hidden=true;},300);}
 }
+// "Hai gia' un backup? Ripristinalo" (pagina Come funziona): per chi cambia telefono o ha cancellato i dati.
+// Ripristinato il backup, il benvenuto si chiude da solo (_bkRipristina) e restano le impostazioni del backup.
+function bvRipristina(){var i=document.getElementById('import-file-input');if(i)i.click();}

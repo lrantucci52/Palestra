@@ -660,14 +660,14 @@ function endSession(){
       '<div class="stat"><div class="stat-v">'+_sess.durata+'</div><div class="stat-l">Minuti</div></div>'+
       '<div class="stat"><div class="stat-v">'+totEs+'</div><div class="stat-l">Esercizi</div></div>'+
       '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
-      (totVol>0?'<div class="stat"><div class="stat-v" style="white-space:nowrap">'+_volTxt.replace(/ (kg|t)$/,'<span class="stat-u"> $1</span>')+'</div><div class="stat-l">Volume</div></div>':'')+
+      (totVol>0?'<div class="stat"><div class="stat-v">'+_volTxt.replace(/ (kg|t)$/,'<span class="stat-u"> $1</span>')+'</div><div class="stat-l">Volume</div></div>':'')+
     '</div>'+
     (esRiep?'<div class="set-h">Rispetto all’ultima volta</div><div class="cells">'+esRiep+'</div>':'')+_aggiunteHTML();
   // nessuna serie fatta: prima di salvare si chiede conferma
   if(totSerie===0&&!nCardio){
     confirmDel(
-      'Sessione vuota',
-      'Non hai completato nessuna serie. Vuoi salvare comunque?',
+      'Allenamento vuoto',
+      'Non hai segnato nessuna serie. Vuoi salvarlo comunque?',
       function(){openMo('mo-session-end');},
       'Salva comunque'
     );
@@ -721,7 +721,7 @@ function saveSession(){
   go('storico');
 }
 function cancelSession(){
-  confirmDel('Esci senza salvare','I dati di questa sessione andranno persi.',function(){
+  confirmDel('Uscire senza salvare?','Le serie segnate in questo allenamento andranno perse.',function(){
     closeTimerFullscreen();_releaseWakeLock();
     clearAutoSave();_ntfyCancel();
     _stopSessionTicker();
@@ -734,7 +734,7 @@ function cancelSession(){
     if(_tempo){clearInterval(_tempo.iv);_tempo=null;}_giriAperti={};
     _sess=null;_sessSec=0;_renderMini();
     renderAll();
-  });
+  },'Esci');
 }
 // ══ RISCALDAMENTO, DROP E NOTA DELL'ESERCIZIO ══
 function updWarmup(ei,wi,field,val){
@@ -954,9 +954,14 @@ function openSessEditEs(ei){
 }
 // ══ AUTO-SAVE ══
 var _autoSaveInterval=null;
+var _bozzaAvvisata=false;   // bozza dell'allenamento non salvata (memoria piena): avviso una volta sola
 function quickSaveSession(){
   if(!_sess)return;
-  try{localStorage.setItem('gymboard-active',JSON.stringify({sess:_sess,sessSec:_sessSec,sessStartTime:_sessStartTime,savedAt:Date.now()}));}catch(e){}
+  try{localStorage.setItem('gymboard-active',JSON.stringify({sess:_sess,sessSec:_sessSec,sessStartTime:_sessStartTime,savedAt:Date.now()}));_bozzaAvvisata=false;}
+  catch(e){
+    if(!_bozzaAvvisata&&document.visibilityState==='visible'){_bozzaAvvisata=true;
+      ping('Memoria piena: se chiudi GymBoard questo allenamento non si riprende. Finiscilo e salvalo','err');}
+  }
 }
 function startAutoSave(){
   clearInterval(_autoSaveInterval);
@@ -968,41 +973,57 @@ function clearAutoSave(){
   try{localStorage.removeItem('gymboard-active');}catch(e){}
 }
 // ══ RECOVERY SESSIONE INTERROTTA ══
+// Allenamento interrotto (app chiusa senza Fine): si propone SEMPRE di riprenderlo, anche giorni dopo (non si perde
+// mai da solo). Recente (meno di 3 ore): il tempo ad app chiusa conta nella durata. Vecchio: la durata riparte da
+// quella salvata (le ore passate ad app chiusa non sono allenamento). Eliminarlo chiede conferma.
+var REC_VECCHIO=180;   // minuti
 function _checkRecovery(){
   try{
     if(_sess)return; // un allenamento e' gia' in corso
     var raw=localStorage.getItem('gymboard-active');
     if(!raw)return;
     var rec=JSON.parse(raw);
-    var minAgo=Math.round((Date.now()-rec.savedAt)/60000);
-    if(!rec.sess||minAgo>=180)return;
+    if(!rec||!rec.sess||!Array.isArray(rec.sess.esercizi))return;
+    var minAgo=Math.max(0,Math.round((Date.now()-(+rec.savedAt||0))/60000)),vecchio=minAgo>=REC_VECCHIO;
     var g=giornoAnyById(rec.sess.schedaId);
-    var nomeG=(g&&g.nome)||'Sessione';
+    var nomeG=(g&&g.nome)||'Allenamento';
     var col=(g&&g.colore)||'#FF9F0A';
+    var old=document.getElementById('recovery-banner');if(old&&old.parentNode)old.parentNode.removeChild(old);
     var d=document.createElement('div');
     d.id='recovery-banner';
     d.className='rec-banner';
-    d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Allenamento interrotto');
+    d.setAttribute('role','alertdialog');d.setAttribute('aria-labelledby','rec-t');d.setAttribute('aria-describedby','rec-s');
+    var quando=vecchio?(rec.sess.data?relDate(rec.sess.data):'')
+      :(minAgo<1?'meno di un minuto fa':minAgo===1?'un minuto fa':minAgo+' minuti fa');
     d.innerHTML=
-      '<div class="rec-t"><span class="row-dot" style="background:'+esc(col)+'"></span>Allenamento interrotto</div>'+
-      '<div class="rec-s">'+esc(nomeG)+', salvato '+(minAgo<1?'meno di un minuto fa':minAgo===1?'un minuto fa':minAgo+' minuti fa')+'. Vuoi riprenderlo da dove eri rimasto?</div>'+
-      '<div class="rec-a"><button id="rec-no" class="btn bg2">Ignora</button><button id="rec-yes" class="btn bp">Riprendi</button></div>';
+      '<div class="rec-t" id="rec-t"><span class="row-dot" style="background:'+esc(col)+'"></span>'+(vecchio?'Allenamento non salvato':'Allenamento interrotto')+'</div>'+
+      '<div class="rec-s" id="rec-s">'+esc(nomeG)+(vecchio?(quando?' di '+esc(quando):'')+'. Riprendilo per finirlo e salvarlo, oppure eliminalo.':
+        ', salvato '+quando+'. Vuoi riprenderlo da dove eri rimasto?')+'</div>'+
+      '<div class="rec-a"><button id="rec-no" class="btn bg2" type="button">Elimina</button><button id="rec-yes" class="btn bp" type="button">Riprendi</button></div>';
     document.body.appendChild(d);
+    var via=function(){if(d.parentNode)d.parentNode.removeChild(d);};
     document.getElementById('rec-yes').onclick=function(){
+      if(_sess){via();restoreSession();return;}
       _sess=rec.sess;
-      // usa l'ora di inizio reale: il tempo passato ad app chiusa conta nella durata
-      _sessStartTime=rec.sessStartTime||(Date.now()-(rec.sessSec*1000));
+      // recente: l'ora di inizio vera (il tempo ad app chiusa conta); vecchio: la durata salvata
+      _sessStartTime=!vecchio&&rec.sessStartTime?rec.sessStartTime:(Date.now()-((+rec.sessSec||0)*1000));
       _sessSec=Math.max(0,Math.floor((Date.now()-_sessStartTime)/1000));
       document.getElementById('pg-session').classList.add('on');
       renderSessionPage();
       _startSessionTicker();
       startAutoSave();
-      if(d.parentNode)d.parentNode.removeChild(d);
+      via();
     };
     document.getElementById('rec-no').onclick=function(){
-      clearAutoSave();
-      localStorage.removeItem('gymboard-active');
-      if(d.parentNode)d.parentNode.removeChild(d);
+      d.style.display='none';
+      confirmDel('Eliminare l\u2019allenamento?','Le serie segnate in questo allenamento andranno perse.',function(){
+        clearAutoSave();via();
+      },'Elimina');
+      // Annulla (o tocco fuori): l'avviso torna
+      var t=setInterval(function(){
+        if(!d.parentNode){clearInterval(t);return;}
+        if(!document.getElementById('mo-confirm').classList.contains('open')){d.style.display='';clearInterval(t);}
+      },300);
     };
   }catch(e){console.error('recovery error',e);}
 }
@@ -1165,6 +1186,7 @@ function _endDrag(){
     _exTimers=nt;
     if(_activeExTimerKey!==null){var na=ord.indexOf(_activeExTimerKey);_activeExTimerKey=na<0?null:na;}
     if(_fsMode==='ex'&&_fsEi>=0){var nf=ord.indexOf(_fsEi);_fsEi=nf<0?-1:nf;}
+    if(_tempo){var ntp=ord.indexOf(_tempo.ei);if(ntp<0){clearInterval(_tempo.iv);_tempo=null;}else _tempo.ei=ntp;}   // esercizio a tempo del circuito in corso
     var sc=document.getElementById('pg-session');
     var sy=sc?sc.scrollTop:0;
     quickSaveSession();

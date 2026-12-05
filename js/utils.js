@@ -11,7 +11,7 @@ function confirmDel(title,msg,cb,btnLabel){
   var _okBtn=document.getElementById('confirm-ok');
   if(_okBtn){
     _okBtn.textContent=btnLabel||'Elimina';
-    _okBtn.classList.toggle('destructive',!btnLabel||btnLabel==='Elimina'||btnLabel==='Conferma');
+    _okBtn.classList.toggle('destructive',!btnLabel||/^(Elimina|Conferma|Svuota|Ripristina|Esci)$/.test(btnLabel));   // in rosso: azioni che tolgono o sostituiscono dati
   }
   document.getElementById('confirm-ok').onclick=function(){closeMo();cb();};
   document.getElementById('confirm-cancel').onclick=function(){
@@ -467,9 +467,23 @@ function closeMo(){
 function ping(msg,type){
   const n=document.getElementById('notif');
   if(!n)return;
+  // salvataggio appena fallito (memoria piena...): un messaggio di riuscita subito dopo sarebbe falso e coprirebbe l'errore
+  if(type!=='err'&&typeof _saveErrAt!=='undefined'&&Date.now()-_saveErrAt<2800)return;
   n.textContent=msg;n.className='notif'+(type?' '+type:'');
   n.classList.add('show');clearTimeout(n._t);
   n._t=setTimeout(()=>n.classList.remove('show'),2800);
+}
+// Righe di numeri (.stats, .sum-stats): ogni numero resta su una riga (unita' compresa); se uno non ci sta, tutta
+// la riga rimpicciolisce un po', come le etichette di iOS. Solo le righe visibili (le altre si rifanno quando si vedono).
+function _statsAdatta(){
+  document.querySelectorAll('.stats,.sum-stats').forEach(function(r){
+    if(!r.offsetWidth)return;
+    var vs=[].slice.call(r.querySelectorAll('.stat-v'));if(!vs.length)return;
+    vs.forEach(function(v){v.style.fontSize='';});
+    var f=parseFloat(getComputedStyle(vs[0]).fontSize);
+    var esce=function(){return vs.some(function(v){return v.scrollWidth>v.clientWidth+1;});};
+    while(f>17&&esce()){f--;vs.forEach(function(v){v.style.fontSize=f+'px';});}
+  });
 }
 function renderAll(){
   if(curPage==='home')renderHome();

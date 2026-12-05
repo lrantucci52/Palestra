@@ -11,6 +11,7 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90,ntfyTopic:'gymboard-test1'}}));});
+  await require('./scheda_prova').semina(pg);   // la prima apertura non ha piu' giorni d'esempio: servono quelli di prova
   await pg.goto(APP);await pg.waitForTimeout(500);
   await pg.evaluate(()=>{let vis='visible';Object.defineProperty(document,'visibilityState',{get:()=>vis,configurable:true});
     Object.defineProperty(document,'hidden',{get:()=>vis!=='visible',configurable:true});

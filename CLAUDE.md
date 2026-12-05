@@ -38,7 +38,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
   pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli`, `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
-  vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
+  vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
+  benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
+  rovinato, numeri delle righe su una riga), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
@@ -75,7 +77,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 
 ## Dati (memoria locale del telefono)
 - **Prima apertura**: schermata di benvenuto (vedi `benvenuto` sotto), poi **nessun contenuto d'esempio** (niente giorni/esercizi preimpostati: la scheda la crea l'utente; restano
-  solo le preferenze di base). Schermate vuote: Home "Crea la tua scheda", Scheda "Nessun giorno", Storico e Progressi
+  solo le preferenze di base). Schermate vuote: Home "Crea la tua scheda", Scheda "Nessun giorno" (senza la riga Programma finche' c'e' un solo programma vuoto), Storico e Progressi
   senza menu/ricerca vuoti. Test: `t_primo`. I test che servono giorni ed esercizi usano `tests/scheda_prova.js`
   (la vecchia scheda d'esempio, solo per i test: `semina(pg)` prima di `goto`).
 - Dati illeggibili all'apertura: copia in `gymboard-v1-guasto` (non sovrascritta) prima di ripartire vuoti.
@@ -94,10 +96,13 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   si toglie con "Crea la tua scheda" o "Salta", che salvano allo stesso modo: i campi partono dai valori di base).
   Prima, solo se aperta dal browser (non dall'icona della Home, `_bvInstallata`): pagina "Installa" (passi secondo il telefono,
   `_bvOs`: iPhone = Safari, Condividi, Aggiungi alla schermata Home, con l'avviso che i dati di Safari non passano all'app;
-  Android = menu del browser, Aggiungi a schermata Home/Installa app; dal computer tutti e due), senza Salta: "Ho capito" dopo 6 s (`BV_ATTESA`).
+  Android = menu del browser, Aggiungi a schermata Home/Installa app; scelta a due voci iPhone/Android `_bvOsScegli`, all'inizio
+  quella del telefono, dal computer iPhone), senza Salta: "Ho capito" dopo 6 s (`BV_ATTESA`).
   Poi tre pagine: come funziona (4 punti), In allenamento (recupero con le rotelle, timer in alto / a tutto schermo =
   `fullscreenOnRest`, esercizi uno alla volta / tutti aperti = `esChiudibili`+`esChiudiAuto`), allenamenti a settimana
   (`streakMinDays`). Solo domande comprensibili senza conoscere l'app; l'ultima apre la Scheda con "Nuovo giorno".
+  Nella prima pagina "Hai gia' un backup? Ripristinalo" (`bvRipristina`): gli avvisi stanno sopra il benvenuto
+  (`body.bv-on .mo`), a ripristino riuscito il benvenuto si chiude (`_bvChiudi`) e `benvenuto` si toglie.
 - `gymboard-backup` (solo sul telefono, non nei backup): `ultimo` (ora dell'ultimo backup), `imp` (impronta dei dati
   in quel momento: se cambia ci sono "dati nuovi"), `push`/`pushEp` (ora del promemoria programmato sul server).
 
@@ -119,11 +124,26 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   vecchi senza codice, stesso nome+presa) e, se ce ne sono, si chiede: "Si', correggi anche quelli" / "No, e' un esercizio
   nuovo" (nuovo `id`, lo storico resta com'era). "Unisci": il doppione sparisce solo nello stesso giorno, altrove prende
   il codice dell'esercizio tenuto; la posizione si cerca dopo l'unione.
-- Due finestre: evento `storage` → `load()` + `renderAll()` (avvio.js).
+- Due finestre: evento `storage` → `load()` + `renderAll()` (avvio.js); dati cancellati nell'altra finestra = si ricarica.
+- Record (`S.pr`): togliendo allenamenti (Storico, giorno con il suo storico) si ricalcolano con `_prDopoTolti` (solo serie
+  di lavoro fatte); Annulla rimette anche i record. Impostazioni salvate: idem per gli esercizi tolti.
+- Ripristino (`_bkRipristina`): il file si pulisce **prima** di chiedere (`_bkPulisci`: programmi, giorni, esercizi,
+  allenamenti con data valida, codici mancanti; pesate valide) e la conta detta e' quella vera; file inutilizzabile = avviso,
+  nulla cambia; memoria piena = "Backup non ripristinato" e tutto com'era (anche in memoria).
+- Bozza dell'allenamento (`gymboard-active`): si offre **sempre** (`_checkRecovery`); oltre `REC_VECCHIO` (180 min)
+  "Allenamento non salvato" e si riprende con la durata salvata, non con le ore passate; "Elimina" chiede conferma.
+  Memoria piena durante l'allenamento: un solo avviso (`_bozzaAvvisata`).
+- Dopo un salvataggio fallito, per 2,8 s `ping` non mostra messaggi di riuscita (`_saveErrAt`): sarebbero falsi.
+- **Cancella tutti i dati** (Impostazioni › Backup, in fondo, `azzeraChiedi`/`_azzera`): avviso con invito al backup
+  (o data dell'ultimo, se aggiornato), pulsante rosso attivo dopo `AZ_ATTESA` (5 s). Toglie dati, bozza, copia guasta,
+  tema, stato del backup e promemoria sul server; restano `gymboard-push` e la chiave del backup (`ck`/`cs`/`cg`), cosi'
+  i backup protetti si riaprono. Poi `_azzerato` (nessun `save()` riesce piu') e si ricarica: benvenuto come la prima volta.
+- Avvisi `confirmDel`: pulsante rosso per Elimina, Svuota, Ripristina, Esci, Conferma; gli altri (es. "Salva comunque") normali.
 - In allenamento il foglio esercizio mostra le serie **vere**; togliendone si tolgono prima quelle da fare, e per quelle
   fatte si chiede dicendo quali. Dopo un avviso (`askChoice`) `closeMo` azzera `es-sess-ei`: va rimesso prima di risalvare.
 - Lo stesso esercizio due volte in un allenamento: grafici (`_serieDi`) e storico (`esHistory`) usano quello con serie fatte.
-- Service worker: aggiornamento tutto o niente (`addAll`); la pagina in cache cambia solo con un aggiornamento completo.
+- Service worker: aggiornamento tutto o niente (`addAll`, con `cache:'reload'` per non prendere file vecchi dalla cache
+  del browser); la pagina in cache cambia solo con un aggiornamento completo.
 
 ## Allenamento: apertura esercizi, ultimi carichi, obiettivo
 - Recupero (serie, drop, superset): una sola regola, `_recuperoDopo`/`_avviaRecuperoDopo`: parte quando il **giro** e'
@@ -162,7 +182,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   il testo lo scrive il server (`BACKUP` in `server/worker.js`); con `poi` (3 settimane dopo, calcolate dal telefono)
   il server lo ripete se viene ignorato e GymBoard non si riapre, il tocco apre la sezione Backup (`#backup` o messaggio
   dal service worker). Si annulla dopo il backup. Test: `t_backup` (app), `t_worker` (server, senza Cloudflare).
-- **Backup cifrato** (`t_bkcifrato`): password facoltativa (Impostazioni › Backup › Password del backup, foglio `mo-bkpw`).
+- **Backup cifrato** (`t_bkcifrato`): password facoltativa (Impostazioni › Backup › Password, foglio `mo-bkpw`).
   File `{gymboard:'backup-cifrato',v:1,kdf:{nome,giri,sale},iv,dati}` = AES-GCM della copia, chiave PBKDF2-SHA256.
   Sul telefono, in `gymboard-backup`, solo la chiave derivata (`ck`, `cs`, `cg`), mai la password; `noPw` = scelto di
   salvare senza password (non lo richiede). Ripristino: stesso telefono e stessa password = senza chiederla; altrimenti la chiede.
@@ -170,6 +190,11 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   file: "Salva in File" › iCloud Drive); senza condivisione (computer) scarica. Safari rifiuta la condivisione se passa
   troppo tempo dal tocco: il file si prepara **in anticipo** (`_bkPreparaPoi`, all'apertura di Backup e con la riga in Home);
   se rifiutata comunque, avviso "Backup pronto" con Salva. Condivisione annullata = nessun backup segnato.
+
+## Righe di numeri
+- `.stats` / `.sum-stats` (Progressi, Peso, fine allenamento, Storico): ogni numero su una riga (`white-space:nowrap`);
+  se uno non ci sta, `_statsAdatta` (utils.js) rimpicciolisce tutta la riga (min 17 px). Parte da solo quando una riga
+  compare (MutationObserver in avvio.js) e al ridimensionamento: le righe nuove non hanno bisogno di chiamarlo.
 
 ## Idee e cose lasciate aperte
 - Il recupero del singolo esercizio (foglio esercizio in Scheda) usa ancora l'elenco fisso di tempi.
