@@ -114,17 +114,22 @@ function delGiorno(id){
     if(_gIdx<0)return;
     var _gBackup=JSON.parse(JSON.stringify(_scheda[_gIdx]));
     var _sessBackup=withHist?S.sessioni.filter(function(s){return s.schedaId===id;}).map(function(s){return JSON.parse(JSON.stringify(s));}):[];
-    var _prPrima=JSON.stringify(S.pr||{});
+    var _prPrima=JSON.stringify(S.pr||{}),_pId=S.programmaAttivoId,_ordine=S.sessioni.map(function(x){return x.id;});
     setScheda(_scheda.filter(function(g){return g.id!==id;}));
     if(withHist){S.sessioni=S.sessioni.filter(function(s){return s.schedaId!==id;});_prDopoTolti(_sessBackup);}
     save();renderAll();
     showUndo('“'+(_gBackup.nome||'Giorno')+'” eliminato'+(withHist?' con il suo storico':''),function(){
-      var _s=getScheda();
-      _s.splice(_gIdx,0,_gBackup);
-      setScheda(_s);
+      // nel programma da cui e' stato tolto (anche se nel frattempo se ne e' scelto un altro)
+      var _p=(S.programmi||[]).find(function(p){return p.id===_pId;});
+      if(_p&&!(_p.scheda||[]).some(function(g){return g.id===_gBackup.id;})){
+        _p.scheda=_p.scheda||[];_p.scheda.splice(Math.min(_gIdx,_p.scheda.length),0,_gBackup);S.scheda=getScheda();
+      }
       _sessBackup.forEach(function(sv){
         if(!S.sessioni.find(function(x){return x.id===sv.id;}))S.sessioni.push(sv);
       });
+      // ordine di prima (conta tra due allenamenti dello stesso giorno); quelli nuovi restano in fondo
+      if(_sessBackup.length){var _pos={};_ordine.forEach(function(x,i){_pos[x]=i;});var _n=_ordine.length;
+        S.sessioni=S.sessioni.map(function(x,i){return {x:x,k:_pos[x.id]!=null?_pos[x.id]:_n+i};}).sort(function(a,b){return a.k-b.k;}).map(function(o){return o.x;});}
       if(withHist)S.pr=JSON.parse(_prPrima);
       save();renderAll();
     });
@@ -191,7 +196,7 @@ function _togliConAnnulla(gId,id,nome){
   var i=g.esercizi.findIndex(function(e){return e.id===id;});if(i<0)return;
   var bak=JSON.parse(JSON.stringify(g.esercizi[i]));
   g.esercizi.splice(i,1);save();closeMo();renderScheda();
-  showUndo('"'+nome+'" tolto',function(){var gg=giornoById(gId);if(!gg)return;gg.esercizi.splice(Math.min(i,gg.esercizi.length),0,bak);save();renderScheda();});
+  showUndo('"'+nome+'" tolto',function(){var gg=giornoAnyById(gId);if(!gg||gg.esercizi.some(function(e){return e.id===bak.id;}))return;gg.esercizi.splice(Math.min(i,gg.esercizi.length),0,bak);save();renderScheda();});
 }
 
 // ── Cardio: nome, durata e fino a 3 parametri (dall'elenco o propri) con i valori da fare ──
@@ -923,9 +928,9 @@ function delEsercizio(esId){
   save();closeMo();renderAll();
   // Offri undo
   showUndo('Esercizio "'+_esBackup.nome+'" eliminato',function(){
-    var _gr=giornoById(_gIdBackup);
-    if(_gr){
-      _gr.esercizi.splice(_esIdx,0,_esBackup);
+    var _gr=giornoAnyById(_gIdBackup);   // anche se nel frattempo si e' scelto un altro programma
+    if(_gr&&!_gr.esercizi.some(function(e){return e.id===_esBackup.id;})){
+      _gr.esercizi.splice(Math.min(_esIdx,_gr.esercizi.length),0,_esBackup);
       save();renderAll();
     }
   });
@@ -993,7 +998,7 @@ function saveProgramma(){
     };
     if(!S.sessioni.length){crea('proprio');return;} // nessun allenamento salvato: niente da condividere
     askChoice('Storico del nuovo programma',
-      'Per gli esercizi che hai gi\u00e0 fatto in altri programmi (stesso nome e presa): vuoi vedere anche qui l\u2019ultima volta, i record e i confronti, oppure ripartire da zero?',
+      'Per gli esercizi che hai gi\u00e0 fatto in altri programmi (stesso nome e presa): vuoi tenere anche qui i loro record e confronti, oppure ripartire da zero? La prima volta vedrai comunque com\u2019\u00e8 andata l\u2019ultima volta.',
       [{label:'Usa lo storico degli altri programmi',kind:'',fn:function(){crea('condiviso');}},
        {label:'Riparti da zero',kind:'',fn:function(){crea('proprio');}},
        {label:'Annulla',kind:'cancel',fn:function(){openEditProgramma('');var n=document.getElementById('new-prog-nome');if(n)n.value=nome;}}]);

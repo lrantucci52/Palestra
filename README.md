@@ -46,8 +46,8 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '39';` (diventa '40')
-   - `Palestra.html`: tutti i `?v=39` dei file css e js (diventano `?v=40`)
+   - `sw.js`: `var V = '40';` (diventa '41')
+   - `Palestra.html`: tutti i `?v=40` dei file css e js (diventano `?v=41`)
 3. Fai girare i controlli: `tests/esegui.sh` (servono node con playwright e python3). Tutto deve passare.
 4. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.

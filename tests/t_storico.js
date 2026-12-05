@@ -74,8 +74,8 @@ const DATA={settings:{restTimer:90},programmaAttivoId:'p1',
  await E(()=>{saveProgramma();});await W(800);await E(()=>[...document.querySelectorAll('#choice-acts button')][1].click());await W(400);
  const pZ=await E(()=>S.programmi.find(p=>p.nome==='Forza'));ok(pZ&&pZ.storico==='proprio'&&await E(()=>S.programmaAttivoId)===pZ.id,'"Riparti da zero": programma creato e in uso');
  await E(()=>{getScheda().push({id:'gZ',nome:'Z',colore:'#0f0',esercizi:[{id:'z1',nome:'Panca',serie:3,rep:'8',recupero:90}]});save();startSession('gZ');});await W(300);
- c=await card(0);ok(c.ult===''&&c.rec===''&&c.ph==='kg,kg,kg'&&c.inc==='','programma "da zero": Panca senza ultima volta, record, peso precedente e "Puoi aumentare"');
- ok(await E(()=>document.querySelector('.ex-card .ultima').textContent)==='Prima volta con questo esercizio','e mostra "Prima volta con questo esercizio"');
+ c=await card(0);ok(c.ult==='80 × 8 | 80 × 8 | 80 × 7'&&c.rec===''&&c.ph==='80,80,80'&&c.inc==='','programma "da zero", Panca mai fatta qui: ultima volta e numeri in grigio dall\'altro programma; record e "Puoi aumentare" no ('+JSON.stringify(c)+')');
+ ok(await E(()=>/Ultima volta.*Programma 1/.test(document.querySelector('.ex-card .ultima-h').textContent)),'e dice da quale programma viene');
  await E(()=>{_sess=null;document.getElementById('pg-session').classList.remove('on');clearAutoSave();});
  // condiviso
  await E(()=>{openEditProgramma('');document.getElementById('new-prog-nome').value='Volume';saveProgramma();});await W(800);
