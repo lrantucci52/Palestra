@@ -41,7 +41,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
-  rovinato, numeri delle righe su una riga), `t_spunta` (spunta automatica, ultima volta da altri programmi), `t_report` (correzioni v39: password e backup con memoria piena, Cancella tutti i
+  rovinato, numeri delle righe su una riga), `t_spunta` (spunta automatica, ultima volta da altri programmi), `t_audit` (correzioni v41 dal controllo in WebKit: kg
+  cancellato resta vuoto, spunta tolta a mano che non torna da sola, "nuovo record" solo se batte un peso gia' fatto, "+kg" nel
+  riepilogo, timer dell'esercizio col suo recupero, backup cifrato rovinato sullo stesso telefono), `t_report` (correzioni v39: password e backup con memoria piena, Cancella tutti i
   dati che dice il vero, bozza non sovrascritta/salvata due volte, stesso giorno, obiettivo, massimale, CSV), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
@@ -57,6 +59,16 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   - dopo un trascinamento l'app ignora i tocchi per 0,7 s (`_sdBlockClick`): aspettare prima di toccare;
   - "Aggiungi serie" ora apre una scelta (Serie / Serie di riscaldamento); il recupero predefinito si
     sceglie con le rotelle (`msApri`), non con un `<select>`.
+  - **WebKit (iPhone) e Chromium non sono uguali**: ridisegnando la pagina, il campo attivo tolto **non** manda `change`
+    ne' `focusout` in WebKit (Chromium si'); su iPhone un tocco su un pulsante con la tastiera aperta puo' lasciare il
+    campo attivo: il codice deve andare bene in tutti e due i casi. `t_audit` imita WebKit fermando quegli eventi durante
+    `renderSessionPage`. La virgola: in WebKit con `lang="it"` "62,5" scritto in un campo numerico vale 62.5 (provato in
+    WebKitGTK); in Chromium diventa 625 (nei test Chromium usare "62.5").
+  - Prova con il vero motore di Safari (WebKitGTK, nel container): `tests/webkit/prepara.sh` (una volta per sessione, ~2 min)
+    e poi `python3 tests/webkit/t_webkit.py` (320 x 568, app installata, tastiera italiana: benvenuto, scheda da zero,
+    "62,5" cifra per cifra, spunta automatica, kg cancellato, corpo libero, niente fuori schermo). Non insieme a
+    `esegui.sh`. `gbrowser.py` = finestra senza barre (PyGObject, `python3.12`). Le rotelle 3D si vedono storte nel disegno
+    di WebKitGTK senza scheda grafica (le misure sono giuste: non e' un difetto dell'app).
 
 ## Trappole tecniche note (iPhone e codice)
 - **Gesti su iPhone**: decidere al **primo** `touchmove` (con `preventDefault` su listener non passivo);
@@ -201,7 +213,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - **Backup cifrato** (`t_bkcifrato`): password facoltativa (Impostazioni › Backup › Password, foglio `mo-bkpw`).
   File `{gymboard:'backup-cifrato',v:1,kdf:{nome,giri,sale},iv,dati}` = AES-GCM della copia, chiave PBKDF2-SHA256.
   Sul telefono, in `gymboard-backup`, solo la chiave derivata (`ck`, `cs`, `cg`), mai la password; `noPw` = scelto di
-  salvare senza password (non lo richiede). Ripristino: stesso telefono e stessa password = senza chiederla; altrimenti la chiede.
+  salvare senza password (non lo richiede). Ripristino: stesso telefono e stessa password = senza chiederla (se non si apre il file e' rovinato: "danneggiato", non
+  si chiede la password); altrimenti la chiede.
 - "Salva backup" (e la riga della Home, che ora salva subito) usa la **condivisione dell'iPhone** (`navigator.share` con il
   file: "Salva in File" › iCloud Drive); senza condivisione (computer) scarica. Safari rifiuta la condivisione se passa
   troppo tempo dal tocco: il file si prepara **in anticipo** (`_bkPreparaPoi`, all'apertura di Backup e con la riga in Home);

@@ -45,9 +45,11 @@ function restBarHTML(){
 // ══════════════════════════════════════════
 // Posizione attuale di un timer (gli esercizi si possono riordinare mentre il recupero scorre)
 function _exKeyOf(t){for(var k in _exTimers){if(_exTimers[k]===t)return +k;}return -1;}
+// recupero di un esercizio dell'allenamento: il suo (Scheda), altrimenti quello generale
+function _recEs(ei){var e=_sess&&_sess.esercizi[ei];return e&&e.recupero>0?e.recupero:_lastPreset;}
 function startExTimer(ei,secOverride){
   if(!_sess)return;
-  var _exRec=secOverride||((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].recupero>0)?_sess.esercizi[ei].recupero:_lastPreset);
+  var _exRec=secOverride||_recEs(ei);
   // ferma tutti gli altri timer degli esercizi: vince l'ultimo avviato
   Object.keys(_exTimers).forEach(function(k){
     var _ki=parseInt(k);
@@ -115,12 +117,12 @@ function _fermaTimer(){
   updateRestBar();
 }
 function stopExTimer(ei){
-  if(!_exTimers[ei])_exTimers[ei]={sec:_lastPreset,total:_lastPreset,running:false,interval:null,endTime:0};
+  if(!_exTimers[ei])_exTimers[ei]={sec:_recEs(ei),total:_recEs(ei),running:false,interval:null,endTime:0};
   var t=_exTimers[ei];
   if(t.sec===0){
-    // Reset: riporta valori di default
+    // Reset: riporta al recupero dell'esercizio (come quando parte da solo dopo una serie)
     clearInterval(t.interval);t.interval=null;
-    t.sec=_lastPreset;t.total=_lastPreset;t.running=false;
+    t.sec=_recEs(ei);t.total=t.sec;t.running=false;
     _activeExTimerKey=null;
     _restSec=_lastPreset;_restTotal=_lastPreset;_restRunning=false;
     updateRestBar();
@@ -147,7 +149,7 @@ function stopExTimer(ei){
   _updateRestFullscreen();
 }
 function adjustExTimer(ei,delta){
-  if(!_exTimers[ei])_exTimers[ei]={sec:_lastPreset,total:_lastPreset,running:false,interval:null,endTime:0};
+  if(!_exTimers[ei])_exTimers[ei]={sec:_recEs(ei),total:_recEs(ei),running:false,interval:null,endTime:0};
   var t=_exTimers[ei];
   t.sec=Math.max(10,t.sec+delta);
   if(t.running)t.endTime=Date.now()+(t.sec*1000);

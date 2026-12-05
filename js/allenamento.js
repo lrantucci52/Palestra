@@ -285,7 +285,8 @@ function exerciseHTML(e,ei){
   });
   html+='<button class="add-set" data-a="add-set" data-ei="'+ei+'">'+ic('plus')+'Aggiungi serie</button>';
   // Timer di recupero dell'esercizio
-  var _et=_exTimers[ei]||{sec:_lastPreset,total:_lastPreset,running:false};
+  // non ancora partito: il recupero di questo esercizio (se ne ha uno suo), come quando partira' (startExTimer)
+  var _et=_exTimers[ei]||{sec:_recEs(ei),total:_recEs(ei),running:false};
   var _etDone=_et.sec===0,_etRun=_et.running;
   var _etPct=_et.total>0?Math.round((_et.sec/_et.total)*100):100;
   html+='<div class="ex-timer'+(_etDone?' done':_etRun?' run':'')+'" id="ex-timer-'+ei+'">'+
@@ -448,8 +449,9 @@ function _renderMini(){
     '<span class="sm-go">Riprendi</span>';
 }
 // ══ SERIE: VALORI, PESO DELL'ULTIMA VOLTA, AGGIUNTA, SEGNATA ══
-// peso scritto in un campo: virgola o punto; mai negativo (un "-5" vale 0)
-function _kgVal(v){var n=parseFloat(String(v).replace(',','.'));return n>0?n:0;}
+// peso scritto in un campo: virgola o punto; mai negativo (un "-5" vale 0); campo svuotato = vuoto (non 0: ridisegnando
+// la pagina tornano il numero in grigio dell'ultima volta e la pillola "Ultima volta")
+function _kgVal(v){var t=String(v==null?'':v).trim();if(t==='')return '';var n=parseFloat(t.replace(',','.'));return n>0?n:0;}
 function updSet(ei,si,field,val){
   try{if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].serie[si][field]=(field==='peso'?_kgVal(val):val);}catch(e){}
 }
@@ -600,6 +602,7 @@ function toggleSet(ei,si,force){
   if(!_sess)return;
   const s=_sess.esercizi[ei]&&_sess.esercizi[ei].serie[si];
   if(!s)return;
+  _autoTogli('set-row-'+ei+'-'+si);   // toccata a mano: la spunta automatica non torna su questa serie da sola
   // avviso se manca il peso su una serie normale (si puo' segnare lo stesso); non nei circuiti (si va veloci)
   // ne' negli esercizi a corpo libero (il peso e' solo quello aggiunto, facoltativo)
   if(!force&&!s.completata&&!s.warmup&&!_sess.esercizi[ei].circuito&&!_sess.esercizi[ei].corpoLibero&&(s.peso===''||s.peso===null||s.peso===undefined||+s.peso<=0)){
@@ -637,6 +640,9 @@ function _autoSegna(el){
   if(!_autoOn()||!_sess||!el||!el.closest)return;
   var r=el.closest('.set-row-swipe, .wu-row, .drop-row');if(r&&r.id)_autoPend[r.id]=1;
 }
+// serie segnata o tolta (a mano o da sola): non resta in attesa. Senza questo, una serie toccata a mano con la
+// tastiera ancora aperta restava "da controllare" e, tolta la spunta piu' tardi, si risegnava da sola
+function _autoTogli(id){delete _autoPend[id];}
 function _autoPronta(x,cl){return !!x&&!x.completata&&(cl||+x.peso>0)&&parseFloat(x.rep)>0;}
 function _autoControlla(){
   var ae=document.activeElement;
@@ -695,13 +701,14 @@ function endSession(){
     var storedPR=S.pr&&S.pr[e.esercizioId]?S.pr[e.esercizioId].peso:null;
     var _hist=esHistory(e.esercizioId,e.nome,e.presa),_histMax=esRecordKg(_hist);
     var isPR=curMax>0&&curMax>_histMax&&(storedPR===null||curMax>storedPR);
-    if(isPR)_newPRs.push({id:e.esercizioId,nome:e.nome,peso:curMax});
     var prevMax=_prevMax(_hist);
+    // nuovo = batte un peso gia' fatto (come la pillola "Record" qui sotto); la prima volta il record si salva ma non si annuncia
+    if(isPR)_newPRs.push({id:e.esercizioId,nome:e.nome,peso:curMax,nuovo:prevMax!==null});
     var tr;
     if(prevMax===null)tr='<span class="trend eq">Prima volta</span>';
     else{var df=+(curMax-prevMax).toFixed(1);
       tr=df>0?'<span class="trend up">+'+fmtKg(df)+' kg</span>':df<0?'<span class="trend dn">−'+fmtKg(-df)+' kg</span>':'<span class="trend eq">Come l’ultima volta</span>';}
-    var sub=fmtKg(curMax)+' kg il peso massimo';
+    var sub=_kgTesto(curMax,e.corpoLibero)+' kg il peso massimo';   // a corpo libero "+10 kg" (il peso aggiunto)
     var _objKg=e.obiettivo&&+e.obiettivo>0?+e.obiettivo:null;
     if(_objKg&&curMax>0){var _pct=Math.round((curMax/_objKg)*100);sub+=_pct>=100?', obiettivo raggiunto':', '+_pct+'% dell’obiettivo di '+fmtKg(_objKg)+' kg';}
     esRiep+='<div class="cell"><div class="cell-l"><div class="cell-t">'+esc(e.nome)+(isPR&&prevMax!==null?'<span class="pill or">Record</span>':'')+'</div><div class="cell-s">'+sub+'</div></div>'+tr+'</div>';
@@ -767,7 +774,8 @@ function saveSession(){
   const noteEl=document.getElementById('session-note');
   rec.note=(noteEl&&noteEl.value.trim())||'';
   if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
-  var _prMsg=typeof _newPRs!=='undefined'&&_newPRs.length?(_newPRs.length===1?', 1 nuovo record':', '+_newPRs.length+' nuovi record'):'';
+  var _nPR=typeof _newPRs!=='undefined'?_newPRs.filter(function(p){return p.nuovo!==false;}).length:0;
+  var _prMsg=_nPR?(_nPR===1?', 1 nuovo record':', '+_nPR+' nuovi record'):'';
   rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
   S.sessioni.push(rec);
   if(!save()){
@@ -809,6 +817,7 @@ function toggleWarmupSet(ei,wi){
   if(!_sess||!_sess.esercizi[ei])return;
   var _e=_sess.esercizi[ei];
   if(!_e.warmupSerie||!_e.warmupSerie[wi])return;
+  _autoTogli('wu-row-'+ei+'-'+wi);
   var _w=_e.warmupSerie[wi];
   var _wasCompleted=_w.completata;
   _w.completata=!_wasCompleted;
@@ -840,6 +849,7 @@ function toggleDrop(ei,si,di){
   if(!_sess||!_sess.esercizi[ei])return;
   var _s=_sess.esercizi[ei].serie[si];
   if(!_s||!_s.drops||!_s.drops[di])return;
+  _autoTogli('drop-row-'+ei+'-'+si+'-'+di);
   // Impedisci toggle se la serie principale non è completata
   if(!_s.completata)return;
   var _wasCompleted=_s.drops[di].completata;
