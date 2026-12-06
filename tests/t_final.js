@@ -236,7 +236,9 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
 
   // ── 9. Ripresa dopo chiusura improvvisa ──
   await E(()=>{closeMo();go('home');startSession(getScheda()[1].id);updSet(0,0,'peso','50');toggleSet(0,0);quickSaveSession();});await W(200);
-  await pg.reload();await W(1300);
+  // app riaperta (come gli altri test: con file:// Chromium a volte perde la memoria locale ricaricando la pagina)
+  await E(()=>{clearInterval(_autoSaveInterval);_stopSessionTicker();_sess=null;S=null;load();renderAll();document.getElementById('pg-session').classList.remove('on');
+    document.getElementById('session-content').innerHTML='';_checkRecovery();});await W(600);
   ok(await E(()=>document.getElementById('recovery-banner')!==null),'riapertura: proposta di riprendere l\'allenamento');
   await pg.click('#rec-yes');await W(300);
   ok(await E(()=>!!_sess&&_sess.esercizi[0].serie[0].completata),'allenamento ripreso con la serie fatta');

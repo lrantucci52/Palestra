@@ -7,9 +7,15 @@
 // ── Impostazioni a categorie (come sull'iPhone): pagina principale con le categorie, ognuna con la sua pagina.
 // I valori restano nei campi mentre si passa da una pagina all'altra: Salva li salva tutti, Annulla li scarta tutti.
 var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',account:'Account',backup:'Backup'};
-function setPnl(id){
+// fermo = senza l'animazione di entrata (la pagina e' gia' al suo posto: gesto dal bordo appena finito)
+function setPnl(id,fermo){
   if(id&&!SET_PNL[id])id='';
-  document.querySelectorAll('#mo-settings .set-pnl').forEach(function(p){p.classList.toggle('on',p.id===(id?'set-p-'+id:'set-main'));});
+  document.querySelectorAll('#mo-settings .set-pnl').forEach(function(p){
+    var on=p.id===(id?'set-p-'+id:'set-main');
+    // senza animazione solo questa volta: nascosta o riaperta normalmente, la pagina torna ad animarsi
+    if(on&&fermo)p.style.animation='none';else if(!on||!p.classList.contains('on'))p.style.animation='';
+    p.classList.toggle('on',on);
+  });
   var mo=document.getElementById('mo-settings');if(mo)mo.classList.toggle('set-sub',!!id);
   var l=document.getElementById('set-sh-l'),t=document.getElementById('set-sh-t');
   if(l){
@@ -22,6 +28,63 @@ function setPnl(id){
   var mb=mo&&mo.querySelector('.mb2');if(mb)mb.scrollTop=0;
   if(id==='backup')_bkPreparaPoi();
   if(id==='account')_syUI();
+}
+// Dentro una sezione, il gesto dal bordo sinistro verso destra torna all'elenco, come su iPhone: la sezione segue il dito
+// e sotto rientra l'elenco (piu' lento, un po' scurito); lasciata oltre un terzo (o con uno scatto) torna indietro,
+// altrimenti rientra. Si decide al primo movimento (verso destra e piu' di lato che in verticale).
+var SET_BORDO=28;
+function _initSetBordo(){
+  var g=null,ridotto=function(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);};
+  var posa=function(c,dx){
+    var q=Math.min(1,dx/c.w);
+    c.pnl.style.transform=dx?'translateX('+dx+'px)':'';
+    c.main.style.transform='translateX('+(-30*(1-q))+'%)';c.main.style.opacity=String(.55+.45*q);
+  };
+  var pulisci=function(c){
+    c.pnl.classList.remove('sw-cur');c.main.classList.remove('sw-sotto');
+    [c.pnl,c.main].forEach(function(p){p.style.transition='';p.style.transform='';p.style.opacity='';p.style.top='';p.style.minHeight='';});
+    c.pnl.style.animation='';
+  };
+  var fine=function(c,indietro){
+    _sdBlockClick=Date.now()+400;
+    if(ridotto()){pulisci(c);if(indietro)setPnl('',true);return;}
+    var tr='transform .24s cubic-bezier(.2,.8,.2,1),opacity .24s';c.pnl.style.transition=tr;c.main.style.transition=tr;
+    posa(c,indietro?c.w:0);
+    setTimeout(function(){pulisci(c);if(indietro)setPnl('',true);},indietro?240:250);
+  };
+  document.addEventListener('touchstart',function(e){
+    g=null;
+    var mo=document.getElementById('mo-settings');
+    if(e.touches.length!==1||!mo||!mo.classList.contains('open')||!mo.classList.contains('set-sub'))return;
+    var mb=mo.querySelector('.mb2'),pnl=mo.querySelector('.set-pnl.on'),main=document.getElementById('set-main'),t=e.touches[0];
+    if(!mb||!pnl||!main||pnl===main||!mb.contains(e.target)||e.target.closest('input[type=range]'))return;
+    var r=mb.getBoundingClientRect();if(t.clientX-r.left>SET_BORDO)return;
+    g={x:t.clientX,y:t.clientY,on:false,dx:0,w:r.width,mb:mb,pnl:pnl,main:main,pts:[]};
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!g)return;
+    var t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+    if(e.touches.length!==1){var c0=g;g=null;if(c0.on)fine(c0,false);return;}
+    if(!g.on){
+      if(!dx&&!dy)return;
+      if(!(dx>0&&dx>Math.abs(dy))){g=null;return;}
+      g.on=true;
+      var ae=document.activeElement;if(ae&&ae.blur&&g.pnl.contains(ae))ae.blur();
+      // l'elenco sotto la sezione, alla stessa altezza; la sezione lo copre tutto finche' non si sposta
+      g.main.classList.add('sw-sotto');g.main.style.top=g.pnl.offsetTop+'px';
+      g.pnl.classList.add('sw-cur');g.pnl.style.animation='none';g.pnl.style.transition='none';g.main.style.transition='none';
+      g.pnl.style.minHeight=Math.max(g.main.offsetHeight,g.mb.scrollTop+g.mb.clientHeight-g.pnl.offsetTop)+'px';
+    }
+    e.preventDefault();
+    g.dx=Math.max(0,dx);posa(g,g.dx);
+    g.pts.push([Date.now(),t.clientX]);if(g.pts.length>5)g.pts.shift();
+  },{passive:false});
+  document.addEventListener('touchend',function(){
+    if(!g)return;var c=g;g=null;if(!c.on)return;
+    var a=c.pts[0],b=c.pts[c.pts.length-1],v=a&&b&&b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0;   // px/ms verso destra
+    fine(c,c.dx>c.w/3||(c.dx>30&&v>.4));
+  },{passive:true});
+  document.addEventListener('touchcancel',function(){var c=g;g=null;if(c&&c.on)fine(c,false);},{passive:true});
 }
 // Elenco delle categorie: solo i nomi (nessun valore accanto, che farebbe pensare che dentro ci sia solo quello);
 // in cima il profilo con nome e foto (letti dai campi: si aggiornano anche prima di Salva)

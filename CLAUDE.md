@@ -41,7 +41,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
   pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_sync` (account e sincronizzazione: server con D1 finto
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v45, ultima pagina del
-  benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -83,6 +83,12 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - **Gesti su iPhone**: decidere al **primo** `touchmove` (con `preventDefault` su listener non passivo);
   se si aspettano alcuni pixel, iOS ha gia' iniziato il suo scorrimento e non restituisce il gesto.
   Sulle pagine che si trascinano: `overscroll-behavior:none`.
+- **Tastiera su iPhone**: per mostrare il campo Safari sposta la parte visibile (`visualViewport.offsetTop`) e gli elementi
+  `position:fixed` a tutto schermo finiscono con la parte alta sotto la barra di stato. Con la tastiera aperta i fogli aperti
+  (`.mo`) e l'allenamento (`#pg-session`) prendono posizione e altezza della parte visibile (classe `kb-vv`, `_moTastiera`
+  in utils.js; il campo attivo resta fermo e visibile). Un nuovo contenitore fisso con campi va aggiunto li'. Nelle foto
+  dello schermo l'iPhone sembra togliere la tastiera mentre si scrive una password (sotto si vede la pagina). Test: `t_indietro`
+  (tastiera imitata con un `visualViewport` finto).
 - **Trasformazioni 3D** (rotelle) allargano gli elementi di qualche pixel: contenitori con `overflow-x:hidden`
   e contenuto piu' stretto, altrimenti si scorrono di lato.
 - **CSS**: i file `css/01…07` si caricano in ordine e **i successivi vincono**; una regola nuova puo' essere
@@ -247,7 +253,10 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   "Come nelle impostazioni" (0) e non e' obbligatorio; "Aggiungi esercizio" in allenamento apre con le opzioni avanzate chiuse.
 - Esercizi **a corpo libero** (`corpoLibero:true`, interruttore nel foglio esercizio, copiato nella sessione): il peso e'
   solo quello aggiunto e facoltativo ("+kg", "+10 kg" in serie, ultima volta, Storico, record); niente avviso "Manca il peso".
-- Impostazioni: Salva dentro una categoria torna all'elenco; Salva dall'elenco chiude. Il "+" della Scheda chiede
+- Impostazioni: Salva dentro una categoria torna all'elenco; Salva dall'elenco chiude. Dentro una categoria (v46)
+  trascinare giu' torna all'elenco (non chiude: `_initSheetPull`) e cosi' il gesto dal bordo sinistro verso destra
+  (`_initSetBordo`, 28 px dal bordo: la sezione segue il dito e sotto rientra l'elenco, classi `sw-cur`/`sw-sotto`; oltre
+  un terzo o con uno scatto torna, con `setPnl('',true)` = senza rifare l'animazione di entrata). Test: `t_indietro`. Il "+" della Scheda chiede
   "Nuovo giorno" o "Nuovo programma" (`aggiungiScheda`).
 
 ## Account e sincronizzazione (`js/account.js`, v45)
