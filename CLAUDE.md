@@ -201,6 +201,10 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   esercizio (tocco, serie aggiunta, esercizio aggiunto, prossimo dopo uno finito) si chiudono tutti gli altri (`_apriSolo`;
   superset e circuito = un gruppo, `_gruppoEs`); chiudere chiude solo quello. `toggleEs` tiene l'esercizio toccato sotto il
   dito se sopra se ne chiude uno. Spento = ognuno si apre e chiude per conto suo (`_apriGruppo`).
+- Allenamento ridotto (capsula `#sess-mini` sopra la barra in basso): si riduce trascinandolo giu' (`_initSessionPull`) o
+  con la freccina (`_sessScendi`, scende); dalla capsula si riapre salendo dal basso (`restoreSession`, v44). Movimento
+  comune in `_sessScorri` (durante, `body.sess-pull`: foglio con sotto la Home); con "Riduci movimento" niente movimento.
+  Test: `t_mini` (anche il movimento) e `t_webkit`.
 - Campo kg vuoto di una serie di lavoro: pillola "Ultima volta X kg" (`_kgSugMostra`/`_kgSugTocco`), poi "Annulla".
   Pesi da `lastPesi` (ultima prestazione utile: serie di lavoro fatte, per posizione); mai ripetizioni, riscaldamento, drop.
 - Programma partito da zero (`storico:'proprio'`): per un esercizio mai fatto li', "Ultima volta" e i numeri in grigio

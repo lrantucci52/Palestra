@@ -128,6 +128,13 @@ try:
     if E("return !!_sess.esercizi[1].chiuso"): tap(Q('[data-a=toggle-es][data-ei="1"]')); W(0.6)
     r = rip(1, 0); tap(r); scrivi(r, '12'); chiudi_tastiera()
     ok(serie(1, 0)[2], 'corpo libero: bastano le ripetizioni')
+    # ridotto con la freccina scende, riaperto dalla capsula sale dal basso (il movimento misurato dentro la pagina)
+    MV = ("window.__mv=[];document.addEventListener('click',function(){var pg=document.getElementById('pg-session');"
+          "[70,170].forEach(function(t){setTimeout(function(){__mv.push(Math.round(new DOMMatrixReadOnly(getComputedStyle(pg).transform).m42))},t)})},{once:true,capture:true})")
+    E(MV); tap(Q('.s-min')); W(0.9); mv = E('return window.__mv')
+    ok(len(mv) == 2 and 0 < mv[0] < mv[1] and E("return !document.getElementById('pg-session').classList.contains('on')&&!!_sess"), 'freccina: l\'allenamento scende e si riduce %s' % mv)
+    E(MV); tap(Q('#sess-mini')); W(0.9); mv = E('return window.__mv')
+    ok(len(mv) == 2 and mv[0] > mv[1] >= 0 and mv[0] < 568 and E("var p=document.getElementById('pg-session');return p.classList.contains('on')&&p.style.transform===''&&!document.body.classList.contains('sess-pull')"), 'capsula: l\'allenamento sale dal basso e resta a tutto schermo %s' % mv)
     W(1); [b for b in QA('#pg-session button') if b.is_displayed() and b.text.strip() == 'Fine'][0].click(); W(1)
     tocca('Salva', '#mo-session-end'); W(1.2)
     ok(E('return S.sessioni.length===1&&!_sess&&localStorage.getItem("gymboard-active")===null'), 'allenamento salvato, bozza tolta')
