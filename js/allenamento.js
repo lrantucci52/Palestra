@@ -404,7 +404,7 @@ function renderSessionPage(){
       '<div class="s-nav-l"><button class="icon-btn s-min" data-a="sess-min" aria-label="Riduci l\u2019allenamento: torni all\u2019app e continua">'+ic('chevdown')+'</button>'+
       '<button class="btn-tx" data-a="cancel-session">Esci</button></div>'+
       '<div class="s-nav-c"><div class="s-nav-t">'+esc((g&&g.nome)||'Allenamento')+'</div>'+
-        '<div class="s-nav-s"><span id="sess-timer">'+fmtSec(_sessSec)+'</span><span>'+doneEs+' di '+totEs+' esercizi</span></div></div>'+
+        '<div class="s-nav-s"><span id="sess-timer">'+fmtSec(_sessSec)+'</span><span>'+doneEs+' di '+totEs+(totEs===1?' esercizio':' esercizi')+'</span></div></div>'+
       '<button class="btn-tx strong" data-a="end-session">Fine</button>'+
     '</div>'+restBarHTML()+'</div>';
     var esHTML='<div class="s-body">';

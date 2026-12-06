@@ -243,7 +243,7 @@ function _wSettimana(){
   var gruppo=function(tit,arr){return (tit?'<div class="wg-sub">'+tit+'</div>':'')+'<div class="wg-list">'+arr.map(riga).join('')+'</div>';};
   // tacche: una per allenamento della scheda, piene per quelli gia' fatti (tutte verdi quando sono fatti tutti)
   // ("Tutti i giorni fatti", non "settimana completata": l'obiettivo della settimana e' un'altra cosa, widget Questa settimana)
-  var tacche='<div class="wg-seg'+(tutti?' ok':'')+'" role="img" aria-label="'+fatti.length+' allenamenti fatti su '+scheda.length+'">'+
+  var tacche='<div class="wg-seg'+(tutti?' ok':'')+'" role="img" aria-label="'+fatti.length+(fatti.length===1?' allenamento fatto':' allenamenti fatti')+' su '+scheda.length+'">'+
     scheda.map(function(g){return '<span'+(fatto[g.id]?' class="on"':'')+'></span>';}).join('')+'</div>';
   var stato=tutti?'<div class="wg-fatto">'+ic('check')+'Tutti i giorni fatti</div>':
     '<div class="wg-kpi"><span class="wg-num">'+fatti.length+'</span><span class="wg-di">di '+scheda.length+' fatti</span></div>';

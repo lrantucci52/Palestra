@@ -783,7 +783,7 @@ function renderEsDb(){
   var filtered=q?db.filter(function(n){return n.toLowerCase().indexOf(q)>=0;}):db;
   if(!filtered.length){
     list.innerHTML='';
-    if(emp){emp.style.display='';emp.textContent=q&&db.length?'Nessun risultato per "'+q+'"':'Ancora nessun esercizio salvato.';}
+    if(emp){emp.style.display='';emp.textContent=q&&db.length?'Nessun risultato per \u201C'+q+'\u201D':'Ancora nessun esercizio salvato.';}
     return;
   }
   if(emp)emp.style.display='none';
@@ -814,7 +814,7 @@ function addEsDbManual(){
 }
 function clearEsDb(){
   if(!(S.esDb&&S.esDb.length))return ping('L’elenco è già vuoto','err');
-  confirmDel('Svuotare l\u2019elenco?','Tutti i '+S.esDb.length+' esercizi salvati escono dall\u2019elenco. Scheda e storico restano come sono.',function(){
+  confirmDel('Svuotare l\u2019elenco?',(S.esDb.length===1?'L\u2019esercizio salvato esce':'Tutti i '+S.esDb.length+' esercizi salvati escono')+' dall\u2019elenco. Scheda e storico restano come sono.',function(){
     // i nomi svuotati non vengono reinseriti in automatico alla riapertura (lo storico resta)
     if(!S.esDbHidden)S.esDbHidden=[];
     S.esDb.forEach(function(n){var k=n.toLowerCase().trim();if(S.esDbHidden.indexOf(k)<0)S.esDbHidden.push(k);});
@@ -834,7 +834,7 @@ function renderPresaDb(){
   var filtered=q?db.filter(function(n){return n.toLowerCase().indexOf(q)>=0;}):db;
   if(!filtered.length){
     list.innerHTML='';
-    if(emp){emp.style.display='';emp.textContent=q&&db.length?'Nessun risultato per "'+q+'"':'Nessuna presa salvata ancora.';}
+    if(emp){emp.style.display='';emp.textContent=q&&db.length?'Nessun risultato per \u201C'+q+'\u201D':'Nessuna presa salvata ancora.';}
     return;
   }
   if(emp)emp.style.display='none';
@@ -849,7 +849,7 @@ function delPresaDb(nome){
 }
 function clearPresaDb(){
   if(!(S.presaDb&&S.presaDb.length))return ping('L’elenco è già vuoto','err');
-  confirmDel('Svuotare l\u2019elenco delle prese?','Tutte le '+S.presaDb.length+' prese salvate escono dall\u2019elenco. Scheda e storico restano come sono.',function(){
+  confirmDel('Svuotare l\u2019elenco delle prese?',(S.presaDb.length===1?'La presa salvata esce':'Tutte le '+S.presaDb.length+' prese salvate escono')+' dall\u2019elenco. Scheda e storico restano come sono.',function(){
     S.presaDb=[];_tempPresaDb=[];
     save();openMo('mo-settings');renderPresaDb();ping('Elenco svuotato');
   },'Svuota');

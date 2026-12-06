@@ -72,7 +72,7 @@ try:
     d.set_window_size(320, 568); d.get('http://127.0.0.1:%d/Palestra.html?pwa' % PORT); W(1.5)
     ok(E('return innerWidth') == 320, 'finestra larga 320 px (%s)' % E('return innerWidth'))
     ok(E("return document.body.classList.contains('bv-on')"), 'prima apertura: benvenuto')
-    tocca('Continua'); W(0.6); tocca('Si segnano da sole'); W(0.3); tocca('Continua'); W(0.6)
+    tocca('Continua'); W(0.6); tocca('Continua'); W(0.6); tocca('Si segnano da sole'); W(0.3); tocca('Continua'); W(0.6)
     tocca('3 allenamenti'); W(0.3); tocca('Crea la tua scheda'); W(1)
     ok(E('return S.settings.autoSpunta===true'), 'benvenuto: "Si segnano da sole" accende la spunta automatica')
     # scheda da zero: giorno ed esercizi con i tocchi
@@ -103,6 +103,14 @@ try:
     ok(serie(0, 0) == [62.5, '10', True], 'tastiera chiusa: segnata 62,5 x 10 (%s)' % serie(0, 0))
     ok(E('return !!_restRunning'), 'recupero partito')
     ok(Q('#set-row-0-0 input[data-kg]').get_attribute('value') in ('62.5', '62,5'), 'campo dopo la spunta: 62,5')
+    # barra del recupero a 320 px (v42): in corso, toccando il tempo compaiono tempi veloci e Salta; poi finita da sola
+    tap(Q('#rest-num')); W(0.5)
+    ok(E("var b=document.getElementById('rest-bar');return b.classList.contains('aperta')&&!!b.querySelector('.rest-presets')&&!!b.querySelector('[data-a=rest-skip]')"),
+       'recupero in corso a 320 px: toccato il tempo, compaiono tempi veloci e Salta')
+    f = E(FUORI); ok(f[0] == 320 and not f[1], 'allenamento con la barra aperta, 320 px: niente fuori schermo %s' % f[1])
+    E("var t=_exTimers[_activeExTimerKey];if(t)t.endTime=Date.now()+600"); W(2.6)
+    ok(E("var l=document.querySelector('#rest-bar .rest-lbl.ok');return !!l&&l.scrollWidth<=l.clientWidth+0.5"), '"Recupero finito" intero a 320 px')
+    f = E(FUORI); ok(f[0] == 320 and not f[1], 'barra ferma a 320 px: niente fuori schermo %s' % f[1])
     # spunta toccata con la tastiera aperta (come su iPhone, il campo resta attivo), poi tolta: non torna da sola
     k = kg(0, 1); tap(k); scrivi(k, '65'); r = rip(0, 1); tap(r); scrivi(r, '8'); W(0.3)
     E("document.querySelector('#set-row-0-1 .set-chk').click()"); W(0.5)

@@ -198,7 +198,7 @@ function _togliConAnnulla(gId,id,nome){
   var i=g.esercizi.findIndex(function(e){return e.id===id;});if(i<0)return;
   var bak=JSON.parse(JSON.stringify(g.esercizi[i]));
   g.esercizi.splice(i,1);save();closeMo();renderScheda();
-  showUndo('"'+nome+'" tolto',function(){var gg=giornoAnyById(gId);if(!gg||gg.esercizi.some(function(e){return e.id===bak.id;}))return;gg.esercizi.splice(Math.min(i,gg.esercizi.length),0,bak);save();renderScheda();});
+  showUndo('\u201C'+nome+'\u201D tolto',function(){var gg=giornoAnyById(gId);if(!gg||gg.esercizi.some(function(e){return e.id===bak.id;}))return;gg.esercizi.splice(Math.min(i,gg.esercizi.length),0,bak);save();renderScheda();});
 }
 
 // ── Cardio: nome, durata e fino a 3 parametri (dall'elenco o propri) con i valori da fare ──
@@ -486,11 +486,13 @@ function openEsercizio(gId,esId){
   setTimeout(function(){var el=document.getElementById('es-nome');if(el)el.focus();},80);
 }
 // Recupero dell'esercizio: 0 = "Come nelle impostazioni" (di base per i nuovi); un tempo fuori elenco si aggiunge
+// al suo posto, in ordine di durata
 function _setRecSel(v){
   var sel=document.getElementById('es-recupero');if(!sel)return;
   v=String(+v||0);
   if(!Array.prototype.some.call(sel.options,function(o){return o.value===v;})){
-    var o=document.createElement('option');o.value=v;o.textContent=fmtDur(+v);sel.appendChild(o);
+    var o=document.createElement('option');o.value=v;o.textContent=fmtDur(+v);
+    sel.insertBefore(o,Array.prototype.find.call(sel.options,function(x){return +x.value>+v;})||null);
   }
   sel.value=v;
 }
@@ -922,7 +924,7 @@ function delEsercizio(esId){
   g.esercizi.splice(_esIdx,1);
   save();closeMo();renderAll();
   // Offri undo
-  showUndo('Esercizio "'+_esBackup.nome+'" eliminato',function(){
+  showUndo('Esercizio \u201C'+_esBackup.nome+'\u201D eliminato',function(){
     var _gr=giornoAnyById(_gIdBackup);   // anche se nel frattempo si e' scelto un altro programma
     if(_gr&&!_gr.esercizi.some(function(e){return e.id===_esBackup.id;})){
       _gr.esercizi.splice(Math.min(_esIdx,_gr.esercizi.length),0,_esBackup);

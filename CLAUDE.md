@@ -18,7 +18,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Serie, drop e riscaldamento: l'app **non scrive mai valori al posto dell'utente**. I numeri in grigio (peso
   dell'ultima volta, ripetizioni previste) sono solo suggerimenti; una serie segnata senza scrivere nulla vale
   **0 kg e 0 ripetizioni** (`_zeroSeVuota`).
-- Testi: apostrofo tipografico (’), mai quello dritto; contrasto almeno **4,5:1** in chiaro e in scuro (eccezioni volute:
+- Testi: apostrofo tipografico (’) e virgolette “ ”, mai quelli dritti; contrasto almeno **4,5:1** in chiaro e in scuro (eccezioni volute:
   giorni futuri del calendario, rosso di Elimina nello scuro = rosso Apple). Durate scritte con `fmtDur` ("45 s", "1:30", "2 min").
 - Impostazioni: nell'elenco delle categorie **solo i nomi**, nessun valore accanto (farebbe pensare che dentro ci sia
   solo quello).
@@ -246,7 +246,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 ## Progressi
 - Senza allenamenti salvati: un solo messaggio (`#prog-vuoto`, classe `p-vuoto` sulla pagina) al posto delle cinque
   sezioni; resta il peso corporeo. Periodi del grafico dei carichi: 3 mesi, 6 mesi, Sempre (di base).
-- Frequenza: verde la settimana con almeno l'obiettivo di giorni diversi (come la serie della Home).
+- Frequenza: colonne = allenamenti; verde la settimana con almeno l'obiettivo di giorni diversi (come la serie della Home):
+  la spiegazione dice "in giorni diversi", il tocco su una colonna "3 allenamenti in 2 giorni".
 
 ## Righe di numeri
 - `.stats` / `.sum-stats` (Progressi, Peso, fine allenamento, Storico): ogni numero su una riga (`white-space:nowrap`);
