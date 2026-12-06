@@ -12,7 +12,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await pg.goto(APP);await pg.waitForTimeout(400);
  const E=(f,a)=>pg.evaluate(f,a);const W=ms=>pg.waitForTimeout(ms);
  const fai=(ei,si)=>E(([ei,si])=>{updSet(ei,si,'peso','50');updSet(ei,si,'rep','8');toggleSet(ei,si);},[ei,si]);
- const tim=()=>E(()=>({run:Object.keys(_exTimers).filter(k=>_exTimers[k]&&_exTimers[k].running).map(Number),t:Object.fromEntries(Object.keys(_exTimers).map(k=>[k,[_exTimers[k].sec,_exTimers[k].total,_exTimers[k].running]])),bar:_restRunning,rs:_restSec,lbl:(document.querySelector('.rest-toggle-btn')||{}).textContent,fs:!!document.querySelector('.fs-ov'),pend:_ntfy.pending}));
+ const tim=()=>E(()=>({run:Object.keys(_exTimers).filter(k=>_exTimers[k]&&_exTimers[k].running).map(Number),t:Object.fromEntries(Object.keys(_exTimers).map(k=>[k,[_exTimers[k].sec,_exTimers[k].total,_exTimers[k].running]])),bar:_restRunning,rs:_restSec,lbl:(document.querySelector('.rest-toggle-btn,.rest-go')||{}).textContent,fs:!!document.querySelector('.fs-ov'),pend:_ntfy.pending}));
  // ── attivo (predefinito) ──
  await E(()=>startSession('g1'));await W(300);
  await fai(0,0);await W(2200);
@@ -49,4 +49,4 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>{updDrop(2,1,0,'peso','30');updDrop(2,1,0,'rep','8');toggleDrop(2,1,0);});await W(300);
  t=await tim();ok(t.run.length===0&&!t.bar,'drop fatto (esercizio finito), recupero dopo l\'ultima serie spento: tutto fermo');
  ok(errs.length===0,'nessun errore JS '+errs.join(' | '));
- console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+ console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

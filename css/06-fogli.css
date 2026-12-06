@@ -87,7 +87,7 @@
 .alert-m{font-size:13px;color:var(--tx);margin-top:4px;line-height:1.38;}
 .alert-a{display:grid;grid-template-columns:1fr 1fr;border-top:.5px solid var(--sep);}
 .alert-a button{min-height:44px;border:none;background:none;color:var(--or);font-size:17px;cursor:pointer;}
-.alert-a button+button{border-left:.5px solid var(--sep);font-weight:600;}
+.alert-a button+button{border-left:.5px solid var(--sep);}
 .alert-a button.destructive{color:var(--rd);}
 .alert-a button:active{background:var(--fill2);}
 /* Risultati calcolatori */

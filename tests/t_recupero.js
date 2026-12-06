@@ -72,7 +72,11 @@ for(const theme of ['dark','light']){
  ok(await E(()=>S.settings.restTimer===455),'7 min 35 s: salvato (455 s)');
  // ── barra del recupero: pulsanti (predefinito) ──
  await E(()=>startSession('g1'));await W(300);
- ok(await E(()=>!!document.querySelector('.rest-presets')&&!document.querySelector('.rest-ms')),'di base: barra con i pulsanti veloci, come prima');
+ ok(await E(()=>!!document.getElementById('rest-t')&&!document.querySelector('.rest-presets')&&!document.getElementById('rest-ms')),'di base: barra ferma su una riga, con il tempo da toccare');
+ await pg.tap('#rest-t');await W(250);
+ ok(await E(()=>!!document.querySelector('.rest-presets')&&document.getElementById('rest-t').getAttribute('aria-expanded')==='true'),'tocco sul tempo: compaiono i tempi veloci');
+ await pg.tap('#rest-t');await W(250);
+ ok(await E(()=>!document.querySelector('.rest-presets')),'secondo tocco: si richiudono');
  await E(()=>{cancelSession&&0;});
  // ── barra: minuti e secondi ──
  await E(()=>{minimizeSession();openSettings('allenamento');});await W(300);
@@ -80,11 +84,11 @@ for(const theme of ['dark','light']){
  await pg.tap('[data-restbar-opt="minsec"]');await pg.tap('#mo-settings .sh-r');await W(300);
  ok(await E(()=>S.settings.restBar==='minsec'),'"Minuti e secondi" salvato');
  await E(()=>restoreSession());await W(300);
- ok(await E(()=>!!document.querySelector('.rest-ms')&&!document.querySelector('.rest-presets')&&document.querySelector('#rest-ms .ms-v').textContent==='7:35'),'allenamento in corso: la barra mostra minuti e secondi (7:35) al posto dei pulsanti');
+ ok(await E(()=>!!document.getElementById('rest-ms')&&!document.querySelector('.rest-presets')&&document.querySelector('#rest-ms .ms-v').textContent==='7:35'),'allenamento in corso: il tempo della barra (7:35) apre le rotelle, niente pulsanti veloci');
  await ruota('rest-ms',2,30);
- ok(await E(()=>_lastPreset===150&&document.getElementById('rest-num').textContent==='02:30'),'scelto 2:30 nella barra: il recupero diventa 02:30');
+ ok(await E(()=>_lastPreset===150&&document.querySelector('#rest-ms .ms-v').textContent==='2:30'),'scelto 2:30 nella barra: il prossimo recupero diventa 2:30');
  await ruota('rest-ms',0,0);
- ok(await E(()=>_lastPreset===5&&document.querySelector('#rest-ms .ms-v').textContent==='0:05'),'0:00 non e\' possibile: diventa 0:05');
+ ok(await E(()=>_lastPreset===5&&document.querySelector('#rest-ms .ms-v').textContent==='5 s'),'0:00 non e\' possibile: diventa 5 s');
  await ruota('rest-ms',1,0);
  await E(()=>restToggle());await W(1200);
  ok(await E(()=>_restRunning&&_restSec<=60&&_restSec>=58),'Avvia: il recupero scorre dal tempo scelto ('+await E(()=>_restSec)+' s)');
@@ -109,7 +113,7 @@ for(const theme of ['dark','light']){
  ok((await st(ci)).chiuso,'drop fatto: ora si chiude');
  // si sta scrivendo: non si chiude sotto le dita
  const di=await E(()=>_sess.esercizi.findIndex(e=>e.nome==='Dip'));
- await E(di=>{updSet(di,0,'peso','0');updSet(di,0,'rep','10');toggleSet(di,0,true);updSet(di,1,'peso','0');updSet(di,1,'rep','10');toggleSet(di,1,true);restSkip();document.querySelector('#sess-es-'+di+' .ex-notes').focus();},di);await W(1000);
+ await E(di=>{updSet(di,0,'peso','0');updSet(di,0,'rep','10');toggleSet(di,0,true);updSet(di,1,'peso','0');updSet(di,1,'rep','10');toggleSet(di,1,true);restSkip();esNota(di);},di);await W(1000);   // "Nota": si apre il campo e si scrive
  ok(!(await st(di)).chiuso,'completato mentre si scrive una nota: non si chiude');
  await E(()=>document.activeElement.blur());
  // interruttore spento
@@ -128,4 +132,4 @@ for(const theme of ['dark','light']){
  await E(()=>closeMo());await W(300);
  ok(errs.length===0,'nessun errore JS ('+theme+') '+errs.join(' | '));
  await ctx.close();}
-console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

@@ -184,4 +184,4 @@ await E(()=>{S.settings.homeWidgets=[{id:'prossimo',on:true}];go('home');});awai
 ok(await E(()=>{const t=document.querySelector('.wg-prossimo').textContent;return /Circuito2 giri · 3 esercizi/.test(t)&&/Tapis roulant20 min/.test(t);}),T+'Home, Prossimo allenamento: circuito e cardio in breve');
 ok(errs.length===0,T+'nessun errore JS '+errs.join('|'));
 await ctx.close();}
-console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

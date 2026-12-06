@@ -66,9 +66,8 @@
 .alert-a.stacked{grid-template-columns:1fr;}
 .alert-a.stacked button+button{border-left:none;border-top:.5px solid var(--sep);}
 .alert-a button.cancel{font-weight:600;}
-/* avvisi a piu' scelte: in grassetto solo Annulla (o l'unico pulsante, es. OK), come su iPhone */
-.alert-a.stacked button:not(.cancel){font-weight:400;}
-.alert-a.stacked button:only-child{font-weight:600;}
+/* avvisi: in grassetto solo Annulla (o l'unico pulsante, es. OK), come su iPhone */
+.alert-a button:only-child{font-weight:600;}
 .alert-a.stacked button{border-left:none!important;}
 .fsel.err,.fi.err{box-shadow:0 0 0 2px var(--rd)!important;}
 .ps-num{width:64px;text-align:center;font-family:var(--font-num);font-variant-numeric:tabular-nums;}

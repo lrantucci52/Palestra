@@ -131,4 +131,4 @@ ok(/sbagliata/.test(await errTx()),T+'file rovinato: non si apre (avviso)');
 await E(()=>_bkPwChiudi());
 ok(errs.length===0,T+'nessun errore JS '+errs.join('|'));
 await ctx.close();}
-console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

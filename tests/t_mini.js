@@ -39,4 +39,4 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>{endSession();saveSession();});await W(400);
  ok(!(await vis('#sess-mini'))&&await vis('#mn')&&await vis('.bot-nav'),'allenamento salvato: niente capsula, app normale');
  ok(errs.length===0,'nessun errore JS '+errs.join('|'));
- console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+ console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

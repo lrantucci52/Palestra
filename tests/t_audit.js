@@ -1,6 +1,6 @@
 // Correzioni della v41 (controllo della v40 con il motore di Safari, WebKit, a 320 px): campo kg svuotato (resta vuoto,
 // non 0), spunta automatica che non torna da sola su una serie tolta a mano, "nuovo record" solo se batte un peso gia'
-// fatto, corpo libero "+10 kg" nel riepilogo, timer dell'esercizio con il suo recupero, backup cifrato rovinato sullo
+// fatto, corpo libero "+10 kg" nel riepilogo, recupero dell'esercizio nella barra (v42), backup cifrato rovinato sullo
 // stesso telefono ("danneggiato", non "Password sbagliata").
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('playwright');const fs=require('fs');
@@ -26,13 +26,19 @@ const scrivi=async(sel,v)=>{await pg.click(sel);await pg.fill(sel,v);};
 const notif=()=>E(()=>document.getElementById('notif').textContent);
 
 await nuovo();await W(400);
-// ── timer dell'esercizio: prima di partire mostra il recupero dell'esercizio (2:00), non quello generale (1:30)
-ok(await E(()=>document.getElementById('ext-num-0').textContent==='02:00'&&document.getElementById('ext-num-1').textContent==='01:30'),
-  'timer dell\'esercizio fermo: il suo recupero (2:00); senza recupero suo quello generale (1:30)');
-await E(()=>stopExTimer(0));await W(200);
-ok(await E(()=>_exTimers[0].running&&_exTimers[0].total===120&&_restTotal===120),'"Avvia" sul timer dell\'esercizio: parte con 2:00');
-await E(()=>{stopExTimer(0);_exTimers[0].sec=0;stopExTimer(0);});await W(100);
-ok(await E(()=>_exTimers[0].sec===120&&document.getElementById('ext-num-0').textContent==='02:00'),'"Reimposta": torna a 2:00');
+// ── barra del recupero ferma: mostra il recupero dell'esercizio in corso (2 min), non quello generale (1:30)
+// (nella v41 era il timer nella scheda dell'esercizio, tolto nella v42: il recupero sta solo nella barra)
+const barT=()=>E(()=>(document.querySelector('#rest-t .ms-v')||{}).textContent);
+ok(await barT()==='2 min','barra ferma: il recupero dell\'esercizio in corso (2 min), non quello generale (1:30)');
+await E(()=>document.querySelector('#sess-es-1 .set-inp').focus());await W(150);
+ok(await barT()==='1:30','scrivendo in un esercizio senza recupero suo: quello generale (1:30)');
+await E(()=>{document.activeElement.blur();document.querySelector('#sess-es-0 .set-inp').focus();});await W(150);
+await E(()=>document.activeElement.blur());await W(150);
+ok(await barT()==='2 min','di nuovo sulla Panca: 2 min');
+await E(()=>restToggle());await W(200);
+ok(await E(()=>_exTimers[0]&&_exTimers[0].running&&_exTimers[0].total===120&&_restTotal===120),'"Avvia": parte il recupero della Panca, 2 min');
+await E(()=>restSkip());await W(150);
+ok(await E(()=>!_restRunning&&_activeExTimerKey===null)&&await barT()==='2 min','"Salta": la barra torna ferma su 2 min');
 await E(()=>{_exTimers={};_activeExTimerKey=null;_restRunning=false;renderSessionPage();});
 
 // ── campo kg svuotato: resta vuoto (non 0), anche dopo che la pagina si ridisegna

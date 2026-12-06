@@ -28,4 +28,4 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(n.length===2&&nb&&nb.url==='./Palestra.html#backup'&&/backup/.test(nb.b)&&nt&&nt.url==='./Palestra.html','promemoria del backup: notifica a parte, che porta alla sezione Backup');
  const src=fs.readFileSync(D+'/sw.js','utf8');
  ok(/notificationclick/.test(src)&&/clients\.openWindow\(url\)/.test(src)&&/postMessage\(\{ gymboard: 'apri-backup' \}\)/.test(src),'tocco sulla notifica: apre GymBoard (o la porta in primo piano), per il backup nella sezione Backup');
- ok(errs.length===0,'nessun errore JS');console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+ ok(errs.length===0,'nessun errore JS');console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

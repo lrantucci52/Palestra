@@ -45,4 +45,4 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await pg2.evaluate(()=>{S.settings.timerVolume=1;_unlockAudioElement();playBeep();});await pg2.waitForTimeout(400);
  ok(await pg2.evaluate(()=>{const a=document.getElementById('gymBeepAudio');return !a.paused&&!a.muted;}),'sblocco e bip insieme: il bip vero non viene interrotto');
  ok(errs.length===0,'nessun errore JS '+errs.join('|'));
- console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+ console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

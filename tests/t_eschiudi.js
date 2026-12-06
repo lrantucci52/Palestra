@@ -16,11 +16,11 @@ for(const theme of ['dark','light']){
  // qui si parte con tutti gli esercizi aperti (l'apertura iniziale, solo il primo, la prova t_apertura)
  await E(()=>{_sess.esercizi.forEach(e=>{e.chiuso=false;});renderSessionPage();});await W(200);
  const card=i=>E(i=>{const c=document.getElementById('sess-es-'+i);const vis=s=>{const e=c.querySelector(s);return !!e&&getComputedStyle(e).display!=='none';};
-   return {chiuso:c.classList.contains('chiuso'),serie:vis('.set-hdr'),timer:vis('.ex-timer'),note:vis('.ex-notes'),prog:vis('.ex-prog'),st:(c.querySelector('.ex-st')||{}).textContent||'',stc:(c.querySelector('.ex-st')||{className:''}).className,aria:(c.querySelector('.ex-tg')||{getAttribute:()=>null}).getAttribute('aria-expanded'),chev:!!c.querySelector('.ex-chev')};},i);
+   return {chiuso:c.classList.contains('chiuso'),serie:vis('.set-hdr'),piede:vis('.ex-piede'),note:vis('.ex-notes'),prog:vis('.ex-prog'),st:(c.querySelector('.ex-st')||{}).textContent||'',stc:(c.querySelector('.ex-st')||{className:''}).className,aria:(c.querySelector('.ex-tg')||{getAttribute:()=>null}).getAttribute('aria-expanded'),chev:!!c.querySelector('.ex-chev')};},i);
  let c=await card(0);ok(!c.chiuso&&c.serie&&c.chev&&c.aria==='true','all\'inizio: esercizi aperti, con la freccina sul nome');
  // 1. tocco sul nome: chiuso, "Da fare"
  await pg.tap('#sess-es-0 .ex-tg');await W(300);
- c=await card(0);ok(c.chiuso&&!c.serie&&!c.timer&&!c.note&&c.prog&&c.st==='Da fare'&&/todo/.test(c.stc)&&c.aria==='false','chiuso: restano nome, "Da fare" e barra di avanzamento; serie, timer e note nascoste');
+ c=await card(0);ok(c.chiuso&&!c.serie&&!c.piede&&!c.note&&c.prog&&c.st==='Da fare'&&/todo/.test(c.stc)&&c.aria==='false','chiuso: restano nome, "Da fare" e barra di avanzamento; serie, "Aggiungi serie" e nota nascoste');
  // 2. serie fatte da chiuso (es. da schermo intero): lo stato si aggiorna
  await E(()=>{updSet(0,0,'peso','60');updSet(0,0,'rep','8');toggleSet(0,0);restSkip();});await W(300);
  c=await card(0);ok(c.chiuso&&c.st==='1 di 3 serie fatte'&&/part/.test(c.stc),'serie fatta: "1 di 3 serie fatte" in arancione, resta chiuso');
@@ -29,7 +29,7 @@ for(const theme of ['dark','light']){
  ok(await E(()=>!document.querySelector('#sess-es-0 .ex-title .ok')),'chiuso e completato: una sola spunta (nello stato), non doppia');
  // 3. riapre
  await pg.tap('#sess-es-0 .ex-tg');await W(300);
- c=await card(0);ok(!c.chiuso&&c.serie&&c.timer&&c.aria==='true','secondo tocco: di nuovo aperto con le serie');
+ c=await card(0);ok(!c.chiuso&&c.serie&&c.piede&&c.aria==='true','secondo tocco: di nuovo aperto con le serie e "Aggiungi serie"');
  ok(await E(()=>!!document.querySelector('#sess-es-0 .ex-title .ok')),'aperto e completato: spunta verde accanto al nome come prima');
  // 4. tastiera
  await pg.focus('#sess-es-1 .ex-tg');await pg.keyboard.press('Enter');await W(250);
@@ -66,4 +66,4 @@ for(const theme of ['dark','light']){
  ok(await E(()=>S.sessioni.length===1&&S.sessioni[0].esercizi.every(e=>!('chiuso' in e))),'storico: salvato senza lo stato aperto/chiuso');
  ok(errs.length===0,'nessun errore JS ('+theme+') '+errs.join(' | '));
  await ctx.close();}
-console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

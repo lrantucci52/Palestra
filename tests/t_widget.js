@@ -176,4 +176,4 @@ await E(()=>{openSettings('allenamento');document.getElementById('set-scheda-ini
 ok(await E(()=>document.querySelectorAll('#scheda-list .day-start').length===3&&!document.querySelector('#scheda-list .day-start .row-s')),T+'solo Inizia: righe senza stato');
 ok(errs.length===0,T+'nessun errore JS '+errs.join('|'));
 await ctx.close();}
-console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

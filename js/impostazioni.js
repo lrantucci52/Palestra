@@ -935,8 +935,8 @@ function installPWA(){
 // BENVENUTO — solo alla prima apertura (S.settings.benvenuto, messo da load() quando non c'e' nessun dato).
 // Prima di tutto, solo se aperta dal browser (non dall'icona sulla Home): come installarla (passi per iPhone o
 // Android, scelti con un controllo a due voci: all'inizio quello del telefono, dal computer iPhone). Non si salta: "Ho capito"
-// si attiva dopo 6 secondi (BV_ATTESA). Poi pagina 0: come funziona; 1: in allenamento (recupero, timer in alto o a tutto schermo, esercizi uno alla volta
-// o tutti aperti); 2: allenamenti a settimana.
+// si attiva dopo 6 secondi (BV_ATTESA). Poi pagina 0: come funziona; 1: il recupero (tempo, timer in alto o a tutto schermo);
+// 2: le serie (spunta a mano o da sola, esercizi uno alla volta o tutti aperti); 3: la tua settimana (obiettivo settimanale).
 // Solo domande a cui si risponde senza conoscere l'app: il resto ha gia' valori di base sensati (Impostazioni).
 // "Salta" (in alto, in ogni pagina) chiude subito: tiene le scelte gia' fatte nelle pagine viste, il resto resta di base
 // (i campi partono dai valori di base); "Crea la tua scheda" (ultima pagina) salva e apre il foglio del primo giorno.

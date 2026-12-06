@@ -46,4 +46,4 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  const ult=await E(()=>[...document.querySelectorAll('#sess-es-0 .ultima-c')].map(x=>x.textContent).join(' | '));
  ok(ult==='80 × 8','la volta dopo, "Ultima volta" mostra solo la serie vera ('+ult+'), non 0 × 0');
  ok(errs.length===0,'nessun errore JS '+errs.join(' | '));
- console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+ console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

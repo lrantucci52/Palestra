@@ -96,10 +96,10 @@ await pg.focus(kg(0,0));await W(150);
 ok(await E(()=>document.querySelector('.kg-sug').textContent==='Ultima volta60 kg'),T+'1a serie: 60 kg (la serie di riscaldamento dell\'ultima volta non conta)');
 await pg.tap('.kg-sug');await W(150);await pg.focus(kg(0,1));await W(150);
 ok(await E(()=>!!document.querySelector('.kg-sug')&&document.querySelector('#set-row-0-0 input[data-kg]').value==='60'),T+'passando a un altro campo il valore scritto resta e compare la pillola del nuovo campo');
-// serie segnata come riscaldamento, serie aggiunta, serie fatta: niente
-await E(()=>{toggleWarmup(0,3);});await pg.focus(kg(0,3));await W(150);
-ok(await E(()=>!document.querySelector('.kg-sug')),T+'serie segnata come riscaldamento (W): nessuna pillola');
-await E(()=>{toggleWarmup(0,3);_aggiungiSerie(0,false);});await W(200);await pg.focus(kg(0,4));await W(150);
+// serie di lavoro segnata come riscaldamento (dati di prima della v42, con la "W"), serie aggiunta, serie fatta: niente
+await E(()=>{_sess.esercizi[0].serie[3].warmup=true;renderSessionPage();});await pg.focus(kg(0,3));await W(150);
+ok(await E(()=>!document.querySelector('.kg-sug')),T+'serie segnata come riscaldamento (dati di prima, con la W): nessuna pillola');
+await E(()=>{_sess.esercizi[0].serie[3].warmup=false;_aggiungiSerie(0,false);});await W(200);await pg.focus(kg(0,4));await W(150);
 ok(await E(()=>!document.querySelector('.kg-sug')),T+'serie aggiunta oltre quelle dell\'ultima volta: nessuna pillola');
 await E(()=>{updSet(0,3,'peso','50');updSet(0,3,'rep','8');toggleSet(0,3);});await W(300);
 ok(await E(()=>document.querySelector(('#set-row-0-3 input[data-kg]')).disabled),T+'serie fatta: campo bloccato, nessuna pillola possibile');
@@ -120,4 +120,4 @@ await pg.screenshot({path:__dirname+'/out/pillola-'+theme+'.png'});
 await esci();
 ok(errs.length===0,T+'nessun errore JS '+errs.join('|'));
 await ctx.close();}
-console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

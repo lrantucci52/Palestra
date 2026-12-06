@@ -1,4 +1,5 @@
-// Barra del recupero e timer dell'esercizio: nessuna sovrapposizione o uscita dal riquadro, con ogni scritta, 320-430 px
+// Barra del recupero: in ogni stato (ferma, tempi aperti, in corso, in pausa, finito, minuti e secondi) niente si
+// sovrappone o esce dal riquadro e le scritte sono intere, da 320 a 430 px
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('playwright');const fs=require('fs');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;}else{fail++;console.log('  FAIL',m);}};
@@ -6,31 +7,49 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;}else{fail++;console.log('  FAIL
 for(const W of [320,340,360,375,390,430]){
  const ctx=await b.newContext({viewport:{width:W,height:800}});
  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
- const pg=await ctx.newPage();
+ const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90},scheda:[{id:'g1',nome:'A',esercizi:[{id:'e1',nome:'Panca',serie:3,rep:'8',recupero:90}]}],sessioni:[],peso:[]}));});
  await pg.goto(APP);await pg.waitForTimeout(300);
  await pg.evaluate(()=>startSession('g1'));await pg.waitForTimeout(300);
- const stati={'Avvia':()=>{},'Pausa':()=>{restToggle();},'Riprendi':()=>{restToggle();},'Reimposta':()=>{restSkip();}};
- for(const [lbl,f] of Object.entries(stati)){
+ // ogni passo parte dallo stato lasciato dal precedente
+ const stati=[
+  ['ferma',()=>{}],
+  ['ferma, tempi aperti',()=>{restTempo();}],
+  ['in corso',()=>{restTempo();restToggle();}],
+  ['in corso, tocco sul tempo',()=>{restTempo();}],
+  ['in pausa',()=>{restToggle();}],
+  ['recupero finito',()=>{restTempo();restSkip();_restFinito=true;updateRestBar();}],
+  ['recupero finito, tempi aperti',()=>{restTempo();}],
+  ['minuti e secondi, ferma',()=>{restTempo();S.settings.restBar='minsec';updateRestBar();}],
+  ['minuti e secondi, in corso',()=>{restToggle();}],
+  ['minuti e secondi, in corso, tocco sul tempo',()=>{restTempo();}],
+ ];
+ for(const [nome,f] of stati){
    await pg.evaluate(f);await pg.waitForTimeout(150);
-   // timer dell'esercizio con la stessa scritta
-   await pg.evaluate(l=>{document.querySelectorAll('.ext-btn.main').forEach(b=>b.textContent=l);document.querySelectorAll('.ext-num').forEach(n=>n.textContent=l==='Reimposta'?'Vai':'01:30');},lbl);
-   const r=await pg.evaluate(()=>{const p=[];const ov=(a,b)=>a.right>b.left+.5&&b.right>a.left+.5;
-     const num=document.getElementById('rest-num').getBoundingClientRect();const bts=[...document.querySelectorAll('.rest-actions button')].map(x=>x.getBoundingClientRect());
-     const bar=document.getElementById('rest-bar').getBoundingClientRect();
-     bts.forEach((x,i)=>{if(ov(num,x))p.push('numero sovrapposto al pulsante '+i);if(x.right>bar.right+.5||x.left<bar.left-.5)p.push('pulsante '+i+' fuori');});
-     for(let i=1;i<bts.length;i++)if(ov(bts[i-1],bts[i]))p.push('pulsanti sovrapposti');
-     const lab=document.querySelector('.rest-toggle-btn');{const r=document.createRange();r.selectNodeContents(lab);const tr=r.getBoundingClientRect(),br=lab.getBoundingClientRect();if(tr.left<br.left+4||tr.right>br.right-4)p.push('scritta tagliata');}
-     const t=document.querySelector('.ex-timer').getBoundingClientRect(),card=document.querySelector('.ex-card').getBoundingClientRect();
-     if(t.right>card.right-1)p.push('timer esercizio esce dal riquadro');
-     const eb=[...document.querySelectorAll('.ex-timer > *')].filter(x=>getComputedStyle(x).display!=='none').map(x=>x.getBoundingClientRect());
-     eb.forEach(x=>{if(x.right>t.right+.5)p.push('elemento del timer esercizio fuori');});
-     for(let i=1;i<eb.length;i++)if(eb[i].width&&eb[i-1].width&&ov(eb[i-1],eb[i]))p.push('elementi del timer esercizio sovrapposti');
-     const tw=el=>{const r=document.createRange();r.selectNodeContents(el);const tr=r.getBoundingClientRect(),br=el.getBoundingClientRect(),cs=getComputedStyle(el);return tr.left>=br.left+parseFloat(cs.paddingLeft)-1.5&&tr.right<=br.right-parseFloat(cs.paddingRight)+1.5;};
-     if(!tw(document.querySelector('.ext-btn.main')))p.push('scritta del timer esercizio tagliata');
+   const r=await pg.evaluate(()=>{
+     const p=[],bar=document.getElementById('rest-bar');if(!bar)return ['barra assente'];
+     const B=bar.getBoundingClientRect(),vis=el=>{const s=getComputedStyle(el);const q=el.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&q.width>0&&q.height>0;};
+     const nome=el=>(el.getAttribute('aria-label')||el.textContent||el.className).trim().slice(0,24);
+     const ov=(a,b)=>a.right>b.left+.5&&b.right>a.left+.5&&a.bottom>b.top+.5&&b.bottom>a.top+.5;
+     // pulsanti, scritte e numero: dentro la barra e senza sovrapporsi
+     const els=[...bar.querySelectorAll('button,.rest-lbl,div.rest-num')].filter(vis).filter(el=>!el.parentElement.closest('button'));
+     els.forEach(el=>{const q=el.getBoundingClientRect();if(q.left<B.left-.5||q.right>B.right+.5)p.push('"'+nome(el)+'" esce dalla barra');});
+     for(let i=0;i<els.length;i++)for(let j=i+1;j<els.length;j++){
+       if(els[i].contains(els[j])||els[j].contains(els[i]))continue;
+       if(ov(els[i].getBoundingClientRect(),els[j].getBoundingClientRect()))p.push('"'+nome(els[i])+'" sopra "'+nome(els[j])+'"');}
+     // scritte intere: il contenuto (testo e icone) sta dentro il suo riquadro, nei pulsanti con un po' di margine
+     // (non scrollWidth: le aree di tocco allargate con ::after lo aumentano senza tagliare nulla)
+     els.forEach(el=>{
+       const rg=document.createRange();rg.selectNodeContents(el);const t=rg.getBoundingClientRect(),q=el.getBoundingClientRect();
+       const cs=getComputedStyle(el),fondo=!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)||parseFloat(cs.borderTopWidth)>0;
+       const m=el.tagName==='BUTTON'&&fondo?2:-.5;   // margine solo nei pulsanti che si vedono (con fondo o bordo)
+       if(t.width&&(t.left<q.left+m||t.right>q.right-m))p.push('"'+nome(el)+'" tagliata o attaccata al bordo');});
+     // la barra non esce dallo schermo
+     if(B.left<-.5||B.right>innerWidth+.5)p.push('barra fuori dallo schermo');
      return p;});
-   ok(r.length===0,W+'px "'+lbl+'": '+r.join('; '));
+   ok(r.length===0,W+' px, '+nome+': '+r.join('; '));
+   if(nome==='in corso, tocco sul tempo')await pg.screenshot({path:__dirname+'/out/righe-'+W+'.png',clip:{x:0,y:0,width:W,height:260}});
  }
- await pg.screenshot({path:__dirname+'/out/righe-'+W+'.png',clip:{x:0,y:0,width:W,height:700}});
+ ok(errs.length===0,W+' px: nessun errore JS '+errs.join(' | '));
  await ctx.close();}
-console.log('RISULTATO: '+pass+' superati, '+fail+' falliti');await b.close();})();
+console.log('RISULTATO: '+pass+' superati, '+fail+' falliti');await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

@@ -117,5 +117,17 @@ await E(()=>closeMo());await W(400);
 await E(()=>{openSettings();});await W(400);h=await testa('mo-settings');
 await trascina(h.x,h.y,300,10,20);
 ok(!(await aperto('mo-settings'))&&await E(()=>Date.now()<_sdBlockClick+500),'chiuso: per un attimo i tocchi sono ignorati (il dito che si alza non preme sotto)');
+// 7. avvisi: in grassetto solo "Annulla" (o l'unico pulsante), come su iPhone
+await E(()=>closeMo());await W(300);
+const pesi=sel=>E(s=>[...document.querySelectorAll(s+' .alert-a button')].map(b=>b.textContent+':'+getComputedStyle(b).fontWeight).join(','),sel);
+await E(()=>askChoice('Prova','Tre scelte',[{label:'Nuovo giorno',kind:'',fn:null},{label:'Nuovo programma',kind:'',fn:null},{label:'Annulla',kind:'cancel',fn:null}]));await W(300);
+let pz=await pesi('#mo-choice');ok(pz==='Nuovo giorno:400,Nuovo programma:400,Annulla:600','avviso a tre voci: in grassetto solo Annulla ('+pz+')');
+await E(()=>closeMo());await W(250);
+await E(()=>askChoice('Prova','Una voce',[{label:'OK',kind:'',fn:null}]));await W(300);
+pz=await pesi('#mo-choice');ok(pz==='OK:600','un solo pulsante (OK): in grassetto ('+pz+')');
+await E(()=>closeMo());await W(250);
+await E(()=>confirmDel('Eliminare?','Prova',function(){}));await W(300);
+pz=await pesi('#mo-confirm');ok(pz==='Annulla:600,Elimina:400'&&await E(()=>document.getElementById('confirm-ok').classList.contains('destructive')),'conferma: Annulla in grassetto, Elimina rosso e normale ('+pz+')');
+await E(()=>document.getElementById('confirm-cancel').click());await W(250);
 ok(errs.length===0,'nessun errore JS '+errs.join('|'));
-console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

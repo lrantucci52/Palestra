@@ -16,18 +16,21 @@ for(const theme of ['dark','light']){
    if(shot)await pg.screenshot({path:__dirname+'/out/pull-'+theme+'.png'});await touch('touchEnd');};
  const st=()=>E(()=>({on:document.getElementById('pg-session').classList.contains('on'),tr:document.getElementById('pg-session').style.transform,mini:document.getElementById('sess-mini').classList.contains('on'),pull:document.body.classList.contains('sess-pull'),sess:!!_sess}));
  await E(()=>startSession('g1'));await W(400);
+ // dito sul nome del primo esercizio (dai campi il gesto non parte, per poterci scrivere: la posizione dipende dalla pagina)
+ const punto=()=>E(()=>{const r=document.querySelector('#sess-es-0 .ex-tg').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};});
+ let P=await punto();
  // 1. trascinamento corto e lento: torna al suo posto
- await drag(200,300,360,600);await W(450);
+ await drag(P.x,P.y,P.y+60,600);await W(450);
  let s=await st();ok(s.on&&s.tr===''&&!s.pull,'1. corto e lento (60 px): l\'allenamento torna al suo posto');
  // 2. durante: segue il dito, sotto si vede la Home, angoli arrotondati
- await touch('touchStart',200,300);await touch('touchMove',200,320);await touch('touchMove',200,380);await touch('touchMove',200,440);
+ await touch('touchStart',P.x,P.y);await touch('touchMove',P.x,P.y+20);await touch('touchMove',P.x,P.y+80);await touch('touchMove',P.x,P.y+140);
  s=await st();const vis=await E(()=>({mn:getComputedStyle(document.getElementById('mn')).display,r:getComputedStyle(document.getElementById('pg-session')).borderTopLeftRadius}));
  ok(s.tr==='translateY(140px)'&&s.pull&&vis.mn!=='none'&&vis.r==='14px','2. segue il dito esattamente (dito 140 px, pagina '+s.tr+'), sotto si vede la Home, angoli arrotondati');
  await touch('touchEnd');await W(500);
  s=await st();ok(!s.on&&s.mini&&s.sess&&s.tr===''&&!s.pull,'3. lasciato a circa 130 px: ridotto, allenamento in corso nella capsula');
  await E(()=>restoreSession());await W(300);
  // 4. colpetto veloce verso il basso
- await touch('touchStart',200,300);for(const y of [320,345,370,390])await touch('touchMove',200,y);await touch('touchEnd');await W(500);
+ await touch('touchStart',P.x,P.y);for(const d of [20,45,70,90])await touch('touchMove',P.x,P.y+d);await touch('touchEnd');await W(500);
  s=await st();ok(!s.on&&s.mini,'4. colpetto veloce (90 px): ridotto');
  await E(()=>restoreSession());await W(300);
  // 5. pagina non all'inizio: il dito la fa scorrere, non riduce
@@ -54,16 +57,17 @@ for(const theme of ['dark','light']){
  const card=await E(()=>{const r=document.querySelector('#sess-es-1 .ex-title').getBoundingClientRect();return {x:r.left+40,y:r.top+r.height/2};});
  await touch('touchStart',card.x,card.y);await W(500);for(let i=1;i<=6;i++){await touch('touchMove',card.x,card.y+i*40);await W(30);}await touch('touchEnd');await W(500);
  s=await st();ok(s.on&&s.tr==='','9. tenendo premuto un esercizio e spostandolo: l\'allenamento non si riduce');
- // 10. la freccia funziona ancora
+ // 10. la freccia funziona ancora (dopo un trascinamento l'app ignora i tocchi per un attimo: si aspetta che passi)
+ await pg.waitForFunction(()=>Date.now()>_sdBlockClick);
  await pg.tap('[data-a="sess-min"]');await W(400);s=await st();ok(!s.on&&s.mini,'10. la freccia riduce come prima');
  await E(()=>restoreSession());await W(300);
  // 11. ridotto mentre il recupero scorre: continua
  await E(()=>{document.getElementById('pg-session').scrollTop=0;});await W(150);
  await E(()=>{restPreset(90);restToggle();});await W(300);
- await drag(200,300,520,500);await W(500);
+ P=await punto();await drag(P.x,P.y,P.y+220,500);await W(500);
  ok(await E(()=>!document.getElementById('pg-session').classList.contains('on')&&(_restRunning||Object.values(_exTimers).some(t=>t&&t.running))),'11. ridotto durante il recupero: il recupero continua');
  ok(errs.length===0,'nessun errore JS ('+theme+') '+errs.join(' | '));
  await E(()=>{restoreSession();});await W(300);
- await touch('touchStart',200,300);await touch('touchMove',200,330);await touch('touchMove',200,420);await touch('touchMove',200,480);await pg.screenshot({path:__dirname+'/out/pull-'+theme+'.png'});await touch('touchEnd');
+ P=await punto();await touch('touchStart',P.x,P.y);await touch('touchMove',P.x,P.y+30);await touch('touchMove',P.x,P.y+120);await touch('touchMove',P.x,P.y+180);await pg.screenshot({path:__dirname+'/out/pull-'+theme+'.png'});await touch('touchEnd');
  await ctx.close();}
-console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

@@ -87,4 +87,4 @@ const PESI=[[400,95],[200,92],[100,90.5],[40,89],[20,88.4],[3,87.6]];
  await E(()=>{S.peso=[];save();go('home');});await pg.waitForTimeout(200);
  ok(await E(()=>/Nessuna pesata/.test(document.querySelector('.wg-peso').textContent)&&!!document.getElementById('peso-quick')),'nessuna pesata: messaggio e campo per registrare');
  ok(errs.length===0,'nessun errore JS '+errs.join('|'));
- console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+ console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});
