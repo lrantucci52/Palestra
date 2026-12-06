@@ -15,17 +15,12 @@
 <link rel="stylesheet" href="css/05-timer.css?v=41"/>
 <link rel="stylesheet" href="css/06-fogli.css?v=41"/>
 <link rel="stylesheet" href="css/07-dettagli.css?v=41"/>
-
-
-  <meta name="theme-color" content="#000000" id="meta-theme-color"/>
-  <meta name="apple-mobile-web-app-capable" content="yes"/>
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-  <meta name="apple-mobile-web-app-title" content="GymBoard"/>
-  <meta name="mobile-web-app-capable" content="yes"/>
-  <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
-  <link rel="manifest" href="manifest.webmanifest"/>
-  <!-- App aperta dall'icona della schermata Home su iPhone: vedi la regola .ios-app in css/07-dettagli.css -->
-  <script>if(window.navigator.standalone===true)document.documentElement.classList.add('ios-app');</script>
+<meta name="theme-color" content="#000000" id="meta-theme-color"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<!-- App aperta dall'icona della schermata Home su iPhone: vedi la regola .ios-app in css/07-dettagli.css -->
+<script>if(window.navigator.standalone===true)document.documentElement.classList.add('ios-app');</script>
 </head>
 <body>
 <!-- Bottom nav mobile -->
@@ -203,7 +198,7 @@
       <div class="fl" style="position:relative"><label class="flb" for="es-presa">Presa</label>
         <input type="text" class="fi" id="es-presa" placeholder="Facoltativa, es. presa larga, manubri" autocomplete="off" oninput="filterPresaDb(this)" onfocus="filterPresaDb(this)" onblur="setTimeout(hidePresaDrop,180)" onkeydown="if(event.key==='Escape'){event.preventDefault();hidePresaDrop();}">
         <div id="es-presa-drop" class="ac-drop" style="display:none"></div>
-        <div class="hint">Con la stessa presa i progressi finiscono nello stesso grafico; con una presa diversa l'esercizio viene seguito a parte.</div>
+        <div class="hint">Con la stessa presa i progressi finiscono nello stesso grafico; con una presa diversa l’esercizio viene seguito a parte.</div>
       </div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Stesse ripetizioni in ogni serie</div><div class="cell-s">Disattiva per indicarle serie per serie</div></div>
@@ -249,7 +244,7 @@
         </div>
       </div>
       <div class="cells">
-        <div class="cell"><div class="cell-l"><div class="cell-t">Dropset</div><div class="cell-s">Abbassi il peso e continui subito; il recupero parte dopo l'ultimo drop</div></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">Dropset</div><div class="cell-s">Abbassi il peso e continui subito; il recupero parte dopo l’ultimo drop</div></div>
           <label class="sw"><input type="checkbox" id="es-dropset" aria-label="Dropset" onchange="toggleDropsetUI(this)"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div id="es-dropset-config" class="per-wrap in-cell" style="display:none"></div>
       </div>
@@ -277,7 +272,7 @@
     </div>
     <div class="set-h set-h-sm">Parametri</div>
     <div class="cells" id="cd-par"></div>
-    <div class="hint set-f">Fino a 3, con i valori da fare: durante l'allenamento li vedi in grigio come promemoria.</div>
+    <div class="hint set-f">Fino a 3, con i valori da fare: durante l’allenamento li vedi in grigio come promemoria.</div>
     <div class="fl"><label class="flb" for="cd-note">Nota</label>
       <input type="text" class="fi" id="cd-note" placeholder="Facoltativa" maxlength="120"/></div>
     <input type="hidden" id="cd-id"/><input type="hidden" id="cd-gid"/>
@@ -305,7 +300,7 @@
     <div class="set-h set-h-sm">Esercizi</div>
     <div class="cells hw-list" id="ci-list"></div>
     <div class="cells"><button class="cell cell-btn" type="button" onclick="ciAggiungi()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Aggiungi esercizio</button></div>
-    <div class="hint set-f">Per ogni esercizio: serie a ogni giro × ripetizioni o secondi. Si fanno uno dopo l'altro in quest'ordine, poi si ricomincia col giro successivo. Trascina ≡ per cambiare l'ordine.</div>
+    <div class="hint set-f">Per ogni esercizio: serie a ogni giro × ripetizioni o secondi. Si fanno uno dopo l’altro in quest’ordine, poi si ricomincia col giro successivo. Trascina ≡ per cambiare l’ordine.</div>
     <input type="hidden" id="ci-id"/><input type="hidden" id="ci-gid"/>
     <button class="btn-del" id="ci-del" type="button" data-a="del-circuito" style="display:none">Elimina circuito</button>
   </div>
@@ -380,7 +375,7 @@
         <button class="cell set-go" type="button" data-a="set-pnl" data-id="backup"><span class="row-ic" style="background:#30B0C7" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8.2 10.4 12 14.2l3.8-3.8"/><path d="M4.6 14.6v3.3c0 .9.7 1.6 1.6 1.6h11.6c.9 0 1.6-.7 1.6-1.6v-3.3"/></svg></span><span class="cell-t">Backup</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
       <div class="cells" id="btn-install-pwa-wrap">
-        <button class="cell cell-btn" onclick="installPWA()">Installa l'app</button>
+        <button class="cell cell-btn" onclick="installPWA()">Installa l’app</button>
       </div>
       <div class="hint" id="app-version" style="text-align:center;margin-top:20px"></div>
     </div>
@@ -402,18 +397,18 @@
         <label class="cell cell-in"><span class="cell-t">Peso obiettivo</span>
           <span class="cell-fw"><input class="cell-fi num" id="set-peso-obiettivo" type="number" placeholder="Facoltativo" min="20" max="300" step="0.1" inputmode="decimal"/><span class="cell-u">kg</span></span></label>
       </div>
-      <div class="hint set-f">L'altezza serve per l'IMC, il peso obiettivo per seguire i progressi nella pagina Peso corporeo.</div>
+      <div class="hint set-f">L’altezza serve per l’IMC, il peso obiettivo per seguire i progressi nella pagina Peso corporeo.</div>
     </div>
 
     <div class="set-pnl" id="set-p-home">
       <div class="set-h set-h-sm">Widget</div>
       <div class="cells hw-list" id="set-w-list"></div>
-      <div class="hint set-f">Scegli cosa vedere nella Home e trascina ≡ per cambiare l'ordine.</div>
+      <div class="hint set-f">Scegli cosa vedere nella Home e trascina ≡ per cambiare l’ordine.</div>
       <div class="set-h set-h-sm">Allenamenti della settimana</div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Da fare e già fatti</div><div class="cell-s">Divide gli allenamenti della settimana in due elenchi</div></div>
           <label class="sw"><input type="checkbox" id="set-home-dividi" aria-label="Dividi gli allenamenti in da fare e già fatti"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-        <div class="cell"><div class="cell-l"><div class="cell-t">Dettagli degli allenamenti</div><div class="cell-s">Numero di esercizi e ultima volta che l'hai fatto</div></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">Dettagli degli allenamenti</div><div class="cell-s">Numero di esercizi e ultima volta che l’hai fatto</div></div>
           <label class="sw"><input type="checkbox" id="set-home-dettagli" aria-label="Dettagli degli allenamenti"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
     </div>
@@ -422,12 +417,12 @@
       <div class="set-h set-h-sm">Recupero</div>
       <div class="cells">
         <div class="cell cell-in"><span class="cell-t">Recupero predefinito</span><span id="set-rest-pick"></span></div>
-        <div class="cell"><div class="cell-l"><div class="cell-t">Recupero anche dopo l'ultima serie</div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
-          <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l&#39;ultima serie"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">Recupero anche dopo l’ultima serie</div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
+          <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l’ultima serie"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Timer a schermo intero</div><div class="cell-s">Ingrandisce il recupero a ogni serie</div></div>
           <label class="sw"><input type="checkbox" id="set-fullscreen-rest" aria-label="Timer a schermo intero"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
-      <div class="flb set-lb" id="set-rest-bar-l">Durante l'allenamento il recupero si cambia con</div>
+      <div class="flb set-lb" id="set-rest-bar-l">Durante l’allenamento il recupero si cambia con</div>
       <input type="hidden" id="set-rest-bar" value="pulsanti"/>
       <div class="vol-toggle" role="group" aria-labelledby="set-rest-bar-l">
         <button class="vol-btn" type="button" data-restbar-opt="pulsanti" onclick="setRestBarOpt('pulsanti')">Pulsanti</button>
@@ -443,7 +438,7 @@
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Esercizi da aprire e chiudere</div><div class="cell-s">Tocca il nome di un esercizio per chiuderlo: resta solo lo stato delle serie</div></div>
           <label class="sw"><input type="checkbox" id="set-es-chiudibili" aria-label="Esercizi da aprire e chiudere" onchange="_setEsAutoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-        <div class="cell" id="set-es-auto-row"><div class="cell-l"><div class="cell-t">Chiudi gli esercizi completati</div><div class="cell-s">Quando finisci tutte le serie l'esercizio si chiude da solo</div></div>
+        <div class="cell" id="set-es-auto-row"><div class="cell-l"><div class="cell-t">Chiudi gli esercizi completati</div><div class="cell-s">Quando finisci tutte le serie l’esercizio si chiude da solo</div></div>
           <label class="sw"><input type="checkbox" id="set-es-auto" aria-label="Chiudi gli esercizi completati" onchange="_setEsAutoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <label class="cell cell-in" id="set-es-dopo-row"><span class="cell-t">Poi apri</span>
           <span class="cell-selw"><select class="cell-sel" id="set-es-dopo">
@@ -452,7 +447,7 @@
       </div>
       <div class="set-h set-h-sm">Cardio</div>
       <div class="cells">
-        <div class="cell"><div class="cell-l"><div class="cell-t">Cardio con minuti e parametri</div><div class="cell-s">Spento: segni solo che l'hai fatto; i valori della scheda restano come promemoria</div></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">Cardio con minuti e parametri</div><div class="cell-s">Spento: segni solo che l’hai fatto; i valori della scheda restano come promemoria</div></div>
           <label class="sw"><input type="checkbox" id="set-cardio-par" aria-label="Cardio con minuti e parametri"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
       <div class="set-h set-h-sm">Scheda e settimana</div>
@@ -476,7 +471,7 @@
           <input type="range" id="set-timer-volume" min="0" max="1" step="0.05" value="1" oninput="previewVolume(this)" onchange="playBeep(+this.value)"/>
           <span id="set-vol-label" class="vol-lbl">100%</span>
         </div>
-        <div class="hint">Quando lasci il cursore senti un'anteprima.</div></div>
+        <div class="hint">Quando lasci il cursore senti un’anteprima.</div></div>
 
       <div class="set-h">Notifica a telefono bloccato</div>
       <input type="hidden" id="set-notif-mode" value="ntfy"/>
@@ -488,7 +483,7 @@
         <div class="push-state" id="push-state" role="status"></div>
         <button class="btn bp btn-lg" type="button" id="push-enable" onclick="pushEnable()">Attiva notifiche</button>
         <button class="btn bg2 btn-lg" type="button" id="push-test" onclick="pushTest()">Invia una notifica di prova</button>
-        <div class="hint">Arrivano con nome e icona di GymBoard all'ora esatta, anche a telefono bloccato; toccandole si apre GymBoard. Con Full Immersion attiva aggiungi GymBoard alle app consentite. Se qui non sono attive, si usa il canale ntfy, se c'è.</div></div>
+        <div class="hint">Arrivano con nome e icona di GymBoard all’ora esatta, anche a telefono bloccato; toccandole si apre GymBoard. Con Full Immersion attiva aggiungi GymBoard alle app consentite. Se qui non sono attive, si usa il canale ntfy, se c’è.</div></div>
       <div class="fl" id="notif-ntfy"><label class="flb" for="set-ntfy-topic">Canale ntfy</label>
         <div class="inline">
           <input type="text" class="fi" id="set-ntfy-topic" placeholder="Es. gymboard-x7k2…" autocomplete="off" autocapitalize="off" spellcheck="false"/>
@@ -496,14 +491,14 @@
           <button class="btn bg2" type="button" onclick="ntfyCopia()">Copia</button>
         </div>
         <button class="btn bg2 btn-lg" type="button" onclick="ntfyTest()" style="margin-top:10px">Invia una notifica di prova</button>
-        <div class="hint">Con l'app ntfy senti la fine del recupero anche a telefono bloccato. Lascia vuoto il canale per disattivarla.</div>
+        <div class="hint">Con l’app ntfy senti la fine del recupero anche a telefono bloccato. Lascia vuoto il canale per disattivarla.</div>
         <div class="set-h set-h-sm">Come si attiva</div>
         <ol class="steps">
-          <li>Scarica dall'App Store l'app gratuita <b>ntfy</b>.</li>
+          <li>Scarica dall’App Store l’app gratuita <b>ntfy</b>.</li>
           <li>Qui sopra premi <b>Genera</b>: è il nome del tuo canale, tienilo per te. Poi premi <b>Copia</b>.</li>
-          <li>Nell'app ntfy tocca <b>+</b>, incolla il nome del canale (il server resta ntfy.sh) e tocca <b>Iscriviti</b>.</li>
-          <li>Se l'iPhone lo chiede, consenti le notifiche di ntfy. Con Full Immersion attiva, aggiungi ntfy alle app consentite.</li>
-          <li>Torna qui, premi <b>Salva</b> in alto, poi <b>Invia una notifica di prova</b>: deve arrivare nell'app ntfy.</li>
+          <li>Nell’app ntfy tocca <b>+</b>, incolla il nome del canale (il server resta ntfy.sh) e tocca <b>Iscriviti</b>.</li>
+          <li>Se l’iPhone lo chiede, consenti le notifiche di ntfy. Con Full Immersion attiva, aggiungi ntfy alle app consentite.</li>
+          <li>Torna qui, premi <b>Salva</b> in alto, poi <b>Invia una notifica di prova</b>: deve arrivare nell’app ntfy.</li>
         </ol></div>
     </div>
 
@@ -513,7 +508,7 @@
         <button class="vol-btn" data-theme-opt="light" onclick="setThemeMode('light')">Chiaro</button>
         <button class="vol-btn" data-theme-opt="dark" onclick="setThemeMode('dark')">Scuro</button>
       </div>
-      <div class="hint" style="margin-bottom:14px">Automatico segue l'aspetto scelto nelle impostazioni dell'iPhone.</div>
+      <div class="hint" style="margin-bottom:14px">Automatico segue l’aspetto scelto nelle impostazioni dell’iPhone.</div>
     </div>
 
     <div class="set-pnl" id="set-p-esercizi">
@@ -525,7 +520,7 @@
         <input type="text" id="esdb-add-inp" class="fi" placeholder="Aggiungi un esercizio" onkeydown="if(event.key==='Enter')addEsDbManual()" autocomplete="off" aria-label="Nuovo esercizio"/>
         <button class="btn bg2" onclick="addEsDbManual()">Aggiungi</button>
       </div>
-      <button class="btn-tx-del" onclick="clearEsDb()">Svuota l'elenco</button>
+      <button class="btn-tx-del" onclick="clearEsDb()">Svuota l’elenco</button>
 
       <div class="set-h">Prese salvate</div>
       <input type="text" class="fi" id="presadb-search-inp" data-nomod placeholder="Cerca" oninput="renderPresaDb()" autocomplete="off" aria-label="Cerca tra le prese salvate"/>
@@ -535,7 +530,7 @@
         <input type="text" id="presadb-add-inp" class="fi" placeholder="Aggiungi una presa" onkeydown="if(event.key==='Enter')addPresaDbManual()" autocomplete="off" aria-label="Nuova presa"/>
         <button class="btn bg2" onclick="addPresaDbManual()">Aggiungi</button>
       </div>
-      <button class="btn-tx-del" onclick="clearPresaDb()">Svuota l'elenco</button>
+      <button class="btn-tx-del" onclick="clearPresaDb()">Svuota l’elenco</button>
     </div>
 
     <div class="set-pnl" id="set-p-backup">
@@ -555,7 +550,7 @@
       </div>
       <div class="hint set-f">Con la password il file del backup si apre solo con GymBoard e solo con quella password.</div>
       <div class="cells">
-        <div class="cell"><div class="cell-l"><div class="cell-t">Promemoria settimanale</div><div class="cell-s">Una notifica alle 9:00 del giorno scelto, se ci sono dati nuovi e l'ultimo backup ha più di una settimana</div></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">Promemoria settimanale</div><div class="cell-s">Una notifica alle 9:00 del giorno scelto, se ci sono dati nuovi e l’ultimo backup ha più di una settimana</div></div>
           <label class="sw"><input type="checkbox" id="set-bk-notifica" aria-label="Promemoria settimanale del backup" onchange="_bkUI()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <label class="cell cell-in" id="set-bk-giorno-row"><span class="cell-t">Giorno</span>
           <span class="cell-selw"><select class="cell-sel" id="set-bk-giorno">
@@ -598,7 +593,7 @@
   <div class="mb2">
     <div class="sh-h"><span></span><div class="sh-t" id="home-mo-title">Widget della Home</div><button class="sh-r" data-a="close-mo">Fine</button></div>
     <div class="cells hw-list" id="home-w-list"></div>
-    <div class="hint set-f">Trascina ≡ per cambiare l'ordine. Nella Home puoi anche tenere premuto un widget: si spostano col dito e si tolgono con −.</div>
+    <div class="hint set-f">Trascina ≡ per cambiare l’ordine. Nella Home puoi anche tenere premuto un widget: si spostano col dito e si tolgono con −.</div>
   </div>
 </div>
 <!-- Programmi — nuovo / modifica -->
@@ -619,7 +614,7 @@
     <section class="bv-pg bv-inst" data-n="-1" aria-labelledby="bv-ti">
       <div class="bv-imp">Importante, leggi</div>
       <h1 class="bv-t" id="bv-ti" tabindex="-1">Installa GymBoard sul telefono</h1>
-      <p class="bv-s">Così si apre come un'app: a tutto schermo, dalla Home e con le notifiche.</p>
+      <p class="bv-s">Così si apre come un’app: a tutto schermo, dalla Home e con le notifiche.</p>
       <div class="vol-toggle bv-seg" role="tablist" aria-label="Il tuo telefono"><button class="vol-btn" type="button" role="tab" id="bv-os-ios" data-os="ios" aria-controls="bv-pan-ios" onclick="_bvOsScegli('ios')">iPhone</button><button class="vol-btn" type="button" role="tab" id="bv-os-and" data-os="and" aria-controls="bv-pan-and" onclick="_bvOsScegli('and')">Android</button></div>
       <div class="bv-pan bv-ios" id="bv-pan-ios" role="tabpanel" aria-labelledby="bv-os-ios">
       <ol class="cells bv-sts">
@@ -652,7 +647,7 @@
     </section>
     <section class="bv-pg" data-n="1" aria-labelledby="bv-t1">
       <h2 class="bv-t bv-t2" id="bv-t1" tabindex="-1">Il recupero</h2>
-      <p class="bv-s">Quanto riposi di solito tra una serie e l'altra?</p>
+      <p class="bv-s">Quanto riposi di solito tra una serie e l’altra?</p>
       <div class="bv-rest" id="bv-rest-w"></div>
       <div class="hint bv-h bv-hc">Tocca il tempo per cambiarlo. Potrai darne uno diverso a ogni esercizio.</div>
       <div class="set-lb bv-lb" id="bv-fs-lb">Durante la pausa</div>
@@ -717,14 +712,14 @@
       </div>
       <div id="bmi-peso-ideale" class="hint" style="text-align:center"></div>
     </div>
-    <div class="hint" style="margin-top:14px">L'IMC è indicativo: non distingue la massa muscolare da quella grassa.</div>
+    <div class="hint" style="margin-top:14px">L’IMC è indicativo: non distingue la massa muscolare da quella grassa.</div>
   </div>
 </div>
 
 <!-- ── Calcolatore 1RM ── -->
-<div class="mo" id="mo-1rm" role="dialog" aria-modal="true" aria-label="Calcolatore massimale">
+<div class="mo" id="mo-1rm" role="dialog" aria-modal="true" aria-label="Massimale">
   <div class="mb2">
-    <div class="sh-h"><span></span><div class="sh-t">Calcolatore massimale</div><button class="sh-r" data-a="close-mo">Fine</button></div>
+    <div class="sh-h"><span></span><div class="sh-t">Massimale</div><button class="sh-r" data-a="close-mo">Fine</button></div>
     <div class="fl"><label class="flb" for="rm-calc-nome">Esercizio</label>
       <input type="text" class="fi" id="rm-calc-nome" placeholder="Facoltativo, per confrontarlo con lo storico" autocomplete="off"/></div>
     <div class="fgr">
@@ -743,7 +738,7 @@
         <div class="cell"><div class="cell-l"><div class="cell-t">Epley</div><div class="cell-s">La più usata, affidabile tra 4 e 10 ripetizioni</div></div><span class="cell-v" id="rm-epley">–</span></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Brzycki</div><div class="cell-s">Precisa sotto le 10 ripetizioni</div></div><span class="cell-v" id="rm-brzycki">–</span></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Lander</div><div class="cell-s">Andamento molto lineare</div></div><span class="cell-v" id="rm-lander">–</span></div>
-        <div class="cell"><div class="cell-l"><div class="cell-t">O'Conner</div><div class="cell-s">La più prudente</div></div><span class="cell-v" id="rm-oconner">–</span></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">O’Conner</div><div class="cell-s">La più prudente</div></div><span class="cell-v" id="rm-oconner">–</span></div>
       </div>
       <div class="set-h" style="margin-top:20px">Carichi di lavoro</div>
       <div class="rm-grid" id="rm-percs"></div>

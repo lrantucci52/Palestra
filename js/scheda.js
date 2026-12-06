@@ -759,7 +759,7 @@ function saveEsercizio(){
   // ── MODALITÀ NORMALE (scheda) ──
   const nEl=document.getElementById('es-nome');
   const nome=(nEl&&nEl.value.trim())||'';
-  if(!nome){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Inserisci il nome dell\'esercizio','err');}
+  if(!nome){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Inserisci il nome dell’esercizio','err');}
   const gidEl=document.getElementById('es-giorno-id');
   const gId=(gidEl&&gidEl.value)||'';
   const g=giornoById(gId);if(!g)return ping('Errore: giorno non trovato, riapri il modale','err');
@@ -1004,7 +1004,7 @@ function saveProgramma(){
 function delProgramma(){
   var iEl=document.getElementById('new-prog-id');
   var id=(iEl&&iEl.value)||'';
-  if(!id||S.programmi.length<=1)return ping('Non puoi eliminare l\'unico programma','err');
+  if(!id||S.programmi.length<=1)return ping('Non puoi eliminare l’unico programma','err');
   var _pi=S.programmi.findIndex(function(p){return p.id===id;});if(_pi<0)return;
   var _prog=S.programmi[_pi],_nomeP=_prog.nome||'Programma',_nG=(_prog.scheda||[]).length;
   confirmDel('Eliminare \u201C'+_nomeP+'\u201D?',

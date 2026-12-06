@@ -883,7 +883,7 @@ function openFlyExercise(){
   openEsercizio(gId,'');
   // Titolo dedicato
   var titEl=document.getElementById('es-mo-title');
-  if(titEl)titEl.textContent='Aggiungi all\u2019allenamento';
+  if(titEl)titEl.textContent='Aggiungi esercizio';
   // Segna come "nuovo esercizio sessione" con valore speciale -2
   var sessEiEl=document.getElementById('es-sess-ei');
   if(sessEiEl)sessEiEl.value='-2';

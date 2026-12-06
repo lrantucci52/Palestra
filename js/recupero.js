@@ -428,7 +428,7 @@ function ntfyTest(){
   if(!topic)return ping('Inserisci prima il canale','err');
   fetch(NTFY_SERVER+'/'+encodeURIComponent(topic)+'?title='+encodeURIComponent('GymBoard')+'&priority=5',
     {method:'POST',body:'Notifica di prova ricevuta: il recupero suoner\u00e0 anche a telefono bloccato.'})
-    .then(function(r){ping(r.ok?'Prova inviata: controlla l\'app ntfy':'Errore ntfy ('+r.status+')',r.ok?'ok':'err');})
+    .then(function(r){ping(r.ok?'Prova inviata: controlla l’app ntfy':'Errore ntfy ('+r.status+')',r.ok?'ok':'err');})
     .catch(function(){ping('Impossibile contattare ntfy.sh (sei online?)','err');});
 }
 // ══ RECUPERO GENERALE (barra in alto) ══
