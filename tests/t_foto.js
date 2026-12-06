@@ -58,4 +58,4 @@ for(const theme of ['dark','light']){
  ok(await E(()=>!!document.querySelector('#home-avatar svg')),'senza nome ne\' foto: sagoma');
  ok(errs.length===0,'nessun errore JS ('+theme+') '+errs.join('|'));
  await ctx.close();}
-console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

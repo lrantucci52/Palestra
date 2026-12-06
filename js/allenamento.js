@@ -76,6 +76,7 @@ function startSession(gId,_nuovo){
     clearInterval(_restInterval);_restInterval=null;
     Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});
     _restSec=_lastPreset;_restTotal=_lastPreset;_restRunning=false;_exTimers={};_activeExTimerKey=null;
+    _restFinito=false;_restAperta=false;_restBase=0;_esUltimo=null;
     const esercizi=[];_giriAperti={};if(_tempo){clearInterval(_tempo.iv);_tempo=null;}
     // un esercizio con i pesi (anche dentro un circuito: circ = dati del circuito, serie = giri)
     var _unEs=function(e,circ){
@@ -193,7 +194,8 @@ function setRowHTML(ei,si,s,lastS,targetRep,etich){
       'oninput="updSet('+ei+','+si+',\'peso\',this.value)"'+(done?' disabled':'')+'/>'+
     '<input type="text" class="set-inp" value="'+esc(s.rep)+'" placeholder="'+esc(targetRep||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni serie '+(si+1)+'" '+
       'oninput="updSet('+ei+','+si+',\'rep\',_digits(this))"'+(done?' disabled':'')+'/>'+
-    '<button class="set-w'+(s.warmup?' on':'')+'" id="wb-'+ei+'-'+si+'" onclick="toggleWarmup('+ei+','+si+')" aria-pressed="'+(s.warmup?'true':'false')+'" aria-label="Serie di riscaldamento"'+(done?' disabled':'')+'>W</button>'+
+    // nei circuiti la colonna resta (gli esercizi a tempo ci hanno il pulsante del conto alla rovescia)
+    (_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].circuito?'<span aria-hidden="true"></span>':'')+
     '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-set" data-ei="'+ei+'" data-si="'+si+'" aria-pressed="'+(done?'true':'false')+'" aria-label="Serie '+(si+1)+(done?' fatta':' da fare')+'">'+ic('check')+'</button>'+
   '</div>';
   if(s.drops&&s.drops.length){
@@ -203,7 +205,6 @@ function setRowHTML(ei,si,s,lastS,targetRep,etich){
         '<div class="drop-n" aria-label="Drop '+(di+1)+'">↓'+(di+1)+'</div>'+
         '<input type="number" class="set-inp" value="'+esc(d.peso)+'" placeholder="'+esc(_lastKg(lastS&&lastS.drops&&lastS.drops[di],_cl))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'peso\',this.value)"/>'+
         '<input type="text" class="set-inp" value="'+esc(d.rep)+'" placeholder="rip." inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'rep\',_digits(this))"/>'+
-        '<div></div>'+
         '<button class="set-chk'+(dDone?' on':'')+(!done?' off':'')+'" data-a="toggle-drop" data-ei="'+ei+'" data-si="'+si+'" data-di="'+di+'" aria-label="Drop '+(di+1)+(dDone?' fatto':' da fare')+'">'+ic('check')+'</button>'+
       '</div>';
     });
@@ -250,22 +251,24 @@ function exerciseHTML(e,ei){
   html+='<div class="ex-prog" aria-hidden="true"><div style="width:'+pct+'%"></div></div>';
   // Ultima volta
   var _last=(e.lastSerie||[]).filter(function(s){return s&&(+s.peso>0||+s.rep>0);});
-  // Ultima volta: una casella grande per serie, leggibile al volo tra una serie e l'altra
+  // Ultima volta: una riga di testo (100 × 8 · 100 × 9 · …), leggibile al volo tra una serie e l'altra;
+  // se le serie sono tante va a capo, mai a meta' di una serie
+  // "Minimo raggiunto": un'etichetta piccola, la spiegazione al tocco (mai cambi del carico: lo decide l'utente)
+  var _min=e.canIncrease==='min'?'<div class="ci-min"><button type="button" class="ci-pill" data-a="ci-info" aria-expanded="false" aria-controls="ci-s-'+ei+'">'+
+      '<span class="ci-ic" aria-hidden="true">'+ic('check')+'</span>Minimo raggiunto<span class="ci-i" aria-hidden="true">'+ic('info')+'</span></button>'+
+      '<div class="ci-s" id="ci-s-'+ei+'" hidden>L\u2019ultima volta tutte le serie almeno al minimo delle ripetizioni</div></div>':'';
   if(_last.length){
     html+='<div class="ultima"><div class="ultima-h">Ultima volta'+(e.lastData?'<span> \u00B7 '+relDate(e.lastData)+'</span>':'')+
       (e.lastProg?'<span> \u00B7 '+esc(e.lastProg)+'</span>':'')+'</div>'+
-      '<div class="ultima-v">'+_last.map(function(s){return '<span class="ultima-c">'+(e.corpoLibero&&!(s.peso>0)?esc(s.rep||'\u2013')+'<i> rip.</i>':(s.peso>0?_kgTesto(s.peso,e.corpoLibero):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013'))+'</span>';}).join('')+'</div>'+
-      (e.lastContrPeak?'<div class="ultima-n">Con contrazione di picco di '+esc(e.lastContrPeakSec)+' s</div>':'')+'</div>';
+      '<div class="ultima-v">'+_last.map(function(s){return '<span class="ultima-c">'+(e.corpoLibero&&!(s.peso>0)?esc(s.rep||'\u2013')+'<i> rip.</i>':(s.peso>0?_kgTesto(s.peso,e.corpoLibero):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013'))+'</span>';}).join('<span class="ultima-sep">\u00A0\u00B7 </span>')+'</div>'+
+      (e.lastContrPeak?'<div class="ultima-n">Con contrazione di picco di '+esc(e.lastContrPeakSec)+' s</div>':'')+_min+'</div>';
   } else {
-    html+='<div class="ultima ultima-prima">Prima volta con questo esercizio</div>';
+    html+='<div class="ultima ultima-prima">Prima volta con questo esercizio</div>'+_min;
   }
-  // com'e' andata l'ultima volta: solo un'indicazione, il carico lo decide l'utente
+  // obiettivo raggiunto l'ultima volta: invito a valutare un aumento (solo un'indicazione, il carico lo decide l'utente)
   if(e.canIncrease==='max'){
     html+='<div class="can-inc" role="note"><span class="ci-ic" aria-hidden="true">'+ic('check')+'</span><span><b>Obiettivo raggiunto</b>'+
       '<span class="ci-s">L\u2019ultima volta tutte le ripetizioni previste: valuta un aumento</span></span></div>';
-  } else if(e.canIncrease==='min'){
-    html+='<div class="can-inc min" role="note"><span class="ci-ic" aria-hidden="true">'+ic('check')+'</span><span><b>Minimo raggiunto</b>'+
-      '<span class="ci-s">L\u2019ultima volta tutte le serie almeno al minimo delle ripetizioni</span></span></div>';
   }
   // Riscaldamento
   if(e.warmupSerie&&e.warmupSerie.length>0){
@@ -277,41 +280,41 @@ function exerciseHTML(e,ei){
     e.warmupSerie.forEach(function(w,wi){html+=warmupRowHTML(ei,wi,w,(e.lastWarmupSerie||[])[wi]);});
     html+='</div>';
   }
-  html+='<div class="set-hdr" aria-hidden="true"><span>Serie</span><span>'+(e.corpoLibero?'+kg':'kg')+'</span><span>Rip.</span><span id="hdr-w-'+ei+'">W</span><span></span></div>';
+  html+='<div class="set-hdr" aria-hidden="true"><span>Serie</span><span>'+(e.corpoLibero?'+kg':'kg')+'</span><span>Rip.</span><span></span></div>';
   e.serie.forEach(function(s,si){
     var _tRArr=(e.target&&e.target.repMode==='per_serie'&&e.target.rep)?String(e.target.rep).split(','):null;
     var _tRThis=_tRArr?(_tRArr[si]||e.target.rep||'')+'':String((e.target&&e.target.rep)||'')+'';
     html+=setRowHTML(ei,si,s,(e.lastSerie&&e.lastSerie[si])||null,_tRThis.trim());
   });
-  html+='<button class="add-set" data-a="add-set" data-ei="'+ei+'">'+ic('plus')+'Aggiungi serie</button>';
-  // Timer di recupero dell'esercizio
-  // non ancora partito: il recupero di questo esercizio (se ne ha uno suo), come quando partira' (startExTimer)
-  var _et=_exTimers[ei]||{sec:_recEs(ei),total:_recEs(ei),running:false};
-  var _etDone=_et.sec===0,_etRun=_et.running;
-  var _etPct=_et.total>0?Math.round((_et.sec/_et.total)*100):100;
-  html+='<div class="ex-timer'+(_etDone?' done':_etRun?' run':'')+'" id="ex-timer-'+ei+'">'+
-    '<span class="ext-ic">'+ic('timer')+'</span>'+
-    '<span class="ext-num" id="ext-num-'+ei+'">'+(_etDone?'Vai':fmtSec(_et.sec))+'</span>'+
-    '<div class="ext-track"><div class="ext-fill" id="ext-prog-'+ei+'" style="width:'+_etPct+'%"></div></div>'+
-    '<button class="ext-btn" data-a="ex-timer-minus" data-ei="'+ei+'" aria-label="Meno 15 secondi">−15</button>'+
-    '<button class="ext-btn" data-a="ex-timer-plus" data-ei="'+ei+'" aria-label="Più 15 secondi">+15</button>'+
-    '<button class="ext-btn main" data-a="ex-timer-toggle" data-ei="'+ei+'">'+(_etDone?'Reimposta':_etRun?'Pausa':((_et.sec<_et.total||_activeExTimerKey===ei)?'Riprendi':'Avvia'))+'</button>'+
+  // in fondo: "Aggiungi serie" e "Nota" (chiusa finche' non si scrive; una nota gia' scritta, o della scheda, resta aperta)
+  var _nota=e.nota||'';
+  html+='<div class="ex-piede'+(_nota?' con-nota':'')+'">'+
+    '<button class="add-set" data-a="add-set" data-ei="'+ei+'">'+ic('plus')+'Aggiungi serie</button>'+
+    (_nota?'':'<button class="add-set ex-nota-btn" data-a="es-nota" data-ei="'+ei+'" aria-label="Aggiungi una nota a '+esc(e.nome)+'">'+ic('pencil')+'Nota</button>')+
   '</div>';
-  html+='<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>';
+  if(_nota)html+=_notaHTML(e,ei);
   html+='</div>';
   return html;
 }
-// ══ SERIE DI RISCALDAMENTO, APERTURA DEGLI ESERCIZI, PAGINA DELL'ALLENAMENTO ══
-function toggleWarmup(ei,si){
-  if(!_sess)return;
-  var s=_sess.esercizi[ei]&&_sess.esercizi[ei].serie[si];
-  if(!s||s.completata)return;
-  s.warmup=!s.warmup;quickSaveSession();
-  var row=document.getElementById('set-row-'+ei+'-'+si);
-  if(row)row.classList.toggle('wu',s.warmup);
-  var wb=document.getElementById('wb-'+ei+'-'+si);
-  if(wb){wb.classList.toggle('on',s.warmup);wb.setAttribute('aria-pressed',s.warmup?'true':'false');}
+function _notaHTML(e,ei){
+  return '<textarea class="ex-notes" id="ex-nota-'+ei+'" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>';
 }
+// "Nota": si apre il campo della nota, pronto per scrivere
+function esNota(ei){
+  var e=_sess&&_sess.esercizi[ei],c=document.getElementById('sess-es-'+ei);if(!e||!c)return;
+  var p=c.querySelector('.ex-piede'),b=p&&p.querySelector('.ex-nota-btn');if(!p)return;
+  if(b)b.parentNode.removeChild(b);
+  p.classList.add('con-nota');
+  var t=document.getElementById('ex-nota-'+ei);
+  if(!t){p.insertAdjacentHTML('afterend',_notaHTML(e,ei));t=document.getElementById('ex-nota-'+ei);}
+  if(t)t.focus();
+}
+// "Minimo raggiunto": la spiegazione si apre e si chiude al tocco
+function ciInfo(btn){
+  var d=btn&&btn.parentNode&&btn.parentNode.querySelector('.ci-s');if(!d)return;
+  var on=d.hidden;d.hidden=!on;btn.setAttribute('aria-expanded',on);
+}
+// ══ APERTURA DEGLI ESERCIZI, PAGINA DELL'ALLENAMENTO ══
 // Esercizio finito: tutte le serie fatte, e anche i loro drop (un drop ancora da fare non va nascosto)
 function _esFinito(e){
   if(isCardio(e))return !!e.completata;
@@ -345,7 +348,7 @@ function _avviaRecuperoDopo(ei,si){
   var sec=_recuperoDopo(ei,si);if(sec==null)return false;
   var e=_sess.esercizi[ei],gr=e.supersetGroup?_gruppoEs(ei):[ei];
   if(S.settings&&S.settings.autoTimerLastEx===false&&gr.every(function(i){return _esFinito(_sess.esercizi[i]);})){_fermaTimer();return false;}
-  startExTimer(ei,sec);return true;
+  startExTimer(ei,sec,'lav');return true;
 }
 function _apriGruppo(ei){_gruppoEs(ei).forEach(function(i){_sess.esercizi[i].chiuso=false;});}
 // Dopo un esercizio finito (e chiuso da solo) si apre il prossimo da fare, se non ce n'e' gia' uno aperto.
@@ -384,7 +387,7 @@ function toggleEs(ei){
   if(!_sess||!_sess.esercizi[ei])return;
   // si apre o chiude solo questo (gli altri restano come sono); aprendo un esercizio di un superset si apre tutto il superset
   var e=_sess.esercizi[ei],apri=!!e.chiuso,g=apri?_gruppoEs(ei).filter(function(i){return _sess.esercizi[i].chiuso;}):[ei];
-  if(apri)_apriGruppo(ei);else (e.circuito?_gruppoEs(ei):[ei]).forEach(function(i){_sess.esercizi[i].chiuso=true;});
+  if(apri){_apriGruppo(ei);_esUltimo=e;}else (e.circuito?_gruppoEs(ei):[ei]).forEach(function(i){_sess.esercizi[i].chiuso=true;});
   var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
   quickSaveSession();renderSessionPage();
   if(sc)sc.scrollTop=sy;
@@ -401,7 +404,7 @@ function renderSessionPage(){
       '<div class="s-nav-l"><button class="icon-btn s-min" data-a="sess-min" aria-label="Riduci l\u2019allenamento: torni all\u2019app e continua">'+ic('chevdown')+'</button>'+
       '<button class="btn-tx" data-a="cancel-session">Esci</button></div>'+
       '<div class="s-nav-c"><div class="s-nav-t">'+esc((g&&g.nome)||'Allenamento')+'</div>'+
-        '<div class="s-nav-s"><span id="sess-timer">'+fmtSec(_sessSec)+'</span><span>'+doneEs+' di '+totEs+' esercizi</span></div></div>'+
+        '<div class="s-nav-s"><span id="sess-timer">'+fmtSec(_sessSec)+'</span><span>'+doneEs+' di '+totEs+(totEs===1?' esercizio':' esercizi')+'</span></div></div>'+
       '<button class="btn-tx strong" data-a="end-session">Fine</button>'+
     '</div>'+restBarHTML()+'</div>';
     var esHTML='<div class="s-body">';
@@ -546,7 +549,7 @@ var _aggCorrenti=[];
 function _aggiunte(){
   var g=_sess&&giornoById(_sess.schedaId);if(!g)return [];
   var out=[];
-  var rec=function(v){v=+v||0;return v?fmtSecRec(v):'predefinito';};
+  var rec=function(v){v=+v||0;return v?fmtDur(v):'predefinito';};
   var rip=function(r){return String(r||'').split(',').map(function(x){return x.trim();}).join(', ')||'–';};
   _sess.esercizi.forEach(function(e,ei){
     if(isCardio(e)||e.circuito)return;   // cardio e circuiti si cambiano nella scheda
@@ -611,7 +614,7 @@ function toggleSet(ei,si,force){
        {label:'Annulla',kind:'cancel',fn:null}]);
     return;
   }
-  s.completata=!s.completata;
+  s.completata=!s.completata;_esUltimo=_sess.esercizi[ei];
   if(s.completata){_zeroSeVuota(s);if(_sess.esercizi[ei].modo==='tempo'&&(s.sec===''||s.sec==null))s.sec='0';}
   if(s.completata&&_tempo&&_tempo.ei===ei&&_tempo.si===si){clearInterval(_tempo.iv);_tempo=null;}
   // Se la serie viene DE-completata, resetta anche i drops
@@ -663,6 +666,12 @@ function _autoControlla(){
 function _autoAppena(k){var t=_autoFatte[k];delete _autoFatte[k];return !!t&&Date.now()-t<1000;}
 function _initAutoSpunta(){
   document.addEventListener('change',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('set-inp')&&t.closest('#pg-session'))_autoSegna(t);},true);
+  // si scrive in una serie: quell'esercizio e' quello in corso, e la barra ferma mostra il suo recupero
+  document.addEventListener('focusin',function(e){
+    var t=e.target,c=_sess&&t&&t.classList&&t.classList.contains('set-inp')&&t.closest('.ex-card'),m=c&&/^sess-es-(\d+)$/.exec(c.id);
+    var r=!m&&c&&t.closest('.set-row-swipe'),ei=m?+m[1]:r?+r.dataset.ei:-1;
+    if(ei>=0&&_sess.esercizi[ei]&&_esUltimo!==_sess.esercizi[ei]){_esUltimo=_sess.esercizi[ei];updateRestBar();}
+  },true);
   document.addEventListener('focusout',function(e){
     var t=e.target;if(!t||!t.closest||!t.closest('#pg-session'))return;
     setTimeout(_autoControlla,60);
@@ -717,7 +726,7 @@ function endSession(){
   const el=document.getElementById('session-end-summary');
   if(el)el.innerHTML=
     '<div class="sum-stats">'+
-      '<div class="stat"><div class="stat-v">'+_sess.durata+'</div><div class="stat-l">Minuti</div></div>'+
+      '<div class="stat"><div class="stat-v">'+_sess.durata+'</div><div class="stat-l">min</div></div>'+
       '<div class="stat"><div class="stat-v">'+totEs+'</div><div class="stat-l">Esercizi</div></div>'+
       '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
       (totVol>0?'<div class="stat"><div class="stat-v">'+_volTxt.replace(/ (kg|t)$/,'<span class="stat-u"> $1</span>')+'</div><div class="stat-l">Volume</div></div>':'')+
@@ -749,7 +758,7 @@ function _chiudiSessione(){
   clearInterval(_restInterval);_restInterval=null;
   _restRunning=false;_restSec=_lastPreset;
   Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});_exTimers={};
-  _activeExTimerKey=null;_restTotal=_lastPreset;
+  _activeExTimerKey=null;_restTotal=_lastPreset;_restFinito=false;_restAperta=false;_restBase=0;_esUltimo=null;
   _sess=null;_sessSec=0;_sessStartTime=0;_renderMini();
 }
 // Riepilogo: le modifiche dell'allenamento, ognuna con l'interruttore per tenerla nella scheda (spento di base)
@@ -798,7 +807,7 @@ function cancelSession(){
     clearInterval(_restInterval);_restInterval=null;
     Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});_exTimers={};
     _activeExTimerKey=null;
-    _restRunning=false;_restSec=_lastPreset;_restTotal=_lastPreset;
+    _restRunning=false;_restSec=_lastPreset;_restTotal=_lastPreset;_restFinito=false;_restAperta=false;_restBase=0;_esUltimo=null;
     _newPRs=[];
     document.getElementById('pg-session').classList.remove('on');
     if(_tempo){clearInterval(_tempo.iv);_tempo=null;}_giriAperti={};
@@ -820,6 +829,7 @@ function toggleWarmupSet(ei,wi){
   _autoTogli('wu-row-'+ei+'-'+wi);
   var _w=_e.warmupSerie[wi];
   var _wasCompleted=_w.completata;
+  _esUltimo=_e;
   _w.completata=!_wasCompleted;
   if(_w.completata)_zeroSeVuota(_w);
   if(navigator.vibrate)navigator.vibrate(20);
@@ -830,13 +840,10 @@ function toggleWarmupSet(ei,wi){
   renderSessionPage();
   if(_sc)_sc.scrollTop=_sy;
   // Avvia timer solo se si sta COMPLETANDO (non de-completando)
+  // (nessun messaggio: il recupero si vede nella barra in alto)
   if(!_wasCompleted){
     var _isLastWu=_e.warmupSerie.every(function(w){return w.completata;});
-    var _timerSec=_isLastWu?(_e.warmupPreRest||90):(_e.warmupRecupero||45);
-    if(_isLastWu){
-      ping('Riscaldamento finito: '+_timerSec+' s di recupero');
-    }
-    startExTimer(ei,_timerSec);
+    startExTimer(ei,_isLastWu?(_e.warmupPreRest||90):(_e.warmupRecupero||45),_isLastWu?'wupre':'wu');
   }
 }
 function updDrop(ei,si,di,field,val){
@@ -852,6 +859,7 @@ function toggleDrop(ei,si,di){
   _autoTogli('drop-row-'+ei+'-'+si+'-'+di);
   // Impedisci toggle se la serie principale non è completata
   if(!_s.completata)return;
+  _esUltimo=_sess.esercizi[ei];
   var _wasCompleted=_s.drops[di].completata;
   _s.drops[di].completata=!_wasCompleted;
   if(!_wasCompleted)_zeroSeVuota(_s.drops[di]);
@@ -863,8 +871,8 @@ function toggleDrop(ei,si,di){
   if(_sc2)_sc2.scrollTop=_sy2;
   if(!_wasCompleted)_autoChiudi(_sess.esercizi[ei]);
   // Avvia timer solo se si è COMPLETATO l'ultimo drop (non se si sta de-completando)
-  // ultimo drop fatto: stessa regola delle serie (anche nei superset)
-  if(!_wasCompleted&&_allDropsDone&&_avviaRecuperoDopo(ei,si))ping('Dropset finito: recupero avviato');
+  // ultimo drop fatto: stessa regola delle serie (anche nei superset); nessun messaggio, il recupero si vede nella barra
+  if(!_wasCompleted&&_allDropsDone)_avviaRecuperoDopo(ei,si);
 }
 function updEsNote(ei,val){if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].nota=val;}
 // ══ AGGIUNGI ESERCIZIO AL VOLO ══
@@ -875,7 +883,7 @@ function openFlyExercise(){
   openEsercizio(gId,'');
   // Titolo dedicato
   var titEl=document.getElementById('es-mo-title');
-  if(titEl)titEl.textContent='Aggiungi all\u2019allenamento';
+  if(titEl)titEl.textContent='Aggiungi esercizio';
   // Segna come "nuovo esercizio sessione" con valore speciale -2
   var sessEiEl=document.getElementById('es-sess-ei');
   if(sessEiEl)sessEiEl.value='-2';
@@ -898,17 +906,12 @@ function openFlyExercise(){
       ssSel.appendChild(o);
     });
   }
-  // Apri impostazioni avanzate subito
-  var advSec=document.getElementById('es-adv-section');
-  if(advSec)advSec.style.display='block';
-  var advArrow=document.getElementById('es-adv-arrow');
-  if(advArrow)advArrow.textContent='▲';
-  var advBtn=document.getElementById('es-adv-toggle');
-  if(advBtn)advBtn.style.background='rgba(249,115,22,.1)';
-  // Valori default: 4 serie, 8-10 rep, recupero default
+  // Opzioni avanzate chiuse, come per un esercizio nuovo nella Scheda (si aprono con "Opzioni avanzate")
+  // Valori di base: 4 serie, 8-10 ripetizioni, recupero come nelle impostazioni
   var sEl=document.getElementById('es-serie'); if(sEl)sEl.value='4';
   var rEl=document.getElementById('es-rep'); if(rEl)rEl.value='8-10';
-  _setRecSel('');
+  _setRecSel(0);
+  _moSegna('mo-esercizio');   // impronta dei campi con i valori di partenza dell'aggiunta
 }
 function openSessEditEs(ei){
   if(!_sess||!_sess.esercizi[ei])return;
@@ -1023,6 +1026,7 @@ function openSessEditEs(ei){
   // Mostra advanced section
   var advSec=document.getElementById('es-adv-section'); if(advSec)advSec.style.display='';
   var advArrow=document.getElementById('es-adv-arrow'); if(advArrow)advArrow.textContent='▲';
+  _moSegna('mo-esercizio');   // impronta dei campi con i valori di questo allenamento
 }
 // ══ AUTO-SAVE ══
 var _autoSaveInterval=null;
@@ -1030,7 +1034,8 @@ var _bozzaAvvisata=false;   // bozza dell'allenamento non salvata (memoria piena
 function quickSaveSession(){
   if(!_sess)return;
   // recupero in corso: si riprende da dove era (se l'allenamento si riapre prima della fine)
-  var rest=_restRunning&&_restEndTime>Date.now()?{ei:_activeExTimerKey,end:_restEndTime,tot:_restTotal}:null;
+  var _at=_activeExTimerKey!==null?_exTimers[_activeExTimerKey]:null;
+  var rest=_restRunning&&_restEndTime>Date.now()?{ei:_activeExTimerKey,end:_restEndTime,tot:_restTotal,tipo:_at?_at.tipo:''}:null;
   try{localStorage.setItem('gymboard-active',JSON.stringify({sess:_sess,sessSec:_sessSec,sessStartTime:_sessStartTime,savedAt:Date.now(),rest:rest}));_bozzaAvvisata=false;}
   catch(e){
     if(!_bozzaAvvisata&&document.visibilityState==='visible'){_bozzaAvvisata=true;
@@ -1110,8 +1115,8 @@ function _riprendiRecupero(r){
   try{
     if(!r||!(+r.end>Date.now()))return;
     var rest=Math.max(1,Math.round((+r.end-Date.now())/1000)),tot=Math.max(rest,+r.tot||rest);
-    if(r.ei!=null&&_sess.esercizi[r.ei]){startExTimer(+r.ei,rest);var t=_exTimers[+r.ei];if(t){t.total=tot;}_restTotal=tot;updateRestBar();updateExTimerDisplay(+r.ei);}
-    else{_restSec=rest;_restTotal=tot;_restRunning=false;restToggle();}
+    if(r.ei!=null&&_sess.esercizi[r.ei]){startExTimer(+r.ei,rest,r.tipo==null?'lav':r.tipo);var t=_exTimers[+r.ei];if(t){t.total=tot;}_restTotal=tot;_restBase=tot;updateRestBar();}
+    else{_restSec=rest;_restTotal=tot;_restBase=tot;_restRunning=true;_restEndTime=+r.end;_acquireWakeLock();_restStartInterval();updateRestBar();}
   }catch(e){}
 }
 // ══════════════════════════════════════════

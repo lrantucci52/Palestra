@@ -172,16 +172,18 @@ function _drawPesoChart(serie,goal){
 // (i widget tremano: − per toglierlo, si trascina per spostarlo, "Fine" per uscire).
 // nome/desc: negli elenchi; tit: titolo sul widget; colore: classe wg-<id> nel CSS
 // off: widget spento finche' non lo si aggiunge (per non allungare troppo la Home)
+// Di base (chi non ha mai scelto): per primo "Prossimo allenamento" con il grande Inizia; spenti quelli che ripetono
+// cose gia' dette (Allenamenti della settimana) o che servono dopo un po' di allenamenti (record, esercizio, volume)
 var HOME_WIDGET=[
-  {id:'prossimo',nome:'Prossimo allenamento',tit:'Prossimo allenamento',desc:'Cosa ti aspetta, con gli esercizi e Inizia',ic:'play',off:true},
-  {id:'settimana',nome:'Allenamenti della settimana',tit:'Allenamenti',desc:'Da fare e già fatti: un tocco e si parte',ic:'play'},
+  {id:'prossimo',nome:'Prossimo allenamento',tit:'Prossimo allenamento',desc:'Cosa ti aspetta, con gli esercizi e Inizia',ic:'play'},
   {id:'giorni',nome:'Settimana a colpo d’occhio',tit:'Questa settimana',desc:'I giorni in cui ti sei allenato',ic:'cal'},
+  {id:'settimana',nome:'Allenamenti della settimana',tit:'Allenamenti',desc:'Da fare e già fatti: un tocco e si parte',ic:'play',off:true},
   {id:'peso',nome:'Peso corporeo',tit:'Peso corporeo',desc:'Andamento e pesata di oggi',ic:'scale'},
   {id:'ultimo',nome:'Ultimo allenamento',tit:'Ultimo allenamento',desc:'Durata, volume, serie e record',ic:'timer'},
   {id:'esercizio',nome:'Esercizio in evidenza',tit:'Esercizio',desc:'Andamento del peso di un esercizio a scelta',ic:'up',off:true},
   {id:'volume',nome:'Volume settimanale',tit:'Volume settimanale',desc:'Chili sollevati nelle ultime 8 settimane',ic:'chart',off:true},
-  {id:'record',nome:'Record e obiettivi',tit:'Record e obiettivi',desc:'Pesi migliori e obiettivi degli esercizi',ic:'trofeo'},
-  {id:'riepilogo',nome:'Riepilogo',tit:'Riepilogo',desc:'Settimana, mese e settimane di fila',ic:'chart'},
+  {id:'record',nome:'Record e obiettivi',tit:'Record e obiettivi',desc:'Pesi migliori e obiettivi degli esercizi',ic:'trofeo',off:true},
+  {id:'riepilogo',nome:'Riepilogo',tit:'Riepilogo',desc:'Settimane di fila con l\u2019obiettivo, settimana e mese',ic:'chart'},
   {id:'strumenti',nome:'Strumenti',tit:'Strumenti',desc:'Calcolatori del massimale e dell’IMC',ic:'bolt'}
 ];
 function _wDef(id){return HOME_WIDGET.find(function(x){return x.id===id;});}
@@ -241,7 +243,7 @@ function _wSettimana(){
   var gruppo=function(tit,arr){return (tit?'<div class="wg-sub">'+tit+'</div>':'')+'<div class="wg-list">'+arr.map(riga).join('')+'</div>';};
   // tacche: una per allenamento della scheda, piene per quelli gia' fatti (tutte verdi quando sono fatti tutti)
   // ("Tutti i giorni fatti", non "settimana completata": l'obiettivo della settimana e' un'altra cosa, widget Questa settimana)
-  var tacche='<div class="wg-seg'+(tutti?' ok':'')+'" role="img" aria-label="'+fatti.length+' allenamenti fatti su '+scheda.length+'">'+
+  var tacche='<div class="wg-seg'+(tutti?' ok':'')+'" role="img" aria-label="'+fatti.length+(fatti.length===1?' allenamento fatto':' allenamenti fatti')+' su '+scheda.length+'">'+
     scheda.map(function(g){return '<span'+(fatto[g.id]?' class="on"':'')+'></span>';}).join('')+'</div>';
   var stato=tutti?'<div class="wg-fatto">'+ic('check')+'Tutti i giorni fatti</div>':
     '<div class="wg-kpi"><span class="wg-num">'+fatti.length+'</span><span class="wg-di">di '+scheda.length+' fatti</span></div>';
@@ -264,8 +266,8 @@ function _wGiorni(){
       '<span class="wd-l">'+L[i]+'</span><span class="wd-c">'+(s?ic('check'):d.getDate())+'</span></div>';
   }
   var min=(S.settings&&S.settings.streakMinDays)||3,manca=min-allenati;
-  var nota=manca<=0?'<span class="ok">Settimana valida per le settimane di fila</span>':
-    'Ancora '+manca+(manca===1?' allenamento':' allenamenti')+' perché la settimana conti';
+  var nota=manca<=0?'<span class="ok">Obiettivo settimanale raggiunto</span>':
+    'Ancora '+manca+(manca===1?' allenamento':' allenamenti')+' per l\u2019obiettivo settimanale';
   return _wGuscio('giorni','<div class="wg-b"><div class="wg-week">'+h+'</div><div class="wg-s wg-nota">'+nota+'</div></div>','','calendario',true);
 }
 // ── Peso corporeo: ultima pesata, variazione del mese, obiettivo, andamento; pesata di oggi senza cambiare pagina ──
@@ -411,13 +413,13 @@ function _wRecord(){
       '<div class="wg-bar'+(ok?' ok':'')+'" role="img" aria-label="'+o.pct+'% dell’obiettivo"><span style="width:'+o.pct+'%"></span></div></div>';}).join('')+'</div>';
   return _wGuscio('record',corpo,'','progressi',true);
 }
-// ── Riepilogo: settimane di fila (in evidenza), allenamenti della settimana e del mese ──
+// ── Riepilogo: settimane di fila con l'obiettivo settimanale (in evidenza), allenamenti della settimana e del mese ──
 function _wRiepilogo(){
   var sow=ymd(_lunedi()),mese=today().slice(0,7),st=streakCount();
   var nS=S.sessioni.filter(function(s){return s.data>=sow;}).length,nM=S.sessioni.filter(function(s){return s.data&&s.data.startsWith(mese);}).length;
   var t=function(cls,icn,v,l){return '<div class="wg-tile '+cls+'"><span class="wg-tile-ic" aria-hidden="true">'+ic(icn)+'</span><div class="wg-tile-v">'+v+'</div><div class="wg-tile-l">'+l+'</div></div>';};
   return _wGuscio('riepilogo','<div class="wg-tiles" role="group" aria-label="Riepilogo">'+
-    t('t-fl','flame',st,(st===1?'Settimana':'Settimane')+' di fila')+t('t-wk','cal',nS,'Questa settimana')+t('t-mo','chart',nM,'Questo mese')+'</div>','','frequenza',true);
+    t('t-fl','flame',st,(st===1?'Settimana':'Settimane')+' di fila con l\u2019obiettivo')+t('t-wk','cal',nS,'Questa settimana')+t('t-mo','chart',nM,'Questo mese')+'</div>','','frequenza',true);
 }
 // ── Strumenti: calcolatori, come pulsanti grandi affiancati ──
 function _wStrumenti(){

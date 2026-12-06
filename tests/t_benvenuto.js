@@ -35,20 +35,28 @@ for(const theme of ['dark','light'])for(const w of [390,320]){
   await pg.screenshot({path:__dirname+'/out/benvenuto-'+theme+'-'+w+'.png'});
   ok(await pg.evaluate(()=>{const r=document.getElementById('bv-salta').getBoundingClientRect();return r.top>=0&&r.height>=44;}),T+'"Salta" in alto, raggiungibile');
   if(w===390){
-    // 2. tre pagine: Continua / Indietro; le scelte restano tornando indietro; Inizia salva
+    // 2. quattro pagine: Continua / Indietro; le scelte restano tornando indietro; Inizia salva
     await pg.click('#bv-avanti');await pg.waitForTimeout(350);
-    ok(await pg.evaluate(()=>_bvN===1&&document.querySelector('.bv-pg.on').dataset.n==='1'&&document.querySelectorAll('.bv-dots i.on').length===1),T+'Continua: pagina Allenamento');
+    ok(await pg.evaluate(()=>_bvN===1&&document.querySelector('.bv-pg.on').dataset.n==='1'&&document.querySelector('.bv-pg.on .bv-t').textContent==='Il recupero'&&document.querySelectorAll('.bv-dots i').length===4&&document.querySelectorAll('.bv-dots i.on').length===1),T+'Continua: pagina "Il recupero" (4 pallini)');
     await pg.click('#bv-rest');await pg.waitForTimeout(400);
     ok(await pg.evaluate(()=>document.getElementById('tpick').classList.contains('open')),T+'il recupero si sceglie con le rotelle (sopra il benvenuto)');
     await pg.evaluate(()=>{_tpVai(document.getElementById('tp-m'),2,false);_tpVai(document.getElementById('tp-s'),0,false);});
     await pg.click('#tpick [data-tp="ok"]');await pg.waitForTimeout(300);
-    ok(await pg.evaluate(()=>document.querySelector('.bv-fsopt[data-fs="0"]').getAttribute('aria-checked')==='true'&&document.querySelector('.bv-esopt[data-es="1"]').getAttribute('aria-checked')==='true'),T+'di base: timer in alto, esercizi uno alla volta');
-    await pg.click('.bv-fsopt[data-fs="1"]');await pg.click('.bv-esopt[data-es="0"]');await pg.waitForTimeout(100);
-    ok(await pg.evaluate(()=>document.querySelectorAll('.bv-fsopt.on').length===1&&document.querySelectorAll('.bv-esopt.on').length===1),T+'una sola scelta per gruppo');
+    ok(await pg.evaluate(()=>document.querySelector('.bv-fsopt[data-fs="0"]').getAttribute('aria-checked')==='true'),T+'di base: timer in alto');
+    await pg.click('.bv-fsopt[data-fs="1"]');await pg.waitForTimeout(100);
+    ok(await pg.evaluate(()=>document.querySelectorAll('.bv-fsopt.on').length===1),T+'una sola scelta');
     await pg.click('#bv-avanti');await pg.waitForTimeout(350);
-    ok(await pg.evaluate(()=>document.getElementById('bv-avanti').textContent==='Crea la tua scheda'&&document.querySelector('.bv-opt[data-v="3"]').getAttribute('aria-checked')==='true'),T+'ultima pagina: 3 a settimana spuntato, pulsante "Crea la tua scheda"');
+    ok(await pg.evaluate(()=>_bvN===2&&document.querySelector('.bv-pg.on .bv-t').textContent==='Le serie'&&document.querySelector('.bv-spopt[data-sp="0"]').getAttribute('aria-checked')==='true'&&document.querySelector('.bv-esopt[data-es="1"]').getAttribute('aria-checked')==='true'),T+'pagina "Le serie": di base le segni tu, esercizi uno alla volta');
+    await pg.click('.bv-esopt[data-es="0"]');await pg.waitForTimeout(100);
+    ok(await pg.evaluate(()=>document.querySelectorAll('.bv-esopt.on').length===1&&document.querySelectorAll('.bv-spopt.on').length===1),T+'una sola scelta per gruppo');
+    ok(await pg.evaluate(()=>{const sc=document.querySelector('.bv-sc'),c=[...document.querySelectorAll('.bv-pg.on .bv-opt')].pop().getBoundingClientRect();return c.bottom<=sc.getBoundingClientRect().bottom;}),T+'"Le serie": tutte le scelte si vedono senza scorrere');
+    await pg.click('#bv-avanti');await pg.waitForTimeout(350);
+    ok(await pg.evaluate(()=>_bvN===3&&document.getElementById('bv-avanti').textContent==='Crea la tua scheda'&&document.querySelector('.bv-opt[data-v="3"]').getAttribute('aria-checked')==='true'),T+'ultima pagina: 3 a settimana spuntato, pulsante "Crea la tua scheda"');
     await pg.click('#bv-ind');await pg.waitForTimeout(350);
-    ok(await pg.evaluate(()=>_bvN===1&&minSecVal('bv-rest')===120&&document.querySelector('.bv-fsopt.on').dataset.fs==='1'),T+'Indietro: le scelte restano');
+    ok(await pg.evaluate(()=>_bvN===2&&document.querySelector('.bv-esopt.on').dataset.es==='0'),T+'Indietro: la scelta degli esercizi resta');
+    await pg.click('#bv-ind');await pg.waitForTimeout(350);
+    ok(await pg.evaluate(()=>_bvN===1&&minSecVal('bv-rest')===120&&document.querySelector('.bv-fsopt.on').dataset.fs==='1'),T+'Indietro: recupero e timer restano');
+    await pg.click('#bv-avanti');await pg.waitForTimeout(350);
     await pg.click('#bv-avanti');await pg.waitForTimeout(350);
     await pg.click('.bv-opt[data-v="4"]');
     ok(await pg.evaluate(()=>document.querySelectorAll('.bv-gopt[aria-checked="true"]').length===1&&document.querySelector('.bv-gopt.on').dataset.v==='4'),T+'una sola scelta spuntata (4)');
@@ -66,7 +74,7 @@ for(const theme of ['dark','light'])for(const w of [390,320]){
     ok(!(await visBv(pg)),T+'alla riapertura non ricompare');
   }else{
     // 3. Salta (anche da una pagina interna): valori di base
-    for(let n=0;n<3;n++){await pg.evaluate(n=>bvVai(n),n);await pg.waitForTimeout(350);
+    for(let n=0;n<4;n++){await pg.evaluate(n=>bvVai(n),n);await pg.waitForTimeout(350);
       ok(await pg.evaluate(()=>{const sc=document.querySelector('.bv-sc');return sc.scrollWidth<=sc.clientWidth;}),T+'pagina '+(n+1)+': niente fuori schermo di lato');}
     await pg.evaluate(()=>bvVai(1));await pg.waitForTimeout(300);
     await pg.click('#bv-salta');await pg.waitForTimeout(500);
@@ -103,7 +111,7 @@ for(const [nome,ua,os] of [['iPhone','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 li
   const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
   const stato=()=>pg.evaluate(()=>{const s=q=>{const e=document.querySelector(q);return !!e&&e.offsetParent!==null;};
     const sel=[...document.querySelectorAll('#benvenuto .bv-seg [role=tab]')].filter(t=>t.getAttribute('aria-selected')==='true').map(t=>t.dataset.os);
-    return {ios:s('#bv-pan-ios'),and:s('#bv-pan-and'),seg:s('#benvenuto .bv-seg'),sel:sel.join(','),h:s('#bv-pan-ios .bv-h')};});
+    return {ios:s('#bv-pan-ios'),and:s('#bv-pan-and'),seg:s('#benvenuto .bv-seg'),sel:sel.join(','),h:s('#bv-pan-ios .bv-avv')};});
   let v=await stato();
   ok(v.seg&&v.sel===os&&v.ios===(os==='ios')&&v.and===(os==='and')&&v.h===(os==='ios'),theme+' '+nome+': scelta iPhone/Android su '+(os==='ios'?'iPhone':'Android')+', solo quei passi');
   ok(await pg.evaluate(()=>{const sc=document.querySelector('.bv-sc');return sc.scrollWidth<=sc.clientWidth;}),theme+' '+nome+': niente fuori schermo di lato');

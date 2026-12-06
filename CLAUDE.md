@@ -18,6 +18,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Serie, drop e riscaldamento: l'app **non scrive mai valori al posto dell'utente**. I numeri in grigio (peso
   dell'ultima volta, ripetizioni previste) sono solo suggerimenti; una serie segnata senza scrivere nulla vale
   **0 kg e 0 ripetizioni** (`_zeroSeVuota`).
+- Testi: apostrofo tipografico (’) e virgolette “ ”, mai quelli dritti; contrasto almeno **4,5:1** in chiaro e in scuro (eccezioni volute:
+  giorni futuri del calendario, rosso di Elimina nello scuro = rosso Apple). Durate scritte con `fmtDur` ("45 s", "1:30", "2 min").
 - Impostazioni: nell'elenco delle categorie **solo i nomi**, nessun valore accanto (farebbe pensare che dentro ci sia
   solo quello).
 - Nuove opzioni: spesso l'utente le vuole **attivabili nelle Impostazioni**; le cose che cambiano la scheda
@@ -37,13 +39,13 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - `tests/esegui.sh` = giro completo (circa 15 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min).
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
-  pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli`, `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
   rovinato, numeri delle righe su una riga), `t_spunta` (spunta automatica, ultima volta da altri programmi), `t_audit` (correzioni v41 dal controllo in WebKit: kg
   cancellato resta vuoto, spunta tolta a mano che non torna da sola, "nuovo record" solo se batte un peso gia' fatto, "+kg" nel
-  riepilogo, timer dell'esercizio col suo recupero, backup cifrato rovinato sullo stesso telefono), `t_report` (correzioni v39: password e backup con memoria piena, Cancella tutti i
+  riepilogo, recupero dell'esercizio nella barra, backup cifrato rovinato sullo stesso telefono), `t_report` (correzioni v39: password e backup con memoria piena, Cancella tutti i
   dati che dice il vero, bozza non sovrascritta/salvata due volte, stesso giorno, obiettivo, massimale, CSV), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
@@ -57,6 +59,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     usare `S=null;load();...` oppure `_checkRecovery()`, non `pg.reload()` (tranne `t_sw`, che usa http);
   - non lanciare due giri di test insieme e non fotografare mentre girano: i tempi saltano;
   - dopo un trascinamento l'app ignora i tocchi per 0,7 s (`_sdBlockClick`): aspettare prima di toccare;
+  - Niente "W" sulle serie di lavoro e niente timer nella scheda dell'esercizio (v42): il riscaldamento si aggiunge da
+    "Aggiungi serie", il recupero sta solo nella barra in alto.
   - "Aggiungi serie" ora apre una scelta (Serie / Serie di riscaldamento); il recupero predefinito si
     sceglie con le rotelle (`msApri`), non con un `<select>`.
   - **WebKit (iPhone) e Chromium non sono uguali**: ridisegnando la pagina, il campo attivo tolto **non** manda `change`
@@ -77,7 +81,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - **Trasformazioni 3D** (rotelle) allargano gli elementi di qualche pixel: contenitori con `overflow-x:hidden`
   e contenuto piu' stretto, altrimenti si scorrono di lato.
 - **CSS**: i file `css/01…07` si caricano in ordine e **i successivi vincono**; una regola nuova puo' essere
-  annullata da una piu' avanti (es. `.ex-timer{gap}` in `07`). Misurare, non supporre.
+  annullata da una piu' avanti (es. in `07`). Misurare, non supporre.
   Gli interruttori (`.sw`) sono disegnati solo dal CSS (con `!important`): non colorarli da JS.
 - **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine di
   `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio).
@@ -114,9 +118,10 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `_bvOs`: iPhone = Safari, Condividi, Aggiungi alla schermata Home, con l'avviso che i dati di Safari non passano all'app;
   Android = menu del browser, Aggiungi a schermata Home/Installa app; scelta a due voci iPhone/Android `_bvOsScegli`, all'inizio
   quella del telefono, dal computer iPhone), senza Salta: "Ho capito" dopo 6 s (`BV_ATTESA`).
-  Poi tre pagine: come funziona (4 punti), In allenamento (recupero con le rotelle, timer in alto / a tutto schermo =
-  `fullscreenOnRest`, esercizi uno alla volta / tutti aperti = `esChiudibili`+`esChiudiAuto`), allenamenti a settimana
-  (`streakMinDays`). Solo domande comprensibili senza conoscere l'app; l'ultima apre la Scheda con "Nuovo giorno".
+  Poi quattro pagine (`BV_PAGINE`): come funziona (4 punti), Il recupero (tempo con le rotelle; timer in alto / a tutto
+  schermo = `fullscreenOnRest`), Le serie (le segni tu / si segnano da sole = `autoSpunta`; esercizi uno alla volta / tutti
+  aperti = `esChiudibili`+`esChiudiAuto`), La tua settimana (obiettivo settimanale = `streakMinDays`). Solo domande
+  comprensibili senza conoscere l'app; l'ultima apre la Scheda con "Nuovo giorno".
   Nella prima pagina "Hai gia' un backup? Ripristinalo" (`bvRipristina`): gli avvisi stanno sopra il benvenuto
   (`body.bv-on .mo`), a ripristino riuscito il benvenuto si chiude (`_bvChiudi`) e `benvenuto` si toglie.
 - `gymboard-backup` (solo sul telefono, non nei backup): `ultimo` (ora dell'ultimo backup), `imp` (impronta dei dati
@@ -126,6 +131,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Elenco in `HOME_WIDGET` (id, nome, titolo, icona; `off:true` = spento finche' non lo si aggiunge); ogni widget ha
   la sua funzione `_w<Nome>()` in `_W_DISEGNA` e il suo colore in `css/04-pagine.css` (`.wg-<id>`: `--wc` pieno,
   `--wt` per le scritte, piu' scuro nel chiaro). `homeWidgets()` unisce cio' che e' salvato con i widget nuovi.
+- Di base (solo chi non ha mai scelto): "Prossimo allenamento" per primo; spenti "Allenamenti della settimana", "Esercizio",
+  "Volume" e "Record". Chi ha gia' una Home salvata la tiene com'e' (si aggiungono solo i widget nuovi, in fondo).
 - Struttura: `section.wg` (si sposta) > `.wg-tr` (trema) > `.wg-rm` (−) + `.wg-in` (la scheda). Guscio comune `_wGuscio`.
 - Si modificano dal foglio `mo-home` (subito), da Impostazioni › Home (con Salva) o tenendo premuto un widget
   (`body.home-edit`: tremano, − li toglie, si trascinano, "Fine"/tocco fuori/cambio pagina per uscire).
@@ -164,6 +171,11 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   tema, stato del backup e promemoria sul server; restano `gymboard-push` e la chiave del backup (`ck`/`cs`/`cg`), cosi'
   i backup protetti si riaprono. Poi `_azzerato` (nessun `save()` riesce piu') e si ricarica: benvenuto come la prima volta.
 - Avvisi `confirmDel`: pulsante rosso per Elimina, Svuota, Ripristina, Esci, Conferma; gli altri (es. "Salva comunque") normali.
+  In grassetto solo "Annulla" (o l'unico pulsante, es. OK), come su iPhone.
+- Fogli con modifiche non salvate (Impostazioni, esercizio, giorno, cardio, circuito): chiusi col dito o toccando fuori chiedono
+  "Ignora modifiche" / "Continua a modificare" (`_moChiudiFuori`, `_moChiediIgnora`; la domanda sta sopra il foglio aperto,
+  classe `mo-su`). L'impronta dei campi si prende con `_moSegna(id)` subito dopo `openMo` (a campi gia' riempiti; i campi
+  di ricerca hanno `data-nomod`); un foglio nuovo con campi va segnato cosi'. "Annulla" chiude senza chiedere.
 - In allenamento il foglio esercizio mostra le serie **vere**; togliendone si tolgono prima quelle da fare, e per quelle
   fatte si chiede dicendo quali. Dopo un avviso (`askChoice`) `closeMo` azzera `es-sess-ei`: va rimesso prima di risalvare.
 - Lo stesso esercizio due volte in un allenamento: grafici (`_serieDi`) e storico (`esHistory`) usano quello con serie fatte.
@@ -171,6 +183,13 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   del browser); la pagina in cache cambia solo con un aggiornamento completo.
 
 ## Allenamento: apertura esercizi, ultimi carichi, obiettivo
+- Barra del recupero (`recupero.js`): ferma = una riga con il pulsante del tempo che partira' davvero (`_prossimoRec`:
+  riscaldamento, poi il recupero dell'esercizio o del superset) con la freccia (tocco = tempi rapidi, o rotelle con
+  `restBar:'minsec'`) e "Avvia"; in corso = tempo grande, −15/Pausa/+15, tempi, Salta, Schermo intero (sotto i 360 px con
+  le scritte, `_restStretta`); finito da solo = "Recupero finito" (`_restFinito`). Un tempo scelto nella barra vale anche per
+  i prossimi recuperi dello stesso tipo in quell'allenamento (`_applicaRec`; a fine allenamento "Da tenere nella scheda").
+- Scheda dell'esercizio in allenamento: "Ultima volta" su una riga di testo, "Minimo/Obiettivo raggiunto" in una pillola
+  piccola con (i), nota chiusa (pulsante "Nota" accanto ad "Aggiungi serie"); niente avvisi "Riscaldamento/Dropset finito".
 - Recupero (serie, drop, superset): una sola regola, `_recuperoDopo`/`_avviaRecuperoDopo`: parte quando il **giro** e'
   completo (stessa serie di lavoro fatta, drop compresi, in tutti gli esercizi del gruppo), dura il recupero piu' lungo.
   Il tempo scelto nella barra (`restPreset`) con un recupero in corso vale per quel recupero.
@@ -198,6 +217,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Pausa tra gli esercizi del circuito: interruttore `ci-pausa-on` (spento = nessuna pausa, `pausaEs:0`); acceso: menu
   `ci-ptipo` Uguale per tutti (con la durata) / Diversa per ognuno (`_ciPTipo`).
 - Test: `t_circuito`. Fogli che si chiudono trascinando verso il basso: `_initSheetPull` (test `t_fogli`).
+- Scheda: superset con la pillola "Superset con …" e, se i due esercizi sono uno sotto l'altro, una linea che li unisce
+  (`.ex-row.ss`); la nota su una riga sua, in grigio (`.row-nota`). Nel foglio esercizio il recupero parte da
+  "Come nelle impostazioni" (0) e non e' obbligatorio; "Aggiungi esercizio" in allenamento apre con le opzioni avanzate chiuse.
 - Esercizi **a corpo libero** (`corpoLibero:true`, interruttore nel foglio esercizio, copiato nella sessione): il peso e'
   solo quello aggiunto e facoltativo ("+kg", "+10 kg" in serie, ultima volta, Storico, record); niente avviso "Manca il peso".
 - Impostazioni: Salva dentro una categoria torna all'elenco; Salva dall'elenco chiude. Il "+" della Scheda chiede
@@ -214,11 +236,18 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   File `{gymboard:'backup-cifrato',v:1,kdf:{nome,giri,sale},iv,dati}` = AES-GCM della copia, chiave PBKDF2-SHA256.
   Sul telefono, in `gymboard-backup`, solo la chiave derivata (`ck`, `cs`, `cg`), mai la password; `noPw` = scelto di
   salvare senza password (non lo richiede). Ripristino: stesso telefono e stessa password = senza chiederla (se non si apre il file e' rovinato: "danneggiato", non
-  si chiede la password); altrimenti la chiede.
+  si chiede la password); altrimenti la chiede. Ripristinato su un telefono senza password: la chiave usata si tiene
+  (`ck`/`cs`/`cg`), cosi' i backup dopo restano protetti (non se prima si era scelto di salvare senza: `noPw`).
 - "Salva backup" (e la riga della Home, che ora salva subito) usa la **condivisione dell'iPhone** (`navigator.share` con il
   file: "Salva in File" › iCloud Drive); senza condivisione (computer) scarica. Safari rifiuta la condivisione se passa
   troppo tempo dal tocco: il file si prepara **in anticipo** (`_bkPreparaPoi`, all'apertura di Backup e con la riga in Home);
   se rifiutata comunque, avviso "Backup pronto" con Salva. Condivisione annullata = nessun backup segnato.
+
+## Progressi
+- Senza allenamenti salvati: un solo messaggio (`#prog-vuoto`, classe `p-vuoto` sulla pagina) al posto delle cinque
+  sezioni; resta il peso corporeo. Periodi del grafico dei carichi: 3 mesi, 6 mesi, Sempre (di base).
+- Frequenza: colonne = allenamenti; verde la settimana con almeno l'obiettivo di giorni diversi (come la serie della Home):
+  la spiegazione dice "in giorni diversi", il tocco su una colonna "3 allenamenti in 2 giorni".
 
 ## Righe di numeri
 - `.stats` / `.sum-stats` (Progressi, Peso, fine allenamento, Storico): ogni numero su una riga (`white-space:nowrap`);

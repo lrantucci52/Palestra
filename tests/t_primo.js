@@ -20,7 +20,7 @@ ok(await E(()=>/Nessun giorno/.test(document.getElementById('scheda-list').textC
 await E(()=>go('storico'));await W(300);
 ok(!(await vis('#storico-search'))&&!(await vis('#storico-filter-giorno'))&&await E(()=>document.getElementById('storico-sub').textContent===''),T+'Storico vuoto: niente ricerca, filtro e "0 allenamenti"');
 await E(()=>go('progressi'));await W(500);
-ok(!(await vis('#prog-sel'))&&await E(()=>/Ancora nessun esercizio/.test(document.getElementById('prog-empty').textContent)),T+'Progressi: niente menu "Esercizio" vuoto, solo il messaggio');
+ok(!(await vis('#prog-sel'))&&!(await vis('#pg-progressi .p-tabs'))&&await vis('#prog-vuoto')&&await vis('#prog-peso-link .row')&&await E(()=>/Ancora nessun allenamento/.test(document.getElementById('prog-vuoto').textContent)),T+'Progressi: un solo messaggio al posto delle cinque sezioni vuote (resta il peso corporeo)');
 // 2. il primo giorno e il primo esercizio li crea l'utente: poi tutto ricompare
 await E(()=>{go('scheda');openGiorno('');document.getElementById('g-nome').value='Gambe';saveGiorno();});await W(400);
 const gid=await E(()=>getScheda()[0]&&getScheda()[0].id);
@@ -29,7 +29,8 @@ ok(await E(()=>getScheda().length===1&&getScheda()[0].esercizi[0].nome==='Squat'
 await E(()=>{S.sessioni.push({id:'s1',schedaId:getScheda()[0].id,data:today(),durata:30,esercizi:[{esercizioId:getScheda()[0].esercizi[0].id,nome:'Squat',serie:[{peso:80,rep:'8',completata:true}]}]});save();go('storico');});await W(300);
 ok(await vis('#storico-search')&&await E(()=>document.getElementById('storico-sub').textContent==='1 allenamento'),T+'dopo il primo allenamento: Storico con ricerca e conteggio');
 await E(()=>go('progressi'));await W(500);
-ok(await vis('#prog-sel')&&await E(()=>document.getElementById('prog-empty').style.display==='none'),T+'Progressi: menu e grafico');
+ok(await vis('#prog-sel')&&await vis('#pg-progressi .p-tabs')&&!(await vis('#prog-vuoto'))&&await E(()=>document.getElementById('prog-empty').style.display==='none'),T+'Progressi: sezioni, menu e grafico');
+ok(await E(()=>[...document.querySelectorAll('#pnl-esercizi .vol-btn')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join(',')==='3 mesi,6 mesi,Sempre*'),T+'periodo in ordine crescente: 3 mesi, 6 mesi, Sempre (scelto di base)');
 await pg.screenshot({path:__dirname+'/out/primo-'+theme+'.png'});
 // 3. dati illeggibili: copia a parte, l'app riparte vuota senza errori
 await E(()=>{localStorage.setItem('gymboard-v1','{rotto');localStorage.removeItem('gymboard-v1-guasto');S=null;load();renderAll();save();});await W(1200);

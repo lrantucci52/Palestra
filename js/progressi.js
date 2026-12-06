@@ -18,6 +18,8 @@ function renderProgressi(){
         '<span class="row-main"><span class="row-t">Peso corporeo</span><span class="row-s">Andamento, obiettivo e pesate</span></span>'+
         (_lt?'<span class="row-val">'+fmtKg(_lt.kg)+' kg</span>':'')+'<span class="row-chev">'+ic('chev')+'</span></div></div>';
     }
+    // nessun allenamento salvato: un solo messaggio al posto delle cinque sezioni vuote (resta il peso corporeo)
+    var _pgP=document.getElementById('pg-progressi');if(_pgP)_pgP.classList.toggle('p-vuoto',!S.sessioni.length);
     // Lista unica esercizi da sessioni + scheda, deduplicata per nome
     var _seenNm={};
     var _uniqueEs=[];
@@ -211,25 +213,29 @@ function renderFrequenza(){
     var ws=new Date(now);ws.setDate(now.getDate()-(now.getDay()===0?6:now.getDay()-1)-w*7);
     var we=new Date(ws);we.setDate(ws.getDate()+6);
     var ws0=ymd(ws),we0=ymd(we);
-    var cnt=S.sessioni.filter(s=>s.data>=ws0&&s.data<=we0).length;
-    weeks.push({lbl:ws.getDate()+'/'+(ws.getMonth()+1),y:cnt});
+    var nel=S.sessioni.filter(s=>s.data>=ws0&&s.data<=we0);
+    // gg = giorni con un allenamento: per l'obiettivo settimanale due allenamenti nello stesso giorno contano uno (come nella Home)
+    weeks.push({lbl:ws.getDate()+'/'+(ws.getMonth()+1),y:nel.length,gg:new Set(nel.map(s=>s.data)).size});
   }
   var avg=(weeks.reduce((a,w)=>a+w.y,0)/weeks.length).toFixed(1);
-  var best=Math.max(...weeks.map(w=>w.y));
+  var best=Math.max(...weeks.map(w=>w.y)),_obG=(S.settings&&S.settings.streakMinDays)||3;
   el.innerHTML='<div class="stats mb"><div class="stat"><div class="stat-v">'+String(avg).replace('.',',')+'</div><div class="stat-l">A settimana, ultime 12</div></div>'+
     '<div class="stat"><div class="stat-v">'+best+'</div><div class="stat-l">Settimana migliore</div></div>'+
     '<div class="stat"><div class="stat-v">'+S.sessioni.length+'</div><div class="stat-l">Allenamenti in tutto</div></div></div>'+
     '<div class="card mb chart-card"><canvas id="freq-chart" aria-label="Allenamenti per settimana"></canvas></div>'+
-    '<div class="hint p-hint">Quanti allenamenti hai fatto ogni settimana, nelle ultime 12. In verde le settimane che contano per le settimane di fila: almeno '+((S.settings&&S.settings.streakMinDays)||3)+' allenamenti (si cambia in Impostazioni \u203A Allenamento).</div>';
+    // l'obiettivo conta i giorni: una colonna alta come l'obiettivo ma con due allenamenti nello stesso giorno resta grigia
+    '<div class="hint p-hint">Quanti allenamenti hai fatto ogni settimana, nelle ultime 12. In verde le settimane con l\u2019obiettivo settimanale raggiunto: '+(_obG===1?'1 allenamento':_obG+' allenamenti in giorni diversi')+' (si cambia in Impostazioni \u203A Allenamento).</div>';
   setTimeout(function(){
     var canvas=document.getElementById('freq-chart');if(!canvas)return;
     if(freqChart)freqChart.destroy();
     var _c=_ct(),_min=(S.settings&&S.settings.streakMinDays)||3;
     freqChart=new Chart(canvas,{
       type:'bar',
-      data:{labels:weeks.map(w=>w.lbl),datasets:[{data:weeks.map(w=>w.y),backgroundColor:weeks.map(w=>w.y>=_min?_c.gn:_c.fill),borderRadius:4,maxBarThickness:22}]},
+      data:{labels:weeks.map(w=>w.lbl),datasets:[{data:weeks.map(w=>w.y),backgroundColor:weeks.map(w=>w.gg>=_min?_c.gn:_c.fill),borderRadius:4,maxBarThickness:22}]},
       options:{responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.parsed.y+(c.parsed.y===1?' allenamento':' allenamenti');}}}},
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){
+          var w=weeks[c.dataIndex],y=c.parsed.y;
+          return y+(y===1?' allenamento':' allenamenti')+(w&&w.gg<y?' in '+w.gg+(w.gg===1?' giorno':' giorni'):'');}}}},
         scales:{x:{ticks:{color:_c.mu,font:{size:11},maxRotation:0,autoSkip:true,maxTicksLimit:6},grid:{display:false},border:{display:false}},y:{ticks:{color:_c.mu,font:{size:11},stepSize:1},grid:{color:_c.sep},border:{display:false},min:0}}
       }
     });

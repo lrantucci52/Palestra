@@ -25,6 +25,12 @@
 .ex-row .row-t{white-space:normal;}
 .ex-row .pills{margin-top:4px;}
 .ex-row .ob-wrap{display:block;margin-top:6px;max-width:260px;}
+/* nota dell'esercizio su una riga sua, in grigio (al massimo due righe) */
+.ex-row .row-nota{font-size:14px;line-height:1.3;color:var(--mu);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}
+/* superset di due esercizi uno sotto l'altro: una linea a sinistra li unisce */
+.ex-row.ss::after{content:'';position:absolute;left:6px;width:3px;background:var(--ind);pointer-events:none;}
+.ex-row.ss-giu::after{top:12px;bottom:0;border-radius:2px 2px 0 0;}
+.ex-row.ss-su::after{top:0;bottom:12px;border-radius:0 0 2px 2px;}
 .add-row{color:var(--or);gap:8px;min-height:48px;font-size:17px;}
 .add-row svg.i{width:17px;height:17px;stroke-width:2.4;}
 .date-tile{width:44px;height:44px;border-radius:10px;background:var(--fill2);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;line-height:1;}
@@ -46,9 +52,8 @@
 #pg-scheda .ph{align-items:center;}
 .p-tab{padding:0 6px;}
 /* Area di tocco minima ~44pt senza cambiare l'aspetto */
-.ext-btn,.rest-adj.sm,.set-w,.icon-btn,.peso-hist-del{position:relative;}
-.ext-btn::after,.rest-adj.sm::after,.set-w::after,.icon-btn::after,.fs-close::after,.peso-hist-del::after{content:'';position:absolute;inset:-5px;}
-.ex-timer{gap:10px;}
+.rest-adj.sm,.set-w,.icon-btn,.peso-hist-del{position:relative;}
+.rest-adj.sm::after,.set-w::after,.icon-btn::after,.fs-close::after,.peso-hist-del::after{content:'';position:absolute;inset:-5px;}
 /* Riordino nella Scheda */
 .ex-row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 .grip{color:var(--tx3);display:flex;align-self:center;flex-shrink:0;margin-right:-4px;}
@@ -61,8 +66,9 @@
 .alert-a.stacked{grid-template-columns:1fr;}
 .alert-a.stacked button+button{border-left:none;border-top:.5px solid var(--sep);}
 .alert-a button.cancel{font-weight:600;}
+/* avvisi: in grassetto solo Annulla (o l'unico pulsante, es. OK), come su iPhone */
+.alert-a button:only-child{font-weight:600;}
 .alert-a.stacked button{border-left:none!important;}
-.fsel.ph{color:var(--tx3);}
 .fsel.err,.fi.err{box-shadow:0 0 0 2px var(--rd)!important;}
 .ps-num{width:64px;text-align:center;font-family:var(--font-num);font-variant-numeric:tabular-nums;}
 .per-serie-row{min-height:48px;}
@@ -218,7 +224,6 @@
 .ci-es-t{display:flex;align-items:baseline;gap:8px;margin:6px 2px 6px;min-width:0;}
 .ci-es-n{font-size:15px;font-weight:600;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ci-es-p{flex-shrink:0;font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums;}
-.ex-card.circ .set-w:not(.ci-play){visibility:hidden;}
 .ci-play{color:var(--or);font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;}
 .ci-play svg.i{width:15px;height:15px;margin-left:2px;}
 .ci-play.run{background:var(--or);color:var(--or-tx);}
@@ -296,7 +301,7 @@ body.bv-on{overflow:hidden;}
 .bv-hc{text-align:center;margin:0 10px 26px;}
 .bv-lb{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.02em;margin:0 14px 7px;}
 .bv-fsopt .cell-t,.bv-fsopt .cell-s,.bv-esopt .cell-t,.bv-esopt .cell-s,.bv-spopt .cell-t,.bv-spopt .cell-s{display:block;}
-.bv-lb+.cells+.bv-lb{margin-top:24px;}
+.bv-lb+.cells+.bv-lb,.bv-s+.cells+.bv-lb{margin-top:24px;}
 /* Benvenuto, pagina "Installa" (solo nel browser): non si salta, si legge */
 .bv.inst .bv-top,.bv.inst .bv-dots,.bv.inst .bv-ind,.bv.inst .bv-nota{visibility:hidden;}
 .bv-imp{display:table;margin:0 auto 14px;padding:5px 12px;border-radius:999px;background:var(--or-fill);color:var(--or-tx);
@@ -312,6 +317,11 @@ body.bv-on{overflow:hidden;}
 .bv-sti{flex-shrink:0;color:var(--or);display:flex;}
 .bv-sti svg.i{width:24px;height:24px;}
 .bv-bt .btn-lg:disabled{opacity:.45;}
+/* pagina Installa: l'avviso sui dati di Safari, l'informazione piu' importante, in un riquadro ben visibile */
+.bv-avv{display:flex;align-items:flex-start;gap:10px;margin:2px 0 14px;padding:12px 14px;border-radius:12px;background:var(--or-soft);
+  color:var(--tx);font-size:15px;line-height:1.38;text-align:left;}
+.bv-avv svg.i{flex-shrink:0;width:20px;height:20px;color:var(--or);margin-top:0;}
+.bv-avv b{font-weight:600;}
 @media (max-width:340px){.bv-inst .bv-t{font-size:23px;}.bv-inst .bv-s{font-size:15px;margin-bottom:16px;}.bv-imp{margin-bottom:10px;}
   .bv-st{min-height:46px;padding:7px 12px;font-size:15px;}.bv-st+.bv-st::before{left:46px;}}
 /* passi per iPhone o per Android: si sceglie con il controllo a due voci (all'inizio quello del telefono; dal computer iPhone) */

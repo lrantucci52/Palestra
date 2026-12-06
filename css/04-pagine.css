@@ -9,6 +9,10 @@
 .p-tab.on{background:var(--c3);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.25);}
 [data-theme="light"] .p-tab.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);}
 .p-pnl{display:none;}.p-pnl.on{display:block;}
+/* nessun allenamento salvato: un solo messaggio al posto delle sezioni vuote */
+#prog-vuoto{display:none;}
+#pg-progressi.p-vuoto #prog-vuoto{display:block;}
+#pg-progressi.p-vuoto .p-tabs,#pg-progressi.p-vuoto .p-pnl{display:none;}
 .vol-toggle{display:flex;background:var(--fill2);border-radius:9px;padding:2px;margin-bottom:12px;}
 .vol-btn{flex:1;height:30px;border:none;border-radius:7px;background:none;color:var(--tx);font-size:13px;font-weight:500;cursor:pointer;}
 .vol-btn.on{background:var(--c3);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.25);}
@@ -30,6 +34,7 @@
 .esdb-tag button,.presadb-tag button{width:22px;height:22px;border-radius:50%;border:none;background:var(--fill);color:var(--mu);
   cursor:pointer;font-size:11px;line-height:1;display:inline-flex;align-items:center;justify-content:center;}
 .esdb-count{font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums;}
+[data-theme="light"] .esdb-count{color:#5F5F64;}   /* sul fondo grigio dell'etichetta: almeno 4,5:1 */
 .esdb-empty{font-size:15px;color:var(--mu);margin-top:6px;}
 .esdb-opt,.esdb-opt-add{padding:12px 14px;font-size:17px;cursor:pointer;color:var(--tx);border-bottom:.5px solid var(--sep);}
 .esdb-opt:last-child{border-bottom:none;}
@@ -91,7 +96,8 @@
   .rest-num{font-size:30px;min-width:0;}
   .rest-toggle-btn{min-width:80px;padding:0 12px;}
   .rest-adj{min-width:40px;height:40px;}
-  .set-hdr,.set-row-swipe,.drop-row{grid-template-columns:28px 1fr 1fr 32px 44px;gap:6px;}
+  .set-hdr,.set-row-swipe,.drop-row,.wu-row{grid-template-columns:28px 1fr 1fr 44px;gap:6px;}
+  .ex-card.circ .set-row-swipe{grid-template-columns:28px 1fr 1fr 32px 44px;}
   .set-hdr{font-size:10px;letter-spacing:0;}
   .p-tab{font-size:12px;padding:0 3px;}
   .stat{padding:0 10px;}
@@ -133,7 +139,7 @@
 .wg-volume{--wc:#5E5CE6;--wt:#8E8CFF;}
 .wg-strumenti{--wc:#8E8E93;--wt:#AEAEB2;}
 [data-theme="light"] .wg-settimana{--wc:#FF9500;--wt:#C93400;}
-[data-theme="light"] .wg-giorni{--wc:#34C759;--wt:#248A3D;}
+[data-theme="light"] .wg-giorni{--wc:#34C759;--wt:#1F7A35;}
 [data-theme="light"] .wg-peso{--wc:#AF52DE;--wt:#8944AB;}
 [data-theme="light"] .wg-ultimo{--wc:#30B0C7;--wt:#0071A4;}
 [data-theme="light"] .wg-record{--wc:#F2B200;--wt:#8F5E00;}
@@ -305,6 +311,7 @@
 .home-bk{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:-6px 0 14px;padding:9px 14px;border:none;border-radius:14px;
   background:var(--fill2);color:var(--mu);font:inherit;font-size:15px;letter-spacing:-.01em;line-height:1.3;text-align:left;cursor:pointer;
   -webkit-tap-highlight-color:transparent;transition:opacity .15s;}
+[data-theme="light"] .home-bk{color:#5F5F64;}   /* sul fondo grigio: almeno 4,5:1 */
 .home-bk:active{opacity:.6;}
 .home-bk:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
 .hb-ic{display:flex;flex-shrink:0;color:var(--or);}
@@ -379,20 +386,24 @@
 .nav-back svg.i{width:24px;height:24px;stroke-width:2.3;}
 .nav-back:active{opacity:.45;}
 .peso-chart{position:relative;height:170px;margin-top:12px;}
-/* schermi stretti: barra del recupero e timer dell'esercizio stanno nella riga con ogni scritta (anche "Reimposta") */
+/* schermi stretti: barra del recupero in corso su una riga con ogni scritta (anche "Riprendi"); i comandi piccoli
+   si toccano comunque su 44 punti; toccando il tempo, sotto i tempi veloci (o le rotelle), poi Salta e Schermo intero */
 @media(max-width:360px){
   .rest-main{gap:8px;}
   .rest-num{font-size:28px;}
   .rest-actions{gap:6px;}
   .rest-adj{min-width:36px;padding:0 6px;font-size:15px;}
+  .rest-adj:not(.sm)::after,.rest-toggle-btn::after{content:'';position:absolute;inset:-2px -3px;}
   .rest-toggle-btn{min-width:0;padding:0 12px;font-size:15px;}
-  #pg-session .ex-timer{gap:6px;padding-left:10px;}
-  .ex-timer .ext-ic{display:none;}
-  .ext-num{min-width:40px;font-size:16px;}
-  .ext-btn{min-width:34px;padding:0 7px;}
-  .ext-btn.main{min-width:0;padding:0 9px;}
-  .ext-btn,.ext-num{flex-shrink:0;}
-  .ext-track{min-width:0;}
+  /* ferma: "Recupero finito" intero anche a 320 px */
+  .rest-mini{gap:6px;}
+  .rest-t{padding:0 8px 0 11px;}
+  .rest-go{padding:0 13px;}
+  /* in corso, aperta: tempi veloci su tutta la riga; sotto "Salta" e "Schermo intero" con la scritta, larghi uguali */
+  .rest-bar.stretta .rest-row2{flex-wrap:wrap;row-gap:10px;}
+  .rest-bar.stretta .rest-row2 .rest-presets,.rest-bar.stretta .rest-row2 .rest-ms{flex:1 1 100%;}
+  .rest-bar.stretta .rest-row2 .rest-adj.sm{flex:1;width:auto;gap:6px;font-size:15px;}
+  .rest-bar.stretta .rest-row2 .rest-tx{display:inline;}
 }
 
 /* Peso: periodo del confronto in una riga (menu), come nelle Impostazioni dell'iPhone */

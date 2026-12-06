@@ -129,7 +129,7 @@ function openSettings(pnl){
   var _verEl=document.getElementById('app-version');
   if(_verEl){var _vs=document.querySelector('script[src*="js/avvio.js"]'),_vm=_vs&&/[?&]v=(\d+)/.exec(_vs.getAttribute('src'));_verEl.textContent=_vm?'GymBoard, versione '+_vm[1]:'';}
   setPnl(pnl||'');
-  openMo('mo-settings');
+  openMo('mo-settings');_moSegna('mo-settings');
 }
 function previewVolume(inp){
   var v=+inp.value;
@@ -686,8 +686,9 @@ function _bkApriCifrato(f){
   try{sale=_unb64(f.kdf.sale);_unb64(f.iv);_unb64(f.dati);}catch(e){ping('Questo backup \u00e8 danneggiato: i dati restano com\u2019erano','err');return;}
   var giri=Math.min(5e6,Math.max(1000,+f.kdf.giri||BK_GIRI)),b=_bkLeggi();
   var conPw=function(pw){
-    return _bkDeriva(pw,sale,giri).then(function(raw){return _bkDecifra(f,raw);})
-      .then(function(d){setTimeout(function(){_bkRipristina(d);},300);return true;},function(){return false;});
+    var chiave=null;
+    return _bkDeriva(pw,sale,giri).then(function(raw){chiave={ck:_b64(raw),cs:f.kdf.sale,cg:giri};return _bkDecifra(f,raw);})
+      .then(function(d){setTimeout(function(){_bkRipristina(d,chiave);},300);return true;},function(){return false;});
   };
   // stesso telefono e stessa password: si apre senza chiederla. Stesso sale (nuovo a ogni password scelta) = la chiave
   // e' proprio quella del file: se non si apre, il file e' rovinato (chiedere la password direbbe "Password sbagliata")
@@ -719,7 +720,8 @@ function _bkPulisci(data){
   });
   return {programmi:progs,programmaAttivoId:attivo,sessioni:sess,scartati:sc};
 }
-function _bkRipristina(data){
+// chiave = {ck,cs,cg} del backup protetto appena aperto con la password (vedi _bkApriCifrato), altrimenti nulla
+function _bkRipristina(data,chiave){
     var _v=data&&typeof data==='object'&&(Array.isArray(data.scheda)||Array.isArray(data.programmi));
     if(!_v){ping('Questo file non \u00e8 un backup di GymBoard','err');return;}
     // il file si controlla e si pulisce prima di chiedere: i numeri detti sono quelli che verranno ripristinati
@@ -761,6 +763,9 @@ function _bkRipristina(data){
           renderAll();
         }catch(e){console.error('dopo il ripristino:',e);}
         if(!_keep.length)_bkImportato();   // backup completo: questi dati sono gia' salvati nel file
+        // backup protetto aperto con la password su un telefono senza password: la si tiene per i prossimi backup
+        // (solo la chiave, mai la password; non se su questo telefono si e' scelto di salvare senza password)
+        if(chiave){var bk=_bkLeggi();if(!(bk.ck&&bk.cs)&&!bk.noPw){bk.ck=chiave.ck;bk.cs=chiave.cs;bk.cg=chiave.cg;if(_bkScrivi(bk)){_bkPronto=null;_bkPwUI();}}}
         closeMo();
         var fb=document.getElementById('import-feedback');
         if(fb){fb.textContent='Ripristinati '+conta;fb.style.display='block';}
@@ -778,7 +783,7 @@ function renderEsDb(){
   var filtered=q?db.filter(function(n){return n.toLowerCase().indexOf(q)>=0;}):db;
   if(!filtered.length){
     list.innerHTML='';
-    if(emp){emp.style.display='';emp.textContent=q&&db.length?'Nessun risultato per "'+q+'"':'Ancora nessun esercizio salvato.';}
+    if(emp){emp.style.display='';emp.textContent=q&&db.length?'Nessun risultato per \u201C'+q+'\u201D':'Ancora nessun esercizio salvato.';}
     return;
   }
   if(emp)emp.style.display='none';
@@ -809,7 +814,7 @@ function addEsDbManual(){
 }
 function clearEsDb(){
   if(!(S.esDb&&S.esDb.length))return ping('L’elenco è già vuoto','err');
-  confirmDel('Svuotare l\u2019elenco?','Tutti i '+S.esDb.length+' esercizi salvati escono dall\u2019elenco. Scheda e storico restano come sono.',function(){
+  confirmDel('Svuotare l\u2019elenco?',(S.esDb.length===1?'L\u2019esercizio salvato esce':'Tutti i '+S.esDb.length+' esercizi salvati escono')+' dall\u2019elenco. Scheda e storico restano come sono.',function(){
     // i nomi svuotati non vengono reinseriti in automatico alla riapertura (lo storico resta)
     if(!S.esDbHidden)S.esDbHidden=[];
     S.esDb.forEach(function(n){var k=n.toLowerCase().trim();if(S.esDbHidden.indexOf(k)<0)S.esDbHidden.push(k);});
@@ -829,7 +834,7 @@ function renderPresaDb(){
   var filtered=q?db.filter(function(n){return n.toLowerCase().indexOf(q)>=0;}):db;
   if(!filtered.length){
     list.innerHTML='';
-    if(emp){emp.style.display='';emp.textContent=q&&db.length?'Nessun risultato per "'+q+'"':'Nessuna presa salvata ancora.';}
+    if(emp){emp.style.display='';emp.textContent=q&&db.length?'Nessun risultato per \u201C'+q+'\u201D':'Nessuna presa salvata ancora.';}
     return;
   }
   if(emp)emp.style.display='none';
@@ -844,7 +849,7 @@ function delPresaDb(nome){
 }
 function clearPresaDb(){
   if(!(S.presaDb&&S.presaDb.length))return ping('L’elenco è già vuoto','err');
-  confirmDel('Svuotare l\u2019elenco delle prese?','Tutte le '+S.presaDb.length+' prese salvate escono dall\u2019elenco. Scheda e storico restano come sono.',function(){
+  confirmDel('Svuotare l\u2019elenco delle prese?',(S.presaDb.length===1?'La presa salvata esce':'Tutte le '+S.presaDb.length+' prese salvate escono')+' dall\u2019elenco. Scheda e storico restano come sono.',function(){
     S.presaDb=[];_tempPresaDb=[];
     save();openMo('mo-settings');renderPresaDb();ping('Elenco svuotato');
   },'Svuota');
@@ -930,13 +935,13 @@ function installPWA(){
 // BENVENUTO — solo alla prima apertura (S.settings.benvenuto, messo da load() quando non c'e' nessun dato).
 // Prima di tutto, solo se aperta dal browser (non dall'icona sulla Home): come installarla (passi per iPhone o
 // Android, scelti con un controllo a due voci: all'inizio quello del telefono, dal computer iPhone). Non si salta: "Ho capito"
-// si attiva dopo 6 secondi (BV_ATTESA). Poi pagina 0: come funziona; 1: in allenamento (recupero, timer in alto o a tutto schermo, esercizi uno alla volta
-// o tutti aperti); 2: allenamenti a settimana.
+// si attiva dopo 6 secondi (BV_ATTESA). Poi pagina 0: come funziona; 1: il recupero (tempo, timer in alto o a tutto schermo);
+// 2: le serie (spunta a mano o da sola, esercizi uno alla volta o tutti aperti); 3: la tua settimana (obiettivo settimanale).
 // Solo domande a cui si risponde senza conoscere l'app: il resto ha gia' valori di base sensati (Impostazioni).
 // "Salta" (in alto, in ogni pagina) chiude subito: tiene le scelte gia' fatte nelle pagine viste, il resto resta di base
 // (i campi partono dai valori di base); "Crea la tua scheda" (ultima pagina) salva e apre il foglio del primo giorno.
 // ══════════════════════════════════════════
-var _bvN=0,_bvG=3,_bvFsOn=false,_bvSpOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=3,BV_ATTESA=6;
+var _bvN=0,_bvG=3,_bvFsOn=false,_bvSpOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=4,BV_ATTESA=6;
 // app aperta dall'icona della schermata Home (iPhone: navigator.standalone; altri: display-mode)
 function _bvInstallata(){try{return window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;}catch(e){return false;}}
 // sistema del telefono, per i passi dell'installazione: 'ios', 'and' (Android) o '' (computer: si parte da iPhone)

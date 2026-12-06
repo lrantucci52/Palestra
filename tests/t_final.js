@@ -26,16 +26,16 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   ok(await E(()=>document.getElementById('benvenuto').hidden&&S.settings.restTimer===90),'Salta: chiusa, valori di base');
   // da qui: una scheda di tre giorni, come se l'avesse creata l'utente
   await E(s=>{getScheda().push(...s);migrateEsDb();save();renderAll();},require('./scheda_prova').SCHEDA);   // (esercizi anche nell'elenco salvato, come creandoli)await W(300);
-  ok(await E(()=>document.querySelectorAll('.wg-settimana .wk-row').length===3&&document.querySelector('.wg-settimana .wg-sub').textContent==='Da fare'),'Home: widget Allenamenti, "Da fare" con i 3 allenamenti');
-  ok(await E(()=>document.querySelectorAll('.wg-settimana .wk-row.fatto').length===0),'Home: nessun allenamento ancora fatto questa settimana');
+  ok(await E(()=>document.querySelector('#home-widgets .wg').dataset.w==='prossimo'&&document.querySelector('.wg-prossimo .wg-un-t').textContent===getScheda()[0].nome&&!!document.querySelector('.wg-prossimo .wg-go')),'Home: per primo "Prossimo allenamento", con il primo giorno e il grande Inizia');
+  ok(await E(()=>!document.querySelector('.wg-settimana')&&document.querySelectorAll('.wg-giorni .wd.on').length===0),'Home: "Allenamenti" spento di base; nessun allenamento ancora fatto questa settimana');
   ok(await E(()=>document.documentElement.getAttribute('data-theme')==='dark'&&localStorage.getItem('gymboard-theme')===null),'tema automatico di default: iPhone scuro -> app scura');
   await pg.emulateMedia({colorScheme:'light'});await W(150);
   ok(await E(()=>document.documentElement.getAttribute('data-theme')==='light'),'tema automatico: l\'iPhone passa al chiaro -> l\'app lo segue');
   await pg.emulateMedia({colorScheme:'dark'});await W(150);
 
   // ── 2. Allenamento ──
-  await pg.click('.wg-settimana .wk-row');await W(300);
-  ok(await E(()=>!!_sess&&document.getElementById('pg-session').classList.contains('on')),'allenamento avviato dal pulsante principale');
+  await pg.click('.wg-prossimo .wg-go');await W(300);
+  ok(await E(()=>!!_sess&&_sess.schedaId===getScheda()[0].id&&document.getElementById('pg-session').classList.contains('on')),'allenamento avviato dal pulsante principale (Inizia)');
   ok(await E(()=>localStorage.getItem('gymboard-active')!==null),'salvataggio automatico attivo');
   await pg.fill('#set-row-0-0 .set-inp >> nth=0','60');await pg.fill('#set-row-0-0 .set-inp >> nth=1','8');
   await pg.click('#set-row-0-0 .set-chk');await W(300);
@@ -57,9 +57,10 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   await pg.click('#choice-acts button >> nth=0');await W(300);
   ok(await E(()=>_sess.esercizi[0].serie[3].completata),'avviso: "Segna come fatta" segna la serie');
   await E(()=>{toggleSet(0,3,true);restSkip();});await W(150);
-  // warmup W, aggiungi serie
-  await pg.click('#wb-0-1');await W(100);
-  ok(await E(()=>_sess.esercizi[0].serie[1].warmup===true&&document.getElementById('set-row-0-1').classList.contains('wu')),'serie 2 segnata come riscaldamento (W)');
+  // serie di riscaldamento (Aggiungi serie › Serie di riscaldamento: niente piu' "W" nelle serie di lavoro), aggiungi serie
+  ok(await E(()=>!document.querySelector('#sess-es-0 .set-w')&&!document.querySelector('#sess-es-0 [id^="wb-"]')),'serie di lavoro senza il pulsante W');
+  await pg.click('#sess-es-0 [data-a="add-set"]');await W(250);await pg.click('#choice-acts button >> text=/^Serie di riscaldamento$/');await W(250);
+  ok(await E(()=>(_sess.esercizi[0].warmupSerie||[]).length===1&&!!document.getElementById('wu-row-0-0')&&_sess.esercizi[0].serie.length===4),'serie di riscaldamento aggiunta sopra le serie di lavoro');
   await pg.click('#sess-es-0 [data-a="add-set"]');await W(250);await pg.click('#choice-acts button >> text=/^Serie$/');await W(250);
   ok(await E(()=>_sess.esercizi[0].serie.length===5),'aggiungi serie');
   // modifica esercizio in sessione: dropset + riscaldamento + contrazione
@@ -71,7 +72,7 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   // aggiungi esercizio al volo
   await E(()=>openFlyExercise());await W(200);
   await pg.fill('#es-nome','Croci ai cavi');await pg.fill('#es-serie','2');
-  ok(await pg.inputValue('#es-recupero')==='','esercizio al volo: recupero su "Seleziona"');
+  ok(await pg.inputValue('#es-recupero')==='0'&&await E(()=>document.getElementById('es-adv-section').style.display==='none'),'esercizio al volo: recupero "Come nelle impostazioni", opzioni avanzate chiuse');
   await pg.selectOption('#es-recupero','45');
   await pg.click('#mo-esercizio .sh-r');await W(400);
   ok(await E(()=>_sess.esercizi[_sess.esercizi.length-1].nome==='Croci ai cavi'&&_sess.esercizi[_sess.esercizi.length-1].serie.length===2),'esercizio aggiunto al volo');
@@ -114,8 +115,8 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
 
   // ── 3. Home dopo l'allenamento (cache ordinamento) ──
   await E(()=>go('home'));await W(200);
-  ok(await E(()=>document.querySelector('.wg-settimana .wk-row.fatto .ok')!==null),'Home: giorno fatto questa settimana segnato');
-  ok(await E(()=>document.querySelector('.wg-riepilogo .t-wk .wg-tile-v').textContent==='1'&&document.querySelectorAll('.wg-settimana .wk-row:not(.fatto)').length===2),'Home: 1 allenamento questa settimana');
+  ok(await E(()=>document.querySelectorAll('.wg-giorni .wd.on').length===1&&!!document.querySelector('.wg-giorni .wd.oggi.on')),'Home: giorno fatto questa settimana segnato');
+  ok(await E(()=>document.querySelector('.wg-riepilogo .t-wk .wg-tile-v').textContent==='1'&&document.querySelector('.wg-prossimo .wg-un-t').textContent===getScheda()[1].nome),'Home: 1 allenamento questa settimana, il prossimo e\' il secondo giorno');
 
   // ── 4. Scheda ──
   await E(()=>go('scheda'));await W(200);
@@ -150,11 +151,12 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   await pg.click('#undo-bar .undo-btn');await W(300);
   ok(await E(()=>getScheda()[0].esercizi.length===5),'annulla eliminazione');
 
-  // recupero obbligatorio per i nuovi esercizi
+  // recupero dei nuovi esercizi: di base "Come nelle impostazioni", si salva senza sceglierlo
   await E(()=>openEsercizio(getScheda()[0].id,''));await W(250);
-  ok(await pg.inputValue('#es-recupero')==='','nuovo esercizio: recupero su "Seleziona"');
-  await pg.fill('#es-nome','Dip');await pg.click('#mo-esercizio .sh-r');await W(300);
-  ok(await E(()=>document.getElementById('mo-esercizio').classList.contains('open')&&!getScheda()[0].esercizi.some(e=>e.nome==='Dip')),'senza recupero non salva');
+  ok(await pg.inputValue('#es-recupero')==='0'&&await E(()=>[...document.getElementById('es-recupero').options].map(o=>o.textContent).join('|'))==='Come nelle impostazioni|30 s|45 s|1 min|1:30|2 min|3 min|4 min','nuovo esercizio: recupero "Come nelle impostazioni", tempi scritti come altrove');
+  await pg.fill('#es-nome','Dip');await pg.click('#mo-esercizio .sh-r');await W(400);
+  ok(await E(()=>!document.getElementById('mo-esercizio').classList.contains('open')&&getScheda()[0].esercizi.some(e=>e.nome==='Dip'&&!e.recupero)),'senza toccare il recupero si salva (come nelle impostazioni)');
+  await E(()=>{const g=getScheda()[0];openEsercizio(g.id,g.esercizi.find(e=>e.nome==='Dip').id);});await W(250);
   await pg.selectOption('#es-recupero','60');await pg.click('#mo-esercizio .sh-r');await W(400);
   ok(await E(()=>getScheda()[0].esercizi.some(e=>e.nome==='Dip'&&e.recupero===60)),'con il recupero scelto salva');
   await E(()=>{const g=getScheda()[0];openEsercizio(g.id,g.esercizi.find(e=>e.nome==='Panca Inclinata').id);});await W(200);
@@ -258,7 +260,7 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   ok(await E(()=>_exTimers[0]&&_exTimers[0].running),'riordino in allenamento: recupero partito sul primo esercizio');
   await E(()=>{_dragState={originalEi:0,currentEi:2,card:document.getElementById('sess-es-0'),ghost:null};_endDrag();_dragState=null;});await W(1200);
   ok(await E(()=>_exTimers[2]&&_exTimers[2].running&&!_exTimers[0]&&_activeExTimerKey===2),'il recupero segue l\'esercizio spostato (posizione 3)');
-  ok(await E(()=>document.getElementById('ex-timer-2').classList.contains('run')&&!document.getElementById('ex-timer-0').classList.contains('run')),'il timer si vede sulla scheda giusta');
+  ok(await E(()=>!document.querySelector('.ex-timer')&&document.getElementById('rest-bar').classList.contains('running')),'nessun timer dentro gli esercizi: il recupero si vede nella barra in alto');
   ok(await E(()=>document.querySelector('#sess-es-2 .ex-title').textContent.indexOf(_sess.esercizi[2].nome)>=0&&_sess.esercizi[2].serie[0].completata),'esercizio e serie fatta spostati insieme');
   await E(()=>restSkip());await W(100);
   // Invio: segna la prossima serie da fare (non toglie la spunta alla prima)

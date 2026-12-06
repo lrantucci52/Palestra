@@ -76,6 +76,8 @@
 .undo-fill{height:2px;background:var(--or);width:100%;}
 /* Avviso di conferma (alert iOS) */
 .mo-alert{align-items:center!important;}
+/* domanda sopra un foglio che resta aperto (es. "Ignorare le modifiche?") */
+.mo.mo-su{z-index:1260;}
 .alert{width:270px;max-width:86vw;background:var(--c2);border-radius:14px;overflow:hidden;text-align:center;
   transform:scale(1.08);opacity:0;transition:transform .2s,opacity .2s;}
 [data-theme="light"] .alert{background:rgba(242,242,247,.98);}
@@ -85,7 +87,7 @@
 .alert-m{font-size:13px;color:var(--tx);margin-top:4px;line-height:1.38;}
 .alert-a{display:grid;grid-template-columns:1fr 1fr;border-top:.5px solid var(--sep);}
 .alert-a button{min-height:44px;border:none;background:none;color:var(--or);font-size:17px;cursor:pointer;}
-.alert-a button+button{border-left:.5px solid var(--sep);font-weight:600;}
+.alert-a button+button{border-left:.5px solid var(--sep);}
 .alert-a button.destructive{color:var(--rd);}
 .alert-a button:active{background:var(--fill2);}
 /* Risultati calcolatori */

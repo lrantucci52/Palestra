@@ -29,7 +29,7 @@ const DATA={settings:{restTimer:90},programmaAttivoId:'p1',
  const E=(f,a)=>pg.evaluate(f,a),W=ms=>pg.waitForTimeout(ms);
  await E(()=>startSession('gA'));await W(300);
  const card=i=>E(i=>{const c=document.querySelectorAll('.ex-card')[i];return {ult:[...c.querySelectorAll('.ultima-c')].map(x=>x.textContent).join(' | '),
-   inc:(c.querySelector('.can-inc b')||{}).textContent||'',rec:(c.querySelector('.ex-sub').textContent.match(/Record [\d,]+ kg/)||[''])[0],
+   inc:(c.querySelector('.can-inc b, .ci-pill')||{}).textContent||'',rec:(c.querySelector('.ex-sub').textContent.match(/Record [\d,]+ kg/)||[''])[0],
    ph:[...c.querySelectorAll('.set-row-swipe input[type=number]')].map(x=>x.placeholder).join(','),
    rep:(()=>{const r=c.querySelector('.set-row-swipe input[type=text]');return r.getAttribute('inputmode')+'/'+r.getAttribute('pattern');})()};},i);
  // programma esistente: come prima
@@ -45,7 +45,7 @@ const DATA={settings:{restTimer:90},programmaAttivoId:'p1',
  ok((await card(3)).inc==='Obiettivo raggiunto','a corpo libero 3×8 fatto 8, 8, 8: "Obiettivo raggiunto"');
  ok((await card(4)).inc==='','obiettivo non numerico ("max"): non si valuta');
  ok((await card(5)).inc==='','8, 6, 8 (manca una serie centrale): niente');
- ok(await E(()=>/valuta un aumento/.test(document.querySelectorAll('.ex-card')[3].querySelector('.can-inc').textContent)&&!document.querySelectorAll('.ex-card')[1].querySelector('.can-inc').textContent.includes('aumento')),'"valuta un aumento" solo con l\'obiettivo raggiunto, mai col minimo');
+ ok(await E(()=>/valuta un aumento/.test(document.querySelectorAll('.ex-card')[3].querySelector('.can-inc').textContent)&&!document.querySelectorAll('.ex-card')[1].textContent.includes('aumento')),'"valuta un aumento" solo con l\'obiettivo raggiunto, mai col minimo');
  const ci=await E(()=>{const F=(rep,r,extra)=>_canIncrease(Object.assign({serie:r.length,rep:rep},extra||{}),{serie:r.map(x=>({peso:60,rep:String(x),completata:true}))});return [
    _canIncrease({serie:3,rep:'8'},{serie:[{peso:80,rep:'8',completata:true},{peso:80,rep:'8',completata:true}]}),
    F('8-10',[8,8,8,8]),F('8-10',[10,10,10,10]),F('8-10',[8,8,8,7]),F('8-10',[10,10,10,9]),F('8\u201310',[10,10,10,10]),
@@ -88,4 +88,4 @@ const DATA={settings:{restTimer:90},programmaAttivoId:'p1',
  await E(()=>{S.sessioni=[];openEditProgramma('');document.getElementById('new-prog-nome').value='Vuoto';saveProgramma();});await W(500);
  ok(await E(()=>!document.getElementById('mo-choice').classList.contains('open')&&S.programmi.some(p=>p.nome==='Vuoto'&&p.storico==='proprio')),'senza allenamenti salvati: creato subito, nessuna domanda');
  ok(errs.length===0,'nessun errore JS '+errs.join(' | '));
- console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>console.log('INTERROTTO',e.message));
+ console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});
