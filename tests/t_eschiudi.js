@@ -1,4 +1,5 @@
-// Allenamento: esercizi apribili/chiudibili con stato delle serie; interruttore nelle Impostazioni
+// Allenamento: esercizi apribili/chiudibili con stato delle serie; interruttore nelle Impostazioni.
+// Qui ogni esercizio si apre e chiude per conto suo ("Un esercizio aperto alla volta" spento: quello lo prova t_unoalla)
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium,devices}=require('playwright');const fs=require('fs');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
@@ -8,7 +9,7 @@ for(const theme of ['dark','light']){
  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
  await ctx.route('https://ntfy.sh/**',r=>r.fulfill({status:200,body:'{}'}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
- await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90},scheda:[
+ await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90,esUnoAllaVolta:false},scheda:[
   {id:'g1',nome:'Petto',colore:'#FF9F0A',esercizi:[{id:'e1',nome:'Panca',serie:3,rep:'8',recupero:60},{id:'e2',nome:'Croci',serie:3,rep:'12'},{id:'e3',nome:'Dip',serie:2,rep:'10'}]}],sessioni:[],peso:[]}));});
  await pg.goto(APP);await pg.waitForTimeout(400);
  const E=(f,a)=>pg.evaluate(f,a);const W=ms=>pg.waitForTimeout(ms);

@@ -88,15 +88,15 @@ button.rest-num:active{opacity:.6;}
 .pill.or{background:var(--or-soft);color:var(--or);}
 .ex-prog{height:3px;background:var(--fill2);border-radius:2px;margin:12px 0 10px;overflow:hidden;}
 .ex-prog div{height:100%;background:var(--gn);border-radius:2px;transition:width .35s;}
-/* Ultima volta: una riga di testo (100 × 8 · 100 × 9 · …), a capo solo tra una serie e l'altra */
-.ultima{margin:2px 0 12px;}
-.ultima-h{font-size:13px;font-weight:600;color:var(--mu);margin-bottom:2px;}
+/* Ultima volta: un riquadro per serie (100 × 8), a capo solo tra un riquadro e l'altro (come nella v41: piu' leggibile) */
+.ultima{margin:2px 0 14px;}
+.ultima-h{font-size:13px;font-weight:600;color:var(--mu);margin-bottom:7px;}
 .ultima-h span{font-weight:400;}
-.ultima-v{font-family:var(--font-num);font-size:17px;font-weight:600;line-height:1.4;color:var(--tx);font-variant-numeric:tabular-nums;}
-.ultima-c{white-space:nowrap;}
+.ultima-v{display:flex;flex-wrap:wrap;gap:6px;}
+.ultima-c{font-family:var(--font-num);font-size:17px;font-weight:600;line-height:1.2;color:var(--tx);background:var(--fill2);
+  border-radius:10px;padding:6px 10px;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .ultima-c i{font-style:normal;font-weight:500;color:var(--mu);}
-.ultima-sep{font-weight:400;color:var(--mu);}
-.ultima-n{font-size:13px;color:var(--mu);margin-top:4px;}
+.ultima-n{font-size:13px;color:var(--mu);margin-top:6px;}
 .ultima-prima{font-size:15px;color:var(--mu);}
 /* Minimo raggiunto: etichetta piccola; la spiegazione si apre al tocco */
 .ci-min{margin-top:8px;}

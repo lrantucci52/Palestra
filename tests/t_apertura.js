@@ -39,11 +39,16 @@ await E(()=>startSession('g1'));await W(300);
 ok(await stato()==='ACCCC',T+'all\'inizio e\' aperto solo il primo esercizio ('+await stato()+')');
 ok(await E(()=>getComputedStyle(document.querySelector('#sess-es-1 .ex-head')).display!=='none'&&/Da fare/.test(document.querySelector('#sess-es-1 .ex-sub').textContent)&&document.querySelector('#sess-es-1 .set-row-swipe').offsetParent===null),T+'gli altri: chiusi, con nome e stato delle serie');
 await pg.tap('#sess-es-2 .ex-tg');await W(300);
-ok(await stato()==='AAACC',T+'aprendo un esercizio del superset si apre tutto il superset ('+await stato()+')');
+ok(await stato()==='CAACC',T+'aprendo un esercizio del superset si apre tutto il superset (uno alla volta: Panca si chiude) ('+await stato()+')');
 await pg.tap('#sess-es-4 .ex-tg');await W(300);
-ok(await stato()==='AAACA',T+'si puo\' aprire anche fuori ordine, senza chiudere gli altri ('+await stato()+')');
+ok(await stato()==='CCCCA',T+'si puo\' aprire anche fuori ordine (uno alla volta: il superset si chiude) ('+await stato()+')');
+// "Un esercizio aperto alla volta" spento: si aprono e chiudono uno per uno
+await E(()=>{S.settings.esUnoAllaVolta=false;});
+await pg.tap('#sess-es-0 .ex-tg');await W(300);await pg.tap('#sess-es-2 .ex-tg');await W(300);
+ok(await stato()==='AAACA',T+'uno alla volta spento: si aprono senza chiudere gli altri ('+await stato()+')');
 await pg.tap('#sess-es-1 .ex-tg');await W(300);
 ok(await stato()==='ACACA',T+'chiudendo un esercizio si chiude solo quello ('+await stato()+')');
+await E(()=>{delete S.settings.esUnoAllaVolta;});
 await E(()=>{_sess.esercizi.forEach((e,i)=>{e.chiuso=i!==0;});renderSessionPage();});
 await finisci(0);await W(1100);
 ok(await stato()==='CAACC',T+'Panca finita: si chiude e si apre il superset successivo ('+await stato()+')');
@@ -113,7 +118,7 @@ ok(await E(()=>!document.querySelector('.kg-sug')),T+'stesso esercizio ma presa 
 // riscaldamento e drop: senza pillola
 ok(await E(()=>!document.querySelector('.wu-row input[data-kg],.drop-row input[data-kg]')),T+'riscaldamento e drop: senza pillola');
 // grafica: pillola leggibile a 320 px
-await pg.setViewportSize({width:320,height:700});await E(()=>{document.activeElement.blur();toggleEs(0);toggleEs(0);document.querySelector('#sess-es-0').scrollIntoView();});await W(200);
+await pg.setViewportSize({width:320,height:700});await E(()=>{document.activeElement.blur();if(!_sess.esercizi[0].chiuso)toggleEs(0);toggleEs(0);document.querySelector('#sess-es-0').scrollIntoView();});await W(200);
 await pg.focus(kg(0,1));await W(200);
 const r320=await E(()=>{const p=document.querySelector('.kg-sug');if(!p)return 'nessuna '+(document.activeElement&&document.activeElement.outerHTML.slice(0,80));const r=p.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.height<40&&r.top>=document.querySelector('#pg-session .s-top').getBoundingClientRect().bottom;});ok(r320===true,T+'320 px: pillola su una riga, dentro lo schermo e non sotto la barra in alto '+(r320===true?'':r320));
 await pg.screenshot({path:__dirname+'/out/pillola-'+theme+'.png'});

@@ -47,7 +47,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   cancellato resta vuoto, spunta tolta a mano che non torna da sola, "nuovo record" solo se batte un peso gia' fatto, "+kg" nel
   riepilogo, recupero dell'esercizio nella barra, backup cifrato rovinato sullo stesso telefono), `t_report` (correzioni v39: password e backup con memoria piena, Cancella tutti i
   dati che dice il vero, bozza non sovrascritta/salvata due volte, stesso giorno, obiettivo, massimale, CSV), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
-  barra del recupero, chiusura automatica), `t_eschiudi`, `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
+  barra del recupero, chiusura automatica), `t_eschiudi`, `t_unoalla` (un esercizio aperto alla volta, riquadri dell'Ultima volta), `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
   (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
 - **Pulizie e ristrutturazioni**: confronto pixel per pixel prima/dopo con `p_snap.js` + `p_cmp.py`
@@ -104,7 +104,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - `gymboard-active`: allenamento in corso (ripresa dopo chiusura), `gymboard-theme`, `gymboard-push`.
 - `settings` (convenzione: `!==false` = attivo di base, `===true` = spento di base): `nome`, `foto`, `altezza`,
   `pesoObiettivo`, `pesoPeriodo`, `pesoDal`, `restTimer`, `restBar` (`pulsanti`|`minsec`), `autoTimerLastEx`,
-  `fullscreenOnRest`, `esChiudibili`, `esChiudiAuto`, `streakMinDays`, `timerVolume`, `notifMode`, `ntfyTopic`,
+  `fullscreenOnRest`, `esChiudibili`, `esUnoAllaVolta` (attivo di base), `esChiudiAuto`, `streakMinDays`, `timerVolume`, `notifMode`, `ntfyTopic`,
   `homeDividi`, `homeDettagli`, `giorniChiusi`, `homeWidgets` (`[{id,on}]`: ordine e visibilita' dei widget),
   `homeEsercizio` (esercizio del widget "Esercizio in evidenza", chiave `esKey`), `schedaInizia` (riga "Inizia allenamento" in ogni giorno
   della Scheda) e `schedaFatti` (giorni fatti/da fare questa settimana), entrambi attivi di base; `esApriDopo`
@@ -188,7 +188,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `restBar:'minsec'`) e "Avvia"; in corso = tempo grande, −15/Pausa/+15, tempi, Salta, Schermo intero (sotto i 360 px con
   le scritte, `_restStretta`); finito da solo = "Recupero finito" (`_restFinito`). Un tempo scelto nella barra vale anche per
   i prossimi recuperi dello stesso tipo in quell'allenamento (`_applicaRec`; a fine allenamento "Da tenere nella scheda").
-- Scheda dell'esercizio in allenamento: "Ultima volta" su una riga di testo, "Minimo/Obiettivo raggiunto" in una pillola
+- Scheda dell'esercizio in allenamento: "Ultima volta" con un riquadro per serie (come nella v41: l'utente ha trovato la riga di
+  testo della v42 poco leggibile), "Minimo/Obiettivo raggiunto" in una pillola
   piccola con (i), nota chiusa (pulsante "Nota" accanto ad "Aggiungi serie"); niente avvisi "Riscaldamento/Dropset finito".
 - Recupero (serie, drop, superset): una sola regola, `_recuperoDopo`/`_avviaRecuperoDopo`: parte quando il **giro** e'
   completo (stessa serie di lavoro fatta, drop compresi, in tutti gli esercizi del gruppo), dura il recupero piu' lungo.
@@ -196,6 +197,10 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - All'avvio (esercizi chiudibili) e' aperto solo il primo esercizio o il suo superset (`_apriGruppo`); aprendo un
   membro di un superset si apre tutto il gruppo; finito un esercizio (chiusura automatica) si apre il prossimo
   (`_apriProssimo`, Impostazioni: il successivo / il primo da finire), solo se non ce n'e' gia' uno da fare aperto.
+- "Un esercizio aperto alla volta" (`esUnoAllaVolta`, v43, visibile solo con gli esercizi da aprire e chiudere): aprendo un
+  esercizio (tocco, serie aggiunta, esercizio aggiunto, prossimo dopo uno finito) si chiudono tutti gli altri (`_apriSolo`;
+  superset e circuito = un gruppo, `_gruppoEs`); chiudere chiude solo quello. `toggleEs` tiene l'esercizio toccato sotto il
+  dito se sopra se ne chiude uno. Spento = ognuno si apre e chiude per conto suo (`_apriGruppo`).
 - Campo kg vuoto di una serie di lavoro: pillola "Ultima volta X kg" (`_kgSugMostra`/`_kgSugTocco`), poi "Annulla".
   Pesi da `lastPesi` (ultima prestazione utile: serie di lavoro fatte, per posizione); mai ripetizioni, riscaldamento, drop.
 - Programma partito da zero (`storico:'proprio'`): per un esercizio mai fatto li', "Ultima volta" e i numeri in grigio
