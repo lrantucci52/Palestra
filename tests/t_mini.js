@@ -33,7 +33,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>_sess.schedaId===getScheda()[0].id&&document.getElementById('pg-session').classList.contains('on')),'"Inizia" su un altro giorno: si riapre l\'allenamento in corso, nessun dato perso');
  ok(/già un allenamento in corso/.test(await E(()=>document.getElementById('notif').textContent)),'e lo spiega con un messaggio');
  // riapri dalla capsula
- await pg.tap('.s-min');await W(300);await pg.tap('#sess-mini');await W(300);
+ await pg.tap('.s-min');await W(450);await pg.tap('#sess-mini');await W(450);
  ok(await vis('#pg-session')&&!(await vis('#sess-mini'))&&await E(()=>_exTimers[0]&&_exTimers[0].running),'tocco sulla capsula: riapre l\'allenamento, recupero ancora in corso');
  // salva: capsula sparisce
  await E(()=>{endSession();saveSession();});await W(400);

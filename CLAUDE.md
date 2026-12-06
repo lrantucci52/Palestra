@@ -183,6 +183,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   del browser); la pagina in cache cambia solo con un aggiornamento completo.
 
 ## Allenamento: apertura esercizi, ultimi carichi, obiettivo
+- Allenamento ridotto (capsula "Riprendi"): riaprendolo sale dal basso, la freccia lo fa scendere, con lo stesso
+  movimento del trascinamento (`_sessScorri`, 0,3 s, `sess-pull` durante il movimento; niente animazione con
+  "riduci movimento"). `restoreSession` anima sempre quando riapre; `minimizeSession` da codice e' immediato. Test: `t_pull`.
 - Barra del recupero (`recupero.js`): ferma = una riga con il pulsante del tempo che partira' davvero (`_prossimoRec`:
   riscaldamento, poi il recupero dell'esercizio o del superset) con la freccia (tocco = tempi rapidi, o rotelle con
   `restBar:'minsec'`) e "Avvia"; in corso = tempo grande, −15/Pausa/+15, tempi, Salta, Schermo intero (sotto i 360 px con

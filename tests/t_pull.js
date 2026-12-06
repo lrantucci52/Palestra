@@ -59,8 +59,14 @@ for(const theme of ['dark','light']){
  s=await st();ok(s.on&&s.tr==='','9. tenendo premuto un esercizio e spostandolo: l\'allenamento non si riduce');
  // 10. la freccia funziona ancora (dopo un trascinamento l'app ignora i tocchi per un attimo: si aspetta che passi)
  await pg.waitForFunction(()=>Date.now()>_sdBlockClick);
- await pg.tap('[data-a="sess-min"]');await W(400);s=await st();ok(!s.on&&s.mini,'10. la freccia riduce come prima');
- await E(()=>restoreSession());await W(300);
+ await pg.tap('[data-a="sess-min"]');await W(120);s=await st();
+ ok(s.on&&s.pull&&/translateY\(100%\)/.test(s.tr),'10. la freccia: l\'allenamento scende (stesso movimento del trascinamento) '+JSON.stringify(s));
+ await W(400);s=await st();ok(!s.on&&s.mini&&s.tr===''&&!s.pull,'10. e poi si riduce nella capsula');
+ // 10b. tocco sulla capsula: l'allenamento sale dal basso e si riapre
+ await pg.tap('#sess-mini');await W(60);
+ const sale=await E(()=>{const p=document.getElementById('pg-session');return {on:p.classList.contains('on'),y:new DOMMatrix(getComputedStyle(p).transform).m42,pull:document.body.classList.contains('sess-pull')};});
+ ok(sale.on&&sale.pull&&sale.y>50,'10b. "Riprendi": l\'allenamento sale dal basso ('+Math.round(sale.y)+' px sotto, poi su) '+JSON.stringify(sale));
+ await W(450);s=await st();ok(s.on&&s.tr===''&&!s.pull&&!s.mini,'10b. arrivato in cima: allenamento aperto, capsula sparita');
  // 11. ridotto mentre il recupero scorre: continua
  await E(()=>{document.getElementById('pg-session').scrollTop=0;});await W(150);
  await E(()=>{restPreset(90);restToggle();});await W(300);

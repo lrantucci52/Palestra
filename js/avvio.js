@@ -88,7 +88,7 @@ document.addEventListener('click',function(e){
     else if(a==='export-csv'){exportCSV();}
     else if(a==='import-data'){document.getElementById('import-file-input').click();}
     else if(a==='sess-edit-es'){openSessEditEs(+btn.dataset.ei);}
-    else if(a==='sess-min'){minimizeSession();}
+    else if(a==='sess-min'){sessGiu();}
     else if(a==='sess-max'){restoreSession();}
     else if(a==='peso-back'){go(_pesoFrom);}
     else if(a==='set-pnl'){setPnl(id);}

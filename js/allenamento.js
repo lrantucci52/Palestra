@@ -435,8 +435,33 @@ function minimizeSession(){
 function restoreSession(){
   if(!_sess)return;
   closeMo();
-  document.getElementById('pg-session').classList.add('on');
+  var pg=document.getElementById('pg-session'),giaAperto=pg.classList.contains('on');
+  pg.classList.add('on');
   _renderMini();
+  // riaperto dalla capsula: sale dal basso, come era sceso trascinandolo (stessa curva)
+  if(!giaAperto)_sessScorri(pg,true);
+}
+// Allenamento che sale (riaperto) o scende (ridotto con la freccia), con lo stesso movimento del trascinamento.
+// Durante il movimento sotto si vede l'app (sess-pull); con "riduci movimento" dell'iPhone niente animazione.
+var _sessAnimT=0;
+function _sessScorri(pg,su,poi){
+  clearTimeout(_sessAnimT);
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){if(poi)poi();return;}
+  document.body.classList.add('sess-pull');
+  if(su){pg.style.transition='none';pg.style.transform='translateY(100%)';void pg.offsetHeight;}
+  pg.style.transition='transform .3s cubic-bezier(.32,.72,0,1)';
+  pg.style.transform=su?'':'translateY(100%)';
+  _sessAnimT=setTimeout(function(){
+    if(poi)poi();
+    pg.style.transition='';pg.style.transform='';document.body.classList.remove('sess-pull');
+  },300);
+}
+// Freccia in alto: l'allenamento scende e si riduce nella capsula
+function sessGiu(){
+  if(!_sess)return;
+  var pg=document.getElementById('pg-session');
+  closeTimerFullscreen();
+  _sessScorri(pg,false,minimizeSession);
 }
 function _renderMini(){
   var el=document.getElementById('sess-mini');if(!el)return;
