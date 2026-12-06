@@ -129,6 +129,8 @@ try{renderHome();}catch(e){console.error('init error:',e);}
 try{_navPill('home');}catch(e){}
 try{_initHomeTouch();}catch(e){console.error('home touch init:',e);}
 try{_initSheetPull();}catch(e){console.error('sheet pull init:',e);}
+try{_initMoTastiera();}catch(e){console.error('mo tastiera init:',e);}
+try{_initSetBordo();}catch(e){console.error('set bordo init:',e);}
 try{_bkInit();}catch(e){console.error('backup init:',e);}
 try{_syInit();}catch(e){console.error('account init:',e);}
 window.addEventListener('resize',function(){_navPill();_statsAdatta();});

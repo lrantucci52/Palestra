@@ -369,3 +369,14 @@ body.bv-on .mo{z-index:1250;}
 .un-r .cell-t,.un-r .cell-s{display:block;}
 .un-r .cell-l{min-width:0;flex:1;}
 #un-tolti[hidden]{display:none;}
+
+/* ── Tastiera aperta (iPhone): fogli e allenamento solo nella parte visibile, sopra la tastiera (_moTastiera) ── */
+.mo.kb-vv,#pg-session.kb-vv{bottom:auto;}
+.mo.kb-vv .mb2{max-height:calc(100% - var(--safe-t) - 8px);padding-bottom:16px;}
+/* Impostazioni: la sezione che segue il dito tornando indietro non fa scorrere il foglio di lato (_initSetBordo) */
+#mo-settings .mb2{overflow-x:hidden;}
+/* gesto dal bordo: sotto la sezione rientra l'elenco; la sezione lo copre (anche ai lati) finche' non si sposta */
+#mo-settings .mb2{position:relative;}
+#mo-settings .set-pnl.sw-sotto{display:block;position:absolute;left:16px;right:16px;pointer-events:none;animation:none;}
+#mo-settings .set-pnl.sw-cur{position:relative;z-index:1;margin:0 -16px;padding:0 16px;background:var(--sheet);
+  box-shadow:-12px 0 24px rgba(0,0,0,.18);}

@@ -335,7 +335,7 @@ function syApri(modo){
   document.getElementById('acc-p1-l').textContent=cambia?'Nuova password':'Password';
   var u=document.getElementById('acc-u');u.value=modo==='accedi'&&st.u?st.u:'';
   ['acc-p1','acc-p2'].forEach(function(id){var i=document.getElementById(id);i.value='';i.autocomplete=crea||cambia?'new-password':'current-password';});
-  document.getElementById('acc-hint').textContent=crea?'Nome utente: da 3 a 32 tra lettere minuscole, numeri, punto, trattino. Password: almeno 8 caratteri. Non serve l’email. La password non lascia mai il telefono e i dati partono già protetti: nemmeno chi gestisce GymBoard può leggerli. Se la dimentichi, i dati nel cloud non si possono recuperare: restano quelli sui tuoi dispositivi e nei backup.':
+  document.getElementById('acc-hint').textContent=crea?'Nome utente: da 3 a 32 tra lettere minuscole, numeri, punto, trattino. Password: almeno 8 caratteri. Non serve l’email. Nell’account vanno i dati che hai su questo telefono. La password non lascia mai il telefono e i dati partono già protetti: nemmeno chi gestisce GymBoard può leggerli. Se la dimentichi, i dati nel cloud non si possono recuperare: restano quelli sui tuoi dispositivi e nei backup.':
     cambia?'Gli altri dispositivi ti chiederanno di accedere con la nuova password.':'Usa il nome utente e la password scelti quando hai creato l’account.';
   _syErr('');
   // sopra le Impostazioni (o il benvenuto): chiuso, si torna dove si era

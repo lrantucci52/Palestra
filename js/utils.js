@@ -469,6 +469,9 @@ function _initSheetPull(){
   var p=null;
   var fine=function(chiudi){
     var mb=p.mb,mo=mb.closest('.mo');p=null;
+    // Impostazioni, dentro una sezione: trascinare giu' torna all'elenco (le Impostazioni restano aperte)
+    var sub=chiudi&&mo&&mo.id==='mo-settings'&&mo.classList.contains('set-sub');
+    if(sub){_sdBlockClick=Date.now()+400;setPnl('');chiudi=false;}
     if(chiudi&&!(mo&&_moModificato(mo.id))){mb.style.transition='';mb.style.transform='';_sdBlockClick=Date.now()+400;closeMo();return;}
     mb.style.transition='transform .32s cubic-bezier(.32,.72,0,1)';mb.style.transform='';
     setTimeout(function(){mb.style.transition='';},340);
@@ -506,7 +509,39 @@ function _initSheetPull(){
   document.addEventListener('touchend',su,{passive:true});
   document.addEventListener('touchcancel',function(){if(p&&p.on)fine(false);p=null;},{passive:true});
 }
-function openMo(id){hideUndo();const el=document.getElementById(id);if(el)el.classList.add('open');}
+function openMo(id){hideUndo();const el=document.getElementById(id);if(el)el.classList.add('open');_moTastiera();}
+// Tastiera aperta (iPhone): per mostrare il campo Safari sposta la parte visibile della pagina, e i fogli e l'allenamento,
+// attaccati allo schermo intero, finivano con la testata (Annulla, titolo, Salva; barra del recupero) sotto la barra di
+// stato. Con la tastiera aperta il velo dei fogli aperti e la pagina dell'allenamento coprono solo la parte visibile, sopra
+// la tastiera; il contenuto scorre al loro interno. Il campo attivo resta dov'era sullo schermo, e comunque visibile.
+function _moTastiera(){
+  var vv=window.visualViewport;if(!vv)return;
+  var kb=vv.scale<1.05&&window.innerHeight-vv.height>120;   // sotto i 120 px: barre del browser, non la tastiera
+  var ae=document.activeElement,ss=document.getElementById('pg-session');
+  var els=[].slice.call(document.querySelectorAll('.mo'));if(ss)els.push(ss);
+  els.forEach(function(m){
+    var su=kb&&(m===ss?m.classList.contains('on')&&!document.body.classList.contains('sess-pull'):m.classList.contains('open'));
+    if(!su&&!m.classList.contains('kb-vv'))return;
+    var sc=m===ss?m:m.querySelector('.mb2'),dentro=sc&&ae&&ae!==sc&&sc.contains(ae)&&_isTyping(ae),y0=dentro?ae.getBoundingClientRect().top:0;
+    if(su){m.classList.add('kb-vv');m.style.top=Math.max(0,vv.offsetTop)+'px';m.style.height=vv.height+'px';}
+    else{m.classList.remove('kb-vv');m.style.top='';m.style.height='';}
+    if(!dentro||!su)return;
+    var a=ae.getBoundingClientRect();sc.scrollTop+=a.top-y0;           // il campo non salta
+    a=ae.getBoundingClientRect();
+    var b=sc.getBoundingClientRect(),hd=sc.querySelector('.sh-h,.s-top'),alto=hd?hd.getBoundingClientRect().bottom+8:b.top+8;
+    if(a.bottom>b.bottom-12)sc.scrollTop+=a.bottom-b.bottom+12;
+    else if(a.top<alto)sc.scrollTop-=alto-a.top;
+    // pillola "Ultima volta" del campo dei kg: sopra il campo, sotto se in alto c'e' la barra del recupero (come _kgSugMostra)
+    var sug=m===ss&&m.querySelector('.kg-sug');
+    if(sug&&hd)sug.classList.toggle('sotto',ae.getBoundingClientRect().top-48<hd.getBoundingClientRect().bottom);
+  });
+}
+function _initMoTastiera(){
+  var vv=window.visualViewport;if(!vv)return;
+  var raf=0,f=function(){if(!raf)raf=requestAnimationFrame(function(){raf=0;_moTastiera();});};
+  vv.addEventListener('resize',f);vv.addEventListener('scroll',f);
+  document.addEventListener('focusin',function(){setTimeout(_moTastiera,320);});
+}
 // Fogli che si salvano con "Salva" (Impostazioni, esercizio, giorno, cardio, circuito): chiusi col dito o toccando
 // fuori con modifiche non salvate, prima si chiede "Ignora modifiche" / "Continua a modificare" (come sull'iPhone).
 // L'impronta dei campi si prende all'apertura (_moSegna, a foglio riempito) e si confronta alla chiusura.
