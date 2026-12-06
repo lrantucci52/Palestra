@@ -1,4 +1,5 @@
-// Allenamento ridotto (torna alla Home senza interromperlo) e pagine nascoste ad allenamento aperto
+// Allenamento ridotto (torna alla Home senza interromperlo) e pagine nascoste ad allenamento aperto;
+// riaprendolo sale dal basso, riducendolo con la freccina scende (come trascinandolo giu')
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium,devices}=require('playwright');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
@@ -32,9 +33,26 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>startSession(getScheda()[1].id));await W(300);
  ok(await E(()=>_sess.schedaId===getScheda()[0].id&&document.getElementById('pg-session').classList.contains('on')),'"Inizia" su un altro giorno: si riapre l\'allenamento in corso, nessun dato perso');
  ok(/già un allenamento in corso/.test(await E(()=>document.getElementById('notif').textContent)),'e lo spiega con un messaggio');
- // riapri dalla capsula
- await pg.tap('.s-min');await W(300);await pg.tap('#sess-mini');await W(300);
+ // riapri dalla capsula: sale dal basso
+ const ty=()=>E(()=>{const pgs=document.getElementById('pg-session');return {ty:new DOMMatrixReadOnly(getComputedStyle(pgs).transform).m42,pull:document.body.classList.contains('sess-pull'),on:pgs.classList.contains('on'),st:pgs.style.transform,h:innerHeight};});
+ await pg.tap('.s-min');await W(120);
+ let m=await ty();ok(m.on&&m.pull&&m.ty>0&&m.ty<m.h,'freccina: l\'allenamento scende verso il basso ('+Math.round(m.ty)+' px a meta\' strada)');
+ await W(400);m=await ty();ok(!m.on&&!m.pull&&m.st==='','poi e\' ridotto, senza resti del movimento');
+ await pg.tap('#sess-mini');await W(110);
+ m=await ty();ok(m.on&&m.pull&&m.ty>1&&m.ty<m.h-1&&await vis('#mn'),'tocco sulla capsula: l\'allenamento sale dal basso ('+Math.round(m.ty)+' px), sotto si vede ancora la Home');
+ await W(450);m=await ty();
+ ok(m.on&&!m.pull&&m.ty===0&&m.st===''&&!(await vis('#mn'))&&!(await vis('.bot-nav')),'arrivato in cima: a tutto schermo, Home e barra di nuovo nascoste');
  ok(await vis('#pg-session')&&!(await vis('#sess-mini'))&&await E(()=>_exTimers[0]&&_exTimers[0].running),'tocco sulla capsula: riapre l\'allenamento, recupero ancora in corso');
+ // freccina mentre sta ancora salendo: scende e si riduce, niente movimenti a meta'
+ await pg.tap('.s-min');await W(450);await pg.tap('#sess-mini');await W(80);await E(()=>_sessScendi());await W(500);
+ m=await ty();ok(!m.on&&!m.pull&&m.st===''&&await vis('#sess-mini'),'ridotto mentre saliva: si riduce e basta');
+ await E(()=>{restoreSession();restoreSession();});await W(500);
+ m=await ty();ok(m.on&&!m.pull&&m.ty===0&&m.st==='','riaperto due volte di fila: un solo movimento, poi fermo a tutto schermo');
+ // "Riduci movimento" dell'iPhone: niente movimento, subito aperto o ridotto
+ await pg.emulateMedia({reducedMotion:'reduce'});
+ await pg.tap('.s-min');await W(30);m=await ty();ok(!m.on&&!m.pull,'Riduci movimento: la freccina riduce subito');
+ await pg.tap('#sess-mini');await W(30);m=await ty();ok(m.on&&!m.pull&&m.ty===0,'Riduci movimento: la capsula riapre subito, senza salire');
+ await pg.emulateMedia({reducedMotion:'no-preference'});
  // salva: capsula sparisce
  await E(()=>{endSession();saveSession();});await W(400);
  ok(!(await vis('#sess-mini'))&&await vis('#mn')&&await vis('.bot-nav'),'allenamento salvato: niente capsula, app normale');

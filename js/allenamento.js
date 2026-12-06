@@ -449,8 +449,31 @@ function minimizeSession(){
 function restoreSession(){
   if(!_sess)return;
   closeMo();
-  document.getElementById('pg-session').classList.add('on');
+  var pg=document.getElementById('pg-session'),gia=pg.classList.contains('on');
+  pg.classList.add('on');
   _renderMini();
+  // riaprendo l'allenamento ridotto sale dal basso, come scende trascinandolo giu' (sotto, fino alla fine, si vede la Home)
+  if(!gia&&!_movRidotto())_sessScorri(pg,'translateY(100%)','',380,null);
+}
+// La freccina in alto riduce l'allenamento facendolo scendere, come trascinandolo giu'
+function _sessScendi(){
+  var pg=document.getElementById('pg-session');
+  if(!_sess||!pg||!pg.classList.contains('on')||_movRidotto()){minimizeSession();return;}
+  _sessScorri(pg,null,'translateY(100%)',300,minimizeSession);
+}
+// Allenamento che sale o scende (da -> a); durante il movimento e' un foglio con sotto la Home (body.sess-pull).
+// Un nuovo trascinamento o un altro movimento ferma quello in corso (_sessAnimT)
+var _sessAnimT=0;
+function _movRidotto(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);}
+function _sessScorri(pg,da,a,ms,poi){
+  clearTimeout(_sessAnimT);
+  document.body.classList.add('sess-pull');
+  if(da!=null){pg.style.transition='none';pg.style.transform=da;void pg.offsetHeight;}
+  pg.style.transition='transform '+(ms/1000)+'s cubic-bezier(.32,.72,0,1)';pg.style.transform=a;
+  _sessAnimT=setTimeout(function(){
+    _sessAnimT=0;if(poi)poi();
+    pg.style.transition='';pg.style.transform='';document.body.classList.remove('sess-pull');
+  },ms);
 }
 function _renderMini(){
   var el=document.getElementById('sess-mini');if(!el)return;
@@ -1201,6 +1224,7 @@ function _initSessionPull(pg){
       // scorrimento (l'elastico in cima) e non lascerebbe piu' il gesto all'app
       if(!(dy0>0&&dy0>=Math.abs(dx)&&pg.scrollTop<=0)){p=null;return;}
       p.on=true;
+      clearTimeout(_sessAnimT);_sessAnimT=0;   // se stava ancora salendo, il movimento si ferma e la pagina segue il dito
       document.body.classList.add('sess-pull');pg.style.transition='none';
     }
     e.preventDefault();
