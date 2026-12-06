@@ -9,6 +9,7 @@ for t in t_zero t_aggiunte t_spieg t_ultima t_pull t_recupero t_eschiudi t_unoal
   printf "%-14s " $t; timeout 500 node $t.js 2>&1 | grep -E "RISULTATO|INTERROTTO|FAIL" | tr '\n' ' '; echo
 done
 printf "%-14s " t_worker; timeout 60 node t_worker.js 2>&1 | grep -E "RISULTATO|FAIL|INTERROTTO"
+printf "%-14s " t_sync; timeout 300 node --no-warnings t_sync.js 2>&1 | grep -E "RISULTATO|FAIL|INTERROTTO"
 printf "%-14s " t_push; timeout 200 node t_push.js 2>&1 | grep -E "RISULTATO|FAIL|INTERROTTO"
 printf "%-14s " t_fs; timeout 120 node t_fs.js 2>&1 | grep -E '"overlap"|errori' | tr -d ' \n'; echo
 printf "%-14s " "t_fs2"; echo "problemi: $(timeout 200 node t_fs2.js 2>&1 | grep -ciE 'fail|sovrappost|errori: \[')"

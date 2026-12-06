@@ -15,3 +15,10 @@ class_name = "Timer"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Timer"]
+
+# Account e sincronizzazione (facoltativi): database D1 collegato come "DB" (le tabelle si creano da sole).
+# Dal pannello: Storage e database > D1 > Crea "gymboard-sync"; poi Worker > Impostazioni > Collegamenti > D1 > DB.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "gymboard-sync"
+# database_id = "<id del database>"

@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=44"/>
-<link rel="stylesheet" href="css/02-layout.css?v=44"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=44"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=44"/>
-<link rel="stylesheet" href="css/05-timer.css?v=44"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=44"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=44"/>
+<link rel="stylesheet" href="css/01-tema.css?v=45"/>
+<link rel="stylesheet" href="css/02-layout.css?v=45"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=45"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=45"/>
+<link rel="stylesheet" href="css/05-timer.css?v=45"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=45"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=45"/>
 <meta name="theme-color" content="#000000" id="meta-theme-color"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -372,6 +372,7 @@
       </div>
       <div class="cells">
         <button class="cell set-go" type="button" data-a="set-pnl" data-id="esercizi"><span class="row-ic" style="background:#5E5CE6" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.8" width="14" height="17" rx="2.6"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg></span><span class="cell-t">Esercizi e prese</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="account"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 18.5h10a3.8 3.8 0 0 0 .4-7.6 5.7 5.7 0 0 0-11-1.2 4.4 4.4 0 0 0 .6 8.8z"/></svg></span><span class="cell-t">Account</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
         <button class="cell set-go" type="button" data-a="set-pnl" data-id="backup"><span class="row-ic" style="background:#30B0C7" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8.2 10.4 12 14.2l3.8-3.8"/><path d="M4.6 14.6v3.3c0 .9.7 1.6 1.6 1.6h11.6c.9 0 1.6-.7 1.6-1.6v-3.3"/></svg></span><span class="cell-t">Backup</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
       <div class="cells" id="btn-install-pwa-wrap">
@@ -535,6 +536,32 @@
       <button class="btn-tx-del" onclick="clearPresaDb()">Svuota l’elenco</button>
     </div>
 
+    <div class="set-pnl" id="set-p-account">
+      <div id="acc-off">
+        <div class="cells">
+          <button class="cell cell-btn" type="button" onclick="syApri('crea')">Crea un account</button>
+          <button class="cell cell-btn" type="button" onclick="syApri('accedi')">Accedi</button>
+        </div>
+        <div class="hint set-f">Con un account scheda, allenamenti, pesate e impostazioni restano uguali su tutti i tuoi dispositivi. I dati vengono cifrati qui con la tua password: nessuno, nemmeno chi gestisce il server, può leggerli.</div>
+      </div>
+      <div id="acc-on" hidden>
+        <div class="cells">
+          <div class="cell"><span class="cell-t">Nome utente</span><span class="cell-v" id="acc-u-v"></span></div>
+          <div class="cell"><span class="cell-t">Sincronizzato</span><span class="cell-v" id="acc-sinc-v"></span></div>
+        </div>
+        <div class="hint set-f acc-err" id="acc-err" role="status" hidden></div>
+        <div class="cells">
+          <button class="cell cell-btn" type="button" id="acc-rientra" onclick="syApri('accedi')" hidden>Accedi di nuovo</button>
+          <button class="cell cell-btn" type="button" id="acc-sinc-btn" onclick="sySincAdesso()">Sincronizza adesso</button>
+          <button class="cell cell-btn" type="button" onclick="syApri('password')">Cambia password</button>
+          <button class="cell cell-btn" type="button" onclick="syEsci()">Esci da questo dispositivo</button>
+        </div>
+        <div class="hint set-f">Si sincronizza da solo quando apri GymBoard e dopo ogni modifica; durante un allenamento aspetta la fine. Se dimentichi la password, i dati nel cloud non si possono recuperare: restano quelli sui tuoi dispositivi e nei backup.</div>
+        <button class="btn-del" type="button" onclick="syElimina()">Elimina account</button>
+        <div class="hint set-f">Cancella i dati dal cloud. Su questo dispositivo restano.</div>
+      </div>
+    </div>
+
     <div class="set-pnl" id="set-p-backup">
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t" id="set-bk-t">Nessun backup ancora</div><div class="cell-s bk-da" id="set-bk-s" hidden></div></div><span class="cell-v" id="set-bk-v"></span></div>
@@ -568,6 +595,23 @@
 </div>
 
 <!-- Programmi — lista -->
+<!-- Account: crea, accedi, cambia password -->
+<div class="mo" id="mo-acc" role="dialog" aria-modal="true" aria-labelledby="acc-title">
+  <div class="mb2">
+    <div class="sh-h"><button class="sh-l" type="button" onclick="syChiudi()">Annulla</button><div class="sh-t" id="acc-title">Accedi</div><button class="sh-r" type="button" id="acc-ok" onclick="syConferma()">Accedi</button></div>
+    <div class="fl" id="acc-u-wrap"><label class="flb" for="acc-u">Nome utente</label>
+      <input type="text" class="fi" id="acc-u" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" onkeydown="if(event.key==='Enter')syConferma()">
+    </div>
+    <div class="fl"><label class="flb" for="acc-p1" id="acc-p1-l">Password</label>
+      <input type="password" class="fi" id="acc-p1" autocomplete="current-password" onkeydown="if(event.key==='Enter')syConferma()">
+    </div>
+    <div class="fl" id="acc-p2-wrap"><label class="flb" for="acc-p2">Ripeti la password</label>
+      <input type="password" class="fi" id="acc-p2" autocomplete="new-password" onkeydown="if(event.key==='Enter')syConferma()">
+    </div>
+    <div class="hint bkpw-err" id="acc-err-f" role="alert"></div>
+    <div class="hint" id="acc-hint"></div>
+  </div>
+</div>
 <!-- Password del backup (nuova o per aprire un backup protetto) -->
 <div class="mo" id="mo-bkpw" role="dialog" aria-modal="true" aria-labelledby="bkpw-title">
   <div class="mb2">
@@ -646,6 +690,7 @@
         <div class="bv-p"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h15"/><path d="M6.5 15.5 10.5 11l3 3 5-6"/></svg></span><div><div class="bv-pt">Rivedi i progressi</div><div class="bv-pd">Ogni allenamento finito resta nello Storico e nei grafici.</div></div></div>
       </div>
       <button class="btn-tx bv-rip" type="button" onclick="bvRipristina()">Hai già un backup? Ripristinalo</button>
+      <button class="btn-tx bv-rip bv-acc" type="button" onclick="syApri('accedi')">Hai un account? Accedi</button>
     </section>
     <section class="bv-pg" data-n="1" aria-labelledby="bv-t1">
       <h2 class="bv-t bv-t2" id="bv-t1" tabindex="-1">Il recupero</h2>
@@ -753,16 +798,17 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=44"></script>
-<script src="js/dati.js?v=44"></script>
-<script src="js/home.js?v=44"></script>
-<script src="js/scheda.js?v=44"></script>
-<script src="js/storico.js?v=44"></script>
-<script src="js/progressi.js?v=44"></script>
-<script src="js/allenamento.js?v=44"></script>
-<script src="js/circuiti.js?v=44"></script>
-<script src="js/recupero.js?v=44"></script>
-<script src="js/impostazioni.js?v=44"></script>
-<script src="js/avvio.js?v=44"></script>
+<script src="js/utils.js?v=45"></script>
+<script src="js/dati.js?v=45"></script>
+<script src="js/home.js?v=45"></script>
+<script src="js/scheda.js?v=45"></script>
+<script src="js/storico.js?v=45"></script>
+<script src="js/progressi.js?v=45"></script>
+<script src="js/allenamento.js?v=45"></script>
+<script src="js/circuiti.js?v=45"></script>
+<script src="js/recupero.js?v=45"></script>
+<script src="js/impostazioni.js?v=45"></script>
+<script src="js/account.js?v=45"></script>
+<script src="js/avvio.js?v=45"></script>
 </body>
 </html>

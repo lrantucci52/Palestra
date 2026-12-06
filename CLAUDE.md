@@ -30,16 +30,17 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
   scrivono in chat.
 - Si lavora sul ramo di sviluppo indicato dalla sessione; il push su quel ramo pubblica l'app.
-- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (18 punti),
+- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (19 punti),
   e aggiornare il numero d'esempio in `README.md`. Sull'iPhone l'aggiornamento arriva alla seconda apertura;
   la versione in uso si legge in fondo alle Impostazioni.
-- Il server delle notifiche (`server/`, Cloudflare Worker) si ripubblica solo se serve davvero.
+- Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero.
 
 ## Controlli (cartella `tests/`)
 - `tests/esegui.sh` = giro completo (circa 15 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min).
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
-  pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_sync` (account e sincronizzazione: server con D1 finto
+  `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -71,7 +72,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   - Prova con il vero motore di Safari (WebKitGTK, nel container): `tests/webkit/prepara.sh` (una volta per sessione, ~2 min)
     e poi `python3 tests/webkit/t_webkit.py` (320 x 568, app installata, tastiera italiana: benvenuto, scheda da zero,
     "62,5" cifra per cifra, spunta automatica, kg cancellato, corpo libero, niente fuori schermo). Non insieme a
-    `esegui.sh`. `gbrowser.py` = finestra senza barre (PyGObject, `python3.12`). Le rotelle 3D si vedono storte nel disegno
+    `esegui.sh`. Account in WebKit: `python3 tests/webkit/t_webkit_sync.py` (cifratura e compressione, crea e accedi scrivendo,
+    server locale `srv_sync.mjs`). `gbrowser.py` = finestra senza barre (PyGObject, `python3.12`). Le rotelle 3D si vedono storte nel disegno
     di WebKitGTK senza scheda grafica (le misure sono giuste: non e' un difetto dell'app).
 
 ## Trappole tecniche note (iPhone e codice)
@@ -84,7 +86,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   annullata da una piu' avanti (es. in `07`). Misurare, non supporre.
   Gli interruttori (`.sw`) sono disegnati solo dal CSS (con `!important`): non colorarli da JS.
 - **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine di
-  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio).
+  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, account, avvio).
   Allenamento diviso in tre: `allenamento.js` (sessione, serie, fine, aggiunte, salvataggio), `circuiti.js` (cardio e
   circuiti in allenamento), `recupero.js` (timer, notifiche, schermo intero, suono, schermo acceso). Un file nuovo va
   aggiunto in `Palestra.html`, in `JS_FILES` di `sw.js` e in `tests/lint.sh`.
@@ -102,6 +104,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - `gymboard-v1`: tutto (`S`): `programmi[]` (ognuno con `scheda` = giorni con `esercizi`), `programmaAttivoId`,
   `sessioni[]`, `peso[]`, `pr`, `esDb`, `presaDb`, `settings`. Scheda attiva: `getScheda()`, giorno: `giornoById()`.
 - `gymboard-active`: allenamento in corso (ripresa dopo chiusura), `gymboard-theme`, `gymboard-push`.
+- `gymboard-sync` (account: nome, chiavi `a`/`k`, versione `ver`, `ultimo`, `mod`, `err`) e `gymboard-sync-base`
+  (ultima versione comune, compressa): solo sul telefono, mai nei backup; si tolgono con Esci e con Cancella tutti i dati.
 - `settings` (convenzione: `!==false` = attivo di base, `===true` = spento di base): `nome`, `foto`, `altezza`,
   `pesoObiettivo`, `pesoPeriodo`, `pesoDal`, `restTimer`, `restBar` (`pulsanti`|`minsec`), `autoTimerLastEx`,
   `fullscreenOnRest`, `esChiudibili`, `esUnoAllaVolta` (attivo di base), `esChiudiAuto`, `streakMinDays`, `timerVolume`, `notifMode`, `ntfyTopic`,
@@ -233,6 +237,21 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   solo quello aggiunto e facoltativo ("+kg", "+10 kg" in serie, ultima volta, Storico, record); niente avviso "Manca il peso".
 - Impostazioni: Salva dentro una categoria torna all'elenco; Salva dall'elenco chiude. Il "+" della Scheda chiede
   "Nuovo giorno" o "Nuovo programma" (`aggiungiScheda`).
+
+## Account e sincronizzazione (`js/account.js`, v45)
+- Facoltativi: Impostazioni › Account (Crea un account / Accedi; poi Sincronizza adesso, Cambia password, Esci,
+  Elimina account) e "Hai un account? Accedi" nel benvenuto. Server: `/sync/...` in `server/worker.js` con D1 (`DB`).
+- Cifratura end-to-end: password → PBKDF2 (`SY_GIRI` 600.000) → HKDF → chiave di accesso (il server tiene l'impronta)
+  e chiave dei dati (AES-GCM, mai al server). Busta = JSON `{v,z,iv,d}`, gzip (`CompressionStream`) prima di cifrare.
+- `_sySinc`: legge la versione, unisce (`_syUnisci`, tre vie con la base), applica (`_syApplica`: `save()` + `load()` +
+  `renderAll()`), rimanda con scrittura condizionata (409 = riunisce). Mai con `_sess` o un foglio aperto (`_syOccupato`;
+  "Sincronizza adesso", accesso e cambio password ammettono Impostazioni e `mo-acc`). `save()` chiama `_syDopoSalva`.
+- Impostazioni del solo dispositivo, mai sincronizzate: `SY_LOCALI` (benvenuto, notifiche, ntfy, volume, promemoria backup).
+- Prima unione senza base (accesso con dati gia' presenti: si chiede "Unire i dati?"; ripristino di un backup,
+  `_syDopoRipristino`): niente si cancella; accesso = vince l'account ma un programma con giorni diverso resta come copia
+  "(questo dispositivo)"; ripristino = vincono i dati ripristinati.
+- Limiti: busta max 1,9 MB (riga D1 2 MB); 10 accessi sbagliati = 15 minuti di blocco; storia di 5 versioni sul server
+  (`/sync/storia`, `/sync/versione`: non ancora nell'app).
 
 ## Backup e promemoria
 - Impostazioni › Backup: "Ultimo backup"/"Nessun backup ancora"; riga discreta in Home (`#home-bk`) se ci sono dati

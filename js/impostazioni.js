@@ -6,7 +6,7 @@
 // ══════════════════════════════════════════
 // ── Impostazioni a categorie (come sull'iPhone): pagina principale con le categorie, ognuna con la sua pagina.
 // I valori restano nei campi mentre si passa da una pagina all'altra: Salva li salva tutti, Annulla li scarta tutti.
-var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',backup:'Backup'};
+var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',account:'Account',backup:'Backup'};
 function setPnl(id){
   if(id&&!SET_PNL[id])id='';
   document.querySelectorAll('#mo-settings .set-pnl').forEach(function(p){p.classList.toggle('on',p.id===(id?'set-p-'+id:'set-main'));});
@@ -21,6 +21,7 @@ function setPnl(id){
   var ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#mo-settings .set-pnl')&&ae.blur)ae.blur();
   var mb=mo&&mo.querySelector('.mb2');if(mb)mb.scrollTop=0;
   if(id==='backup')_bkPreparaPoi();
+  if(id==='account')_syUI();
 }
 // Elenco delle categorie: solo i nomi (nessun valore accanto, che farebbe pensare che dentro ci sia solo quello);
 // in cima il profilo con nome e foto (letti dai campi: si aggiornano anche prima di Salva)
@@ -638,7 +639,8 @@ function azzeraChiedi(){
   var msg='Scheda, allenamenti, pesate e impostazioni verranno cancellati da questo telefono. '+
     (coperto?'Il tuo ultimo backup ('+_bkData(st.ultimo)+') contiene tutti i dati: ripristinandolo torna tutto com\u2019era.':
       ha?'Prima salva un backup: ripristinandolo torna tutto com\u2019era.':'')+
-    (_sess||_bozzaSalvata()?' L\u2019allenamento in corso non \u00e8 nel backup e verr\u00e0 perso: finiscilo prima.':'');
+    (_sess||_bozzaSalvata()?' L\u2019allenamento in corso non \u00e8 nel backup e verr\u00e0 perso: finiscilo prima.':'')+
+    (_syAttivo()?' Questo dispositivo esce dall\u2019account: i dati nel cloud restano e tornano accedendo di nuovo.':'');
   askChoice('Cancellare tutti i dati?',msg.trim(),[
     {label:'Salva prima un backup',kind:'',fn:function(){openMo('mo-settings');exportData();}},
     {label:'Cancella tutti i dati',kind:'destructive',fn:_azzera},
@@ -664,7 +666,8 @@ function _azzera(){
     var sub=_pushSub(),b=_bkLeggi();
     if(sub&&+b.push)fetch(PUSH_SERVER+'/cancel',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=UTF-8'},
       body:JSON.stringify({sub:sub,slot:'backup'})}).catch(function(){});
-    [KEY,KEY+'-guasto','gymboard-active','gymboard-theme'].forEach(function(k){localStorage.removeItem(k);});
+    // account: si esce da questo dispositivo (i dati nel cloud restano: accedendo di nuovo tornano)
+    [KEY,KEY+'-guasto','gymboard-active','gymboard-theme','gymboard-sync','gymboard-sync-base'].forEach(function(k){localStorage.removeItem(k);});
     var tieni={};['ck','cs','cg'].forEach(function(k){if(b[k]!=null)tieni[k]=b[k];});
     if(tieni.ck)_bkScrivi(tieni);else localStorage.removeItem(BK_KEY);
     _azzerato=true;
@@ -767,6 +770,7 @@ function _bkRipristina(data,chiave){
           renderAll();
         }catch(e){console.error('dopo il ripristino:',e);}
         if(!_keep.length)_bkImportato();   // backup completo: questi dati sono gia' salvati nel file
+        _syDopoRipristino();   // account: nel cloud non si cancella nulla, vincono i dati ripristinati
         // backup protetto aperto con la password su un telefono senza password: la si tiene per i prossimi backup
         // (solo la chiave, mai la password; non se su questo telefono si e' scelto di salvare senza password)
         if(chiave){var bk=_bkLeggi();if(!(bk.ck&&bk.cs)&&!bk.noPw){bk.ck=chiave.ck;bk.cs=chiave.cs;bk.cg=chiave.cg;if(_bkScrivi(bk)){_bkPronto=null;_bkPwUI();}}}

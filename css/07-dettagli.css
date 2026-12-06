@@ -330,6 +330,9 @@ body.bv-on{overflow:hidden;}
 .bv.os-ios .bv-and,.bv.os-and .bv-ios{display:none;}
 /* "Hai gia' un backup? Ripristinalo" e avvisi (ripristino, password) sopra il benvenuto */
 .bv-rip{display:block;margin:28px auto 4px;font-size:15px;}
+.bv-rip.bv-acc{margin-top:0;}
+.acc-err{color:var(--rd);}
+#set-p-account [hidden]{display:none;}
 body.bv-on .mo{z-index:1250;}
 /* pulsante di un avviso non ancora attivo (es. "Cancella tutti i dati" nei primi secondi): grigio, come su iPhone */
 .alert-a button:disabled{opacity:.35;cursor:default;}

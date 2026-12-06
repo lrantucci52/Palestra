@@ -10,9 +10,11 @@ function rng(seed){return function(){seed=(seed*1664525+1013904223)%4294967296;r
     const ctx=await b.newContext({viewport:{width:390,height:844},acceptDownloads:true,hasTouch:true,colorScheme:seed%2?'dark':'light'});
     await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
     await ctx.route('https://ntfy.sh/**',r=>r.fulfill({status:200,body:'{}'}));
+    // account (Impostazioni › Account, benvenuto): mai il server vero; risponde come un server senza database
+    await ctx.route('https://gymboard-push.lrantucci52.workers.dev/sync/**',r=>r.fulfill({status:503,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"error":"non_configurato"}'}));
     const pg=await ctx.newPage();
     pg.on('pageerror',e=>allErr.push(`seed ${seed}: `+e.message+' @ '+(e.stack||'').split('\n')[1]));
-    pg.on('console',m=>{if(m.type()==='error')allErr.push(`seed ${seed} console: `+m.text());});
+    pg.on('console',m=>{if(m.type()==='error'&&!/\/sync\//.test((m.location()||{}).url||''))allErr.push(`seed ${seed} console: `+m.text());});   // risposta del server finto degli account: non e' un errore dell'app
     pg.on('dialog',d=>d.accept());
     pg.on('filechooser',fc=>fc.setFiles([]).catch(()=>{}));
     await pg.goto(APP);await pg.waitForTimeout(500);
