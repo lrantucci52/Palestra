@@ -106,6 +106,9 @@ for(const theme of ['dark','light']){
  ok(!(await st(0)).chiuso,'riaperto a mano: resta aperto');
  // drop ancora da fare: non si chiude finche' non e' finito anche il drop
  const ci=await E(()=>_sess.esercizi.findIndex(e=>e.nome==='Croci'));
+ // un esercizio aperto alla volta (di base): riaprendo la Panca si e' chiuso Croci; lo si riapre toccandolo, come sul telefono
+ await E(ci=>{if(_sess.esercizi[ci].chiuso)toggleEs(ci);},ci);await W(200);
+ ok(!(await st(ci)).chiuso&&(await st(0)).chiuso,'uno alla volta: aperto Croci, la Panca si chiude');
  await E(ci=>{const e=_sess.esercizi[ci];e.serie[1].drops=[{peso:'',rep:'',completata:false}];renderSessionPage();
    [0,1].forEach(i=>{updSet(ci,i,'peso','15');updSet(ci,i,'rep','12');toggleSet(ci,i);});restSkip();},ci);await W(1000);
  ok(!(await st(ci)).chiuso,'ultima serie con drop ancora da fare: resta aperto (il drop non va nascosto)');
