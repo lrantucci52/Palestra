@@ -123,7 +123,11 @@ function buildChart(esId){
       const ser=_serieDi(sess,esId);
       if(ser.length){
         const pesi=ser.filter(function(s){return s.completata&&!s.warmup&&s.peso>0;}).map(function(s){return +s.peso;});
-        if(pesi.length)data.push({x:sess.data,y:Math.max(...pesi)});
+        if(pesi.length){
+          // due allenamenti nello stesso giorno: un solo punto (il piu' alto), non due punti sulla stessa data
+          var _ul=data[data.length-1],_mx=Math.max(...pesi);
+          if(_ul&&_ul.x===sess.data)_ul.y=Math.max(_ul.y,_mx);else data.push({x:sess.data,y:_mx});
+        }
       }
     });
     // Cerca obiettivo per questo esercizio
@@ -176,7 +180,10 @@ function renderVolume(){
   });
   // Aggregate by mode
   var data=[];
-  if(_volMode==='sessione'){data=rawData;}
+  if(_volMode==='sessione'){
+    // due allenamenti nello stesso giorno: una colonna con il totale (le medie restano per allenamento)
+    rawData.forEach(function(d){var u=data[data.length-1];if(u&&u.x===d.x)u.y+=d.y;else data.push({x:d.x,y:d.y});});
+  }
   else if(_volMode==='settimana'||_volMode==='mese'){
     var _agg={};
     rawData.forEach(function(d){
@@ -202,7 +209,8 @@ function renderVolume(){
         scales:_axes(_c,function(v){return v>=1000?fmtKg(v/1000)+' t':v;},6)
       }
     });
-    var tot=data.reduce((a,d)=>a+d.y,0),avg=Math.round(tot/data.length),mx=Math.max(...data.map(d=>d.y));
+    var _base=_volMode==='sessione'?rawData:data;
+    var tot=_base.reduce((a,d)=>a+d.y,0),avg=Math.round(tot/_base.length),mx=Math.max(..._base.map(d=>d.y));
     var fmt=v=>v>=1000?fmtKg((v/1000).toFixed(1))+'<span class="stat-u"> t</span>':v+'<span class="stat-u"> kg</span>';
     var weekStart=new Date();weekStart.setDate(weekStart.getDate()-weekStart.getDay()+(weekStart.getDay()===0?-6:1));weekStart.setHours(0,0,0,0);
     var weekStartStr=ymd(weekStart);
@@ -283,7 +291,10 @@ function render1RM(esId){
         ser.filter(function(s){return s.completata&&!s.warmup&&s.peso>0&&s.rep;}).forEach(function(s){
           var rm=rmStima(s.peso,s.rep);if(rm>best)best=rm;
         });
-        if(best>0)data.push({x:sess.data,y:+best.toFixed(2)});
+        if(best>0){
+          var _ul=data[data.length-1],_v=+best.toFixed(2);
+          if(_ul&&_ul.x===sess.data)_ul.y=Math.max(_ul.y,_v);else data.push({x:sess.data,y:_v});
+        }
       }
   });
   if(!data.length){

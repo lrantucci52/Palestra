@@ -639,6 +639,7 @@ function openTimerFullscreen(mode,ei){
   document.body.appendChild(ov);
   document.body.style.overflow='hidden';
   _restFullscreenEl=ov;
+  _updateRestFullscreen();   // in pausa il pulsante dice subito “Riprendi”, come nella barra
 }
 // Riduce il timer a schermo intero scorrendo verso il basso (freccia o trascinamento)
 function _fsDismiss(){
@@ -791,7 +792,7 @@ function playBeep(vol) {
 // ════════════════════════════════════════════════════════════════
 var _wakeLock=null;
 function _acquireWakeLock(){
-  if(!('wakeLock' in navigator))return;
+  if(!('wakeLock' in navigator)||_wakeLock)return;   // gia' attivo: non se ne chiede un altro
   navigator.wakeLock.request('screen')
     .then(function(wl){
       _wakeLock=wl;

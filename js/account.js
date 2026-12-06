@@ -167,6 +167,8 @@ function _syApplica(o){
   _syApplico=true;var ok=save();_syApplico=false;
   if(!ok){S=prima;return false;}
   try{load();migrateEsDb();}catch(e){}
+  // recupero predefinito arrivato da un altro dispositivo: vale subito (mai durante un allenamento, _syOccupato)
+  try{_lastPreset=S.settings.restTimer||90;if(_restState()==='idle'){_restSec=_lastPreset;_restTotal=_lastPreset;}}catch(e){}
   try{renderAll();}catch(e){}
   return true;
 }
@@ -450,7 +452,8 @@ function syElimina(){
       var st=_syLeggi();
       _syPost('elimina',{u:st.u,a:st.a}).then(function(r){
         if(r.s!==200&&r.s!==401){ping('Account non eliminato: riprova più tardi','err');return;}
-        _syTogli();ping('Account eliminato');setTimeout(function(){openSettings('account');},60);
+        // 401: account gia' eliminato o password cambiata altrove (il server non dice quale): da qui si esce e lo si dice
+        _syTogli();ping(r.s===200?'Account eliminato':'Account già eliminato o password cambiata altrove: questo dispositivo è uscito',r.s===200?'':'yw');setTimeout(function(){openSettings('account');},60);
       },function(){ping('Nessuna connessione: account non eliminato','err');});}},
     {label:'Annulla',kind:'cancel',fn:function(){openMo('mo-settings');}}]);
 }

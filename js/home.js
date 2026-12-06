@@ -15,17 +15,20 @@ function addPeso(quick){
   var dEl=quick?null:document.getElementById('peso-data');var data=(dEl&&dEl.value)||today();
   if(!_dataPesoOk(data))return ping('Scegli oggi o un giorno passato','err');
   if(!S.peso)S.peso=[];
-  var ex=S.peso.findIndex(function(p){return p.data===data;});
+  var ex=S.peso.findIndex(function(p){return p.data===data;}),prima=ex>=0?S.peso[ex].kg:null;
   if(ex>=0)S.peso[ex].kg=v; else S.peso.push({data:data,kg:v});
-  save();inp.value='';if(quick)inp.blur();
+  // non salvata (memoria piena): tutto com'era, il numero scritto resta nel campo
+  if(!save()){if(ex>=0)S.peso[ex].kg=prima;else S.peso.pop();return;}
+  inp.value='';if(quick)inp.blur();
   _pesoRefresh();ping(data===today()?'Peso salvato':'Pesata del '+_dataBreve(data)+' salvata');
 }
 function delPeso(data){
   if(!S.peso)return;
   var _pd=new Date(data+'T12:00:00');
   confirmDel('Eliminare la pesata?','Pesata del '+_pd.getDate()+' '+['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'][_pd.getMonth()]+' '+_pd.getFullYear()+'.',function(){
-    S.peso=S.peso.filter(function(p){return p.data!==data;});
-    save();_pesoRefresh();ping('Pesata eliminata','ok');
+    var prima=S.peso;S.peso=S.peso.filter(function(p){return p.data!==data;});
+    if(!save()){S.peso=prima;return;}
+    _pesoRefresh();ping('Pesata eliminata','ok');
   });
 }
 function _pesoRefresh(){if(curPage==='peso')renderPesoPage();else if(curPage==='home')renderHomePeso();}
@@ -308,9 +311,9 @@ function _wUltimo(){
   (s.esercizi||[]).forEach(function(e){
     serie+=(e.serie||[]).filter(function(x){return x.completata&&!x.warmup;}).length;
     // record: piu' del peso massimo fatto prima in quell'esercizio (la prima volta non conta), come a fine allenamento
-    var cur=_esMax(e),prima=null,nm=(e.nome||'').trim().toLowerCase();if(!(cur>0))return;
+    var cur=_esMax(e),prima=null,k=esKey(e.nome,e.presa||'');if(!(cur>0))return;
     lista.forEach(function(p){if(p===s||p.data>s.data)return;(p.esercizi||[]).forEach(function(x){
-      if((e.esercizioId&&x.esercizioId===e.esercizioId)||(x.nome||'').trim().toLowerCase()===nm){var m=_esMax(x);if(m>0&&(prima===null||m>prima))prima=m;}});});
+      if((e.esercizioId&&x.esercizioId===e.esercizioId)||esKey(x.nome,x.presa||'')===k){var m=_esMax(x);if(m>0&&(prima===null||m>prima))prima=m;}});});
     if(prima!==null&&cur>prima)rec++;
   });
   var volTxt=vol>=10000?fmtKg(Math.round(vol/100)/10)+'<span class="wg-u">t</span>':Math.round(vol).toLocaleString('it-IT')+'<span class="wg-u">kg</span>';
@@ -640,7 +643,7 @@ function calcola1RM(){
   var reps=parseInt((document.getElementById('rm-calc-reps')||{}).value||'');
   var nome=((document.getElementById('rm-calc-nome')||{}).value||'').trim();
   if(!peso||peso<=0)return ping('Inserisci un peso valido','err');
-  if(!reps||reps<1||reps>30)return ping('Inserisci reps tra 1 e 30','err');
+  if(!reps||reps<1||reps>30)return ping('Ripetizioni: da 1 a 30','err');
   var epley,brzycki,lander,oconner,avg;
   if(reps===1){
     epley=brzycki=lander=oconner=avg=peso;
@@ -687,8 +690,7 @@ function _renderRmStorico(nome,estimated){
       if((e.nome||'').trim().toLowerCase()!==norm)return;
       (e.serie||[]).forEach(function(s){
         if(!s.completata||s.warmup||!(+s.peso>0)||!parseFloat(s.rep))return;
-        var r=parseFloat(s.rep); var p=+s.peso;
-        var est=(r===1)?p:p*(1+r/30);
+        var est=rmStima(s.peso,s.rep);   // stessa stima di Progressi (oltre 15 ripetizioni nessuna)
         if(est>best){best=est;bestDate=sess.data;}
       });
     });

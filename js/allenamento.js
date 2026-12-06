@@ -71,7 +71,7 @@ function startSession(gId,_nuovo){
         {label:'Annulla',kind:'cancel',fn:null}]);
       return;
     }
-    const g=giornoById(gId);if(!g)return ping('Errore: giorno non trovato, riapri il modale','err');
+    const g=giornoById(gId);if(!g)return ping('Giorno non trovato: chiudi e riapri il foglio','err');
     _sessSec=0;
     clearInterval(_restInterval);_restInterval=null;
     Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});
@@ -112,6 +112,7 @@ function startSession(gId,_nuovo){
         lastProg:_hist===_altri&&_lastPerf?_progDi(_lastPerf.schedaId):'',
         recordKg:Math.max(esRecordKg(_histP),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0),
         canIncrease:_hist===_histP?_canIncrease(e,_lastPerf):'',nota:e.note||'',recupero:e.recupero||0,corpoLibero:!!e.corpoLibero,
+        obiettivo:+e.obiettivo||0,   // obiettivo di peso della scheda: riepilogo finale e foglio dell'esercizio
         supersetGroup:e.supersetGroup||'',
         contrPeak:e.contrPeak||false,
         contrPeakConfig:e.contrPeakConfig||null,
@@ -274,7 +275,7 @@ function exerciseHTML(e,ei){
   if(e.warmupSerie&&e.warmupSerie.length>0){
     html+='<div class="wu-box"><div class="wu-h"><span class="wu-t">Riscaldamento</span>';
     if(e.lastWarmupSerie&&e.lastWarmupSerie.length>0){
-      html+='<span class="wu-last">Ultima volta '+e.lastWarmupSerie.map(function(w){return (w.peso?_kgTesto(w.peso,e.corpoLibero):'')+'×'+esc(w.rep);}).join(' ')+'</span>';
+      html+='<span class="wu-last">Ultima volta '+e.lastWarmupSerie.map(function(w){return (+w.peso>0?_kgTesto(w.peso,e.corpoLibero):'')+'×'+esc(+w.rep>0?w.rep:'\u2013');}).join(' ')+'</span>';
     }
     html+='</div>';
     e.warmupSerie.forEach(function(w,wi){html+=warmupRowHTML(ei,wi,w,(e.lastWarmupSerie||[])[wi]);});
@@ -613,7 +614,7 @@ function _applicaAggiunte(){
       g.esercizi.push({id:e.esercizioId||uid(),nome:e.nome,presa:e.presa||'',serie:e.serie.length,corpoLibero:!!e.corpoLibero,
         rep:(e.target&&e.target.rep)||'',repMode:(e.target&&e.target.repMode)||'uniform',recupero:e.recupero||0,note:'',obiettivo:e.obiettivo||0,
         contrPeak:!!e.contrPeak,contrPeakSec:e.contrPeakSec||2,contrPeakConfig:e.contrPeakConfig||null,
-        warmupEnabled:w.length>0,warmupCount:w.length,warmupRep:(w[0]&&w[0].rep)||'10',warmupRecupero:e.warmupRecupero||45,warmupPreRest:e.warmupPreRest||90,
+        warmupEnabled:w.length>0,warmupCount:w.length,warmupRep:(w[0]&&+w[0].rep>0?String(w[0].rep):'10'),warmupRecupero:e.warmupRecupero||45,warmupPreRest:e.warmupPreRest||90,
         dropset:!!e.dropset,dropsetConfig:e.dropsetConfig||null});
     } else if(!p)return;
     else if(a.tipo==='serie'){
@@ -621,7 +622,7 @@ function _applicaAggiunte(){
       // ripetizioni diverse per serie: l'elenco segue il nuovo numero di serie (la serie nuova prende quelle dell'ultima)
       if(p.repMode==='per_serie'&&String(p.rep).indexOf(',')>=0){var r=String(p.rep).split(',');while(r.length<p.serie)r.push(r[r.length-1]);p.rep=r.slice(0,p.serie).join(',');}
     } else if(a.tipo==='wu'){
-      p.warmupEnabled=w.length>0;p.warmupCount=w.length;if(w.length&&!p.warmupRep)p.warmupRep=(w[0]&&w[0].rep)||'10';
+      p.warmupEnabled=w.length>0;p.warmupCount=w.length;if(w.length&&!p.warmupRep)p.warmupRep=(w[0]&&+w[0].rep>0?String(w[0].rep):'10');
     } else if(a.tipo==='rep'){
       p.rep=e.target.rep;p.repMode=e.target.repMode||p.repMode;
     } else if(a.tipo==='rec'){

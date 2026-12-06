@@ -107,12 +107,12 @@ function openStoricoDetail(sessId){
         (!inS?'<span class="pill" title="Esercizio non più presente nella scheda">Non in scheda</span>':'')+'</div>'+
         (maxKg>0?'<div class="det-ex-v">max '+(e.corpoLibero?'+':'')+fmtKg(maxKg)+' kg</div>':'')+'</div><div class="det-rows">';
       (e.warmupSerie||[]).filter(function(w){return w.completata;}).forEach(function(w,wi){
-        html+='<div class="det-row wu"><span class="det-n">W'+(wi+1)+'</span><span class="det-kg">'+(+w.peso>0?(e.corpoLibero?'+':'')+fmtKg(w.peso)+' kg':'–')+'</span><span class="det-rep">'+(w.rep?esc(w.rep)+' rip.':'')+'</span></div>';
+        html+='<div class="det-row wu"><span class="det-n">W'+(wi+1)+'</span><span class="det-kg">'+(+w.peso>0?(e.corpoLibero?'+':'')+fmtKg(w.peso)+' kg':'–')+'</span><span class="det-rep">'+(w.rep&&String(w.rep)!=='0'?esc(w.rep)+' rip.':'')+'</span></div>';
       });
       serie.forEach(function(s,i){
         html+='<div class="det-row"><span class="det-n">'+(i+1)+'</span><span class="det-kg">'+(+s.peso>0?(e.corpoLibero?'+':'')+fmtKg(s.peso)+' kg':'–')+'</span><span class="det-rep">'+(e.modo==='tempo'?(s.sec!=null&&s.sec!==''?esc(s.sec)+' s':''):(s.rep&&String(s.rep)!=='0'?esc(s.rep)+' rip.':''))+(s.warmup?', riscaldamento':'')+'</span></div>';
         (s.drops||[]).filter(function(d){return d.completata;}).forEach(function(d,di){
-          html+='<div class="det-row drop"><span class="det-n">↓'+(di+1)+'</span><span class="det-kg">'+(+d.peso>0?(e.corpoLibero?'+':'')+fmtKg(d.peso)+' kg':'–')+'</span><span class="det-rep">'+(d.rep?esc(d.rep)+' rip.':'')+'</span></div>';
+          html+='<div class="det-row drop"><span class="det-n">↓'+(di+1)+'</span><span class="det-kg">'+(+d.peso>0?(e.corpoLibero?'+':'')+fmtKg(d.peso)+' kg':'–')+'</span><span class="det-rep">'+(d.rep&&String(d.rep)!=='0'?esc(d.rep)+' rip.':'')+'</span></div>';
         });
       });
       html+='</div></div>';
@@ -138,7 +138,8 @@ function delSessione(id){
       var _prPrima=JSON.stringify(S.pr||{});
       S.sessioni.splice(_i,1);
       _prDopoTolti([_sessBackup]);   // un record venuto da questo allenamento (es. peso scritto male) non resta
-      save();closeMo();renderAll();
+      if(!save()){S.sessioni.splice(_i,0,_sessBackup);S.pr=JSON.parse(_prPrima);return;}
+      closeMo();renderAll();
       // si rimette al suo posto (l'ordine conta tra due allenamenti dello stesso giorno)
       showUndo('\u201C'+_label+'\u201D eliminato',function(){
         if(!S.sessioni.find(function(s){return s.id===_sessBackup.id;})){
