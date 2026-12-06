@@ -1,6 +1,6 @@
 // Verifica precisa delle richieste a ntfy in ogni situazione
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');
+const {chromium}=require('./pw');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 (async()=>{
   const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});

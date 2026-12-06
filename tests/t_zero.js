@@ -1,6 +1,6 @@
 // Serie segnata senza scrivere nulla: 0 kg e 0 ripetizioni; i numeri in grigio sono solo suggerimenti, mai copiati
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium,devices}=require('playwright');const fs=require('fs');
+const {chromium,devices}=require('./pw');const fs=require('fs');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
 (async()=>{const b=await chromium.launch();
  const ctx=await b.newContext({...devices['iPhone 15 Pro']});

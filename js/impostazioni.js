@@ -308,15 +308,21 @@ function pushEnable(){
     ping(e&&e.message==='denied'?'Permesso non dato: puoi darlo in Impostazioni dell\u2019iPhone \u203A Notifiche \u203A GymBoard':'Attivazione non riuscita: '+((e&&e.message)||e),'err');
   });
 }
-// Prova: notifica tra 10 secondi (il tempo di bloccare il telefono), poi si controlla l'esito presso il server
-function pushTest(){
+// Prova: si sceglie con la rotella dei secondi dopo quanto arriva (di base 10 s, il tempo di bloccare il telefono);
+// poi si controlla l'esito presso il server
+function pushTest(btn){
+  if(!_pushSub())return ping('Attiva prima le notifiche','err');
+  msApri(btn);
+}
+function pushTestInvia(){
   var sub=_pushSub();if(!sub)return ping('Attiva prima le notifiche','err');
+  var sec=Math.max(0,Math.min(59,minSecVal('push-test')));
   fetch(PUSH_SERVER+'/schedule',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
-    body:JSON.stringify({sub:sub,slot:'test',at:Date.now()+10000,title:'GymBoard',body:'Notifica di prova: a fine recupero suoner\u00e0 cos\u00ec, anche a telefono bloccato.'})})
+    body:JSON.stringify({sub:sub,slot:'test',at:Date.now()+sec*1000,title:'GymBoard',body:'Notifica di prova: a fine recupero suoner\u00e0 cos\u00ec, anche a telefono bloccato.'})})
     .then(function(r){
       if(!r.ok)throw new Error('HTTP '+r.status);
-      ping('Arriva tra 10 secondi: blocca pure il telefono','ok');
-      setTimeout(function(){_pushCheckTest(sub);},16000);
+      ping(sec?'Arriva tra '+fmtDur(sec)+': blocca pure il telefono':'Notifica inviata','ok');
+      setTimeout(function(){_pushCheckTest(sub);},sec*1000+6000);
     })
     .catch(function(){ping('Server delle notifiche non raggiungibile (sei online?)','err');});
 }
@@ -385,7 +391,9 @@ function _bkData(ts){var d=new Date(ts);return d.getDate()+' '+['gen','feb','mar
 // Home: una riga discreta, solo quando serve
 function _bkHome(){
   var el=document.getElementById('home-bk');if(!el)return;
-  var st=_bkStato();
+  // con l'account i dati sono gia' salvati sul server: niente riga (il backup resta, in Impostazioni › Backup)
+  var st=_bkStato(),acc=typeof _syAttivo==='function'&&_syAttivo();
+  if(acc){el.innerHTML='';return;}
   el.innerHTML=st.dovuto?'<button class="home-bk" type="button" data-a="export-data">'+
     '<span class="hb-ic" aria-hidden="true">'+ic('backup')+'</span>'+
     '<span class="hb-t">'+(st.ultimo?'Dati nuovi da salvare':'Nessun backup ancora')+'</span><span class="hb-a">Salva</span></button>':'';
@@ -397,6 +405,7 @@ function _bkUI(){
   if(t)t.textContent=st.ultimo?'Ultimo backup':'Nessun backup ancora';
   if(v)v.textContent=st.ultimo?_bkData(st.ultimo):'';
   if(s){s.hidden=!st.dovuto;s.textContent=st.dovuto?'Dati nuovi da salvare':'';}
+  var ac=document.getElementById('set-bk-acc');if(ac)ac.hidden=!(typeof _syAttivo==='function'&&_syAttivo());
   var c=document.getElementById('set-bk-notifica'),h=document.getElementById('set-bk-push'),g=document.getElementById('set-bk-giorno-row');
   if(h)h.hidden=!(c&&c.checked&&!_pushActive());
   if(g)g.style.display=c&&c.checked?'':'none';
@@ -944,12 +953,13 @@ function installPWA(){
 // Prima di tutto, solo se aperta dal browser (non dall'icona sulla Home): come installarla (passi per iPhone o
 // Android, scelti con un controllo a due voci: all'inizio quello del telefono, dal computer iPhone). Non si salta: "Ho capito"
 // si attiva dopo 6 secondi (BV_ATTESA). Poi pagina 0: come funziona; 1: il recupero (tempo, timer in alto o a tutto schermo);
-// 2: le serie (spunta a mano o da sola, esercizi uno alla volta o tutti aperti); 3: la tua settimana (obiettivo settimanale).
+// 2: le serie (spunta a mano o da sola, esercizi uno alla volta o tutti aperti); 3: la tua settimana (obiettivo settimanale);
+// 4: i tuoi dati (senza account restano solo qui; con l'account anche online: "Crea un account", facoltativo, anche dopo).
 // Solo domande a cui si risponde senza conoscere l'app: il resto ha gia' valori di base sensati (Impostazioni).
 // "Salta" (in alto, in ogni pagina) chiude subito: tiene le scelte gia' fatte nelle pagine viste, il resto resta di base
 // (i campi partono dai valori di base); "Crea la tua scheda" (ultima pagina) salva e apre il foglio del primo giorno.
 // ══════════════════════════════════════════
-var _bvN=0,_bvG=3,_bvFsOn=false,_bvSpOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=4,BV_ATTESA=6;
+var _bvN=0,_bvG=3,_bvFsOn=false,_bvSpOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=5,BV_ATTESA=6;
 // app aperta dall'icona della schermata Home (iPhone: navigator.standalone; altri: display-mode)
 function _bvInstallata(){try{return window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;}catch(e){return false;}}
 // sistema del telefono, per i passi dell'installazione: 'ios', 'and' (Android) o '' (computer: si parte da iPhone)
@@ -967,6 +977,7 @@ function bvMostra(){
   _bvSp(st.autoSpunta===true);
   _bvSett(st.streakMinDays||3);
   el.hidden=false;document.body.classList.add('bv-on');
+  try{_nvVista();}catch(e){}   // l'account lo spiega gia' il benvenuto: niente schermata delle novita'
   if(_bvInstallata())bvVai(0);else _bvInst();
   requestAnimationFrame(function(){el.classList.add('on');});
 }
@@ -999,6 +1010,7 @@ function bvVai(n){
   document.querySelectorAll('#benvenuto .bv-dots i').forEach(function(d,i){d.classList.toggle('on',i===_bvN);});
   document.getElementById('bv-avanti').textContent=_bvN===BV_PAGINE-1?'Crea la tua scheda':'Continua';
   document.getElementById('bv-ind').style.visibility=_bvN?'':'hidden';
+  _bvAccUI();
   var sc=document.querySelector('#benvenuto .bv-sc');if(sc)sc.scrollTop=0;
   var t=document.querySelector('#benvenuto .bv-pg.on .bv-t');if(t)t.focus({preventScroll:true});
 }
@@ -1025,6 +1037,13 @@ function _bvEs(uno){
 function _bvSett(n){
   _bvG=n>=1&&n<=5?n:3;
   document.querySelectorAll('#benvenuto .bv-gopt').forEach(function(b){var on=+b.dataset.v===_bvG;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');});
+}
+// ultima pagina: "Crea un account", oppure (creato) "Account creato: nome"
+function _bvAccUI(){
+  var on=typeof _syAttivo==='function'&&_syAttivo(),b=document.getElementById('bv-acc-crea'),k=document.getElementById('bv-acc-ok'),h=document.querySelector('#benvenuto .bv-acc-h');
+  if(!b||!k)return;
+  b.hidden=on;k.hidden=!on;if(h)h.hidden=on;
+  k.innerHTML=on?ic('check')+'<span>Account creato: <b>'+esc(_syLeggi().u)+'</b></span>':'';
 }
 // "Crea la tua scheda" e "Salta" salvano allo stesso modo: le scelte non toccate hanno i valori di base
 function bvFine(){

@@ -3,7 +3,7 @@
 // e dura quanto il recupero piu' lungo del gruppo. Prova tutti i 24 ordini di 2 esercizi da 2 serie
 // e tutti gli 8 ordini di un giro con 2 drop.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');
+const {chromium}=require('./pw');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const perm=a=>a.length<=1?[a]:a.flatMap((x,i)=>perm(a.slice(0,i).concat(a.slice(i+1))).map(p=>[x].concat(p)));
 (async()=>{const b=await chromium.launch();

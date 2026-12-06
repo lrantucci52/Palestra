@@ -1,6 +1,6 @@
 // Notifiche di GymBoard (Web Push): app -> server Cloudflare reale -> servizio push di prova
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const crypto=require('crypto');const fs=require('fs');
+const {chromium}=require('./pw');const crypto=require('crypto');const fs=require('fs');
 // decifratura delle notifiche: solo con REALE=1 (server di prova vero, oggi spento; serve npm i http_ece)
 const ece=process.env.REALE?require('http_ece'):null;
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
@@ -92,9 +92,13 @@ const sinkLog=async()=>{const r=await fetch(SINK+'/s/'+id);return (await r.json(
   await E(()=>restSkip());await W(500);
   // 10. prova dalle Impostazioni (slot separato) e controllo esito
   await E(()=>{openSettings('notifiche');});await W(300);const k2=reqs.length;
-  await pg.click('#push-test');await W(800);
+  await pg.click('#push-test');await W(500);
+  ok(await E(()=>{var t=document.getElementById('tpick');return t.classList.contains('open')&&t.classList.contains('solos')&&getComputedStyle(document.querySelector('.tp-c-tp-m')).display==='none'&&document.getElementById('tp-t').textContent==='Arriva tra'&&_tpVal(document.getElementById('tp-s'))===10;}),'10. prova: si apre la rotella dei soli secondi, 10 s di base');
+  ok(reqs.slice(k2).every(r=>r.path!=='/schedule'),'10. prima della scelta non parte nulla');
+  await E(()=>_tpVai(document.getElementById('tp-s'),5,false));await W(200);await pg.click('#tpick [data-tp="ok"]');await W(800);
   const tr=reqs.slice(k2).find(r=>r.path==='/schedule');
-  ok(tr&&tr.body.slot==='test'&&Math.abs(tr.body.at-(tr.t+10000))<1500,'10. prova: notifica tra 10 s, separata dal recupero');
+  ok(tr&&tr.body.slot==='test'&&Math.abs(tr.body.at-(tr.t+5000))<1500,'10. prova: notifica tra i 5 s scelti, separata dal recupero');
+  ok(await E(()=>document.getElementById('push-test').textContent==='Invia una notifica di prova'&&/Arriva tra 5 s/.test(document.getElementById('notif').textContent)),'10. il pulsante tiene il suo testo; avviso "Arriva tra 5 s"');
   await W(!process.env.REALE?500:11000);const lt=!process.env.REALE?{m:{body:'Notifica di prova'}}:(await sinkLog()).pop();ok(lt&&/Notifica di prova/.test(lt.m.body),'10. la prova arriva al "telefono"');
   // 11. scelta "App ntfy": niente server GymBoard
   await E(()=>{setNotifOpt('ntfy');saveSettings();});await W(300);reqs.length=0;ntfy.length=0;

@@ -1,6 +1,6 @@
 // Suono: sblocco silenzioso al primo tocco, volume scelto davvero applicato al bip
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium,devices}=require('playwright');
+const {chromium,devices}=require('./pw');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['iPhone 15 Pro']});
  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,body:''}));

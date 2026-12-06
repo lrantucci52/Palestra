@@ -73,7 +73,9 @@ try:
     ok(E('return innerWidth') == 320, 'finestra larga 320 px (%s)' % E('return innerWidth'))
     ok(E("return document.body.classList.contains('bv-on')"), 'prima apertura: benvenuto')
     tocca('Continua'); W(0.6); tocca('Continua'); W(0.6); tocca('Si segnano da sole'); W(0.3); tocca('Continua'); W(0.6)
-    tocca('3 allenamenti'); W(0.3); tocca('Crea la tua scheda'); W(1)
+    tocca('3 allenamenti'); W(0.3); tocca('Continua'); W(0.6)
+    ok(E("return document.querySelector('#benvenuto .bv-pg.on .bv-t').textContent==='I tuoi dati'&&!!document.getElementById('bv-acc-crea').offsetParent"), 'ultima pagina: "I tuoi dati" con "Crea un account" (facoltativo)')
+    tocca('Crea la tua scheda'); W(1)
     ok(E('return S.settings.autoSpunta===true'), 'benvenuto: "Si segnano da sole" accende la spunta automatica')
     # scheda da zero: giorno ed esercizi con i tocchi
     n = Q('#g-nome'); tap(n); scrivi(n, 'Petto', 0.03)

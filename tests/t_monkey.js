@@ -1,6 +1,6 @@
 // Test "a caso": tocchi casuali su elementi visibili, valori casuali nei campi, controllo errori JS
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('./pw');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 function rng(seed){return function(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};}
 (async()=>{

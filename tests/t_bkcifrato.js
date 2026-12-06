@@ -2,7 +2,7 @@
 // in chiaro, condivisione dell'iPhone (Salva in File) o download, ripristino sullo stesso telefono senza password e su un
 // altro telefono con la password (sbagliata: avviso), password tolta, prima volta senza password: domanda.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const fs=require('fs'),{chromium}=require('playwright'),{webcrypto}=require('crypto');
+const fs=require('fs'),{chromium}=require('./pw'),{webcrypto}=require('crypto');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 async function decifra(f,pw){
   const k=await webcrypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);

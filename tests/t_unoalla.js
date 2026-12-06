@@ -3,7 +3,7 @@
 // sotto il dito; serie o esercizio aggiunti; ripresa dopo la chiusura dell'app; spento = come prima.
 // In piu': "Ultima volta" con un riquadro per serie (come nella v41), leggibile e dentro lo schermo anche a 320 px.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium,devices}=require('playwright');
+const {chromium,devices}=require('./pw');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const SEED=()=>{if(localStorage.getItem('gymboard-v1'))return;
   const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};

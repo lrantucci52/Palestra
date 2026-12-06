@@ -8,7 +8,7 @@
 // incrociate (409 e nuova unione, nessun dato perso), impostazioni del solo dispositivo, niente sincronizzazione durante
 // l'allenamento, senza rete, password sbagliata, password cambiata altrove, primo accesso con dati gia' presenti,
 // ripristino di un backup, Cancella tutti i dati, Elimina account. Foto: tests/out/sync-*.png
-const path=require('path'),fs=require('fs'),{chromium}=require('playwright');
+const path=require('path'),fs=require('fs'),{chromium}=require('./pw');
 const APP='file://'+path.resolve(__dirname,'..')+'/Palestra.html';fs.mkdirSync(__dirname+'/out',{recursive:true});
 const SRV='https://gymboard-push.lrantucci52.workers.dev';
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
@@ -221,15 +221,88 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   await EA(()=>_azzera());await A.waitForTimeout(1500);
   ok(await EA(()=>!localStorage.getItem('gymboard-sync')&&!localStorage.getItem('gymboard-sync-base')),'Cancella tutti i dati: questo dispositivo esce dall\'account');
   ok(DB._db.prepare("SELECT count(*) n FROM utenti").get().n===1,'... e i dati nel cloud restano');
-  // primo accesso con dati gia' presenti: domanda
-  await EA(()=>{S.programmi[0].scheda=[{id:'gq',nome:'Mio',esercizi:[]}];S.scheda=getScheda();delete S.settings.benvenuto;save();_bvChiudi&&_bvChiudi();});
+  // ── regole del foglio "Unisci i dati" (funzione vera, dati inventati)
+  const us=await EA(()=>{
+    const P=(id,nome,g)=>({id,nome,scheda:g.map(x=>({id:x,nome:x,esercizi:[{id:'e-'+x,nome:'Panca '+x,serie:3,rep:'8'}]}))});
+    const ses=(id,g,data,kg,pid)=>({id,schedaId:g,data,programmaId:pid,esercizi:[{esercizioId:'e-'+g,nome:'Panca '+g,serie:[{peso:kg,rep:'8',completata:true}]}]});
+    const L={programmi:[P('pA','Forza',['gA']),P('pB','Comune',['gB1']),P('pV','Programma 1',[]),P('pQ','Solo qui',['gQ'])],programmaAttivoId:'pB',
+      sessioni:[ses('s1','gA','2026-11-01',80),ses('sL','gB1','2026-11-03',70,'pB'),ses('sQ','gQ','2026-11-04',40)],
+      peso:[{data:'2026-11-01',kg:80},{data:'2026-11-02',kg:81}],pr:{'e-gA':{peso:80,data:'2026-11-01'},'e-gB1':{peso:70,data:'x'}},
+      esDb:['Panca gA','Croci'],presaDb:['Larga'],settings:{restTimer:60,nome:'Qui',timerVolume:0.2}};
+    const R={programmi:[P('pA','Forza',['gA']),P('pB','Comune',['gB1','gB2']),P('pR','Solo account',['gR'])],programmaAttivoId:'pR',
+      sessioni:[ses('s1','gA','2026-11-01',80),ses('sR','gR','2026-11-05',100)],
+      peso:[{data:'2026-11-01',kg:79},{data:'2026-11-06',kg:78}],pr:{'e-gA':{peso:90,data:'2026-10-01'},'e-gR':{peso:100,data:'y'}},
+      esDb:['croci','Stacco'],presaDb:[],settings:{restTimer:120,nome:'Account'}};
+    const r={};
+    const c=_unConta(L,R);r.conta=JSON.stringify(c);
+    const o=_syUnisciScelte(L,R,{prog:'entrambi',sess:'entrambi',peso:'entrambi',imp:'account'});
+    r.nomi=o.programmi.map(p=>p.nome).join('|');
+    const cp=o.programmi.find(p=>p.nome==='Comune (questo dispositivo)');
+    r.copia=!!cp&&cp.id!=='pB'&&cp.scheda[0].id!=='gB1'&&cp.scheda[0].esercizi[0].id!=='e-gB1';
+    const sL=o.sessioni.find(x=>x.id==='sL');r.sessCopia=!!cp&&sL.schedaId===cp.scheda[0].id&&sL.programmaId===cp.id&&sL.esercizi[0].esercizioId===cp.scheda[0].esercizi[0].id;
+    r.sess=o.sessioni.map(x=>x.id).sort().join(',');
+    r.peso=o.peso.map(x=>x.data+'='+x.kg).join(',');
+    r.pr=o.pr['e-gA'].peso+','+o.pr['e-gR'].peso+','+(cp&&o.pr[cp.scheda[0].esercizi[0].id]?o.pr[cp.scheda[0].esercizi[0].id].peso:'-');
+    r.imp=o.settings.restTimer+','+o.settings.nome;r.att=o.programmaAttivoId===(cp&&cp.id);
+    r.es=o.esDb.join(',');
+    r.tolti=JSON.stringify(_unTolti(L,R,o));
+    const q=_syUnisciScelte(L,R,{prog:'qui',sess:'qui',peso:'qui',imp:'qui'});
+    r.qui=q.programmi.map(p=>p.nome).join('|')+' / '+q.sessioni.map(x=>x.id).sort().join(',')+' / '+q.settings.nome+' / '+q.pr['e-gA'].peso+' / '+q.programmaAttivoId;
+    r.tq=JSON.stringify(_unTolti(L,R,q));
+    const ac=_syUnisciScelte(L,R,{prog:'account',sess:'account',peso:'account',imp:'account'});
+    r.acc=ac.programmi.map(p=>p.nome).join('|')+' / '+ac.sessioni.map(x=>x.id).sort().join(',')+' / '+ac.programmaAttivoId;
+    r.ta=JSON.stringify(_unTolti(L,R,ac));
+    r.el=_unElenco({prog:1,sess:16,peso:0})+' | '+_unElenco({prog:0,sess:1,peso:3})+' | '+_unElenco({prog:2,sess:0,peso:1});
+    return r;});
+  ok(us.conta==='{"prog":{"qui":3,"acc":3,"uguali":1},"sess":{"qui":3,"acc":2,"uguali":1},"peso":{"qui":2,"acc":2,"uguali":1},"imp":true}','unisci: conteggi di qui, dell\'account e uguali (il programma vuoto non conta) '+us.conta);
+  ok(us.nomi==='Forza|Comune|Solo account|Comune (questo dispositivo)|Solo qui','tutti e due: programmi dell\'account + quelli di qui; lo stesso diverso resta come copia; il programma vuoto di partenza no ('+us.nomi+')');
+  ok(us.copia,'la copia ha codici nuovi (programma, giorni, esercizi): non si confonde con l\'originale');
+  ok(us.sessCopia,'l\'allenamento fatto qui con quel programma passa alla copia (giorno, esercizio, programma)');
+  ok(us.sess==='s1,sL,sQ,sR','allenamenti: tutti, quello uguale una volta sola ('+us.sess+')');
+  ok(us.peso==='2026-11-01=79,2026-11-02=81,2026-11-06=78','pesate: tutte; stesso giorno = quella dell\'account ('+us.peso+')');
+  ok(us.pr==='90,100,70','record: il peso più alto (anche per la copia) ('+us.pr+')');
+  ok(us.imp==='120,Account'&&us.att,'impostazioni dell\'account; programma in uso: quello di qui (la sua copia)');
+  ok(us.es==='croci,Stacco,Panca gA','nomi di esercizi: tutti, senza doppioni ('+us.es+')');
+  ok(us.tolti==='{"acc":{"prog":0,"sess":0,"peso":0},"qui":{"prog":0,"sess":0,"peso":0}}','tutti e due: non si toglie niente '+us.tolti);
+  ok(us.qui==='Forza|Comune|Programma 1|Solo qui / s1,sL,sQ / Qui / 80 / pB','solo di qui: programmi, allenamenti, impostazioni e record di qui ('+us.qui+')');
+  ok(us.tq==='{"acc":{"prog":1,"sess":1,"peso":1},"qui":{"prog":0,"sess":0,"peso":0}}','solo di qui: si dice cosa si toglie dall\'account '+us.tq);
+  ok(us.acc==='Forza|Comune|Solo account / s1,sR / pB','solo dell\'account; programma in uso: quello di qui, che c\'è anche nell\'account ('+us.acc+')');
+  ok(us.ta==='{"acc":{"prog":0,"sess":0,"peso":0},"qui":{"prog":1,"sess":2,"peso":1}}','solo dell\'account: si dice cosa si toglie da qui '+us.ta);
+  ok(us.el==='1 programma e 16 allenamenti | 1 allenamento e 3 pesate | 2 programmi e 1 pesata','frasi: "1 programma e 16 allenamenti" ('+us.el+')');
+  // primo accesso con dati gia' presenti: foglio "Unisci i dati"
+  await EA(()=>{S.programmi[0].scheda=[{id:'gq',nome:'Mio',esercizi:[]}];S.scheda=getScheda();S.peso=[{data:'2026-11-28',kg:77},{data:'2026-11-29',kg:77}];delete S.settings.benvenuto;save();_bvChiudi&&_bvChiudi();});
   await EA(()=>openSettings('account'));await A.waitForTimeout(300);
-  await A.click('#acc-off >> text=Accedi');await A.waitForTimeout(300);
+  await A.click('#acc-off .cell-btn >> text=Accedi');await A.waitForTimeout(300);
   await A.fill('#acc-u','rantu.prova');await A.fill('#acc-p1','nuovapass9');await A.click('#acc-ok');await A.waitForTimeout(3500);
-  ok(await EA(()=>document.getElementById('mo-choice').classList.contains('open')&&/Unire i dati/.test(document.getElementById('choice-title').textContent)),'accesso con una scheda gia\' su questo dispositivo: "Unire i dati?"');
-  await A.screenshot({path:__dirname+'/out/sync-unire.png'});
-  await A.click('#mo-choice button:has-text("Unisci i dati")');await A.waitForTimeout(3500);
-  ok(await EA(()=>S.programmi.length===2&&S.programmi.some(p=>/questo dispositivo/.test(p.nome))&&S.sessioni.some(x=>x.id==='s0')),'Unisci: scheda dell\'account + quella di qui come copia, allenamenti dell\'account');
+  ok(await EA(()=>document.getElementById('mo-unisci').classList.contains('open')&&!_syAttivo()),'accesso con dati già su questo dispositivo: foglio "Unisci i dati" (non ancora entrato)');
+  const righe=await EA(()=>[...document.querySelectorAll('#un-righe .un-r')].map(x=>x.querySelector('.cell-t').textContent+':'+(x.querySelector('select')?x.querySelector('select').value:x.querySelector('.cell-v').textContent)).join('|'));
+  ok(/^Programmi e schede:entrambi\|Allenamenti:(entrambi|Si tengono tutti)\|Pesate:entrambi\|Impostazioni:account$/.test(righe),'righe: una scelta per tipo, di base Tutti e due; impostazioni dell\'account ('+righe+')');
+  ok(await EA(()=>/^Dopo l’unione: \d+ programm.*Un giorno ha due pesate diverse: vale quella dell’account\.$/.test(document.getElementById('un-dopo').textContent)&&document.getElementById('un-tolti').hidden),'riassunto "Dopo l’unione" (con il giorno che ha due pesate diverse); niente da togliere');
+  await A.selectOption('#un-peso','account');await A.waitForTimeout(200);
+  ok(await EA(()=>!document.getElementById('un-tolti').hidden&&/^Da togliere da questo dispositivo: 1 pesata\.$/.test(document.getElementById('un-tolti').textContent)),'solo dell\'account per le pesate: dice cosa si toglie da qui');
+  for(const w of [390]){await A.screenshot({path:__dirname+'/out/sync-unire.png'});}
+  ok(await EA(()=>{const m=document.querySelector('#mo-unisci .mb2');return m.scrollWidth<=m.clientWidth;}),'foglio: niente fuori schermo');
+  await A.click('#un-ok');await A.waitForTimeout(400);
+  ok(await EA(()=>document.getElementById('mo-choice').classList.contains('open')&&document.getElementById('choice-title').textContent==='Togliere questi dati?'&&/backup/.test(document.getElementById('choice-msg').textContent)),'Unisci con dati da togliere: chiede conferma (con l\'invito al backup)');
+  await A.click('#mo-choice button:has-text("Annulla")');await A.waitForTimeout(400);
+  ok(await EA(()=>document.getElementById('mo-unisci').classList.contains('open')&&document.getElementById('un-peso').value==='account'&&!_syAttivo()),'Annulla: si torna al foglio con le scelte fatte');
+  await A.selectOption('#un-peso','entrambi');await A.waitForTimeout(200);
+  await A.click('#un-ok');await A.waitForTimeout(3500);
+  ok(await EA(()=>_syAttivo()&&S.programmi.length===2&&S.programmi.some(p=>p.id!=='p1'&&p.nome==='Programma 1'&&p.scheda.length===1&&p.scheda[0].nome==='Mio'&&p.scheda[0].id!=='gq')&&S.sessioni.some(x=>x.id==='s0')&&S.peso.some(x=>x.data==='2026-11-28')&&S.peso.find(x=>x.data==='2026-11-29').kg===80.2),'Unisci: programma dell\'account + quello di qui (stesso codice, diverso: copia con codici nuovi), allenamenti dell\'account, pesata di qui; stesso giorno = quella dell\'account');
+  ok(await EA(()=>!localStorage.getItem('gymboard-sync')||JSON.parse(localStorage.getItem('gymboard-sync')).ultimo>0),'sincronizzato subito dopo');
+  // Annulla dal foglio: nulla cambia, non si entra
+  await EA(()=>{_syTogli();});
+  const primaU=await EA(()=>JSON.stringify(S.sessioni.length+'/'+S.programmi.length));
+  await EA(()=>openSettings('account'));await A.waitForTimeout(300);
+  await A.click('#acc-off .cell-btn >> text=Accedi');await A.waitForTimeout(300);
+  await A.fill('#acc-u','rantu.prova');await A.fill('#acc-p1','nuovapass9');await A.click('#acc-ok');await A.waitForTimeout(3500);
+  const aperto=await EA(()=>document.getElementById('mo-unisci').classList.contains('open'));
+  if(aperto){await A.click('#mo-unisci .sh-l');await A.waitForTimeout(400);}
+  ok(await EA(()=>!_syAttivo()&&!document.getElementById('mo-unisci').classList.contains('open'))&&await EA(()=>JSON.stringify(S.sessioni.length+'/'+S.programmi.length))===primaU,'Annulla nel foglio: non si entra e nulla cambia');
+  await EA(()=>{openSettings('account');});await A.waitForTimeout(300);
+  await A.click('#acc-off .cell-btn >> text=Accedi');await A.waitForTimeout(300);
+  await A.fill('#acc-u','rantu.prova');await A.fill('#acc-p1','nuovapass9');await A.click('#acc-ok');await A.waitForTimeout(3500);
+  if(await EA(()=>document.getElementById('mo-unisci').classList.contains('open'))){await A.click('#un-ok');await A.waitForTimeout(3500);}
   // Elimina account
   await EA(()=>openSettings('account'));await A.waitForTimeout(300);
   await A.click('text=Elimina account');await A.waitForTimeout(300);

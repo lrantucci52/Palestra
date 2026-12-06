@@ -142,6 +142,7 @@ try{_initTheme();}catch(e){console.error('theme init:',e);}
 try{_initPWA();}catch(e){console.error('pwa init:',e);}
 try{_pushRefresh();}catch(e){console.error('push init:',e);}
 try{bvMostra();}catch(e){console.error('benvenuto:',e);}
+try{nvMostra();}catch(e){console.error('novita:',e);}
 try{_initAutoSpunta();}catch(e){console.error('spunta automatica:',e);}
 // ── Keyboard shortcuts ──
 document.addEventListener('keydown',function(e){

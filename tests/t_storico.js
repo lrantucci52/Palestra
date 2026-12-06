@@ -1,6 +1,6 @@
 // Storico per programma, "Obiettivo/Minimo raggiunto", confronto peso+ripetizioni, peso precedente, ripetizioni numeriche
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium,devices}=require('playwright');const fs=require('fs');
+const {chromium,devices}=require('./pw');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
 const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10);};
@@ -64,27 +64,59 @@ const DATA={settings:{restTimer:90},programmaAttivoId:'p1',
  await pg.fill('#set-row-0-2 input[type=text]','8a');await pg.type('#set-row-0-2 input[type=text]','x');
  ok(await E(()=>document.querySelector('#set-row-0-2 input[type=text]').value==='8'&&_sess.esercizi[0].serie[2].rep==='8'),'ripetizioni: le lettere vengono tolte (resta "8")');
  await E(()=>{_sess=null;document.getElementById('pg-session').classList.remove('on');clearAutoSave();restSkip();});
- // nuovo programma: domanda
- await E(()=>{openEditProgramma('');document.getElementById('new-prog-nome').value='Forza';saveProgramma();});await W(400);
- ok(await E(()=>document.getElementById('mo-choice').classList.contains('open')&&/Storico del nuovo programma/.test(document.getElementById('choice-title').textContent)),'nuovo programma: chiede se usare lo storico degli altri programmi');
- ok(await E(()=>[...document.querySelectorAll('#choice-acts button')].map(b=>b.textContent).join('|'))==='Usa lo storico degli altri programmi|Riparti da zero|Annulla','scelte: Usa lo storico / Riparti da zero / Annulla');
- await E(()=>[...document.querySelectorAll('#choice-acts button')][2].click());await W(400);
- ok(await E(()=>document.getElementById('mo-new-prog').classList.contains('open')&&document.getElementById('new-prog-nome').value==='Forza'&&S.programmi.length===1),'Annulla: torna al nome scritto, niente creato');
- // da zero
- await E(()=>{saveProgramma();});await W(800);await E(()=>[...document.querySelectorAll('#choice-acts button')][1].click());await W(400);
- const pZ=await E(()=>S.programmi.find(p=>p.nome==='Forza'));ok(pZ&&pZ.storico==='proprio'&&await E(()=>S.programmaAttivoId)===pZ.id,'"Riparti da zero": programma creato e in uso');
+ // nuovo programma: la scelta sta nel foglio (niente piu' domanda), di base "Solo da questo programma"
+ await E(()=>{openEditProgramma('');});await W(400);
+ ok(await E(()=>{const f=document.getElementById('np-fonti');return !f.hidden&&f.offsetParent!==null&&[...f.querySelectorAll('.np-opt')].map(b=>b.querySelector('.cell-t').textContent+'='+b.getAttribute('aria-checked')).join('|')==='Solo da questo programma=true|Da tutti i programmi=false|Da programmi scelti=false'&&document.getElementById('np-scelti').hidden;}),'nuovo programma: nel foglio "Record, Ultima volta e grafici", di base solo da questo');
+ await E(()=>{document.getElementById('new-prog-nome').value='Forza';saveProgramma();});await W(500);
+ ok(await E(()=>!document.getElementById('mo-choice').classList.contains('open')&&!document.getElementById('mo-new-prog').classList.contains('open')),'salvato subito, nessuna domanda');
+ const pZ=await E(()=>S.programmi.find(p=>p.nome==='Forza'));ok(pZ&&pZ.storico==='proprio'&&await E(()=>S.programmaAttivoId)===pZ.id,'"Solo da questo programma": programma creato e in uso');
  await E(()=>{getScheda().push({id:'gZ',nome:'Z',colore:'#0f0',esercizi:[{id:'z1',nome:'Panca',serie:3,rep:'8',recupero:90}]});save();startSession('gZ');});await W(300);
  c=await card(0);ok(c.ult==='80 × 8 | 80 × 8 | 80 × 7'&&c.rec===''&&c.ph==='80,80,80'&&c.inc==='','programma "da zero", Panca mai fatta qui: ultima volta e numeri in grigio dall\'altro programma; record e "Puoi aumentare" no ('+JSON.stringify(c)+')');
  ok(await E(()=>/Ultima volta.*Programma 1/.test(document.querySelector('.ex-card .ultima-h').textContent)),'e dice da quale programma viene');
  await E(()=>{_sess=null;document.getElementById('pg-session').classList.remove('on');clearAutoSave();});
- // condiviso
- await E(()=>{openEditProgramma('');document.getElementById('new-prog-nome').value='Volume';saveProgramma();});await W(800);
- await E(()=>[...document.querySelectorAll('#choice-acts button')][0].click());await W(400);
- const pC=await E(()=>S.programmi.find(p=>p.nome==='Volume'));ok(pC&&pC.storico==='condiviso','"Usa lo storico degli altri programmi": programma condiviso');
+ // da tutti i programmi
+ await E(()=>{openEditProgramma('');document.getElementById('new-prog-nome').value='Volume';});await W(300);
+ await pg.click('#np-fonti .np-opt[data-f="condiviso"]');await E(()=>saveProgramma());await W(500);
+ const pC=await E(()=>S.programmi.find(p=>p.nome==='Volume'));ok(pC&&pC.storico==='condiviso'&&!pC.fonti,'"Da tutti i programmi": programma condiviso');
  await E(()=>{getScheda().push({id:'gC',nome:'C',colore:'#00f',esercizi:[{id:'c1',nome:'panca ',serie:3,rep:'8',recupero:90}]});save();startSession('gC');});await W(300);
  c=await card(0);ok(c.ult==='80 × 8 | 80 × 8 | 80 × 7'&&c.rec==='Record 90 kg'&&c.ph==='80,80,80'&&c.inc==='','programma condiviso: Panca con ultima volta, record e peso precedente dagli altri programmi (8, 8, 7: nessun messaggio)');
  await E(()=>{_sess=null;document.getElementById('pg-session').classList.remove('on');clearAutoSave();});
- // senza allenamenti salvati: nessuna domanda
+ // da programmi scelti: elenco con "Seleziona tutti" / "Deseleziona tutti"; modificabile dopo; Progressi segue
+ await E(()=>{openEditProgramma(S.programmi.find(p=>p.nome==='Forza').id);});await W(400);
+ ok(await E(()=>document.querySelector('#np-fonti .np-opt[data-f="proprio"]').getAttribute('aria-checked')==='true'&&document.getElementById('new-prog-nome').value==='Forza'),'Modifica programma: si vede la scelta fatta');
+ await pg.click('#np-fonti .np-opt[data-f="scelti"]');await W(200);
+ const lista=()=>E(()=>[...document.querySelectorAll('#np-lista .np-p')].map(b=>b.querySelector('.cell-t').textContent+'='+b.getAttribute('aria-checked')+(b.disabled?'(fisso)':'')).join('|')+' / '+document.getElementById('np-tutti').textContent);
+ ok(await lista()==='Forza (questo)=true(fisso)|Programma 1=false|Volume=false / Seleziona tutti','"Da programmi scelti": elenco, questo sempre incluso, gli altri da scegliere ('+await lista()+')');
+ await pg.click('#np-tutti');ok(await lista()==='Forza (questo)=true(fisso)|Programma 1=true|Volume=true / Deseleziona tutti','"Seleziona tutti": tutti scelti, il pulsante diventa "Deseleziona tutti"');
+ await pg.click('#np-tutti');ok(await lista()==='Forza (questo)=true(fisso)|Programma 1=false|Volume=false / Seleziona tutti','"Deseleziona tutti": nessuno');
+ await pg.click('#np-lista .np-p:nth-child(2)');ok(await lista()==='Forza (questo)=true(fisso)|Programma 1=true|Volume=false / Seleziona tutti','tocco su un programma: scelto');
+ ok(await E(()=>_moModificato('mo-new-prog')),'il foglio sa di avere modifiche (chiuso col dito chiede)');
+ await E(()=>saveProgramma());await W(500);
+ const pS=await E(()=>S.programmi.find(p=>p.nome==='Forza'));const p1=await E(()=>S.programmi.find(p=>p.nome==='Programma 1').id);
+ ok(pS.storico==='scelti'&&JSON.stringify(pS.fonti)===JSON.stringify([p1]),'salvato: scelti = Programma 1');
+ await E(()=>{S.programmaAttivoId=S.programmi.find(p=>p.nome==='Forza').id;S.scheda=getScheda();startSession('gZ');});await W(300);
+ c=await card(0);ok(c.ult==='80 × 8 | 80 × 8 | 80 × 7'&&c.rec==='Record 90 kg','scelti: ultima volta e record da Programma 1 ('+JSON.stringify(c)+')');
+ await E(()=>{_sess=null;document.getElementById('pg-session').classList.remove('on');clearAutoSave();});
+ // Progressi: riga "Dati di ..." con Cambia; i dati seguono la scelta
+ await E(()=>{go('progressi');});await W(500);
+ ok(await E(()=>{const f=document.querySelector('#pnl-esercizi .p-fonte');return !f.hidden&&f.textContent==='Dati di “Forza” e di un altro programmaCambia';}),'Progressi: "Dati di “Forza” e di un altro programma" con Cambia');
+ await E(()=>{const p=S.programmi.find(p=>p.nome==='Forza');p.storico='proprio';delete p.fonti;save();renderAll();});await W(300);
+ ok(await E(()=>document.querySelector('#pnl-esercizi .p-fonte').textContent.startsWith('Dati di “Forza”')&&_sessProgressi().length===0&&document.getElementById('prog-sel').options.length===1),'solo da Forza (nessun allenamento): Progressi senza i dati degli altri programmi');
+ await E(()=>{const p=S.programmi.find(p=>p.nome==='Forza');p.storico='condiviso';save();renderAll();});await W(300);
+ ok(await E(()=>document.querySelector('#pnl-esercizi .p-fonte').textContent==='Dati di tutti i programmiCambia'&&_sessProgressi().length===S.sessioni.length),'da tutti: "Dati di tutti i programmi", tutti gli allenamenti');
+ await pg.click('#pnl-esercizi .p-fonte .link-tx');await W(700);
+ ok(await E(()=>document.getElementById('mo-new-prog').classList.contains('open')&&document.getElementById('new-prog-nome').value==='Forza'&&document.activeElement.id!=='new-prog-nome'),'Cambia: apre il foglio del programma in uso (senza tastiera)');
+ await E(()=>closeMo());await W(300);
+ // un programma eliminato non conta piu' tra quelli scelti
+ await E(()=>{const p=S.programmi.find(p=>p.nome==='Forza');p.storico='scelti';p.fonti=['nonc\'e',S.programmi.find(p=>p.nome==='Volume').id];});
+ ok(await E(()=>_progScelti(S.programmi.find(p=>p.nome==='Forza')).length===1),'programmi scelti non piu\' esistenti: ignorati');
+ // un solo programma: niente scelta nel foglio
+ ok(await E(()=>{const k=S.programmi;S.programmi=[k[0]];openEditProgramma(k[0].id);const h=document.getElementById('np-fonti').hidden;closeMo();S.programmi=k;return h;}),'un solo programma: la scelta non compare');
+ // nome uguale a un altro programma anche modificando: no
+ await E(()=>{openEditProgramma(S.programmi.find(p=>p.nome==='Volume').id);document.getElementById('new-prog-nome').value='forza';saveProgramma();});await W(400);
+ ok(await E(()=>S.programmi.filter(p=>p.nome.toLowerCase()==='forza').length===1&&/Esiste già/.test(document.getElementById('notif').textContent)),'modifica con il nome di un altro programma: rifiutata');
+ await E(()=>closeMo());await W(800);
+ // senza allenamenti salvati
  await E(()=>{S.sessioni=[];openEditProgramma('');document.getElementById('new-prog-nome').value='Vuoto';saveProgramma();});await W(500);
  ok(await E(()=>!document.getElementById('mo-choice').classList.contains('open')&&S.programmi.some(p=>p.nome==='Vuoto'&&p.storico==='proprio')),'senza allenamenti salvati: creato subito, nessuna domanda');
  ok(errs.length===0,'nessun errore JS '+errs.join(' | '));

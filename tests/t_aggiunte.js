@@ -1,6 +1,6 @@
 // Allenamento: "Aggiungi serie" (normale o riscaldamento) e, a fine allenamento, cosa tenere nella scheda
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium,devices}=require('playwright');const fs=require('fs');
+const {chromium,devices}=require('./pw');const fs=require('fs');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
 (async()=>{const b=await chromium.launch();
 for(const theme of ['dark','light']){

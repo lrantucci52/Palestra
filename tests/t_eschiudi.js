@@ -1,7 +1,7 @@
 // Allenamento: esercizi apribili/chiudibili con stato delle serie; interruttore nelle Impostazioni.
 // Qui ogni esercizio si apre e chiude per conto suo ("Un esercizio aperto alla volta" spento: quello lo prova t_unoalla)
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium,devices}=require('playwright');const fs=require('fs');
+const {chromium,devices}=require('./pw');const fs=require('fs');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
 (async()=>{const b=await chromium.launch();
 for(const theme of ['dark','light']){

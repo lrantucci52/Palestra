@@ -1,6 +1,6 @@
 // Verifica funzionale completa di GymBoard (primo avvio -> allenamento -> storico -> scheda -> impostazioni -> backup)
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('./pw');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const results=[];
 function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;results.push('  FAIL '+msg);}}
@@ -180,8 +180,7 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   await pg.click('#prog-bar-wrap .row');await W(300);
   await pg.click('#mo-programmi [data-a="add-programma"]');await W(400);
   await pg.fill('#new-prog-nome','Forza');await pg.click('#mo-new-prog .sh-r');await W(400);
-  ok(await E(()=>document.getElementById('mo-choice').classList.contains('open')),'nuovo programma: chiede come usare lo storico');
-  await pg.click('#choice-acts button:nth-child(2)');await W(400);
+  ok(await E(()=>!document.getElementById('mo-choice').classList.contains('open')),'nuovo programma: nessuna domanda (record e grafici si scelgono nel foglio, di base solo da questo)');
   ok(await E(()=>S.programmi.length===2&&getScheda().length===0&&S.programmi[1].storico==='proprio'),'nuovo programma creato e attivo (vuoto, storico da zero)');
   ok(await E(()=>document.getElementById('home-prog-badge')!==null),'badge programma presente');
   await E(()=>{openProgrammi();});await W(200);

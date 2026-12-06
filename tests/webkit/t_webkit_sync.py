@@ -5,6 +5,7 @@
 import os, sys, time, shutil, subprocess, socket, threading, re, json
 from selenium import webdriver
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import Select
 QUI = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(os.path.dirname(QUI))
 TMP = '/tmp/gb-webkit-sync'; APP = TMP + '/app'
 UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1')
@@ -75,8 +76,14 @@ try:
     ok(isinstance(r, list) and r[0] == 44 and r[1] == 44 and r[2] == 1 and r[4] == 1000 and r[5] == -1,
        'WebKit: chiavi (PBKDF2 600.000 + HKDF), busta compressa e cifrata, decifrata uguale (%s)' % r)
     t0 = time.time(); EA("_syDeriva('prova123','c2FsZXNhbGVzYWxlc2FsZQ==',600000)"); print('  info derivazione della chiave in WebKit: %.2f s' % (time.time() - t0))
+    # chi ha gia' dei dati e aggiorna: schermata delle novita' (una volta), "Piu' tardi" la chiude
+    ok(E("return !document.getElementById('novita').hidden&&document.body.classList.contains('bv-on')"), 'utente con dati: schermata delle novità')
+    ok(E(FUORI)[1] == [], 'novità: niente fuori schermo a 320 px (%s)' % E(FUORI))
+    d.save_screenshot('/home/user/Palestra/tests/out/wk-novita.png')
+    tocca('Più tardi'); W(0.6)
+    ok(E("return document.getElementById('novita').hidden&&!document.body.classList.contains('bv-on')&&localStorage.getItem('gymboard-novita')==='45'"), 'novità: "Più tardi" la chiude per sempre')
     E("openSettings('account')"); W(0.6)
-    tocca('Crea un account'); W(0.5)
+    tocca('Crea un account', '#acc-off'); W(0.5)
     scrivi(Q('#acc-u'), 'Prova.WK'); scrivi(Q('#acc-p1'), 'password1'); scrivi(Q('#acc-p2'), 'password1')
     ok(E(FUORI)[1] == [], 'foglio Crea un account: niente fuori schermo a 320 px (%s)' % E(FUORI))
     tap(Q('#acc-ok')); W(5)
@@ -94,6 +101,21 @@ try:
     ok(E("return !document.body.classList.contains('bv-on')&&S.sessioni.length===1&&S.peso.length===1&&getScheda().length===1&&S.settings.nome==='Prova'"),
        'accesso dal benvenuto: benvenuto chiuso, scheda, allenamento, pesata e nome arrivati')
     ok(E("return S.sessioni[0].esercizi[0].serie[0].peso") == 62.5, 'il peso 62,5 resta 62,5')
+    # terzo dispositivo con dati suoi: accesso = foglio "Unisci i dati"
+    seme3 = json.dumps({'settings': {'restTimer': 60, 'nome': 'Altro'}, 'scheda': [{'id': 'g7', 'nome': 'Gambe', 'colore': '#10b981', 'esercizi': [{'id': 'e7', 'nome': 'Squat', 'serie': 3, 'rep': '5'}]}],
+                        'sessioni': [{'id': 's7', 'schedaId': 'g7', 'data': '2026-11-25', 'durata': 50, 'esercizi': [{'esercizioId': 'e7', 'nome': 'Squat', 'serie': [{'peso': 100, 'rep': '5', 'completata': True}]}]}]})
+    E("localStorage.clear();localStorage.setItem('gymboard-v1',arguments[0]);localStorage.setItem('gymboard-novita','45')", seme3); d.refresh(); W(1.8)
+    E("openSettings('account')"); W(0.6)
+    tocca('Accedi', '#acc-off'); W(0.5)
+    scrivi(Q('#acc-u'), 'prova.wk'); scrivi(Q('#acc-p1'), 'password1'); tap(Q('#acc-ok')); W(6)
+    ok(E("return document.getElementById('mo-unisci').classList.contains('open')"), 'dispositivo con dati suoi: foglio "Unisci i dati"')
+    ok(E(FUORI)[1] == [], 'Unisci i dati: niente fuori schermo a 320 px (%s)' % E(FUORI))
+    d.save_screenshot('/home/user/Palestra/tests/out/wk-unisci.png')
+    Select(Q('#un-sess')).select_by_value('account'); E("_unAggiorna()"); W(0.3)
+    ok(E("return /Da togliere da questo dispositivo: 1 allenamento/.test(document.getElementById('un-tolti').textContent)"), 'menu "Solo dell’account": dice cosa si toglie')
+    Select(Q('#un-sess')).select_by_value('entrambi'); E("_unAggiorna()"); W(0.3)
+    tap(Q('#un-ok')); W(6)
+    ok(E("return _syAttivo()&&S.sessioni.length===2&&S.programmi.length===2&&S.settings.nome==='Prova'"), 'unito: allenamenti e programmi di tutti e due, impostazioni dell’account')
     ok(E("return window.__errs") == [], 'nessun errore JavaScript (%s)' % E("return window.__errs"))
 finally:
     print('RISULTATO: %d superati, %d falliti' % (passati, falliti), flush=True)

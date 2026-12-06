@@ -123,7 +123,7 @@ function _syUnisci(b,l,r,loc,modo){
     if(!pl||!pr||_syCanon(pl)===_syCanon(pr))return pr||pl;
     if(!giorni(pl))return pr;
     if(!giorni(pr))return pl;
-    var copia=JSON.parse(JSON.stringify(pl));copia.id=uid();copia.nome=(pl.nome||'Programma')+' (questo dispositivo)';
+    var copia=_syCopiaProg(pl);copia.nome=(pl.nome||'Programma')+' (questo dispositivo)';
     return [pr,copia];
   }:null);
   if(!o.programmi.length)o.programmi=(l.programmi&&l.programmi.length?l.programmi:r.programmi)||[];
@@ -335,7 +335,7 @@ function syApri(modo){
   document.getElementById('acc-p1-l').textContent=cambia?'Nuova password':'Password';
   var u=document.getElementById('acc-u');u.value=modo==='accedi'&&st.u?st.u:'';
   ['acc-p1','acc-p2'].forEach(function(id){var i=document.getElementById(id);i.value='';i.autocomplete=crea||cambia?'new-password':'current-password';});
-  document.getElementById('acc-hint').textContent=crea?'Nome utente: da 3 a 32 tra lettere minuscole, numeri, punto, trattino. Password: almeno 8 caratteri. Se la dimentichi, i dati nel cloud non si possono recuperare: restano quelli sui tuoi dispositivi e nei backup.':
+  document.getElementById('acc-hint').textContent=crea?'Nome utente: da 3 a 32 tra lettere minuscole, numeri, punto, trattino. Password: almeno 8 caratteri. Non serve l’email. La password non lascia mai il telefono e i dati partono già protetti: nemmeno chi gestisce GymBoard può leggerli. Se la dimentichi, i dati nel cloud non si possono recuperare: restano quelli sui tuoi dispositivi e nei backup.':
     cambia?'Gli altri dispositivi ti chiederanno di accedere con la nuova password.':'Usa il nome utente e la password scelti quando hai creato l’account.';
   _syErr('');
   // sopra le Impostazioni (o il benvenuto): chiuso, si torna dove si era
@@ -367,7 +367,7 @@ async function syConferma(){
     if(modo==='crea'){
       var e=await _syCrea(u,p1);_syAttendi(false);
       if(e){_syErr(e);return;}
-      syChiudi();ping('Account creato');_syFineBenvenuto();
+      syChiudi();ping('Account creato');_syBkSpegni();_syFineBenvenuto('crea');
     }else if(modo==='password'){
       var e2=await _syCambiaPw(p1);_syAttendi(false);
       if(e2){_syErr(e2);return;}
@@ -377,12 +377,9 @@ async function syConferma(){
       if(a.err){_syErr(a.err);return;}
       var loc=_sySnap();
       if(_syHaDati(loc)&&_syHaDati(a.busta.S)&&_syLeggi().u!==u){
-        // su questo dispositivo ci sono gia' dati: si chiede (nessuna scelta cancella i dati dell'account)
+        // su questo dispositivo ci sono gia' dati: foglio "Unisci i dati", una scelta per ogni tipo (unApri)
         document.getElementById('mo-acc').classList.remove('open');_syPrima=[];
-        askChoice('Unire i dati?','Su questo dispositivo ci sono già una scheda o degli allenamenti. Puoi unirli a quelli dell’account oppure usare solo quelli dell’account (quelli di qui verranno sostituiti).',[
-          {label:'Unisci i dati',kind:'',fn:function(){_syDopoAccesso(u,a,'accesso');}},
-          {label:'Usa solo quelli dell’account',kind:'destructive',fn:function(){_syDopoAccesso(u,a,'sostituisci');}},
-          {label:'Annulla',kind:'cancel',fn:null}]);
+        unApri(u,a,loc);
         return;
       }
       syChiudi();_syDopoAccesso(u,a,'accesso');
@@ -392,20 +389,35 @@ async function syConferma(){
     _syErr(x&&(x.name==='TypeError'||x.name==='AbortError')?'Nessuna connessione: riprova quando c’è rete':'Operazione non riuscita: riprova');
   }
 }
-async function _syDopoAccesso(u,a,modo){
-  if(modo==='sostituisci'){
-    // si parte dai dati dell'account; la base e' quella: la prima sincronizzazione non rimanda nulla di questo dispositivo
-    if(!_syApplica(a.busta.S)){ping('Memoria piena: dati dell’account non caricati','err');return;}
-    if(!_syScrivi({u:u,a:a.ch.a,k:a.ch.k,ver:-1,mod:0})){ping('Memoria del telefono piena','err');return;}
+// modo 'scelte': unito = dati gia' uniti con le scelte del foglio "Unisci i dati". Si applicano qui e la base diventa
+// quella dell'account: la prima sincronizzazione manda le differenze (anche cio' che si e' scelto di togliere).
+async function _syDopoAccesso(u,a,modo,unito){
+  if(modo==='scelte'){
+    var prima=JSON.stringify(S);
+    if(!_syApplica(unito)){ping('Memoria piena: dati non uniti','err');return;}
+    if(!_syScrivi({u:u,a:a.ch.a,k:a.ch.k,ver:-1,mod:Date.now()})){
+      try{S=JSON.parse(prima);S.scheda=getScheda();save();renderAll();}catch(e){}
+      ping('Memoria del telefono piena','err');return;}
     await _syBaseScrivi(a.busta.S);
   }else if(!_syInizia(u,a.ch,modo)){ping('Memoria del telefono piena','err');return;}
-  _syFineBenvenuto();
+  _syBkSpegni();_syFineBenvenuto();
   var r=await _sySinc({manuale:true});
   ping(r==='ok'?'Accesso fatto: dati sincronizzati':'Accesso fatto',r==='ok'||r==='occupato'||r==='rete'?'':'yw');
 }
-// creato o fatto l'accesso dal benvenuto: il benvenuto si chiude (le impostazioni sono quelle dell'account)
-function _syFineBenvenuto(){
+// Con l'account il promemoria del backup parte spento (i dati sono gia' sul server): si riaccende da Impostazioni › Backup;
+// la riga del backup in Home non compare piu' (_bkHome)
+function _syBkSpegni(){
+  if(S.settings&&S.settings.backupNotifica===true){S.settings.backupNotifica=false;save();}
+  var c=document.getElementById('set-bk-notifica');if(c)c.checked=false;
+  try{_bkAggiorna();}catch(e){}
+}
+// Creato o fatto l'accesso dal benvenuto: con l'accesso il benvenuto si chiude (le impostazioni sono quelle
+// dell'account); creato l'account (ultima pagina), il benvenuto resta e la pagina dice "Account creato".
+// Dalla schermata delle novita': si chiude.
+function _syFineBenvenuto(modo){
+  if(_nvAperta()){nvChiudi();try{renderAll();}catch(e){}return;}
   if(!document.body.classList.contains('bv-on'))return;
+  if(modo==='crea'){try{_bvAccUI();}catch(e){}return;}
   if(S.settings){delete S.settings.benvenuto;save();}
   try{renderAll();}catch(e){}
   _bvChiudi();
@@ -431,7 +443,7 @@ function syEsci(){
     {label:'Esci',kind:'destructive',fn:function(){_syTogli();ping('Uscito dall’account');setTimeout(function(){openSettings('account');},60);}},
     {label:'Annulla',kind:'cancel',fn:function(){openMo('mo-settings');}}]);
 }
-function _syTogli(){clearTimeout(_syT);try{localStorage.removeItem(SY_KEY);localStorage.removeItem(SY_BASE);}catch(e){}_syUI();}
+function _syTogli(){clearTimeout(_syT);try{localStorage.removeItem(SY_KEY);localStorage.removeItem(SY_BASE);}catch(e){}_syUI();try{_bkAggiorna();}catch(e){}}
 function syElimina(){
   askChoice('Eliminare l’account?','I dati nel cloud vengono cancellati per sempre. Su questo dispositivo restano, e anche su quelli dove hai già sincronizzato.',[
     {label:'Elimina account',kind:'destructive',fn:function(){
@@ -441,6 +453,197 @@ function syElimina(){
         _syTogli();ping('Account eliminato');setTimeout(function(){openSettings('account');},60);
       },function(){ping('Nessuna connessione: account non eliminato','err');});}},
     {label:'Annulla',kind:'cancel',fn:function(){openMo('mo-settings');}}]);
+}
+// ── Primo accesso con dati gia' presenti: "Unisci i dati" ──
+// Per ogni tipo (programmi, allenamenti, pesate) si sceglie: Tutti e due (di base) / Solo di qui / Solo dell'account;
+// per le impostazioni: dell'account (di base) o di qui. Record: il peso piu' alto tra i dati tenuti. Nomi di esercizi e
+// prese: sempre tutti. Prima di unire il foglio dice quanti ne restano e cosa si toglie (dall'account o da qui).
+var UN_TIPI=[{k:'prog',t:'Programmi e schede'},{k:'sess',t:'Allenamenti'},{k:'peso',t:'Pesate'}];
+var _unCtx=null;
+function _unObj(x){return !!x&&typeof x==='object'&&!Array.isArray(x);}
+function _unConGiorni(p){return _unObj(p)&&Array.isArray(p.scheda)&&p.scheda.length>0;}
+// copia di un programma con codici nuovi (programma, giorni, esercizi): i due non si confondono
+function _syCopiaProg(p,mappa){
+  var c=JSON.parse(JSON.stringify(p));c.id=uid();
+  (c.scheda||[]).forEach(function(g){
+    if(!_unObj(g))return;var ng=uid();if(mappa)mappa.g[g.id]=ng;g.id=ng;
+    (g.esercizi||[]).forEach(function(e){
+      if(!_unObj(e))return;var ne=uid();if(mappa)mappa.e[e.id]=ne;e.id=ne;
+      (Array.isArray(e.esercizi)?e.esercizi:[]).forEach(function(x){if(_unObj(x))x.id=uid();});
+    });
+  });
+  return c;
+}
+function _unNomeLibero(nome,usati){
+  var n=nome,i=2,low=function(x){return String(x||'').trim().toLowerCase();};
+  if(!usati.some(function(x){return low(x)===low(n);}))return n;
+  n=nome+' (questo dispositivo)';
+  while(usati.some(function(x){return low(x)===low(n);}))n=nome+' (questo dispositivo '+(i++)+')';
+  return n;
+}
+function _syUnisciScelte(l,r,sc){
+  l=l||{};r=r||{};
+  var lp=(l.programmi||[]).filter(_unObj),rp=(r.programmi||[]).filter(_unObj),clone=function(x){return JSON.parse(JSON.stringify(x));};
+  var nuovoId={},mappa={g:{},e:{}},copiati={};
+  // programmi
+  var progs;
+  if(sc.prog==='qui')progs=clone(lp.length?lp:rp);
+  else if(sc.prog==='account')progs=clone(rp.length?rp:lp);
+  else{
+    progs=clone(rp);
+    lp.forEach(function(p){
+      var i=progs.findIndex(function(x){return x.id===p.id;});
+      if(i>=0){
+        if(_syCanon(progs[i])===_syCanon(p)||!_unConGiorni(p))return;
+        if(!_unConGiorni(progs[i])){progs[i]=clone(p);return;}
+        var c=_syCopiaProg(p,mappa);nuovoId[p.id]=c.id;copiati[p.id]=1;
+        c.nome=_unNomeLibero(p.nome||'Programma',progs.map(function(x){return x.nome;}));progs.push(c);return;
+      }
+      if(!_unConGiorni(p)&&progs.length)return;   // programma vuoto (es. quello di partenza): non serve
+      var q=clone(p);q.nome=_unNomeLibero(p.nome||'Programma',progs.map(function(x){return x.nome;}));progs.push(q);
+    });
+  }
+  if(!progs.length)progs=[{id:uid(),nome:'Programma 1',scheda:[]}];
+  // allenamenti: lo stesso (stesso codice) una volta sola, quello dell'account
+  var sid=function(x){return _unObj(x)?x.id:null;},inR={};(r.sessioni||[]).forEach(function(x){var k=sid(x);if(k)inR[k]=1;});
+  var sess=sc.sess==='qui'?clone(l.sessioni||[]):sc.sess==='account'?clone(r.sessioni||[]):
+    _syElenco(null,clone(l.sessioni||[]),clone(r.sessioni||[]),sid,false,function(b,x,y){return y||x;});
+  // allenamenti fatti qui con un programma copiato: restano della copia (giorno, esercizi, programma)
+  var mg={};lp.forEach(function(p){(p.scheda||[]).forEach(function(g){if(_unObj(g))mg[g.id]=p.id;});});
+  sess.forEach(function(s){
+    if(!_unObj(s)||inR[s.id])return;
+    var pid=s.programmaId||mg[s.schedaId];if(!pid||!copiati[pid])return;
+    if(mappa.g[s.schedaId])s.schedaId=mappa.g[s.schedaId];
+    (s.esercizi||[]).forEach(function(e){if(_unObj(e)&&mappa.e[e.esercizioId])e.esercizioId=mappa.e[e.esercizioId];});
+    s.programmaId=nuovoId[pid];
+  });
+  // pesate: per giorno; lo stesso giorno in tutti e due = quella dell'account
+  var pd=function(x){return _unObj(x)?x.data:null;};
+  var peso=(sc.peso==='qui'?clone(l.peso||[]):sc.peso==='account'?clone(r.peso||[]):
+    _syElenco(null,clone(l.peso||[]),clone(r.peso||[]),pd,false,function(b,x,y){return y||x;}))
+    .sort(function(x,y){return x.data<y.data?-1:x.data>y.data?1:0;});
+  // impostazioni (e il resto) dal lato scelto
+  var imp=sc.imp==='qui'?l:r,o=clone(imp);
+  o.programmi=progs;o.sessioni=sess;o.peso=peso;
+  o.settings=clone(_unObj(imp.settings)?imp.settings:{});
+  // record: il peso piu' alto tra i dati tenuti (allenamenti)
+  var prL=_unObj(l.pr)?l.pr:{},prR=_unObj(r.pr)?r.pr:{},pr={};
+  var fonti=sc.sess==='qui'?[prL]:sc.sess==='account'?[prR]:[prR,prL];
+  fonti.forEach(function(m){Object.keys(m).forEach(function(k){var v=m[k];
+    if(_unObj(v)&&+v.peso>0&&(!pr[k]||+v.peso>+pr[k].peso))pr[k]=clone(v);});});
+  // un record di un esercizio copiato vale anche per la copia
+  Object.keys(mappa.e).forEach(function(k){if(prL[k]&&_unObj(prL[k]))pr[mappa.e[k]]=clone(prL[k]);});
+  o.pr=pr;
+  var nome=function(x){return typeof x==='string'?x.trim().toLowerCase():null;};
+  o.esDb=_syElenco(null,l.esDb,r.esDb,nome,false,function(b,x,y){return y||x;});
+  o.presaDb=_syElenco(null,l.presaDb,r.presaDb,nome,false,function(b,x,y){return y||x;});
+  // programma in uso: quello di qui (o la sua copia), se c'e'; altrimenti quello dell'account
+  var att=nuovoId[l.programmaAttivoId]||l.programmaAttivoId,has=function(id){return progs.some(function(p){return p.id===id;});};
+  o.programmaAttivoId=has(att)?att:has(r.programmaAttivoId)?r.programmaAttivoId:progs[0].id;
+  delete o.scheda;
+  _unCopie=nuovoId;
+  return o;
+}
+var _unCopie={};   // ultima unione: programma di qui -> sua copia
+// quanti di qui, quanti dell'account, quanti uguali (stesso codice; programmi: anche uguali dentro)
+function _unConta(l,r){
+  var ids=function(a,f){var m={};(Array.isArray(a)?a:[]).forEach(function(x){var k=f(x);if(k)m[k]=x;});return m;};
+  var c=function(a,b,f,uguale){var ma=ids(a,f),mb=ids(b,f),n=0;Object.keys(ma).forEach(function(k){if(mb[k]&&(!uguale||_syCanon(ma[k])===_syCanon(mb[k])))n++;});return {qui:Object.keys(ma).length,acc:Object.keys(mb).length,uguali:n};};
+  var pid=function(x){return _unConGiorni(x)?x.id:null;};
+  return {prog:c(l.programmi,r.programmi,pid,true),sess:c(l.sessioni,r.sessioni,function(x){return _unObj(x)?x.id:null;}),
+    peso:c(l.peso,r.peso,function(x){return _unObj(x)?x.data:null;}),imp:_syCanon(_unImp(l.settings))!==_syCanon(_unImp(r.settings))};
+}
+function _unImp(st){var o=_unObj(st)?JSON.parse(JSON.stringify(st)):{};SY_LOCALI.forEach(function(k){delete o[k];});return o;}
+// cosa si toglie: dall'account (anche dagli altri dispositivi) e da questo dispositivo
+function _unTolti(l,r,o){
+  var conta=function(a,b,f){var m={};(Array.isArray(b)?b:[]).forEach(function(x){var k=f(x);if(k)m[k]=1;});
+    return (Array.isArray(a)?a:[]).filter(function(x){var k=f(x);return k&&!m[k];}).length;};
+  var sid=function(x){return _unObj(x)?x.id:null;},pd=function(x){return _unObj(x)?x.data:null;};
+  // programmi: si conta solo un programma con giorni che sparisce (uno tenuto come copia resta)
+  var resta=function(p){return o.programmi.some(function(q){return q.id===p.id||q.id===_unCopie[p.id];});};
+  var pt=function(a){return (a||[]).filter(function(p){return _unConGiorni(p)&&!resta(p);}).length;};
+  return {acc:{prog:pt(r.programmi),sess:conta(r.sessioni,o.sessioni,sid),peso:conta(r.peso,o.peso,pd)},
+    qui:{prog:pt(l.programmi),sess:conta(l.sessioni,o.sessioni,sid),peso:conta(l.peso,o.peso,pd)}};
+}
+function _unN(n,uno,tanti){return n+' '+(n===1?uno:tanti);}
+function _unElenco(t){
+  var p=[];if(t.prog)p.push(_unN(t.prog,'programma','programmi'));if(t.sess)p.push(_unN(t.sess,'allenamento','allenamenti'));
+  if(t.peso)p.push(_unN(t.peso,'pesata','pesate'));
+  return p.length>1?p.slice(0,-1).join(', ')+' e '+p[p.length-1]:p[0]||'';
+}
+function unApri(u,a,loc){
+  _unCtx={u:u,a:a,l:loc,r:a.busta.S};
+  ['acc-p1','acc-p2'].forEach(function(id){var i=document.getElementById(id);if(i)i.value='';});   // la password non resta nel foglio
+  var c=_unConta(loc,a.busta.S),h='';
+  UN_TIPI.forEach(function(x){
+    var n=c[x.k];if(!n.qui&&!n.acc)return;
+    var sub='Qui '+n.qui+' · Account '+n.acc+(n.uguali?' · '+n.uguali+(n.uguali===1?' uguale':' uguali'):'');
+    var scelta=n.qui&&n.acc&&!(n.uguali===n.qui&&n.uguali===n.acc);
+    h+='<label class="cell cell-in un-r"><span class="cell-l"><span class="cell-t">'+x.t+'</span><span class="cell-s">'+sub+'</span></span>'+
+      (scelta?'<span class="cell-selw"><select class="cell-sel" id="un-'+x.k+'" onchange="_unAggiorna()" aria-label="'+x.t+': cosa tenere">'+
+        '<option value="entrambi">Tutti e due</option><option value="qui">Solo di qui</option><option value="account">Solo dell’account</option></select></span>':
+        '<span class="cell-v">Si tengono tutti</span>')+'</label>';
+  });
+  if(c.imp)h+='<label class="cell cell-in un-r"><span class="cell-l"><span class="cell-t">Impostazioni</span><span class="cell-s">Non si possono unire: scegli quali tenere</span></span>'+
+    '<span class="cell-selw"><select class="cell-sel" id="un-imp" onchange="_unAggiorna()" aria-label="Impostazioni: quali tenere">'+
+    '<option value="account">Dell’account</option><option value="qui">Di qui</option></select></span></label>';
+  document.getElementById('un-righe').innerHTML=h;
+  _unAggiorna();
+  openMo('mo-unisci');
+}
+function _unScelte(){
+  var v=function(id,d){var e=document.getElementById(id);return e?e.value:d;};
+  return {prog:v('un-prog','entrambi'),sess:v('un-sess','entrambi'),peso:v('un-peso','entrambi'),imp:v('un-imp','account')};
+}
+function _unAggiorna(){
+  if(!_unCtx)return;
+  var o=_syUnisciScelte(_unCtx.l,_unCtx.r,_unScelte()),t=_unTolti(_unCtx.l,_unCtx.r,o);
+  var nP=o.programmi.filter(_unConGiorni).length,sc=_unScelte();
+  // stesso giorno con due pesate diverse: vale quella dell'account (con "Tutti e due")
+  var pr={};(_unCtx.r.peso||[]).forEach(function(x){if(_unObj(x))pr[x.data]=+x.kg;});
+  var nD=sc.peso!=='entrambi'?0:(_unCtx.l.peso||[]).filter(function(x){return _unObj(x)&&x.data in pr&&pr[x.data]!==+x.kg;}).length;
+  document.getElementById('un-dopo').textContent='Dopo l’unione: '+_unN(nP,'programma','programmi')+', '+_unN(o.sessioni.length,'allenamento','allenamenti')+' e '+
+    _unN(o.peso.length,'pesata','pesate')+'. Lo stesso allenamento non si raddoppia mai. Record: per ogni esercizio vale il peso più alto.'+
+    (nD?(nD===1?' Un giorno ha due pesate diverse: vale quella dell’account.':' '+nD+' giorni hanno due pesate diverse: vale quella dell’account.'):'');
+  var w=[],ea=_unElenco(t.acc),eq=_unElenco(t.qui);
+  if(ea)w.push('Da togliere dall’account: '+ea+' (anche dagli altri tuoi dispositivi).');
+  if(eq)w.push('Da togliere da questo dispositivo: '+eq+'.');
+  var el=document.getElementById('un-tolti');el.hidden=!w.length;el.textContent=w.join(' ');
+  _unCtx.o=o;_unCtx.tolti=w.join(' ');
+}
+function unAnnulla(){_unCtx=null;closeMo();ping('Accesso annullato: nulla è cambiato');}
+function unConferma(){
+  if(!_unCtx)return;
+  var c=_unCtx;_unAggiorna();
+  var vai=function(){_unCtx=null;closeMo();_syDopoAccesso(c.u,c.a,'scelte',c.o);};
+  if(!c.tolti)return vai();
+  askChoice('Togliere questi dati?',c.tolti+' Se vuoi tenerne una copia, prima salva un backup da Impostazioni › Backup.',[
+    {label:'Togli e unisci',kind:'destructive',fn:function(){_unCtx=c;vai();}},
+    {label:'Annulla',kind:'cancel',fn:function(){_unCtx=c;openMo('mo-unisci');}}]);
+}
+// ── Novita' della v45: una volta, a chi usava gia' GymBoard (non ai nuovi: lo spiega il benvenuto, ultima pagina) ──
+// Si mostra all'apertura se non e' gia' stata vista su questo dispositivo ('gymboard-novita'), senza account,
+// senza un allenamento da riprendere (allora alla prossima apertura) e non aperta dalla notifica del backup.
+// "Crea un account" / "Accedi" aprono il foglio dell'account sopra; "Piu' tardi" chiude. Vista = non torna.
+var NV_KEY='gymboard-novita',NV_VER=45;
+function _nvVista(){try{localStorage.setItem(NV_KEY,String(NV_VER));}catch(e){}}
+function nvMostra(){
+  var el=document.getElementById('novita');if(!el)return;
+  var v=0;try{v=+localStorage.getItem(NV_KEY)||0;}catch(e){return;}
+  if(v>=NV_VER)return;
+  if(S.settings&&S.settings.benvenuto===true||_syAttivo()){_nvVista();return;}
+  try{if(localStorage.getItem('gymboard-active'))return;}catch(e){return;}
+  if(location.hash==='#backup')return;
+  el.hidden=false;document.body.classList.add('bv-on');
+  requestAnimationFrame(function(){el.classList.add('on');var t=document.getElementById('nv-t');if(t)t.focus({preventScroll:true});});
+}
+function _nvAperta(){var el=document.getElementById('novita');return !!el&&!el.hidden;}
+function nvChiudi(){
+  _nvVista();
+  var el=document.getElementById('novita');if(!el||el.hidden)return;
+  el.classList.remove('on');document.body.classList.remove('bv-on');
+  setTimeout(function(){el.hidden=true;},300);
+  _syPianifica(800);
 }
 // ── Avvio: sincronizza all'apertura, al ritorno nell'app, al ritorno della rete e ogni 5 minuti con l'app aperta ──
 function _syInit(){

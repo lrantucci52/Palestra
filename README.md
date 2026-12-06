@@ -77,7 +77,9 @@ poi aggiorna `PUSH_KEY` in `js/recupero.js`; su ogni iPhone va ripremuto "Attiva
 
 ## Account e sincronizzazione
 
-Facoltativi (Impostazioni › Account, o "Hai un account? Accedi" nel benvenuto). Il server è lo stesso delle
+Facoltativi (Impostazioni › Account, o "Hai un account? Accedi" e l'ultima pagina del benvenuto); chi usava già
+GymBoard li scopre da una schermata delle novità, una volta. Con l'account il backup resta, ma il suo promemoria parte
+spento e la riga della Home non compare (si riaccende in Impostazioni › Backup). Il server è lo stesso delle
 notifiche (`server/worker.js`, percorsi `/sync/...`) con un database D1 collegato come `DB`; le tabelle si creano
 da sole. Senza database collegato il resto funziona e l'Account dice che il server non è ancora attivo.
 

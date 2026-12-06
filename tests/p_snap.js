@@ -1,7 +1,7 @@
 // Fotografa tutte le schermate di una copia dell'app (per il confronto pixel per pixel prima/dopo la pulizia)
 // (le foto vanno nella cartella indicata)
 // uso: node p_snap.js <cartella app> <cartella foto>
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('./pw');const fs=require('fs');
 const APP=process.argv[2],OUT=process.argv[3];fs.mkdirSync(OUT,{recursive:true});
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 (async()=>{const b=await chromium.launch();const errsAll=[];let n=0;

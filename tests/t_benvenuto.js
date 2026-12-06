@@ -1,7 +1,7 @@
 // Schermata di benvenuto: solo alla prima apertura (nessun dato salvato), mai a chi ha gia' dei dati.
 // Tre pagine (come funziona, allenamento, allenamenti a settimana); "Crea la tua scheda" salva e apre il primo giorno, "Salta" (in ogni pagina) chiude.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('./pw');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 (async()=>{const b=await chromium.launch();
@@ -31,13 +31,13 @@ for(const theme of ['dark','light'])for(const w of [390,320]){
   }else await pg.evaluate(()=>bvVai(0));
   ok(await pg.evaluate(()=>_bvN===0&&getComputedStyle(document.getElementById('bv-salta')).visibility==='visible'),T+'poi "Come funziona", con Salta');
   ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.bv-sc').scrollWidth<=document.querySelector('.bv-sc').clientWidth),T+'niente fuori schermo di lato');
-  ok(await pg.evaluate(()=>[...document.querySelectorAll('.bv-bt button')].every(x=>{const r=x.getBoundingClientRect();return r.bottom<=innerHeight&&r.height>=44;})),T+'Inizia e Salta visibili e grandi a sufficienza');
+  ok(await pg.evaluate(()=>[...document.querySelectorAll('#benvenuto .bv-bt button')].every(x=>{const r=x.getBoundingClientRect();return r.bottom<=innerHeight&&r.height>=44;})),T+'Inizia e Salta visibili e grandi a sufficienza');
   await pg.screenshot({path:__dirname+'/out/benvenuto-'+theme+'-'+w+'.png'});
   ok(await pg.evaluate(()=>{const r=document.getElementById('bv-salta').getBoundingClientRect();return r.top>=0&&r.height>=44;}),T+'"Salta" in alto, raggiungibile');
   if(w===390){
-    // 2. quattro pagine: Continua / Indietro; le scelte restano tornando indietro; Inizia salva
+    // 2. cinque pagine: Continua / Indietro; le scelte restano tornando indietro; Inizia salva
     await pg.click('#bv-avanti');await pg.waitForTimeout(350);
-    ok(await pg.evaluate(()=>_bvN===1&&document.querySelector('.bv-pg.on').dataset.n==='1'&&document.querySelector('.bv-pg.on .bv-t').textContent==='Il recupero'&&document.querySelectorAll('.bv-dots i').length===4&&document.querySelectorAll('.bv-dots i.on').length===1),T+'Continua: pagina "Il recupero" (4 pallini)');
+    ok(await pg.evaluate(()=>_bvN===1&&document.querySelector('.bv-pg.on').dataset.n==='1'&&document.querySelector('.bv-pg.on .bv-t').textContent==='Il recupero'&&document.querySelectorAll('.bv-dots i').length===5&&document.querySelectorAll('.bv-dots i.on').length===1),T+'Continua: pagina "Il recupero" (5 pallini)');
     await pg.click('#bv-rest');await pg.waitForTimeout(400);
     ok(await pg.evaluate(()=>document.getElementById('tpick').classList.contains('open')),T+'il recupero si sceglie con le rotelle (sopra il benvenuto)');
     await pg.evaluate(()=>{_tpVai(document.getElementById('tp-m'),2,false);_tpVai(document.getElementById('tp-s'),0,false);});
@@ -51,7 +51,7 @@ for(const theme of ['dark','light'])for(const w of [390,320]){
     ok(await pg.evaluate(()=>document.querySelectorAll('.bv-esopt.on').length===1&&document.querySelectorAll('.bv-spopt.on').length===1),T+'una sola scelta per gruppo');
     ok(await pg.evaluate(()=>{const sc=document.querySelector('.bv-sc'),c=[...document.querySelectorAll('.bv-pg.on .bv-opt')].pop().getBoundingClientRect();return c.bottom<=sc.getBoundingClientRect().bottom;}),T+'"Le serie": tutte le scelte si vedono senza scorrere');
     await pg.click('#bv-avanti');await pg.waitForTimeout(350);
-    ok(await pg.evaluate(()=>_bvN===3&&document.getElementById('bv-avanti').textContent==='Crea la tua scheda'&&document.querySelector('.bv-opt[data-v="3"]').getAttribute('aria-checked')==='true'),T+'ultima pagina: 3 a settimana spuntato, pulsante "Crea la tua scheda"');
+    ok(await pg.evaluate(()=>_bvN===3&&document.getElementById('bv-avanti').textContent==='Continua'&&document.querySelector('.bv-opt[data-v="3"]').getAttribute('aria-checked')==='true'),T+'pagina "La tua settimana": 3 a settimana spuntato');
     await pg.click('#bv-ind');await pg.waitForTimeout(350);
     ok(await pg.evaluate(()=>_bvN===2&&document.querySelector('.bv-esopt.on').dataset.es==='0'),T+'Indietro: la scelta degli esercizi resta');
     await pg.click('#bv-ind');await pg.waitForTimeout(350);
@@ -61,6 +61,13 @@ for(const theme of ['dark','light'])for(const w of [390,320]){
     await pg.click('.bv-opt[data-v="4"]');
     ok(await pg.evaluate(()=>document.querySelectorAll('.bv-gopt[aria-checked="true"]').length===1&&document.querySelector('.bv-gopt.on').dataset.v==='4'),T+'una sola scelta spuntata (4)');
     await pg.screenshot({path:__dirname+'/out/benvenuto-'+theme+'-settimana.png'});
+    await pg.click('#bv-avanti');await pg.waitForTimeout(350);
+    ok(await pg.evaluate(()=>{const p=document.querySelector('.bv-pg.on'),cr=document.getElementById('bv-acc-crea');
+      return _bvN===4&&p.querySelector('.bv-t').textContent==='I tuoi dati'&&/anche senza account/.test(p.querySelector('.bv-s').textContent)&&
+        p.querySelectorAll('.bv-p').length===3&&cr.offsetParent!==null&&cr.textContent==='Crea un account'&&document.getElementById('bv-acc-ok').offsetParent===null&&
+        /più tardi, da Impostazioni › Account/.test(p.querySelector('.bv-acc-h').textContent)&&document.getElementById('bv-avanti').textContent==='Crea la tua scheda';}),
+      T+'ultima pagina "I tuoi dati": account facoltativo, "Crea un account", si può fare dopo; pulsante "Crea la tua scheda"');
+    await pg.screenshot({path:__dirname+'/out/benvenuto-'+theme+'-dati.png'});
     await pg.click('#bv-avanti');await pg.waitForTimeout(700);
     ok(!(await visBv(pg))&&await pg.evaluate(()=>document.getElementById('benvenuto').hidden),T+'"Crea la tua scheda" chiude la schermata');
     ok(await pg.evaluate(()=>curPage==='scheda'&&document.getElementById('mo-giorno').classList.contains('open')),T+'e apre la Scheda con il foglio "Nuovo giorno"');
@@ -74,7 +81,7 @@ for(const theme of ['dark','light'])for(const w of [390,320]){
     ok(!(await visBv(pg)),T+'alla riapertura non ricompare');
   }else{
     // 3. Salta (anche da una pagina interna): valori di base
-    for(let n=0;n<4;n++){await pg.evaluate(n=>bvVai(n),n);await pg.waitForTimeout(350);
+    for(let n=0;n<5;n++){await pg.evaluate(n=>bvVai(n),n);await pg.waitForTimeout(350);
       ok(await pg.evaluate(()=>{const sc=document.querySelector('.bv-sc');return sc.scrollWidth<=sc.clientWidth;}),T+'pagina '+(n+1)+': niente fuori schermo di lato');}
     await pg.evaluate(()=>bvVai(1));await pg.waitForTimeout(300);
     await pg.click('#bv-salta');await pg.waitForTimeout(500);

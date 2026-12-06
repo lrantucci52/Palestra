@@ -2,7 +2,7 @@
 // prossimo dopo un esercizio finito (Impostazioni: il successivo / il primo da finire), e pillola col peso
 // dell'ultima volta sul campo kg vuoto (solo quella serie, solo il peso, annullabile)
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium,devices}=require('playwright');
+const {chromium,devices}=require('./pw');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const SEED=()=>{if(localStorage.getItem('gymboard-v1'))return;
   const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};

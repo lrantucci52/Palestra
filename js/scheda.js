@@ -118,6 +118,8 @@ function delGiorno(id){
     var _sessBackup=withHist?S.sessioni.filter(function(s){return s.schedaId===id;}).map(function(s){return JSON.parse(JSON.stringify(s));}):[];
     var _prPrima=JSON.stringify(S.pr||{}),_pId=S.programmaAttivoId,_ordine=S.sessioni.map(function(x){return x.id;});
     setScheda(_scheda.filter(function(g){return g.id!==id;}));
+    // storico tenuto: i suoi allenamenti restano di questo programma (record e grafici "da questo programma")
+    if(!withHist)S.sessioni.forEach(function(s){if(s.schedaId===id&&!s.programmaId)s.programmaId=_pId;});
     if(withHist){S.sessioni=S.sessioni.filter(function(s){return s.schedaId!==id;});_prDopoTolti(_sessBackup);}
     save();renderAll();
     showUndo('“'+(_gBackup.nome||'Giorno')+'” eliminato'+(withHist?' con il suo storico':''),function(){
@@ -967,13 +969,55 @@ function switchProgramma(id){
   S.programmaAttivoId=id;S.scheda=getScheda();
   save();closeMo();renderAll();ping('Programma in uso: '+(S.programmi.find(function(p){return p.id===id;})||{}).nome);
 }
-function openEditProgramma(id){
+// aiFonti: aperto da Progressi ("Cambia"): niente tastiera, si va alla scelta di record e grafici
+function openEditProgramma(id,aiFonti){
   var p=id?S.programmi.find(function(p){return p.id===id;}):{};
+  if(id&&!p)return;
   var t=document.getElementById('new-prog-title');if(t)t.textContent=id?'Modifica programma':'Nuovo programma';
   var n=document.getElementById('new-prog-nome');if(n)n.value=(p&&p.nome)||'';
   var iEl=document.getElementById('new-prog-id');if(iEl)iEl.value=id||'';
   var del=document.getElementById('del-prog-btn');if(del)del.style.display=id&&S.programmi.length>1?'':'none';
-  openMo('mo-new-prog');setTimeout(function(){var el=document.getElementById('new-prog-nome');if(el)el.focus();},80);
+  // record e grafici: solo se ci sono altri programmi da cui prenderli
+  var altri=S.programmi.filter(function(x){return x.id!==id;});
+  document.getElementById('np-fonti').hidden=!altri.length;
+  var st=p&&(p.storico==='condiviso'||p.storico==='scelti')?p.storico:'proprio';
+  document.getElementById('new-prog-fonti').value=st==='scelti'?_progScelti(p).join(','):'';
+  if(st==='scelti'&&!document.getElementById('new-prog-fonti').value)st='proprio';
+  _npFonte(st);
+  openMo('mo-new-prog');_moSegna('mo-new-prog');
+  if(aiFonti){var f=document.getElementById('np-fonti');setTimeout(function(){if(f&&!f.hidden&&f.scrollIntoView)f.scrollIntoView({block:'start',behavior:'smooth'});},320);}
+  else setTimeout(function(){var el=document.getElementById('new-prog-nome');if(el)el.focus();},80);
+}
+// "Solo da questo programma" / "Da tutti i programmi" / "Da programmi scelti" (con l'elenco degli altri programmi)
+function _npFonte(f){
+  document.getElementById('new-prog-storico').value=f;
+  document.querySelectorAll('#np-fonti .np-opt').forEach(function(b){var y=b.dataset.f===f;b.classList.toggle('on',y);b.setAttribute('aria-checked',y?'true':'false');});
+  var box=document.getElementById('np-scelti');box.hidden=f!=='scelti';
+  if(f==='scelti')_npLista();
+}
+function _npSel(){var v=document.getElementById('new-prog-fonti').value;return v?v.split(','):[];}
+function _npLista(){
+  var id=document.getElementById('new-prog-id').value,sel=_npSel(),nome=document.getElementById('new-prog-nome').value.trim();
+  var altri=S.programmi.filter(function(x){return x.id!==id;});
+  var riga=function(pid,t,on,fisso){
+    return '<button class="cell bv-opt np-p'+(on?' on':'')+'" type="button" role="checkbox" aria-checked="'+(on?'true':'false')+'"'+
+      (fisso?' aria-disabled="true" disabled':' onclick="_npScegli(\''+jsArg(pid)+'\')"')+'><span class="cell-t">'+esc(t)+'</span>'+
+      '<span class="bv-ck" aria-hidden="true">'+ic('check')+'</span></button>';
+  };
+  document.getElementById('np-lista').innerHTML=riga('',(nome||'Questo programma')+' (questo)',true,true)+
+    altri.map(function(x){return riga(x.id,x.nome||'Programma',sel.indexOf(x.id)>=0,false);}).join('');
+  var tutti=altri.length&&altri.every(function(x){return sel.indexOf(x.id)>=0;});
+  document.getElementById('np-tutti').textContent=tutti?'Deseleziona tutti':'Seleziona tutti';
+}
+function _npScegli(pid){
+  var sel=_npSel(),i=sel.indexOf(pid);
+  if(i>=0)sel.splice(i,1);else sel.push(pid);
+  document.getElementById('new-prog-fonti').value=sel.join(',');_npLista();
+}
+function _npTutti(){
+  var id=document.getElementById('new-prog-id').value,altri=S.programmi.filter(function(x){return x.id!==id;}).map(function(x){return x.id;});
+  var tutti=altri.every(function(x){return _npSel().indexOf(x)>=0;});
+  document.getElementById('new-prog-fonti').value=tutti?'':altri.join(',');_npLista();
 }
 function saveProgramma(){
   var _sbtn=document.querySelector('[data-a="save-programma"]');
@@ -984,22 +1028,25 @@ function saveProgramma(){
   var iEl=document.getElementById('new-prog-id');
   var id=(iEl&&iEl.value)||uid();
   var existing=S.programmi.find(p=>p.id===id);
-  if(existing){existing.nome=nome;}else{// A03: blocca nomi duplicati
+  // record e grafici: "scelti" senza nessun altro programma = solo questo
+  var _st=document.getElementById('new-prog-storico').value,_fo=_npSel().filter(function(x){return x!==id&&S.programmi.some(function(p){return p.id===x;});});
+  if(_st!=='condiviso'&&_st!=='scelti')_st='proprio';
+  if(_st==='scelti'&&!_fo.length)_st='proprio';
+  var _fonti=function(p){p.storico=_st;if(_st==='scelti')p.fonti=_fo;else delete p.fonti;};
+  if(existing){
+    // nome uguale a un altro programma: no (come per i programmi nuovi)
+    var _dn0=nome.trim().toLowerCase();
+    if(S.programmi.some(function(p){return p.id!==id&&(p.nome||'').trim().toLowerCase()===_dn0;})){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Esiste già un programma con questo nome','err');}
+    existing.nome=nome;if(!document.getElementById('np-fonti').hidden)_fonti(existing);
+  }else{// A03: blocca nomi duplicati
     var _dn=nome.trim().toLowerCase();
     var _dup=S.programmi.find(function(p){return p.id!==id&&p.nome.trim().toLowerCase()===_dn;});
     if(_dup){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Esiste già un programma con questo nome','err');}
-    // Nuovo programma: "Ultima volta", record e confronti ripartono da zero o usano lo storico degli altri programmi?
-    var crea=function(storico){
-      S.programmi.push({id:id,nome:nome,scheda:[],storico:storico});
-      S.programmaAttivoId=id;S.scheda=getScheda(); // si passa subito al programma appena creato
-      save();closeMo();renderAll();ping('Programma creato');
-    };
-    if(!S.sessioni.length){crea('proprio');return;} // nessun allenamento salvato: niente da condividere
-    askChoice('Storico del nuovo programma',
-      'Per gli esercizi che hai gi\u00e0 fatto in altri programmi (stesso nome e presa): vuoi tenere anche qui i loro record e confronti, oppure ripartire da zero? La prima volta vedrai comunque com\u2019\u00e8 andata l\u2019ultima volta.',
-      [{label:'Usa lo storico degli altri programmi',kind:'',fn:function(){crea('condiviso');}},
-       {label:'Riparti da zero',kind:'',fn:function(){crea('proprio');}},
-       {label:'Annulla',kind:'cancel',fn:function(){openEditProgramma('');var n=document.getElementById('new-prog-nome');if(n)n.value=nome;}}]);
+    // Nuovo programma: da dove prendere "Ultima volta", record e grafici si sceglie nel foglio (np-fonti)
+    var np={id:id,nome:nome,scheda:[]};_fonti(np);
+    S.programmi.push(np);
+    S.programmaAttivoId=id;S.scheda=getScheda(); // si passa subito al programma appena creato
+    save();closeMo();renderAll();ping('Programma creato');
     return;
   }
   save();closeMo();renderAll();ping('Programma salvato');

@@ -1,6 +1,6 @@
 // Fogli (Impostazioni, esercizio, circuito...): si chiudono trascinandoli verso il basso, come sull'iPhone
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium,devices}=require('playwright');
+const {chromium,devices}=require('./pw');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 (async()=>{const b=await chromium.launch();
 const ctx=await b.newContext({...devices['iPhone 15 Pro']});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
