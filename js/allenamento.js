@@ -260,7 +260,7 @@ function exerciseHTML(e,ei){
   if(_last.length){
     html+='<div class="ultima"><div class="ultima-h">Ultima volta'+(e.lastData?'<span> \u00B7 '+relDate(e.lastData)+'</span>':'')+
       (e.lastProg?'<span> \u00B7 '+esc(e.lastProg)+'</span>':'')+'</div>'+
-      '<div class="ultima-v">'+_last.map(function(s){return '<span class="ultima-c">'+(e.corpoLibero&&!(s.peso>0)?esc(s.rep||'\u2013')+'<i> rip.</i>':(s.peso>0?_kgTesto(s.peso,e.corpoLibero):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013'))+'</span>';}).join('<span class="ultima-sep">\u00A0\u00B7 </span>')+'</div>'+
+      '<div class="ultima-v">'+_last.map(function(s){return '<span class="ultima-c">'+(e.corpoLibero&&!(s.peso>0)?esc(s.rep||'\u2013')+'<i> rip.</i>':(s.peso>0?_kgTesto(s.peso,e.corpoLibero):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013'))+'</span>';}).join('')+'</div>'+
       (e.lastContrPeak?'<div class="ultima-n">Con contrazione di picco di '+esc(e.lastContrPeakSec)+' s</div>':'')+_min+'</div>';
   } else {
     html+='<div class="ultima ultima-prima">Prima volta con questo esercizio</div>'+_min;
@@ -351,6 +351,14 @@ function _avviaRecuperoDopo(ei,si){
   startExTimer(ei,sec,'lav');return true;
 }
 function _apriGruppo(ei){_gruppoEs(ei).forEach(function(i){_sess.esercizi[i].chiuso=false;});}
+// Impostazioni › Allenamento › "Un esercizio aperto alla volta" (acceso di base, con gli esercizi da aprire e chiudere):
+// aprendone uno si chiudono tutti gli altri; un superset o un circuito conta come un esercizio solo (si apre tutto insieme)
+function _unoAllaVolta(){return !!S.settings&&S.settings.esChiudibili!==false&&S.settings.esUnoAllaVolta!==false;}
+function _apriSolo(ei){
+  if(!_unoAllaVolta()){_apriGruppo(ei);return;}
+  var g=_gruppoEs(ei);
+  _sess.esercizi.forEach(function(x,i){x.chiuso=g.indexOf(i)<0;});
+}
 // Dopo un esercizio finito (e chiuso da solo) si apre il prossimo da fare, se non ce n'e' gia' uno aperto.
 // Impostazioni › Allenamento: "il successivo" (quelli lasciati indietro restano chiusi) o "il primo da finire".
 function _apriProssimo(ei){
@@ -358,7 +366,7 @@ function _apriProssimo(ei){
   if(L.some(function(x){return !x.chiuso&&!_esFinito(x);}))return -1;
   var primo=S.settings.esApriDopo==='primo',t=-1;
   for(var i=primo?0:ei+1;i<L.length;i++){if(!_esFinito(L[i])){t=i;break;}}
-  if(t>=0)_apriGruppo(t);
+  if(t>=0)_apriSolo(t);
   return t;
 }
 // Impostazioni › Allenamento › "Chiudi gli esercizi completati": l'esercizio appena finito si chiude da solo
@@ -385,12 +393,18 @@ function _autoChiudi(e){
 // Apre o chiude un esercizio dell'allenamento (lo stato resta anche se l'app si chiude a meta')
 function toggleEs(ei){
   if(!_sess||!_sess.esercizi[ei])return;
-  // si apre o chiude solo questo (gli altri restano come sono); aprendo un esercizio di un superset si apre tutto il superset
+  // aprendo un esercizio di un superset si apre tutto il superset; con "Un esercizio aperto alla volta" gli altri si
+  // chiudono, altrimenti restano come sono. Chiudendo si chiude solo questo (un circuito tutto insieme)
   var e=_sess.esercizi[ei],apri=!!e.chiuso,g=apri?_gruppoEs(ei).filter(function(i){return _sess.esercizi[i].chiuso;}):[ei];
-  if(apri){_apriGruppo(ei);_esUltimo=e;}else (e.circuito?_gruppoEs(ei):[ei]).forEach(function(i){_sess.esercizi[i].chiuso=true;});
-  var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
+  var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0,c0=document.getElementById('sess-es-'+ei),y0=c0?c0.getBoundingClientRect().top:null;
+  if(apri){_apriSolo(ei);_esUltimo=e;}else (e.circuito?_gruppoEs(ei):[ei]).forEach(function(i){_sess.esercizi[i].chiuso=true;});
   quickSaveSession();renderSessionPage();
-  if(sc)sc.scrollTop=sy;
+  if(sc){
+    sc.scrollTop=sy;
+    // se sopra si e' chiuso un esercizio, quello toccato resta sotto il dito (non sale insieme alla pagina)
+    var c1=document.getElementById('sess-es-'+ei);
+    if(c1&&y0!=null)sc.scrollTop+=c1.getBoundingClientRect().top-y0;
+  }
   if(apri)g.forEach(function(i){var c=document.getElementById('sess-es-'+i);if(c)c.classList.add('apre');});
 }
 function renderSessionPage(){
@@ -531,7 +545,7 @@ function _aggiungiSerie(ei,riscaldamento){
   } else {
     e.serie.push({rep:'',peso:'',completata:false,warmup:false,drops:[]});
   }
-  if(e.chiuso)e.chiuso=false;   // serie nuova da fare: l'esercizio si riapre
+  if(e.chiuso){if(_unoAllaVolta())_apriSolo(ei);else e.chiuso=false;}   // serie nuova da fare: l'esercizio si riapre
   var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
   quickSaveSession();
   renderSessionPage();

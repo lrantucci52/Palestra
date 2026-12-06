@@ -59,10 +59,12 @@ function setFotoScelta(inp){
   img.src=url;
 }
 function setFotoRimuovi(){_tempFoto='';_setFotoUI();}
-// "Chiudi gli esercizi completati" ha senso solo con gli esercizi apribili: compare sotto, come sull'iPhone
+// "Un esercizio aperto alla volta" e "Chiudi gli esercizi completati" hanno senso solo con gli esercizi apribili:
+// compaiono sotto, come sull'iPhone
 function _setEsAutoVis(){
-  var c=document.getElementById('set-es-chiudibili'),r=document.getElementById('set-es-auto-row');
+  var c=document.getElementById('set-es-chiudibili'),r=document.getElementById('set-es-auto-row'),u=document.getElementById('set-es-uno-row');
   if(c&&r)r.style.display=c.checked?'':'none';
+  if(c&&u)u.style.display=c.checked?'':'none';
   // "Poi apri": solo se gli esercizi finiti si chiudono da soli
   var a=document.getElementById('set-es-auto'),d=document.getElementById('set-es-dopo-row');
   if(d)d.style.display=c&&c.checked&&a&&a.checked?'':'none';
@@ -94,6 +96,7 @@ function openSettings(pnl){
   var _asEl=document.getElementById('set-auto-spunta');if(_asEl)_asEl.checked=S.settings.autoSpunta===true;
   var _ecEl=document.getElementById('set-es-chiudibili');
   if(_ecEl)_ecEl.checked=S.settings.esChiudibili!==false;
+  var _euEl=document.getElementById('set-es-uno');if(_euEl)_euEl.checked=S.settings.esUnoAllaVolta!==false;
   var _eaEl=document.getElementById('set-es-auto');
   if(_eaEl)_eaEl.checked=S.settings.esChiudiAuto!==false;
   var _edEl=document.getElementById('set-es-dopo');if(_edEl)_edEl.value=S.settings.esApriDopo==='primo'?'primo':'successivo';
@@ -172,6 +175,7 @@ function saveSettings(){
   var _asS=document.getElementById('set-auto-spunta');if(_asS)S.settings.autoSpunta=_asS.checked;
   var _ecS=document.getElementById('set-es-chiudibili');
   if(_ecS)S.settings.esChiudibili=_ecS.checked;
+  var _euS=document.getElementById('set-es-uno');if(_euS)S.settings.esUnoAllaVolta=_euS.checked;
   var _eaS=document.getElementById('set-es-auto');
   if(_eaS)S.settings.esChiudiAuto=_eaS.checked;
   var _edS=document.getElementById('set-es-dopo');

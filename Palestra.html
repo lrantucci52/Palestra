@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=42"/>
-<link rel="stylesheet" href="css/02-layout.css?v=42"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=42"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=42"/>
-<link rel="stylesheet" href="css/05-timer.css?v=42"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=42"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=42"/>
+<link rel="stylesheet" href="css/01-tema.css?v=43"/>
+<link rel="stylesheet" href="css/02-layout.css?v=43"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=43"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=43"/>
+<link rel="stylesheet" href="css/05-timer.css?v=43"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=43"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=43"/>
 <meta name="theme-color" content="#000000" id="meta-theme-color"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -438,6 +438,8 @@
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Esercizi da aprire e chiudere</div><div class="cell-s">Tocca il nome di un esercizio per chiuderlo: resta solo lo stato delle serie</div></div>
           <label class="sw"><input type="checkbox" id="set-es-chiudibili" aria-label="Esercizi da aprire e chiudere" onchange="_setEsAutoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <div class="cell" id="set-es-uno-row"><div class="cell-l"><div class="cell-t">Un esercizio aperto alla volta</div><div class="cell-s">Aprendone un altro, quello aperto si chiude; superset e circuiti contano come uno</div></div>
+          <label class="sw"><input type="checkbox" id="set-es-uno" aria-label="Un esercizio aperto alla volta"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell" id="set-es-auto-row"><div class="cell-l"><div class="cell-t">Chiudi gli esercizi completati</div><div class="cell-s">Quando finisci tutte le serie l’esercizio si chiude da solo</div></div>
           <label class="sw"><input type="checkbox" id="set-es-auto" aria-label="Chiudi gli esercizi completati" onchange="_setEsAutoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <label class="cell cell-in" id="set-es-dopo-row"><span class="cell-t">Poi apri</span>
@@ -751,16 +753,16 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=42"></script>
-<script src="js/dati.js?v=42"></script>
-<script src="js/home.js?v=42"></script>
-<script src="js/scheda.js?v=42"></script>
-<script src="js/storico.js?v=42"></script>
-<script src="js/progressi.js?v=42"></script>
-<script src="js/allenamento.js?v=42"></script>
-<script src="js/circuiti.js?v=42"></script>
-<script src="js/recupero.js?v=42"></script>
-<script src="js/impostazioni.js?v=42"></script>
-<script src="js/avvio.js?v=42"></script>
+<script src="js/utils.js?v=43"></script>
+<script src="js/dati.js?v=43"></script>
+<script src="js/home.js?v=43"></script>
+<script src="js/scheda.js?v=43"></script>
+<script src="js/storico.js?v=43"></script>
+<script src="js/progressi.js?v=43"></script>
+<script src="js/allenamento.js?v=43"></script>
+<script src="js/circuiti.js?v=43"></script>
+<script src="js/recupero.js?v=43"></script>
+<script src="js/impostazioni.js?v=43"></script>
+<script src="js/avvio.js?v=43"></script>
 </body>
 </html>

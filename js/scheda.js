@@ -580,6 +580,7 @@ function saveEsercizio(){
       target:{serie:_fSerie,rep:_fRep,repMode:_fRepMode},lastSerie:[],serie:_fSeries
     };
     _sess.esercizi.push(_fNewEx);
+    if(_unoAllaVolta())_apriSolo(_sess.esercizi.length-1);   // un esercizio aperto alla volta: si apre quello nuovo
     // Aggiungi a esDb se non presente
     if(!S.esDb)S.esDb=[];
     var _fNorm=_fNome.toLowerCase().trim();
