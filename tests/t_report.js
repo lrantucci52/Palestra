@@ -4,7 +4,7 @@
 // barra con recupero libero in corso, due allenamenti nello stesso giorno, filtro dello Storico, obiettivo in Scheda,
 // volume dei drop, massimale con 1 ripetizione, pesi negativi, solo riscaldamento, CSV, pulsante rosso in Backup.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('./pw');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};

@@ -2,7 +2,7 @@
 // nuovi ed e' passata una settimana, notifica settimanale facoltativa (giorno scelto, 9:00) programmata sul server
 // con la sola ora, annullata dopo il backup; apertura della sezione Backup dalla notifica.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');
+const {chromium}=require('./pw');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const API='https://gymboard-push.lrantucci52.workers.dev';
 const SUB={endpoint:'https://web.push.apple.com/prova',keys:{p256dh:'B'.repeat(87),auth:'A'.repeat(22)}};

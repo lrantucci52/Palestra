@@ -20,10 +20,12 @@ function renderProgressi(){
     }
     // nessun allenamento salvato: un solo messaggio al posto delle cinque sezioni vuote (resta il peso corporeo)
     var _pgP=document.getElementById('pg-progressi');if(_pgP)_pgP.classList.toggle('p-vuoto',!S.sessioni.length);
+    _progFonteUI();
+    var _sp=_sessProgressi();   // carichi, massimale e volume: dai programmi scelti nel programma in uso
     // Lista unica esercizi da sessioni + scheda, deduplicata per nome
     var _seenNm={};
     var _uniqueEs=[];
-    S.sessioni.forEach(function(sess){
+    _sp.forEach(function(sess){
       if(sess.esercizi)sess.esercizi.forEach(function(e){
         if(isCardio(e))return;   // il cardio non ha carichi
         var k=esKey(e.nome,e.presa||'');
@@ -40,7 +42,7 @@ function renderProgressi(){
     _uniqueEs.sort(function(a,b){return a.nome.localeCompare(b.nome);});
     // esercizio mostrato all'apertura: quello allenato piu' di recente (non il primo in ordine alfabetico)
     var _recent=null;
-    _perDataDesc(S.sessioni).some(function(sess){
+    _perDataDesc(_sp).some(function(sess){
       return (sess.esercizi||[]).some(function(e){
         if((e.serie||[]).some(function(z){return z.completata&&+z.peso>0;})){_recent=esKey(e.nome,e.presa||'');return true;}
         return false;});
@@ -76,6 +78,19 @@ function renderProgressi(){
     // charts rendered lazily on tab click
   }catch(err){console.error('renderProgressi error:',err);}
 }
+// Con piu' programmi: riga "Dati di ..." con "Cambia" (apre il foglio del programma in uso) in Carichi, Volume e 1RM
+function _progFonteUI(){
+  var p=_progAttivo(),piu=(S.programmi||[]).length>1&&!!p,t='';
+  if(piu){
+    var sc=p.storico==='scelti'?_progScelti(p):[];
+    t=p.storico==='condiviso'?'Dati di tutti i programmi':
+      'Dati di \u201C'+esc(p.nome||'Programma')+'\u201D'+(sc.length?(sc.length===1?' e di un altro programma':' e di altri '+sc.length+' programmi'):'');
+  }
+  document.querySelectorAll('#pg-progressi .p-fonte').forEach(function(el){
+    el.hidden=!piu;
+    el.innerHTML=piu?'<span>'+t+'</span><button class="link-tx" type="button" onclick="openEditProgramma(S.programmaAttivoId,true)">Cambia</button>':'';
+  });
+}
 var _chartPeriod=0;
 // Colori dei grafici presi dal tema attivo (scuro/chiaro)
 function _ct(){
@@ -103,7 +118,7 @@ function buildChart(esId){
   try{
     const _cutoffC=(typeof _chartPeriod!=='undefined'&&_chartPeriod>0)?ymd(new Date(Date.now()-_chartPeriod*864e5)):null;
     const data=[];
-    [...S.sessioni].filter(function(s){return s.data&&(!_cutoffC||s.data>=_cutoffC);}).sort(function(a,b){return a.data.localeCompare(b.data);}).forEach(function(sess){
+    _sessProgressi().filter(function(s){return s.data&&(!_cutoffC||s.data>=_cutoffC);}).sort(function(a,b){return a.data.localeCompare(b.data);}).forEach(function(sess){
       if(!sess.esercizi)return;
       const ser=_serieDi(sess,esId);
       if(ser.length){
@@ -132,7 +147,7 @@ function buildChart(esId){
     // 1RM estimate
     let rmEst='';
     try{
-      const sess=_perDataDesc(S.sessioni).find(s=>_serieDi(s,esId).some(z=>z.completata&&!z.warmup&&z.peso>0));
+      const sess=_perDataDesc(_sessProgressi()).find(s=>_serieDi(s,esId).some(z=>z.completata&&!z.warmup&&z.peso>0));
       if(sess){const ser=_serieDi(sess,esId);{let best=0;ser.filter(s=>s.completata&&!s.warmup&&s.peso>0&&s.rep).forEach(s=>{const rm=rmStima(s.peso,s.rep);if(rm>best)best=rm;});if(best>0)rmEst='<div class="stat"><div class="stat-v">'+fmtKg(best.toFixed(1))+'<span class="stat-u"> kg</span></div><div class="stat-l">Massimale stimato</div></div>';}}
     }catch(e){}
     var _first=data[0].y,_lastV=data[data.length-1].y,_delta=+(_lastV-_first).toFixed(1);
@@ -155,7 +170,7 @@ function setVolMode(mode,btn){
 function renderVolume(){
   var el=document.getElementById('vol-content');if(!el)return;
   var rawData=[];
-  [...S.sessioni].filter(s=>s.data).sort((a,b)=>a.data.localeCompare(b.data)).forEach(function(sess){
+  _sessProgressi().filter(s=>s.data).sort((a,b)=>a.data.localeCompare(b.data)).forEach(function(sess){
     var vol=sessVolume(sess); // drop compresi
     if(vol>0)rawData.push({x:sess.data,y:Math.round(vol)});
   });
@@ -258,7 +273,7 @@ function render1RM(esId){
     cutoff=ymd(d);
   }
   var data=[];
-  [...S.sessioni].filter(function(s){return s.data&&(!cutoff||s.data>=cutoff);})
+  _sessProgressi().filter(function(s){return s.data&&(!cutoff||s.data>=cutoff);})
     .sort(function(a,b){return a.data.localeCompare(b.data);})
     .forEach(function(sess){
       if(!sess.esercizi)return;

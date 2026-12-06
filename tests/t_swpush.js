@@ -1,6 +1,6 @@
 // Service worker: alla notifica in arrivo la mostra (titolo, testo, una sola alla volta)
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const fs=require('fs');const D=process.argv[2];
+const {chromium}=require('./pw');const fs=require('fs');const D=process.argv[2];
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
 (async()=>{const b=await chromium.launch({channel:'chromium'});const ctx=await b.newContext();

@@ -1,7 +1,7 @@
 // Home a widget: scelta e ordine, foglio "Widget della Home", modalita' modifica (tenere premuto, −, spostare, Fine),
 // Impostazioni › Home (Salva/Annulla), tocchi che portano alle pagine, dati manomessi, impaginazione a 320 e 390 px
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium,devices}=require('playwright');
+const {chromium,devices}=require('./pw');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const SEED=()=>{if(localStorage.getItem('gymboard-v1'))return;
   // date contate dal lunedi' di questa settimana: d(0) e' sempre in questa settimana, d(9) e d(30) prima (l'orologio della

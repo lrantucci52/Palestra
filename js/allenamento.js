@@ -817,6 +817,8 @@ function saveSession(){
   var _nAgg=_applicaAggiunte();   // aggiunte da tenere nella scheda (scelte nel riepilogo)
   var rec=JSON.parse(JSON.stringify(_sess));
   rec.id=_sess.id||uid();
+  // programma dell'allenamento (per record e grafici "da questo programma"; resta anche se il giorno si elimina)
+  rec.programmaId=_progMappaGiorni()[rec.schedaId]||rec.programmaId||S.programmaAttivoId;
   const noteEl=document.getElementById('session-note');
   rec.note=(noteEl&&noteEl.value.trim())||'';
   if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}

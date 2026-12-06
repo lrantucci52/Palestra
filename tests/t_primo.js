@@ -1,7 +1,7 @@
 // Prima apertura: nessuna scheda d'esempio (giorni ed esercizi li crea l'utente), schermate vuote pulite;
 // dati salvati illeggibili: se ne tiene una copia a parte invece di perderli.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('./pw');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 (async()=>{const b=await chromium.launch();

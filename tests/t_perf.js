@@ -1,6 +1,6 @@
 // Profilo dell'avvio: CPU rallentata 6x (simile a un iPhone non recente), dati realistici (1 anno di allenamenti)
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('./pw');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 const URL=process.argv[2]||APP;
 (async()=>{

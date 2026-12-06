@@ -1,7 +1,7 @@
 // Circuiti e cardio: scheda (fogli Circuito e Cardio), allenamento (giri con pause automatiche, esercizi a tempo,
 // cardio con minuti e parametri o solo "fatto"), fine allenamento, storico, progressi, testi protetti
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium,devices}=require('playwright');
+const {chromium,devices}=require('./pw');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const SEED=()=>{if(localStorage.getItem('gymboard-v1'))return;
   localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90},

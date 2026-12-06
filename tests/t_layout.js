@@ -1,6 +1,6 @@
 // Controllo layout: nessun contenuto fuori schermo, nessun id duplicato, nessun errore, a varie larghezze e temi
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('./pw');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 (async()=>{
   const b=await chromium.launch();let problems=[];let checks=0;

@@ -130,6 +130,7 @@ try{_navPill('home');}catch(e){}
 try{_initHomeTouch();}catch(e){console.error('home touch init:',e);}
 try{_initSheetPull();}catch(e){console.error('sheet pull init:',e);}
 try{_bkInit();}catch(e){console.error('backup init:',e);}
+try{_syInit();}catch(e){console.error('account init:',e);}
 window.addEventListener('resize',function(){_navPill();_statsAdatta();});
 // una riga di numeri nuova (pagina, foglio, widget) si adatta appena compare
 try{new MutationObserver(function(ms){
@@ -141,6 +142,7 @@ try{_initTheme();}catch(e){console.error('theme init:',e);}
 try{_initPWA();}catch(e){console.error('pwa init:',e);}
 try{_pushRefresh();}catch(e){console.error('push init:',e);}
 try{bvMostra();}catch(e){console.error('benvenuto:',e);}
+try{nvMostra();}catch(e){console.error('novita:',e);}
 try{_initAutoSpunta();}catch(e){console.error('spunta automatica:',e);}
 // ── Keyboard shortcuts ──
 document.addEventListener('keydown',function(e){

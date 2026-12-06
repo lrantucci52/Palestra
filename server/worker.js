@@ -8,8 +8,10 @@
 // - promemoria del backup (slot "backup", facoltativo): alle 9 del giorno scelto (ora del telefono, calcolata da GymBoard);
 //   testo fisso scritto qui, un tocco apre GymBoard nella sezione Backup.
 // Il server conosce solo l'indirizzo anonimo di notifica del telefono e l'ora: nessun dato degli allenamenti.
+// Account e sincronizzazione (POST /sync/...): facoltativi, vedi sotto; i dati arrivano gia' cifrati dal telefono.
 //
 // Segreti (non nel codice): VAPID_JWK (chiave privata di firma, JSON) e VAPID_PUBLIC (chiave pubblica, base64url).
+// Database (solo per gli account): D1 collegato con il nome DB. Le tabelle si creano da sole alla prima richiesta.
 
 const ALLOWED_ORIGINS = ['https://lrantucci52.github.io'];
 // Le notifiche vanno solo ai servizi push dei browser (niente indirizzi arbitrari)
@@ -41,6 +43,7 @@ export default {
     };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const path = new URL(req.url).pathname;
+    if (req.method === 'POST' && path.startsWith('/sync/')) return sync(path.slice(6), req, env, cors);
     if (req.method !== 'POST' || !['/schedule', '/cancel', '/status'].includes(path)) {
       return json({ error: 'not_found' }, 404, cors);
     }
@@ -67,6 +70,154 @@ export default {
     return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
   }
 };
+
+// ══ ACCOUNT E SINCRONIZZAZIONE (facoltativi; servono il database D1 collegato come "DB") ══
+// Il server conserva per ogni account una "busta chiusa": i dati di GymBoard cifrati sul telefono (AES-GCM) con una
+// chiave che il server non riceve mai. Dalla password il telefono ricava due chiavi: una per i dati (resta sul telefono)
+// e una di accesso, mandata a ogni richiesta; qui se ne tiene solo l'impronta (SHA-256). Il calcolo lento (PBKDF2) lo
+// fa il telefono: il piano gratuito concede pochi millisecondi di calcolo per richiesta.
+// Scrittura condizionata: si salva solo se la versione e' ancora quella da cui il telefono e' partito (altrimenti 409 e
+// il telefono unisce i dati nuovi e riprova): nessun dispositivo sovrascrive il lavoro di un altro.
+// Si tengono anche le ultime SYNC_STORIA versioni precedenti (per rimediare a un errore che si propaga ovunque).
+const SYNC_MAX = 1900000;            // busta cifrata (base64): D1 accetta righe fino a 2 MB
+const SYNC_STORIA = 5;               // versioni precedenti tenute per account
+const SYNC_ERRORI = 10, SYNC_BLOCCO_MS = 15 * 60 * 1000;   // dopo 10 accessi sbagliati di fila: 15 minuti di pausa
+const SYNC_GIRI_MIN = 100000, SYNC_GIRI_MAX = 5000000;
+let syncPronto = false;
+
+async function sync(op, req, env, cors) {
+  if (!env.DB) return json({ error: 'non_configurato' }, 503, cors);
+  let d;
+  try { d = await req.json(); } catch (e) { return json({ error: 'bad_json' }, 400, cors); }
+  if (!d || typeof d !== 'object') return json({ error: 'bad_json' }, 400, cors);
+  const u = typeof d.u === 'string' ? d.u.trim().toLowerCase() : '';
+  if (!/^[a-z0-9._-]{3,32}$/.test(u)) return json({ error: 'bad_user' }, 400, cors);
+  if (!syncPronto) {
+    await env.DB.batch([
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS utenti (u TEXT PRIMARY KEY, h TEXT NOT NULL, sale TEXT NOT NULL, giri INTEGER NOT NULL, ver INTEGER NOT NULL, dati TEXT NOT NULL, quando INTEGER NOT NULL, creato INTEGER NOT NULL, errori INTEGER NOT NULL DEFAULT 0, blocco INTEGER NOT NULL DEFAULT 0)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS storia (u TEXT NOT NULL, ver INTEGER NOT NULL, dati TEXT NOT NULL, quando INTEGER NOT NULL, PRIMARY KEY (u, ver))')
+    ]);
+    syncPronto = true;
+  }
+  const db = env.DB, now = Date.now();
+  const r = (o, s) => json(o, s, cors);
+
+  // sale e giri per ricavare le chiavi dalla password; per un nome inesistente se ne inventa uno fisso, cosi' la
+  // risposta non dice quali nomi esistono
+  if (op === 'sale') {
+    const row = await db.prepare('SELECT sale, giri FROM utenti WHERE u = ?').bind(u).first();
+    if (row) return r({ sale: row.sale, giri: row.giri });
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gymboard-sale|' + u)));
+    return r({ sale: b64Encode(h.subarray(0, 16)), giri: 600000 });
+  }
+
+  const a = chiaveOk(d.a);
+  if (!a) return r({ error: 'bad_key' }, 400);
+  const h = await impronta(a);
+  const dati = d.dati;
+  const datiOk = typeof dati === 'string' && dati.length > 0 && dati.length <= SYNC_MAX;
+
+  if (op === 'crea') {
+    const sale = typeof d.sale === 'string' && d.sale.length >= 16 && d.sale.length <= 64 ? d.sale : '';
+    const giri = Math.round(Number(d.giri));
+    if (!sale || !(giri >= SYNC_GIRI_MIN && giri <= SYNC_GIRI_MAX)) return r({ error: 'bad_kdf' }, 400);
+    if (!datiOk) return r({ error: dati && dati.length > SYNC_MAX ? 'troppo_grande' : 'bad_data' }, dati && dati.length > SYNC_MAX ? 413 : 400);
+    const res = await db.prepare('INSERT OR IGNORE INTO utenti (u, h, sale, giri, ver, dati, quando, creato) VALUES (?, ?, ?, ?, 1, ?, ?, ?)')
+      .bind(u, h, sale, giri, dati, now, now).run();
+    if (!res.meta || !res.meta.changes) return r({ error: 'nome_preso' }, 409);
+    return r({ ok: true, ver: 1, quando: now });
+  }
+
+  // tutte le altre operazioni: account esistente e chiave giusta
+  const acc = await db.prepare('SELECT h, ver, quando, errori, blocco FROM utenti WHERE u = ?').bind(u).first();
+  if (!acc) return r({ error: 'accesso' }, 401);
+  if (acc.blocco > now) return r({ error: 'troppi_tentativi', riprova: acc.blocco - now }, 429);
+  if (!uguali(acc.h, h)) {
+    const err = acc.errori + 1;
+    await db.prepare('UPDATE utenti SET errori = ?, blocco = ? WHERE u = ?')
+      .bind(err >= SYNC_ERRORI ? 0 : err, err >= SYNC_ERRORI ? now + SYNC_BLOCCO_MS : 0, u).run();
+    return r({ error: 'accesso' }, 401);
+  }
+  if (acc.errori) await db.prepare('UPDATE utenti SET errori = 0 WHERE u = ?').bind(u).run();
+
+  if (op === 'leggi') {
+    // i dati solo se il telefono non ha gia' questa versione
+    if (Number(d.ver) === acc.ver) return r({ ver: acc.ver, quando: acc.quando });
+    const row = await db.prepare('SELECT ver, quando, dati FROM utenti WHERE u = ?').bind(u).first();
+    return r({ ver: row.ver, quando: row.quando, dati: row.dati });
+  }
+  if (op === 'scrivi' || op === 'password') {
+    if (!datiOk) return r({ error: dati && dati.length > SYNC_MAX ? 'troppo_grande' : 'bad_data' }, dati && dati.length > SYNC_MAX ? 413 : 400);
+    const base = Number(d.base);
+    if (!Number.isInteger(base)) return r({ error: 'bad_base' }, 400);
+    let upd, h2 = '';
+    if (op === 'password') {
+      // nuova password: nuova chiave di accesso, nuovo sale, dati cifrati di nuovo (stessa scrittura condizionata)
+      const a2 = chiaveOk(d.a2), sale = typeof d.sale === 'string' && d.sale.length >= 16 && d.sale.length <= 64 ? d.sale : '';
+      const giri = Math.round(Number(d.giri));
+      if (!a2 || !sale || !(giri >= SYNC_GIRI_MIN && giri <= SYNC_GIRI_MAX)) return r({ error: 'bad_kdf' }, 400);
+      h2 = await impronta(a2);
+      upd = db.prepare('UPDATE utenti SET ver = ver + 1, dati = ?, quando = ?, h = ?, sale = ?, giri = ? WHERE u = ? AND ver = ?')
+        .bind(dati, now, h2, sale, giri, u, base);
+    } else {
+      upd = db.prepare('UPDATE utenti SET ver = ver + 1, dati = ?, quando = ? WHERE u = ? AND ver = ?').bind(dati, now, u, base);
+    }
+    // in un'unica transazione: copia della versione attuale nella storia, aggiornamento, pulizia della storia.
+    // Con una cifratura nuova (password) la storia vecchia non si aprirebbe piu': si toglie.
+    const res = await db.batch([
+      db.prepare('INSERT OR REPLACE INTO storia (u, ver, dati, quando) SELECT u, ver, dati, quando FROM utenti WHERE u = ? AND ver = ?').bind(u, base),
+      upd,
+      op === 'password' ? db.prepare('DELETE FROM storia WHERE u = ? AND (SELECT h FROM utenti WHERE u = ?) = ?').bind(u, u, h2)
+        : db.prepare('DELETE FROM storia WHERE u = ? AND ver <= ?').bind(u, base - SYNC_STORIA)
+    ]);
+    if (!res[1].meta || !res[1].meta.changes) {
+      const cur = await db.prepare('SELECT ver FROM utenti WHERE u = ?').bind(u).first();
+      return r({ error: 'cambiato', ver: cur ? cur.ver : 0 }, 409);
+    }
+    return r({ ok: true, ver: base + 1, quando: now });
+  }
+  if (op === 'storia') {
+    const rows = await db.prepare('SELECT ver, quando, length(dati) AS n FROM storia WHERE u = ? ORDER BY ver DESC').bind(u).all();
+    return r({ versioni: (rows.results || []).map(x => ({ ver: x.ver, quando: x.quando, kb: Math.ceil(x.n / 1024) })) });
+  }
+  if (op === 'versione') {
+    const row = await db.prepare('SELECT ver, quando, dati FROM storia WHERE u = ? AND ver = ?').bind(u, Math.round(Number(d.ver))).first();
+    return row ? r({ ver: row.ver, quando: row.quando, dati: row.dati }) : r({ error: 'not_found' }, 404);
+  }
+  if (op === 'elimina') {
+    await db.batch([db.prepare('DELETE FROM storia WHERE u = ?').bind(u), db.prepare('DELETE FROM utenti WHERE u = ?').bind(u)]);
+    return r({ ok: true });
+  }
+  return r({ error: 'not_found' }, 404);
+}
+
+// chiave di accesso: 32 byte in base64
+function chiaveOk(s) {
+  if (typeof s !== 'string' || s.length > 64) return null;
+  try { const b = b64Decode(s); return b.length === 32 ? b : null; } catch (e) { return null; }
+}
+async function impronta(bytes) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(h, x => x.toString(16).padStart(2, '0')).join('');
+}
+// confronto a tempo costante
+function uguali(x, y) {
+  if (typeof x !== 'string' || x.length !== y.length) return false;
+  let o = 0;
+  for (let i = 0; i < x.length; i++) o |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return o === 0;
+}
+function b64Decode(s) {
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function b64Encode(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
 
 // Un timer per iPhone (e uno separato per le prove e uno per il promemoria del backup)
 export class Timer {

@@ -330,8 +330,42 @@ body.bv-on{overflow:hidden;}
 .bv.os-ios .bv-and,.bv.os-and .bv-ios{display:none;}
 /* "Hai gia' un backup? Ripristinalo" e avvisi (ripristino, password) sopra il benvenuto */
 .bv-rip{display:block;margin:28px auto 4px;font-size:15px;}
+.bv-rip.bv-acc{margin-top:0;}
+.acc-err{color:var(--rd);}
+#set-p-account [hidden]{display:none;}
 body.bv-on .mo{z-index:1250;}
 /* pulsante di un avviso non ancora attivo (es. "Cancella tutti i dati" nei primi secondi): grigio, come su iPhone */
 .alert-a button:disabled{opacity:.35;cursor:default;}
 .alert-a button:disabled:active{background:none;}
 .set-go .cell-v{text-overflow:ellipsis;}
+/* rotella dei soli secondi (notifica di prova) */
+#tpick.solos .tp-c-tp-m{display:none;}
+/* account: ultima pagina del benvenuto, novita', Impostazioni › Account e Backup */
+.bv-acc-b{display:block;width:100%;margin-top:28px;}
+.bv-acc-ok{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:28px;min-height:50px;font-size:16px;color:var(--gn);}
+.bv-acc-ok svg.i{width:20px;height:20px;stroke-width:2.4;flex-shrink:0;}
+.bv-acc-ok b{font-weight:600;}
+.bv-acc-h{margin-top:10px;margin-bottom:0;}
+.bv-acc-b[hidden],.bv-acc-ok[hidden],.bv-acc-h[hidden],.bk-acc[hidden]{display:none;}
+.nv .bv-sc{margin-top:calc(var(--safe-t) + 28px);}
+.acc-ps{gap:18px;padding:4px 10px 0;margin-bottom:24px;}
+.bk-acc{margin:0 14px 16px;}
+/* foglio del programma: record, "Ultima volta" e grafici */
+#np-fonti{margin-top:22px;}
+#np-fonti[hidden],#np-scelti[hidden],.p-fonte[hidden]{display:none;}
+.np-lb{display:block;font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.02em;margin:0 14px 7px;}
+.np-opt .cell-t,.np-opt .cell-s{display:block;}
+.np-sh{display:flex;align-items:flex-end;justify-content:space-between;margin-top:22px;}
+.np-sh .np-lb{margin-bottom:7px;}
+.np-tutti{font-size:15px;min-height:34px;padding:0 14px 4px;}
+.np-p:disabled{cursor:default;opacity:1;}
+.np-p:disabled .cell-t{color:var(--mu);}
+.np-p:disabled:active{background:none;}
+/* Progressi: da quali programmi vengono i dati */
+.p-fonte{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:13px;color:var(--mu);margin:0 4px 12px;}
+.p-fonte .link-tx{font-size:13px;min-height:24px;}
+/* Unisci i dati (primo accesso con dati gia' presenti) */
+.un-intro{font-size:15px;line-height:1.4;color:var(--mu);margin:4px 6px 16px;}
+.un-r .cell-t,.un-r .cell-s{display:block;}
+.un-r .cell-l{min-width:0;flex:1;}
+#un-tolti[hidden]{display:none;}

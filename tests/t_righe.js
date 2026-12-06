@@ -1,7 +1,7 @@
 // Barra del recupero: in ogni stato (ferma, tempi aperti, in corso, in pausa, finito, minuti e secondi) niente si
 // sovrappone o esce dal riquadro e le scritte sono intere, da 320 a 430 px
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('./pw');const fs=require('fs');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;}else{fail++;console.log('  FAIL',m);}};
 (async()=>{const b=await chromium.launch();
 for(const W of [320,340,360,375,390,430]){

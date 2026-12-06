@@ -97,7 +97,7 @@ function msApri(btn){
     el=document.createElement('div');el.id='tpick';el.className='tp';
     el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','tp-t');
     var col=function(id,n,u,lbl){var h='';for(var i=0;i<n;i++)h+='<div class="tp-i" data-v="'+i+'">'+i+'</div>';
-      return '<div class="tp-col"><div class="tp-w" id="'+id+'" tabindex="0" role="spinbutton" aria-label="'+lbl+'" aria-valuemin="0" aria-valuemax="'+(n-1)+'"><div class="tp-pad"></div>'+h+'<div class="tp-pad"></div></div>'+
+      return '<div class="tp-col tp-c-'+id+'"><div class="tp-w" id="'+id+'" tabindex="0" role="spinbutton" aria-label="'+lbl+'" aria-valuemin="0" aria-valuemax="'+(n-1)+'"><div class="tp-pad"></div>'+h+'<div class="tp-pad"></div></div>'+
         '<input class="tp-in" id="'+id+'-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Scrivi i '+lbl.toLowerCase()+'"/>'+
         '<span class="tp-u" aria-hidden="true">'+u+'</span></div>';};
     el.innerHTML='<div class="tp-bg" data-tp="no"></div><div class="tp-sh">'+
@@ -141,13 +141,15 @@ function msApri(btn){
     });
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el.classList.contains('open')){e.stopPropagation();_tpChiudi();}},true);
   }
-  var sec=parseInt(btn.dataset.sec,10)||0,m=Math.min(TP_MAXM,Math.floor(sec/60)),s=sec%60;
+  // data-solos: solo la rotella dei secondi (es. la notifica di prova)
+  var solos=btn.dataset.solos==='1',sec=parseInt(btn.dataset.sec,10)||0,m=solos?0:Math.min(TP_MAXM,Math.floor(sec/60)),s=sec%60;
+  el.classList.toggle('solos',solos);
   document.getElementById('tp-t').textContent=btn.dataset.lbl||'Tempo';
   el.classList.add('open');
   var ae=document.activeElement;if(ae&&ae.blur&&ae!==document.body)ae.blur();
   requestAnimationFrame(function(){
     _tpVai(document.getElementById('tp-m'),m,false);_tpVai(document.getElementById('tp-s'),s,false);
-    var w=document.getElementById('tp-m');if(w)w.focus({preventScroll:true});
+    var w=document.getElementById(solos?'tp-s':'tp-m');if(w)w.focus({preventScroll:true});
   });
 }
 function _tpVal(w){return Math.max(0,Math.min(w.querySelectorAll('.tp-i').length-1,Math.round(w.scrollTop/TP_H)));}
@@ -195,7 +197,9 @@ function _tpOk(){
   if(!_tp)return _tpChiudi();
   ['tp-m','tp-s'].forEach(function(id){_tpFissa(document.getElementById(id));});   // numero scritto e non ancora confermato
   var m=_tpVal(document.getElementById('tp-m')),s=_tpVal(document.getElementById('tp-s')),sec=m*60+s,b=_tp;
-  b.dataset.sec=sec;var bv=b.querySelector('.ms-v');(bv||b).textContent=fmtDur(sec);b.setAttribute('aria-label',(b.dataset.lbl||'Tempo')+': '+_minSecLbl(sec));
+  b.dataset.sec=sec;
+  // data-fisso: pulsante con un testo suo (es. "Invia una notifica di prova"), che non diventa il tempo scelto
+  if(b.dataset.fisso!=='1'){var bv=b.querySelector('.ms-v');(bv||b).textContent=fmtDur(sec);b.setAttribute('aria-label',(b.dataset.lbl||'Tempo')+': '+_minSecLbl(sec));}
   _tpChiudi();
   var f=b.dataset.onch;if(f&&typeof window[f]==='function')window[f]();
 }
@@ -321,18 +325,45 @@ function lastPesoEs(e){
   for(var i=0;i<h.length;i++){var m=esRecordKg([h[i]]);if(m>0)return m;}
   return null;
 }
+// ── Programmi: da quali programmi prendere record, "Ultima volta" e grafici (foglio del programma) ──
+// storico: 'proprio' (o assente, programmi di prima) = solo questo programma; 'condiviso' = tutti i programmi,
+// anche quelli futuri e gli allenamenti di programmi eliminati; 'scelti' = questo + quelli in fonti[] (id).
+// Un allenamento appartiene al programma salvato con lui (programmaId, dalla v45) o, se manca, a quello che contiene
+// il suo giorno; quelli di giorni o programmi eliminati prima della v45 non appartengono a nessuno (solo "tutti").
+function _progAttivo(){return (S.programmi||[]).find(function(p){return p.id===S.programmaAttivoId;})||null;}
+function _progMappaGiorni(){var m={};(S.programmi||[]).forEach(function(p){(p.scheda||[]).forEach(function(g){if(g&&g.id&&!m[g.id])m[g.id]=p.id;});});return m;}
+function _progDiSess(sess,mg){return (sess&&(sess.programmaId||(mg||_progMappaGiorni())[sess.schedaId]))||'';}
+// programmi scelti ancora esistenti (un programma eliminato non conta piu', anche se era stato scelto)
+function _progScelti(prog){
+  var ok={};(S.programmi||[]).forEach(function(p){ok[p.id]=1;});
+  return (Array.isArray(prog&&prog.fonti)?prog.fonti:[]).filter(function(id,i,a){return ok[id]&&id!==prog.id&&a.indexOf(id)===i;});
+}
+// null = tutti i programmi; altrimenti { id programma: 1 }
+function _progFonti(prog){
+  if(!prog||prog.storico==='condiviso')return null;
+  var m={};m[prog.id]=1;
+  if(prog.storico==='scelti')_progScelti(prog).forEach(function(id){m[id]=1;});
+  return m;
+}
+// Allenamenti per Progressi (carichi, massimale, volume): quelli dei programmi scelti nel programma in uso.
+// Con un solo programma tutti (anche quelli di giorni eliminati), come prima della v45.
+function _sessProgressi(){
+  if((S.programmi||[]).length<2)return S.sessioni;
+  var f=_progFonti(_progAttivo());if(!f)return S.sessioni;
+  var mg=_progMappaGiorni();
+  return S.sessioni.filter(function(s){return f[_progDiSess(s,mg)];});
+}
 // ── Storico di un esercizio (dal piu' recente), secondo il programma in uso ──
-// Programma con storico "condiviso": lo stesso esercizio (nome e presa) fatto in qualunque programma.
-// Altrimenti (programmi "da zero" e quelli creati prima di questa scelta): solo gli allenamenti dei giorni
-// di questo programma, con l'esercizio della scheda (stesso codice) o, se non c'e', con lo stesso nome e presa.
+// Programma "tutti" (condiviso) o "scelti": lo stesso esercizio (nome e presa) fatto in quei programmi.
+// "Solo questo" (anche i programmi di prima, senza scelta): solo i suoi allenamenti, con l'esercizio della scheda
+// (stesso codice) o, se non c'e', con lo stesso nome e presa.
 function esHistory(esId,nome,presa){
-  var prog=(S.programmi||[]).find(function(p){return p.id===S.programmaAttivoId;});
-  var shared=!!(prog&&prog.storico==='condiviso');
-  var own=null;
-  if(!shared&&prog){own={};(prog.scheda||[]).forEach(function(g){own[g.id]=1;});}
+  var prog=_progAttivo(),fonti=_progFonti(prog);
+  var shared=!fonti||prog.storico==='scelti';
+  var own=prog?fonti:null,mg=own?_progMappaGiorni():null;
   var key=esKey(nome,presa||''),byId=[],byName=[];
   _sessByDateDesc().forEach(function(sess){
-    if(own&&!own[sess.schedaId])return;
+    if(own&&!own[_progDiSess(sess,mg)])return;
     var list=sess.esercizi||[];
     // stesso esercizio piu' volte nello stesso allenamento: conta quello con serie fatte (non uno rimasto vuoto)
     var scegli=function(f){var m=list.filter(f);return m.find(function(x){return (x.serie||[]).some(function(z){return z.completata;});})||m[0]||null;};

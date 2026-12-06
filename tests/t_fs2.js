@@ -1,5 +1,5 @@
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');
+const {chromium}=require('./pw');
 (async()=>{const b=await chromium.launch();const res=[];
  for(const [w,h] of [[375,667],[390,844],[430,932],[320,568],[667,375],[844,390],[932,430]]){
   const ctx=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true});

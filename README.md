@@ -2,7 +2,8 @@
 
 App per l'allenamento in palestra (scheda, sessioni, timer di recupero, storico, progressi).
 Gira nel browser e si installa sull'iPhone da Safari con "Aggiungi alla schermata Home".
-È pubblicata con GitHub Pages; i dati restano solo sul telefono (memoria del browser).
+È pubblicata con GitHub Pages; i dati restano sul telefono (memoria del browser). Con un account facoltativo
+(Impostazioni › Account) si sincronizzano tra più dispositivi, cifrati sul telefono prima di partire.
 
 ## Struttura
 
@@ -28,10 +29,11 @@ js/                    funzioni, caricate in quest'ordine
   circuiti.js          cardio e circuiti durante l'allenamento
   recupero.js          timer di recupero, notifiche (GymBoard o ntfy), schermo intero, suono
   impostazioni.js      preferenze, attivazione notifiche, backup, tema, installazione
+  account.js           account e sincronizzazione tra dispositivi (cifratura, unione dei dati)
   avvio.js             collega gli eventi e avvia l'app (sempre per ultimo)
 sw.js                  service worker: app offline, mostra le notifiche di GymBoard
-server/                server delle notifiche (Cloudflare Workers, piano gratuito)
-  worker.js            riceve l'ora di fine recupero e manda la notifica all'iPhone in quel momento
+server/                server delle notifiche e degli account (Cloudflare Workers + D1, piano gratuito)
+  worker.js            notifiche (ora di fine recupero, promemoria del backup) e account (/sync/: buste cifrate)
   wrangler.toml        configurazione per la pubblicazione
 manifest.webmanifest   nome, icone e colori dell'app installata
 icons/                 icone
@@ -46,8 +48,8 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '44';` (diventa '45')
-   - `Palestra.html`: tutti i `?v=44` dei file css e js (diventano `?v=45`)
+   - `sw.js`: `var V = '45';` (diventa '46')
+   - `Palestra.html`: tutti i `?v=45` dei file css e js (diventano `?v=46`)
 3. Fai girare i controlli: `tests/esegui.sh` (servono node con playwright e python3). Tutto deve passare.
 4. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.
@@ -72,6 +74,26 @@ npx wrangler deploy
 ```
 Nuove chiavi (solo se servisse): `npx wrangler secret put VAPID_JWK` e `npx wrangler secret put VAPID_PUBLIC`,
 poi aggiorna `PUSH_KEY` in `js/recupero.js`; su ogni iPhone va ripremuto "Attiva notifiche".
+
+## Account e sincronizzazione
+
+Facoltativi (Impostazioni › Account, o "Hai un account? Accedi" e l'ultima pagina del benvenuto); chi usava già
+GymBoard li scopre da una schermata delle novità, una volta. Con l'account il backup resta, ma il suo promemoria parte
+spento e la riga della Home non compare (si riaccende in Impostazioni › Backup). Il server è lo stesso delle
+notifiche (`server/worker.js`, percorsi `/sync/...`) con un database D1 collegato come `DB`; le tabelle si creano
+da sole. Senza database collegato il resto funziona e l'Account dice che il server non è ancora attivo.
+
+- Dalla password il telefono ricava due chiavi (PBKDF2 600.000 giri + HKDF): una di accesso (al server ne arriva
+  solo l'impronta) e una per i dati, che non lascia mai il telefono. Al server arriva una busta compressa e cifrata
+  (AES-GCM): nessuna scheda, peso o nome leggibile. Password dimenticata = dati del cloud non recuperabili.
+- Il telefono resta la fonte principale: si sincronizza all'apertura, dopo ogni modifica, al ritorno della rete,
+  ogni 5 minuti con l'app aperta; mai durante un allenamento o con un foglio aperto.
+- Unione a tre vie con l'ultima versione comune (tenuta sul telefono): allenamenti per id, pesate per giorno,
+  programmi per id, impostazioni per voce; doppia modifica = vince il dispositivo modificato per ultimo. Scrittura
+  condizionata sul server: nessun dispositivo sovrascrive l'altro. Il server tiene le 5 versioni precedenti.
+- Collegare il database (una volta, dal pannello Cloudflare): D1 SQL database › Create Database `gymboard-sync`
+  (posizione Europa occidentale); poi Workers & Pages › gymboard-push › Bindings › Add binding › D1 database,
+  Variable name `DB`; infine incollare `server/worker.js` in Edit code e Deploy.
 
 ## Sicurezza
 

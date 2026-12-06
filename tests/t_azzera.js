@@ -4,7 +4,7 @@
 // E poi: record corretti togliendo un allenamento (e con Annulla), programma eliminato con Annulla, bozza vecchia
 // di un allenamento sempre recuperabile (Elimina chiede conferma), ripristino con memoria piena o file danneggiato.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('./pw');const fs=require('fs');
 const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const API='https://gymboard-push.lrantucci52.workers.dev';

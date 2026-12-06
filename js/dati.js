@@ -70,6 +70,7 @@ function save(){
     var _data=JSON.stringify(S);
     localStorage.setItem(KEY,_data);
     if(typeof _bkDopoSalva==='function')_bkDopoSalva();   // backup: ci sono dati nuovi da salvare?
+    if(typeof _syDopoSalva==='function')_syDopoSalva();   // account: si sincronizza poco dopo
     // Stima spazio usato
     var _kb=Math.round(_data.length/1024);
     // Avvisa se supera 3MB (su 5MB tipici)

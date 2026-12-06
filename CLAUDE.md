@@ -30,16 +30,18 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
   scrivono in chat.
 - Si lavora sul ramo di sviluppo indicato dalla sessione; il push su quel ramo pubblica l'app.
-- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (18 punti),
+- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (19 punti),
   e aggiornare il numero d'esempio in `README.md`. Sull'iPhone l'aggiornamento arriva alla seconda apertura;
   la versione in uso si legge in fondo alle Impostazioni.
-- Il server delle notifiche (`server/`, Cloudflare Worker) si ripubblica solo se serve davvero.
+- Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero.
 
 ## Controlli (cartella `tests/`)
 - `tests/esegui.sh` = giro completo (circa 15 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min).
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
-  pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_sync` (account e sincronizzazione: server con D1 finto
+  `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v45, ultima pagina del
+  benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -55,6 +57,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   da sola; conta come cambiata solo una schermata diversa da **entrambe** le foto di riferimento).
   `css_inutili.py` trova (e con `--scrivi` toglie) le classi CSS non usate da nessuna parte.
 - Trappole dei test:
+  - i test caricano Playwright da `tests/pw.js` (non `require('playwright')`): ogni contesto parte con la schermata delle
+    novita' gia' vista (`gymboard-novita`), altrimenti coprirebbe l'app a chi ha dati; un test nuovo usi `require('./pw')`;
   - con `file://` Chromium a volte **perde la memoria locale ricaricando la pagina**: per "riaprire l'app"
     usare `S=null;load();...` oppure `_checkRecovery()`, non `pg.reload()` (tranne `t_sw`, che usa http);
   - non lanciare due giri di test insieme e non fotografare mentre girano: i tempi saltano;
@@ -71,7 +75,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   - Prova con il vero motore di Safari (WebKitGTK, nel container): `tests/webkit/prepara.sh` (una volta per sessione, ~2 min)
     e poi `python3 tests/webkit/t_webkit.py` (320 x 568, app installata, tastiera italiana: benvenuto, scheda da zero,
     "62,5" cifra per cifra, spunta automatica, kg cancellato, corpo libero, niente fuori schermo). Non insieme a
-    `esegui.sh`. `gbrowser.py` = finestra senza barre (PyGObject, `python3.12`). Le rotelle 3D si vedono storte nel disegno
+    `esegui.sh`. Account in WebKit: `python3 tests/webkit/t_webkit_sync.py` (cifratura e compressione, novita', crea e accedi scrivendo, Unisci i dati,
+    server locale `srv_sync.mjs`). `gbrowser.py` = finestra senza barre (PyGObject, `python3.12`). Le rotelle 3D si vedono storte nel disegno
     di WebKitGTK senza scheda grafica (le misure sono giuste: non e' un difetto dell'app).
 
 ## Trappole tecniche note (iPhone e codice)
@@ -84,7 +89,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   annullata da una piu' avanti (es. in `07`). Misurare, non supporre.
   Gli interruttori (`.sw`) sono disegnati solo dal CSS (con `!important`): non colorarli da JS.
 - **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine di
-  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio).
+  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, account, avvio).
   Allenamento diviso in tre: `allenamento.js` (sessione, serie, fine, aggiunte, salvataggio), `circuiti.js` (cardio e
   circuiti in allenamento), `recupero.js` (timer, notifiche, schermo intero, suono, schermo acceso). Un file nuovo va
   aggiunto in `Palestra.html`, in `JS_FILES` di `sw.js` e in `tests/lint.sh`.
@@ -102,6 +107,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - `gymboard-v1`: tutto (`S`): `programmi[]` (ognuno con `scheda` = giorni con `esercizi`), `programmaAttivoId`,
   `sessioni[]`, `peso[]`, `pr`, `esDb`, `presaDb`, `settings`. Scheda attiva: `getScheda()`, giorno: `giornoById()`.
 - `gymboard-active`: allenamento in corso (ripresa dopo chiusura), `gymboard-theme`, `gymboard-push`.
+- `gymboard-sync` (account: nome, chiavi `a`/`k`, versione `ver`, `ultimo`, `mod`, `err`) e `gymboard-sync-base`
+  (ultima versione comune, compressa): solo sul telefono, mai nei backup; si tolgono con Esci e con Cancella tutti i dati.
 - `settings` (convenzione: `!==false` = attivo di base, `===true` = spento di base): `nome`, `foto`, `altezza`,
   `pesoObiettivo`, `pesoPeriodo`, `pesoDal`, `restTimer`, `restBar` (`pulsanti`|`minsec`), `autoTimerLastEx`,
   `fullscreenOnRest`, `esChiudibili`, `esUnoAllaVolta` (attivo di base), `esChiudiAuto`, `streakMinDays`, `timerVolume`, `notifMode`, `ntfyTopic`,
@@ -118,9 +125,11 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `_bvOs`: iPhone = Safari, Condividi, Aggiungi alla schermata Home, con l'avviso che i dati di Safari non passano all'app;
   Android = menu del browser, Aggiungi a schermata Home/Installa app; scelta a due voci iPhone/Android `_bvOsScegli`, all'inizio
   quella del telefono, dal computer iPhone), senza Salta: "Ho capito" dopo 6 s (`BV_ATTESA`).
-  Poi quattro pagine (`BV_PAGINE`): come funziona (4 punti), Il recupero (tempo con le rotelle; timer in alto / a tutto
+  Poi cinque pagine (`BV_PAGINE`): come funziona (4 punti), Il recupero (tempo con le rotelle; timer in alto / a tutto
   schermo = `fullscreenOnRest`), Le serie (le segni tu / si segnano da sole = `autoSpunta`; esercizi uno alla volta / tutti
-  aperti = `esChiudibili`+`esChiudiAuto`), La tua settimana (obiettivo settimanale = `streakMinDays`). Solo domande
+  aperti = `esChiudibili`+`esChiudiAuto`), La tua settimana (obiettivo settimanale = `streakMinDays`), I tuoi dati
+  (senza account restano solo sul telefono; con l'account anche online; "Crea un account" facoltativo, anche dopo da
+  Impostazioni › Account: creato, la pagina dice "Account creato" e il benvenuto continua, `_bvAccUI`). Solo domande
   comprensibili senza conoscere l'app; l'ultima apre la Scheda con "Nuovo giorno".
   Nella prima pagina "Hai gia' un backup? Ripristinalo" (`bvRipristina`): gli avvisi stanno sopra il benvenuto
   (`body.bv-on .mo`), a ripristino riuscito il benvenuto si chiude (`_bvChiudi`) e `benvenuto` si toglie.
@@ -207,6 +216,13 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   Test: `t_mini` (anche il movimento) e `t_webkit`.
 - Campo kg vuoto di una serie di lavoro: pillola "Ultima volta X kg" (`_kgSugMostra`/`_kgSugTocco`), poi "Annulla".
   Pesi da `lastPesi` (ultima prestazione utile: serie di lavoro fatte, per posizione); mai ripetizioni, riscaldamento, drop.
+- Record, "Ultima volta" e grafici per programma (foglio del programma, `#np-fonti`, solo con almeno due programmi):
+  `storico` 'proprio' (o assente, programmi di prima) = solo questo; 'condiviso' = tutti (anche futuri); 'scelti' = questo
+  + `fonti[]` (elenco con "Seleziona tutti"/"Deseleziona tutti"; programmi eliminati ignorati, `_progScelti`). Un
+  allenamento appartiene a `programmaId` (salvato dalla v45, anche sugli allenamenti di un giorno eliminato col suo storico
+  tenuto) o al programma del suo giorno (`_progDiSess`). `esHistory` e Progressi (Carichi, Volume, 1RM: `_sessProgressi`,
+  riga "Dati di … · Cambia") seguono il programma in uso; Frequenza e Calendario tutti. Un solo programma = tutti come prima.
+  Il nuovo programma non fa piu' la domanda: si sceglie nel foglio (di base solo questo). Test: `t_storico`.
 - Programma partito da zero (`storico:'proprio'`): per un esercizio mai fatto li', "Ultima volta" e i numeri in grigio
   vengono dagli altri programmi (stesso nome e presa, `esHistoryAltri`, con il nome del programma `lastProg`); record e
   "Obiettivo raggiunto" no. Dalla prima volta fatto li', solo quel programma. Test: `t_spunta`.
@@ -233,6 +249,38 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   solo quello aggiunto e facoltativo ("+kg", "+10 kg" in serie, ultima volta, Storico, record); niente avviso "Manca il peso".
 - Impostazioni: Salva dentro una categoria torna all'elenco; Salva dall'elenco chiude. Il "+" della Scheda chiede
   "Nuovo giorno" o "Nuovo programma" (`aggiungiScheda`).
+
+## Account e sincronizzazione (`js/account.js`, v45)
+- Facoltativi: Impostazioni › Account (Crea un account / Accedi; poi Sincronizza adesso, Cambia password, Esci,
+  Elimina account) e "Hai un account? Accedi" nel benvenuto. Server: `/sync/...` in `server/worker.js` con D1 (`DB`).
+- Cifratura end-to-end: password → PBKDF2 (`SY_GIRI` 600.000) → HKDF → chiave di accesso (il server tiene l'impronta)
+  e chiave dei dati (AES-GCM, mai al server). Busta = JSON `{v,z,iv,d}`, gzip (`CompressionStream`) prima di cifrare.
+- `_sySinc`: legge la versione, unisce (`_syUnisci`, tre vie con la base), applica (`_syApplica`: `save()` + `load()` +
+  `renderAll()`), rimanda con scrittura condizionata (409 = riunisce). Mai con `_sess` o un foglio aperto (`_syOccupato`;
+  "Sincronizza adesso", accesso e cambio password ammettono Impostazioni e `mo-acc`). `save()` chiama `_syDopoSalva`.
+- Impostazioni del solo dispositivo, mai sincronizzate: `SY_LOCALI` (benvenuto, notifiche, ntfy, volume, promemoria backup).
+- Accesso con dati gia' presenti (e account con dati, altro utente): foglio `mo-unisci` ("Unisci i dati", `unApri`):
+  per Programmi e schede, Allenamenti, Pesate un menu Tutti e due (di base) / Solo di qui / Solo dell'account (riga senza
+  menu se un lato e' vuoto o sono uguali), Impostazioni dell'account (di base) o di qui; conteggi "Qui · Account · uguali",
+  riassunto "Dopo l'unione" e, se si toglie qualcosa, "Da togliere dall'account / da questo dispositivo" + conferma con
+  invito al backup. Regole in `_syUnisciScelte`: stesso programma diverso = copia con codici nuovi (`_syCopiaProg`; gli
+  allenamenti fatti qui passano alla copia), nome gia' usato = "(questo dispositivo)", programma vuoto di partenza tolto;
+  stesso allenamento una volta; pesata dello stesso giorno = account (detto nel riassunto); record = il piu' alto tra i dati
+  tenuti; nomi di esercizi e prese tutti. Applicato e con base = account: la prima sincronizzazione manda le differenze.
+  Annulla = non si entra, nulla cambia. Ripristino di un backup con l'account (`_syDopoRipristino`): niente si cancella,
+  vincono i dati ripristinati.
+- Schermata delle novita' (`#novita`, `nvMostra`/`nvChiudi`, stile del benvenuto): una volta, a chi usava gia' GymBoard;
+  non ai nuovi (il benvenuto la segna vista), non con un account, non con una bozza da riprendere (allora la volta dopo).
+  "Crea un account" / "Accedi" / "Piu' tardi"; vista = `gymboard-novita` (`NV_VER`). Per una novita' futura: nuovo testo
+  e `NV_VER` piu' alto.
+- Con l'account il backup resta tutto (l'utente puo' tornare al vecchio modo): creando l'account o accedendo il
+  promemoria del backup si spegne (`_syBkSpegni`, riaccendibile), la riga della Home non compare (`_bkHome`), in
+  Impostazioni › Backup una nota (`#set-bk-acc`). Uscendo dall'account torna la riga.
+- Impostazioni › Account senza account: tre vantaggi (`.acc-ps`) e "facoltativo e gratuito, quando vuoi".
+- Notifica di prova (Suono e notifiche): tocco = rotella dei soli secondi (`msApri` con `data-solos`, il pulsante tiene
+  il suo testo con `data-fisso`), di base 10 s, poi `pushTestInvia`.
+- Limiti: busta max 1,9 MB (riga D1 2 MB); 10 accessi sbagliati = 15 minuti di blocco; storia di 5 versioni sul server
+  (`/sync/storia`, `/sync/versione`: non ancora nell'app).
 
 ## Backup e promemoria
 - Impostazioni › Backup: "Ultimo backup"/"Nessun backup ancora"; riga discreta in Home (`#home-bk`) se ci sono dati
