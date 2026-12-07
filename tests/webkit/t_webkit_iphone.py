@@ -154,12 +154,12 @@ def giro(telefono, scuro):
         # ── 5. sfondo fermo: con un foglio, un pannello o un avviso aperto il dito non fa scorrere la pagina dietro ──
         # (segnalazione: Impostazioni aperte sull'elenco delle categorie, il dito muoveva la pagina sotto). Come iOS: il
         # dito scorre la prima parte che puo' scorrere sotto di lui; se non ce n'e' nessuna, la pagina (wk.py, scorrevole)
-        E("try{closeMo();closeMo();}catch(e){}"); W(0.3)
+        E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.3)
         E("go('progressi')"); W(0.8)
         alta = E("return document.scrollingElement.scrollHeight-innerHeight")
         t.ok(alta >= 120, 'sfondo: la pagina sotto (Progressi) scorre di %d px, la prova ha senso' % alta)
         def fermo(dove, apri, punti, dentro=None):
-            E("try{closeMo();closeMo();}catch(e){}"); W(0.4)
+            E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.4)
             E("scrollTo(0,%d)" % (alta // 2)); W(0.3)
             if apri: E(apri); W(0.8)
             for nome, (x, y, dy) in punti.items():
@@ -198,17 +198,17 @@ def giro(telefono, scuro):
         E("minimizeSession()"); W(0.6)
         fermo('capsula dell\u2019allenamento ridotto', None, {'dito in su sulla capsula': (CEN % '#sess-mini', 0, -30)})
         E("restoreSession()"); W(0.6); E("minimizeSession()"); W(0.6)
-        E("try{closeMo();closeMo();}catch(e){}"); W(0.3)
+        E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.3)
         fermo('barra in basso', None, {'dito in su sulla barra': (CEN % '.bot-nav', 0, -150)})
         # il cursore del volume (Suono e notifiche) si trascina: il dito non va fermato
-        E("try{closeMo();closeMo();}catch(e){}"); W(0.4); E("openSettings('notifiche')"); W(0.8)
+        E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.4); E("openSettings('notifiche')"); W(0.8)
         E("document.getElementById('set-timer-volume').scrollIntoView({block:'center'})"); W(0.3)
         x, y = E("var r=document.getElementById('set-timer-volume').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]")
         bersaglio = E("var e=document.elementFromPoint(arguments[0],arguments[1]);return e&&e.id", x, y)
         r = t.trascina(x - 30, y, 60, 0, passi=10)
         t.ok(bersaglio == 'set-timer-volume' and r and r.get('primoMove') is False,
              'sfondo fermo: il cursore del volume si trascina, il dito non è fermato (%s, %s)' % (bersaglio, r and r.get('primoMove')))
-        E("try{closeMo();closeMo();}catch(e){}"); W(0.3)
+        E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.3)
         t.errori('sfondo fermo')
 
         # ── 6. ogni schermata: niente fuori schermo, ogni comando si tocca (barre del telefono comprese), foto ──
