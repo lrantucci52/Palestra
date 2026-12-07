@@ -149,7 +149,8 @@ function doUndo(){
   _undoState=null;
   var bar=document.getElementById('undo-bar');
   if(bar)bar.style.display='none';
-  if(fn)fn();
+  // chi annulla puo' rispondere false (non annullato: ha gia' detto perche')
+  if(fn&&fn()===false)return;
   ping('\u21A9 Operazione annullata','ok');
 }
 function hideUndo(){

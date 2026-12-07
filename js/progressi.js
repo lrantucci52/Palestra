@@ -248,7 +248,7 @@ function renderFrequenza(){
     '<div class="stat"><div class="stat-v">'+S.sessioni.length+'</div><div class="stat-l">'+(S.sessioni.length===1?'Allenamento in tutto':'Allenamenti in tutto')+'</div></div></div>'+
     '<div class="card mb chart-card"><canvas id="freq-chart" aria-label="Allenamenti per settimana"></canvas></div>'+
     // l'obiettivo conta i giorni: una colonna alta come l'obiettivo ma con due allenamenti nello stesso giorno resta grigia
-    '<div class="hint p-hint">Quanti allenamenti hai fatto ogni settimana, nelle ultime 12. In verde le settimane con l\u2019obiettivo settimanale raggiunto: '+(_obG===1?'1 allenamento':_obG+' allenamenti in giorni diversi')+' (si cambia in Impostazioni \u203A Allenamento).</div>';
+    '<div class="hint p-hint">Quanti allenamenti hai fatto ogni settimana, nelle ultime 12. In verde le settimane con l\u2019obiettivo settimanale raggiunto: '+(_obG===1?'1 allenamento':_obG+' allenamenti in giorni diversi')+' (si cambia in Impostazioni \u203A Scheda e settimana).</div>';
   setTimeout(function(){
     var canvas=document.getElementById('freq-chart');if(!canvas)return;
     if(freqChart)freqChart.destroy();

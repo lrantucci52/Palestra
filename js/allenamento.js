@@ -192,9 +192,9 @@ function setRowHTML(ei,si,s,lastS,targetRep,etich){
   if(_cpActive&&!done)h+='<div class="cp-hint">'+ic('timer')+'Contrazione di picco '+esc(_cpSec)+' s</div>';
   h+='<div class="set-row-swipe'+(done?' done':'')+(s.warmup?' wu':'')+'" data-ei="'+ei+'" data-si="'+si+'" id="set-row-'+ei+'-'+si+'">'+
     '<div class="set-n'+(done?' done':'')+'">'+(etich||(si+1))+diff+'</div>'+
-    '<input type="number" class="set-inp'+(_cpActive&&!done?' cp':'')+'" data-kg data-ei="'+ei+'" data-si="'+si+'" value="'+esc(s.peso)+'" placeholder="'+esc(_lastKg(lastS,_cl))+'" min="0" step="0.5" inputmode="decimal" aria-label="'+(_cl?'Peso aggiunto':'Peso')+' serie '+(si+1)+(lastS&&+lastS.peso>0?', l\u2019ultima volta '+esc(fmtKg(lastS.peso))+' kg':'')+'" '+
+    '<input type="text" class="set-inp'+(_cpActive&&!done?' cp':'')+'" data-kg data-dec data-ei="'+ei+'" data-si="'+si+'" value="'+esc(_kgIn(s.peso))+'" placeholder="'+esc(_lastKg(lastS,_cl))+'" inputmode="decimal" autocomplete="off"'+_pmAttr(ei,'s')+' aria-label="'+(_cl?'Peso aggiunto':'Peso')+' serie '+(si+1)+(lastS&&+lastS.peso>0?', l\u2019ultima volta '+esc(fmtKg(lastS.peso))+' kg':'')+'" '+
       'oninput="updSet('+ei+','+si+',\'peso\',this.value)"'+(done?' disabled':'')+'/>'+
-    '<input type="text" class="set-inp" value="'+esc(s.rep)+'" placeholder="'+esc(targetRep||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni serie '+(si+1)+'" '+
+    '<input type="text" class="set-inp" value="'+esc(s.rep)+'" placeholder="'+esc(targetRep||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off"'+_pmAttr(ei,'s')+' aria-label="Ripetizioni serie '+(si+1)+'" '+
       'oninput="updSet('+ei+','+si+',\'rep\',_digits(this))"'+(done?' disabled':'')+'/>'+
     // nei circuiti la colonna resta (gli esercizi a tempo ci hanno il pulsante del conto alla rovescia)
     (_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].circuito?'<span aria-hidden="true"></span>':'')+
@@ -205,8 +205,8 @@ function setRowHTML(ei,si,s,lastS,targetRep,etich){
       var dDone=!!d.completata,dDis=(dDone||!done);
       h+='<div class="drop-row" id="drop-row-'+ei+'-'+si+'-'+di+'">'+
         '<div class="drop-n" aria-label="Drop '+(di+1)+'">↓'+(di+1)+'</div>'+
-        '<input type="number" class="set-inp" value="'+esc(d.peso)+'" placeholder="'+esc(_lastKg(lastS&&lastS.drops&&lastS.drops[di],_cl))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'peso\',this.value)"/>'+
-        '<input type="text" class="set-inp" value="'+esc(d.rep)+'" placeholder="rip." inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'rep\',_digits(this))"/>'+
+        '<input type="text" class="set-inp" data-dec value="'+esc(_kgIn(d.peso))+'" placeholder="'+esc(_lastKg(lastS&&lastS.drops&&lastS.drops[di],_cl))+'" inputmode="decimal" autocomplete="off"'+(dDis?'':_pmAttr(ei,'d'))+' aria-label="Peso drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'peso\',this.value)"/>'+
+        '<input type="text" class="set-inp" value="'+esc(d.rep)+'" placeholder="rip." inputmode="numeric" pattern="[0-9]*" autocomplete="off"'+(dDis?'':_pmAttr(ei,'d'))+' aria-label="Ripetizioni drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'rep\',_digits(this))"/>'+
         '<button class="set-chk'+(dDone?' on':'')+(!done?' off':'')+'" data-a="toggle-drop" data-ei="'+ei+'" data-si="'+si+'" data-di="'+di+'" aria-label="Drop '+(di+1)+(dDone?' fatto':' da fare')+'">'+ic('check')+'</button>'+
       '</div>';
     });
@@ -217,8 +217,8 @@ function warmupRowHTML(ei,wi,w,lastW){
   var done=!!w.completata,_cl=_esCl(ei);
   return '<div class="wu-row" id="wu-row-'+ei+'-'+wi+'">'+
     '<div class="set-n'+(done?' done':'')+'" style="font-size:13px">W'+(wi+1)+'</div>'+
-    '<input type="number" class="set-inp" value="'+esc(w.peso)+'" placeholder="'+esc(_lastKg(lastW,_cl))+'" min="0" step="0.5" inputmode="decimal" aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'peso\',this.value)"/>'+
-    '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="'+esc((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].warmupRep)||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'rep\',_digits(this))"/>'+
+    '<input type="text" class="set-inp" data-dec value="'+esc(_kgIn(w.peso))+'" placeholder="'+esc(_lastKg(lastW,_cl))+'" inputmode="decimal" autocomplete="off"'+(done?'':_pmAttr(ei,'w'))+' aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'peso\',this.value)"/>'+
+    '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="'+esc((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].warmupRep)||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off"'+(done?'':_pmAttr(ei,'w'))+' aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'rep\',_digits(this))"/>'+
     '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-warmup" data-ei="'+ei+'" data-wi="'+wi+'" aria-label="Riscaldamento '+(wi+1)+(done?' fatto':' da fare')+'">'+ic('check')+'</button>'+
   '</div>';
 }
@@ -253,6 +253,8 @@ function exerciseHTML(e,ei){
   html+='<div class="ex-prog" aria-hidden="true"><div style="width:'+pct+'%"></div></div>';
   // Ultima volta
   var _last=(e.lastSerie||[]).filter(function(s){return s&&(+s.peso>0||+s.rep>0);});
+  // con "Copia dall'ultima volta" ogni riquadro e' un pulsante che scrive quei numeri nella serie nella stessa posizione
+  var _lastI=[],_cp=_copiaOn();(e.lastSerie||[]).forEach(function(s,li){if(s&&(+s.peso>0||+s.rep>0))_lastI.push(li);});
   // Ultima volta: una riga di testo (100 × 8 · 100 × 9 · …), leggibile al volo tra una serie e l'altra;
   // se le serie sono tante va a capo, mai a meta' di una serie
   // "Minimo raggiunto": un'etichetta piccola, la spiegazione al tocco (mai cambi del carico: lo decide l'utente)
@@ -262,7 +264,9 @@ function exerciseHTML(e,ei){
   if(_last.length){
     html+='<div class="ultima"><div class="ultima-h">Ultima volta'+(e.lastData?'<span> \u00B7 '+relDate(e.lastData)+'</span>':'')+
       (e.lastProg?'<span> \u00B7 '+esc(e.lastProg)+'</span>':'')+'</div>'+
-      '<div class="ultima-v">'+_last.map(function(s){return '<span class="ultima-c">'+(e.corpoLibero&&!(s.peso>0)?esc(s.rep||'\u2013')+'<i> rip.</i>':(s.peso>0?_kgTesto(s.peso,e.corpoLibero):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013'))+'</span>';}).join('')+'</div>'+
+      '<div class="ultima-v">'+_lastI.map(function(li){var s=e.lastSerie[li];
+        var t=e.corpoLibero&&!(s.peso>0)?esc(s.rep||'\u2013')+'<i> rip.</i>':(s.peso>0?_kgTesto(s.peso,e.corpoLibero):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013');
+        return _cp?'<button type="button" class="ultima-c" data-a="ult-copia" data-ei="'+ei+'" data-li="'+li+'" aria-label="Copia nella serie '+(li+1)+': '+(s.peso>0?esc(_kgTesto(s.peso,e.corpoLibero))+' kg per ':'')+esc(s.rep||'0')+' ripetizioni">'+t+'</button>':'<span class="ultima-c">'+t+'</span>';}).join('')+'</div>'+
       (e.lastContrPeak?'<div class="ultima-n">Con contrazione di picco di '+esc(e.lastContrPeakSec)+' s</div>':'')+_min+'</div>';
   } else {
     html+='<div class="ultima ultima-prima">Prima volta con questo esercizio</div>'+_min;
@@ -493,7 +497,7 @@ function _renderMini(){
 // ══ SERIE: VALORI, PESO DELL'ULTIMA VOLTA, AGGIUNTA, SEGNATA ══
 // peso scritto in un campo: virgola o punto; mai negativo (un "-5" vale 0); campo svuotato = vuoto (non 0: ridisegnando
 // la pagina tornano il numero in grigio dell'ultima volta e la pillola "Ultima volta")
-function _kgVal(v){var t=String(v==null?'':v).trim();if(t==='')return '';var n=parseFloat(t.replace(',','.'));return n>0?n:0;}
+function _kgVal(v){var t=String(v==null?'':v).trim();if(t==='')return '';var n=_numVal(t);return n>0?n:0;}
 function updSet(ei,si,field,val){
   try{if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].serie[si][field]=(field==='peso'?_kgVal(val):val);}catch(e){}
 }
@@ -538,7 +542,7 @@ function _kgSugTocco(){
   var s=_sess.esercizi[k.ei].serie[k.si];
   if(!k.scritto){
     if(k.inp.value!==''||!s||s.completata)return _kgSugVia();
-    k.inp.value=String(k.kg);updSet(k.ei,k.si,'peso',k.kg);
+    k.inp.value=_kgIn(k.kg);updSet(k.ei,k.si,'peso',k.kg);
     k.inp.classList.remove('kg-ok');void k.inp.offsetWidth;k.inp.classList.add('kg-ok');
     k.scritto=true;k.el.classList.add('ann');k.el.textContent='Annulla';
     k.el.setAttribute('aria-label','Annulla: togli il peso appena scritto');
@@ -547,9 +551,214 @@ function _kgSugTocco(){
   } else {
     // si toglie solo il valore appena scritto (se nel frattempo non e' stato cambiato)
     var inp=k.inp;
-    if(s&&!s.completata&&inp.value===String(k.kg)){inp.value='';s.peso='';quickSaveSession();}
+    if(s&&!s.completata&&inp.value===_kgIn(k.kg)){inp.value='';s.peso='';quickSaveSession();}
     _kgSugMostra(inp);
   }
+}
+// ── Inserimento rapido delle serie (Impostazioni › Allenamento › Serie, entrambe spente di base) ──
+// "Copia dall'ultima volta" (serieCopia): un riquadro di "Ultima volta" e' un pulsante; il tocco scrive peso e
+// ripetizioni di quella serie dell'ultima volta nella serie nella stessa posizione (quella che li ha in grigio),
+// se non e' gia' fatta; la serie non si segna da sola; "Annulla" rimette i numeri di prima.
+// "Pulsanti + e −" (seriePiuMeno): toccando peso o ripetizioni di una serie, di un riscaldamento o di un drop da fare
+// si apre un pannello (non la tastiera) con − e +: il peso cambia del passo scelto (seriePasso, di base 1 kg), le
+// ripetizioni di 1; un tocco sul numero lo fa scrivere con la tastiera numerica; "Fine" scrive i numeri e segna la
+// serie come fatta (con la spunta di sempre: recupero, chiusura dell'esercizio, avviso "Manca il peso").
+// Con "Tasto ,5" (serieMezzo) sotto il peso c'e' ",5": aggiunge mezzo chilo (82 -> 82,5) e, toccato di nuovo, lo toglie;
+// il mezzo chilo resta passando da un peso all'altro con + e − (82,5 -> 83,5).
+// Non nei circuiti, negli esercizi a tempo e nel cardio. Il pannello parte dai numeri gia' scritti, altrimenti da quelli
+// dell'ultima volta (o dalle ripetizioni previste): sono un punto di partenza, si scrivono solo con "Fine".
+function _copiaOn(){return !!(S.settings&&S.settings.serieCopia===true);}
+function _pmOn(ei){var e=_sess&&_sess.esercizi[ei];return !!(S.settings&&S.settings.seriePiuMeno===true&&e&&!e.circuito&&e.modo!=='tempo'&&!isCardio(e));}
+function _mezzoOn(){return !!(S.settings&&S.settings.serieMezzo===true);}
+function _pmPasso(){var p=S.settings&&+S.settings.seriePasso;return p>0&&p<=100?p:1;}
+// attributi di un campo con il pannello al posto della tastiera
+function _pmAttr(ei,t){return _pmOn(ei)?' readonly data-pm="'+t+'" aria-haspopup="dialog"':'';}
+function _ultCopia(ei,li){
+  var e=_sess&&_sess.esercizi[ei];if(!e)return;
+  var l=(e.lastSerie||[])[li],s=e.serie[li];if(!l)return;
+  if(!s)return ping('Oggi la serie '+(li+1)+' non c’è','err');
+  if(s.completata)return ping('La serie '+(li+1)+' è già fatta','err');
+  var prima={peso:s.peso,rep:s.rep},kg=+l.peso>0?+l.peso:'',rep=+l.rep>0?String(parseInt(l.rep,10)):'';
+  s.peso=kg;s.rep=rep;
+  _autoTogli('set-row-'+ei+'-'+li);
+  quickSaveSession();_ridisegnaFermo();
+  document.querySelectorAll('#set-row-'+ei+'-'+li+' .set-inp').forEach(function(x){x.classList.remove('kg-ok');void x.offsetWidth;x.classList.add('kg-ok');});
+  showUndo('Serie '+(li+1)+' come l’ultima volta',function(){
+    // si rimettono i numeri di prima solo se la serie e' ancora com'era dopo il tocco (non fatta, non cambiata)
+    var e2=_sess&&_sess.esercizi[ei],s2=e2===e&&e2.serie[li];
+    if(!s2||s2.completata||s2.peso!==kg||s2.rep!==rep){ping('La serie '+(li+1)+' \u00e8 cambiata nel frattempo: resta com\u2019\u00e8','err');return false;}
+    s2.peso=prima.peso;s2.rep=prima.rep;quickSaveSession();_ridisegnaFermo();
+  });
+}
+// ridisegna l'allenamento senza farlo scorrere
+function _ridisegnaFermo(){var sc=document.getElementById('pg-session'),y=sc?sc.scrollTop:0;renderSessionPage();if(sc)sc.scrollTop=y;}
+// ── pannello + e − ──
+var _pm=null;   // {t:'s'|'w'|'d', ei, i, di, kg, rep, cl, el (campo toccato)}
+function _pmNum(v){return Math.round((+v||0)*1000)/1000;}
+function _pmKgTxt(v){var n=_pmNum(v);return String(n).replace('.',',');}
+function _pmVoce(p){
+  var e=_sess&&_sess.esercizi[p.ei];if(!e)return null;
+  if(p.t==='w')return (e.warmupSerie||[])[p.i]||null;
+  var s=e.serie[p.i];if(!s)return null;
+  return p.t==='d'?((s.drops||[])[p.di]||null):s;
+}
+function _pmUltima(e,p){
+  if(p.t==='w')return (e.lastWarmupSerie||[])[p.i]||null;
+  var l=(e.lastSerie||[])[p.i];if(!l)return null;
+  return p.t==='d'?((l.drops||[])[p.di]||null):l;
+}
+function _pmApri(inp,tastiera){
+  if(!_sess||!inp||inp.disabled)return;
+  var t=inp.dataset.pm,row=inp.closest('.set-row-swipe, .wu-row, .drop-row');if(!row)return;
+  var m=/^(?:set|wu|drop)-row-(\d+)-(\d+)(?:-(\d+))?$/.exec(row.id);if(!m)return;
+  var p={t:t,ei:+m[1],i:+m[2],di:m[3]!=null?+m[3]:null,el:inp};
+  if(!_pmOn(p.ei))return;
+  var e=_sess.esercizi[p.ei],x=_pmVoce(p);if(!x||x.completata)return;
+  if(t==='d'&&!e.serie[p.i].completata)return;
+  var l=_pmUltima(e,p),cl=!!e.corpoLibero;
+  var prev=t==='w'?e.warmupRep:t==='s'?(function(){var tr=e.target&&e.target.rep,a=e.target&&e.target.repMode==='per_serie'&&tr?String(tr).split(','):null;return a?(a[p.i]||tr):tr;})():'';
+  var prevN=parseInt(String(prev||'').replace(/^\D+/,''),10);
+  p.kg=x.peso!==''&&x.peso!=null?_pmNum(x.peso):l&&+l.peso>0?_pmNum(l.peso):0;
+  p.rep=x.rep!==''&&x.rep!=null?(parseInt(x.rep,10)||0):l&&+l.rep>0?parseInt(l.rep,10):prevN>0?prevN:0;
+  p.cl=cl;_pm=p;hideUndo();   // come i fogli: l'avviso con Annulla non resta sopra il pannello
+  var el=_pmEl();
+  var n=t==='w'?'Riscaldamento '+(p.i+1):t==='d'?'Drop '+(p.di+1):'Serie '+(p.i+1);
+  document.getElementById('pm-t').textContent=n;
+  var sub=esc(e.nome||'')+(t==='d'?' · serie '+(p.i+1):'');
+  if(l&&(+l.peso>0||+l.rep>0))sub+=' · Ultima volta '+(+l.peso>0?_kgTesto(l.peso,cl)+' × ':'')+esc(+l.rep>0?String(parseInt(l.rep,10)):'–')+(+l.peso>0?'':' rip.');
+  document.getElementById('pm-sub').innerHTML=sub;
+  document.getElementById('pm-kg-l').textContent=cl?'Peso aggiunto':'Peso';
+  document.getElementById('pm-kg-s').textContent='± '+_pmKgTxt(_pmPasso())+' kg';
+  document.getElementById('pm-mezzo').hidden=!_mezzoOn();
+  _pmDisegna();
+  el.classList.add('open');
+  var ae=document.activeElement;if(ae&&ae.blur&&ae!==document.body)ae.blur();
+  // dalla tastiera (Invio/spazio) il fuoco passa al pannello; col dito no (niente riquadro attorno a Fine)
+  if(tastiera)requestAnimationFrame(function(){var f=document.getElementById('pm-ok');if(f)f.focus({preventScroll:true});});
+}
+function _pmDisegna(){
+  if(!_pm)return;
+  var kv=document.getElementById('pm-kg-v'),rv=document.getElementById('pm-rep-v');
+  kv.innerHTML=(_pm.cl&&_pm.kg>0?'+':'')+_pmKgTxt(_pm.kg)+'<i>kg</i>';
+  rv.textContent=String(_pm.rep);
+  // numero lungo (102,5 kg; +102,5 a corpo libero; schermo stretto): si rimpicciolisce finche' ci sta
+  [kv,rv].forEach(function(n){n.style.fontSize='';for(var f=parseFloat(getComputedStyle(n).fontSize);n.scrollWidth>n.clientWidth&&f>16;)n.style.fontSize=(f-=2)+'px';});
+  kv.setAttribute('aria-label',(_pm.cl?'Peso aggiunto ':'Peso ')+_pmKgTxt(_pm.kg)+' kg: tocca per scriverlo');
+  rv.setAttribute('aria-label','Ripetizioni '+_pm.rep+': tocca per scriverle');
+  document.getElementById('pm-kg-m').disabled=_pm.kg<=0;
+  document.getElementById('pm-rep-m').disabled=_pm.rep<=0;
+  document.getElementById('pm-mezzo').setAttribute('aria-pressed',_pmHaMezzo(_pm.kg)?'true':'false');
+}
+function _pmCambia(c,d){
+  if(!_pm)return;
+  _pmFissa();
+  if(c==='kg')_pm.kg=Math.max(0,_pmNum(_pm.kg+d*_pmPasso()));
+  else _pm.rep=Math.max(0,Math.min(999,_pm.rep+d));
+  _pmDisegna();
+}
+function _pmHaMezzo(v){return Math.abs(_pmNum(v-Math.floor(v))-0.5)<1e-9;}
+// ",5": mezzo chilo in piu', o in meno se c'e' gia' (82 <-> 82,5; 81,25 -> 81,5)
+function _pmMezzo(){
+  if(!_pm)return;
+  _pmFissa();
+  var f=Math.floor(_pm.kg);_pm.kg=_pmHaMezzo(_pm.kg)?f:_pmNum(f+0.5);
+  _pmDisegna();
+}
+// tocco sul numero: si scrive con la tastiera numerica (il numero di prima resta in grigio finche' non si scrive)
+function _pmScrivi(c){
+  if(!_pm)return;
+  _pmFissa();
+  var box=document.getElementById('pm-'+c),inp=document.getElementById('pm-'+c+'-in');
+  inp.value='';inp.placeholder=c==='kg'?_pmKgTxt(_pm.kg):String(_pm.rep);
+  box.classList.add('edit');inp.focus();
+}
+// fine della scrittura: il numero scritto diventa il valore (vuoto = resta quello di prima)
+function _pmFissa(){
+  if(!_pm)return;
+  ['kg','rep'].forEach(function(c){
+    var box=document.getElementById('pm-'+c),inp=document.getElementById('pm-'+c+'-in');
+    if(!box||!box.classList.contains('edit'))return;
+    box.classList.remove('edit');
+    var v=inp.value.trim();inp.value='';
+    if(v==='')return;
+    if(c==='kg'){var k=_numVal(v);if(isFinite(k))_pm.kg=Math.max(0,Math.min(9999,_pmNum(k)));}   // solo ",": resta quello di prima
+    else _pm.rep=Math.min(999,parseInt(v,10)||0);
+  });
+  _pmDisegna();
+}
+function _pmChiudi(){
+  var el=document.getElementById('pmpick');if(el){el.classList.remove('open');var sh=el.querySelector('.tp-sh');if(sh)sh.style.transform='';}
+  document.querySelectorAll('#pmpick .pm-v.edit').forEach(function(b){b.classList.remove('edit');});
+  var ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#pmpick'))ae.blur();
+  _pm=null;
+}
+// Fine: i numeri nella serie, poi la spunta di sempre
+function _pmOk(){
+  if(!_pm)return _pmChiudi();
+  _pmFissa();
+  var p=_pm,e=_sess&&_sess.esercizi[p.ei],x=_pmVoce(p);
+  _pmChiudi();
+  if(!e||!x||x.completata)return;
+  // uno zero resta un campo vuoto: segnata, la serie vale 0 come sempre (_zeroSeVuota); con "Manca il peso" e Annulla
+  // il campo del peso resta vuoto, non "0"
+  x.peso=p.kg>0?p.kg:'';x.rep=p.rep>0?String(p.rep):'';
+  if(p.t==='w')toggleWarmupSet(p.ei,p.i);
+  else if(p.t==='d')toggleDrop(p.ei,p.i,p.di);
+  else toggleSet(p.ei,p.i);
+  // "Manca il peso" con Annulla: i numeri restano scritti, la serie da fare
+  if(!x.completata){quickSaveSession();_ridisegnaFermo();}
+}
+function _pmEl(){
+  var el=document.getElementById('pmpick');if(el)return el;
+  el=document.createElement('div');el.id='pmpick';el.className='tp pm';
+  el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','pm-t');
+  var riga=function(c,lbl,aiuto,inm){
+    return '<div class="pm-row"><div class="pm-l"><span id="pm-'+c+'-l">'+lbl+'</span><small id="pm-'+c+'-s">'+aiuto+'</small>'+
+      (c==='kg'?'<button type="button" class="pm-mezzo" id="pm-mezzo" data-pm-mezzo="1" aria-pressed="false" aria-label="Mezzo chilo" hidden>,5</button>':'')+'</div>'+
+      '<button type="button" class="pm-b" id="pm-'+c+'-m" data-pm-c="'+c+'" data-pm-d="-1" aria-label="'+lbl+': meno">−</button>'+
+      '<div class="pm-v" id="pm-'+c+'"><button type="button" class="pm-n" id="pm-'+c+'-v" data-pm-w="'+c+'"></button>'+
+      '<input class="pm-in" id="pm-'+c+'-in" type="text" inputmode="'+inm+'"'+(inm==='numeric'?' pattern="[0-9]*"':'')+' autocomplete="off" aria-label="Scrivi '+(c==='kg'?'il peso':'le ripetizioni')+'"/></div>'+
+      '<button type="button" class="pm-b" id="pm-'+c+'-p" data-pm-c="'+c+'" data-pm-d="1" aria-label="'+lbl+': pi\u00f9">+</button></div>';};
+  el.innerHTML='<div class="tp-bg" data-pm-x="no"></div><div class="tp-sh">'+
+    '<div class="sh-h"><button class="sh-l" type="button" data-pm-x="no">Annulla</button><div class="sh-t" id="pm-t"></div><button class="sh-r" id="pm-ok" type="button" data-pm-x="ok">Fine</button></div>'+
+    '<div class="pm-sub" id="pm-sub"></div>'+
+    riga('kg','Peso','','decimal')+riga('rep','Ripetizioni','± 1','numeric')+
+    '<div class="tp-hint">Tocca un numero per scriverlo. Fine segna la serie come fatta</div></div>';
+  document.body.appendChild(el);
+  el.addEventListener('click',function(ev){
+    var x=ev.target.closest('[data-pm-x]');if(x){if(x.dataset.pmX==='ok')_pmOk();else _pmChiudi();return;}
+    var b=ev.target.closest('[data-pm-c]');if(b){_pmCambia(b.dataset.pmC,+b.dataset.pmD);return;}
+    if(ev.target.closest('[data-pm-mezzo]')){_pmMezzo();return;}
+    var w=ev.target.closest('[data-pm-w]');if(w)_pmScrivi(w.dataset.pmW);
+  });
+  ['kg','rep'].forEach(function(c){
+    var inp=document.getElementById('pm-'+c+'-in');
+    inp.addEventListener('input',function(){
+      // solo numeri (nel peso anche una virgola o un punto, con due decimali al massimo)
+      var v=inp.value;
+      if(c==='rep')v=v.replace(/\D/g,'').slice(0,3);
+      else{_numIn(inp);return;}
+      if(v!==inp.value)inp.value=v;
+    });
+    inp.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();inp.blur();}});
+    inp.addEventListener('blur',function(){setTimeout(_pmFissa,0);});
+  });
+  // con la tastiera aperta il pannello sale sopra la tastiera
+  if(window.visualViewport){
+    var kb=function(){var sh=el.querySelector('.tp-sh');if(!el.classList.contains('open')){sh.style.transform='';return;}
+      var h=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);
+      sh.style.transform=h>40?'translateY('+(-h)+'px)':'';};
+    window.visualViewport.addEventListener('resize',kb);window.visualViewport.addEventListener('scroll',kb);
+  }
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&el.classList.contains('open')){ev.stopPropagation();_pmChiudi();}},true);
+  return el;
+}
+// campi con il pannello: niente tastiera (readonly) ne' fuoco; il tocco (o Invio/spazio) apre il pannello
+function _initPiuMeno(){
+  var su=function(ev){var t=ev.target;return t&&t.matches&&t.matches('#pg-session .set-inp[data-pm]')?t:null;};
+  document.addEventListener('mousedown',function(ev){if(su(ev))ev.preventDefault();},true);
+  document.addEventListener('click',function(ev){var t=su(ev);if(t){ev.preventDefault();_pmApri(t);}},true);
+  document.addEventListener('keydown',function(ev){var t=su(ev);if(t&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();_pmApri(t,true);}},true);
 }
 // "Aggiungi serie": si sceglie se e' una serie normale o di riscaldamento (che va sopra la prima serie)
 function addSet(ei){
@@ -969,7 +1178,7 @@ function openSessEditEs(ei){
   var sEl=document.getElementById('es-serie'); if(sEl)sEl.value=_nLav||(e.target&&e.target.serie)||4;
   _setRecSel(e.recupero||0);
   var presaEl=document.getElementById('es-presa'); if(presaEl)presaEl.value=e.presa||'';
-  var obEl=document.getElementById('es-obiettivo'); if(obEl)obEl.value=e.obiettivo||'';
+  var obEl=document.getElementById('es-obiettivo'); if(obEl)obEl.value=_kgIn(e.obiettivo||'');
   var noEl=document.getElementById('es-note'); if(noEl)noEl.value=e.nota||'';
   var clEl=document.getElementById('es-corpo'); if(clEl)clEl.checked=!!e.corpoLibero;
   // rep mode

@@ -87,6 +87,39 @@ function _sy3(b,l,r,loc){
   if(sr===sb)return l;
   return loc?l:r;
 }
+// stessa voce cambiata su tutti e due i dispositivi (es. lo stesso allenamento: qui il peso corretto, li' la nota):
+// si uniscono campo per campo (anche dentro esercizi e serie, se gli elenchi hanno la stessa lunghezza); stesso campo
+// cambiato da tutti e due: vince il piu' recente (loc)
+function _sy3Prof(b,l,r,loc){
+  var obj=function(x){return !!x&&typeof x==='object'&&!Array.isArray(x);};
+  if(obj(b)&&obj(l)&&obj(r)){
+    var o={};
+    Object.keys(Object.assign({},b,l,r)).forEach(function(k){var v=_sy3Prof(b[k],l[k],r[k],loc);if(v!==undefined)o[k]=v;});
+    return o;
+  }
+  if(Array.isArray(b)&&Array.isArray(l)&&Array.isArray(r)&&b.length===l.length&&l.length===r.length)
+    return l.map(function(x,i){return _sy3Prof(b[i],x,r[i],loc);});
+  return _sy3(b,l,r,loc);
+}
+// record (S.pr) degli esercizi i cui allenamenti sono cambiati unendo: dal peso piu' alto negli allenamenti uniti
+// (un record e' un dato derivato: corretto 800 -> 80 qui e 700 -> 90 altrove, resta 90, non 700)
+function _syPrRicalcola(o,b,l,r){
+  var mappa=function(a){var m={};(Array.isArray(a)?a:[]).forEach(function(x){if(x&&x.id)m[x.id]=x;});return m;};
+  var mb=mappa(b&&b.sessioni),ml=mappa(l&&l.sessioni),mr=mappa(r&&r.sessioni),ids={};
+  var segna=function(s){(s&&s.esercizi||[]).forEach(function(e){if(e&&e.esercizioId)ids[e.esercizioId]=1;});};
+  Object.keys(Object.assign({},mb,ml,mr)).forEach(function(k){
+    var cl=_syCanon(ml[k]);if(cl===_syCanon(mr[k])&&cl===_syCanon(mb[k]))return;
+    segna(mb[k]);segna(ml[k]);segna(mr[k]);
+  });
+  if(!Object.keys(ids).length)return;
+  if(!o.pr||typeof o.pr!=='object')o.pr={};
+  Object.keys(ids).forEach(function(id){
+    var mx=0,dt='';
+    (o.sessioni||[]).forEach(function(s){(s&&s.esercizi||[]).forEach(function(e){if(!e||e.esercizioId!==id)return;
+      (e.serie||[]).forEach(function(z){if(z&&z.completata&&!z.warmup&&+z.peso>mx){mx=+z.peso;dt=s.data||'';}});});});
+    if(!(mx>0))delete o.pr[id];else if(!o.pr[id]||+o.pr[id].peso!==mx)o.pr[id]={peso:mx,data:dt};
+  });
+}
 // elenchi con una chiave (allenamenti: id; pesate: data; programmi: id; nomi: in minuscolo). Ordine: quello del
 // server, poi le voci nuove di questo dispositivo
 // L'ordine segue chi l'ha cambiato (es. giorni riordinati su un solo dispositivo); cambiato da tutti e due: come per le voci.
@@ -119,7 +152,7 @@ function _syUnisci(b,l,r,loc,modo){
   if(nb)loc=modo==='ripristino';
   var o=_syMappa(b,l,r,loc,['sessioni','peso','programmi','settings','pr','esDb','presaDb','programmaAttivoId']);
   var id=function(x){return x&&typeof x==='object'?x.id:null;};
-  o.sessioni=_syElenco(b.sessioni,l.sessioni,r.sessioni,id,loc);
+  o.sessioni=_syElenco(b.sessioni,l.sessioni,r.sessioni,id,loc,nb?null:function(vb,vl,vr){return _sy3Prof(vb,vl,vr,loc);});
   o.peso=_syElenco(b.peso,l.peso,r.peso,function(x){return x&&x.data;},loc)
     .sort(function(x,y){return x.data<y.data?-1:x.data>y.data?1:0;});
   var giorni=function(p){return p&&Array.isArray(p.scheda)?p.scheda.length:0;};
@@ -150,6 +183,7 @@ function _syUnisci(b,l,r,loc,modo){
   o.programmaAttivoId=o.programmi.some(function(p){return p&&p.id===att;})?att:(o.programmi[0]&&o.programmi[0].id);
   o.settings=_syMappa(b.settings,l.settings,r.settings,loc,SY_LOCALI);
   o.pr=_syMappa(b.pr,l.pr,r.pr,loc);
+  if(!nb)_syPrRicalcola(o,b,l,r);
   var nome=function(x){return typeof x==='string'?x.trim().toLowerCase():null;};
   o.esDb=_syElenco(b.esDb,l.esDb,r.esDb,nome,loc);
   o.presaDb=_syElenco(b.presaDb,l.presaDb,r.presaDb,nome,loc);

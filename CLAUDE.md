@@ -20,7 +20,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   **0 kg e 0 ripetizioni** (`_zeroSeVuota`).
 - Testi: apostrofo tipografico (’) e virgolette “ ”, mai quelli dritti; contrasto almeno **4,5:1** in chiaro e in scuro (eccezioni volute:
   giorni futuri del calendario, rosso di Elimina nello scuro = rosso Apple). Durate scritte con `fmtDur` ("45 s", "1:30", "2 min").
-- Impostazioni: nell'elenco delle categorie **solo i nomi**, nessun valore accanto (farebbe pensare che dentro ci sia
+- Impostazioni (categorie: Profilo; Home, Allenamento, Scheda e settimana, Suono e notifiche, Aspetto; Esercizi e prese,
+  Account, Backup; dalla v50 "Scheda e settimana" e' separata da Allenamento, che era troppo lunga): nell'elenco delle categorie **solo i nomi**, nessun valore accanto (farebbe pensare che dentro ci sia
   solo quello).
 - Nuove opzioni: spesso l'utente le vuole **attivabili nelle Impostazioni**; le cose che cambiano la scheda
   durante l'allenamento si confermano a fine allenamento ("Da tenere nella scheda").
@@ -44,7 +45,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v45, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
   ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
-  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -75,8 +76,10 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   - **WebKit (iPhone) e Chromium non sono uguali**: ridisegnando la pagina, il campo attivo tolto **non** manda `change`
     ne' `focusout` in WebKit (Chromium si'); su iPhone un tocco su un pulsante con la tastiera aperta puo' lasciare il
     campo attivo: il codice deve andare bene in tutti e due i casi. `t_audit` imita WebKit fermando quegli eventi durante
-    `renderSessionPage`. La virgola: in WebKit con `lang="it"` "62,5" scritto in un campo numerico vale 62.5 (provato in
-    WebKitGTK); in Chromium diventa 625 (nei test Chromium usare "62.5").
+    `renderSessionPage`. La virgola: dalla v50 i campi dei pesi sono di testo (`type="text" data-dec inputmode="decimal"`),
+    perche' in Chromium (Android, computer) un campo numerico perdeva la virgola ("80,5" = 805). `data-dec`: solo cifre e
+    un separatore, due decimali (`_numIn`, da avvio.js a ogni tasto); si legge con `_numVal` (virgola o punto) e si
+    scrive con `_kgIn` (62.5 -> "62,5"). Un nuovo campo di peso va fatto cosi', mai `type="number"`.
   - Prova con il vero motore di Safari (WebKitGTK, nel container): `tests/webkit/prepara.sh` (una volta per sessione, ~2 min)
     e poi `python3 tests/webkit/t_webkit.py` (320 x 568, app installata, tastiera italiana: benvenuto, scheda da zero,
     "62,5" cifra per cifra, spunta automatica, kg cancellato, corpo libero, Modifica nello Storico con "60,5", niente fuori schermo). Non insieme a
@@ -129,7 +132,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   (`successivo`|`primo`: esercizio da aprire dopo uno finito), `backupNotifica` (spento di base), `backupGiorno` (0-6, di base 1),
   `cardioParametri` (cardio con minuti e parametri, attivo di base), `autoSpunta` (spento di base: serie, riscaldamento e drop
   si segnano da soli con peso e ripetizioni scritti, alla chiusura della tastiera; a corpo libero bastano le ripetizioni;
-  `_autoSegna`/`_autoControlla`/`_autoAppena` in allenamento.js; anche come domanda nel benvenuto), `benvenuto` (`true` solo alla prima apertura, quando
+  `_autoSegna`/`_autoControlla`/`_autoAppena` in allenamento.js; anche come domanda nel benvenuto), `serieCopia`, `seriePiuMeno`,
+  `seriePasso` (di base 1), `serieMezzo` (inserimento rapido, v50, tutti spenti di base: vedi sotto), `benvenuto` (`true` solo alla prima apertura, quando
   non c'e' nessun dato salvato: mostra la schermata di benvenuto `#benvenuto`, `bvMostra`/`bvFine` in `impostazioni.js`;
   si toglie con "Crea la tua scheda" o "Salta", che salvano allo stesso modo: i campi partono dai valori di base).
   Prima, solo se aperta dal browser (non dall'icona della Home, `_bvInstallata`): pagina "Installa" (passi secondo il telefono,
@@ -169,12 +173,16 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   vecchi senza codice, stesso nome+presa) e, se ce ne sono, si chiede: "Si', correggi anche quelli" / "No, e' un esercizio
   nuovo" (nuovo `id`, lo storico resta com'era). "Unisci": il doppione sparisce solo nello stesso giorno, altrove prende
   il codice dell'esercizio tenuto; la posizione si cerca dopo l'unione.
-- Due finestre: evento `storage` → `load()` + `renderAll()` (avvio.js); dati cancellati nell'altra finestra = si ricarica.
+- Due finestre: evento `storage` → `load()` + `_dataVer++` + `renderAll()` (avvio.js); dati cancellati nell'altra finestra = si ricarica.
+  Impostazioni aperte prima (v50): Salva scrive solo i campi toccati, gli altri prendono i valori nuovi (`_setAllinea`, con
+  `_setStato` preso all'apertura e `_dataVer`); Modifica nello Storico idem (`dataset.v0` di ogni campo).
 - Record (`S.pr`): togliendo allenamenti (Storico, giorno con il suo storico) si ricalcolano con `_prDopoTolti` (solo serie
   di lavoro fatte); Annulla rimette anche i record. Impostazioni salvate: idem per gli esercizi tolti.
 - Ripristino (`_bkRipristina`): il file si pulisce **prima** di chiedere (`_bkPulisci`: programmi, giorni, esercizi,
   allenamenti con data valida, codici mancanti; pesate valide) e la conta detta e' quella vera; file inutilizzabile = avviso,
-  nulla cambia; memoria piena = "Backup non ripristinato" e tutto com'era (anche in memoria).
+  nulla cambia; memoria piena = "Backup non ripristinato" e tutto com'era (anche in memoria). Con un allenamento in corso
+  non si ripristina ("Allenamento in corso": prima finirlo o eliminarlo). Una parte illeggibile nel file (pesate non elenco,
+  record, nomi) non cancella quella di adesso: resta (detto nell'avviso); record illeggibili = ricalcolati (v50).
 - Bozza dell'allenamento (`gymboard-active`): si offre **sempre** (`_checkRecovery`); oltre `REC_VECCHIO` (180 min)
   "Allenamento non salvato" e si riprende con la durata salvata, non con le ore passate; "Elimina" chiede conferma.
   Memoria piena durante l'allenamento: un solo avviso (`_bozzaAvvisata`).
@@ -274,7 +282,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Cifratura end-to-end: password → PBKDF2 (`SY_GIRI` 600.000) → HKDF → chiave di accesso (il server tiene l'impronta)
   e chiave dei dati (AES-GCM, mai al server). Busta = JSON `{v,z,iv,d}`, gzip (`CompressionStream`) prima di cifrare.
 - `_sySinc`: legge la versione, unisce (`_syUnisci`, tre vie con la base; i programmi giorno per giorno e, nel giorno,
-  esercizio per esercizio, per codice; l'ordine segue chi l'ha cambiato; stessa voce cambiata da tutti e due = la piu' recente), applica (`_syApplica`: `save()` + `load()` +
+  esercizio per esercizio, per codice; l'ordine segue chi l'ha cambiato; stessa voce cambiata da tutti e due = la piu' recente; lo stesso allenamento cambiato su tutti e due si unisce campo per
+  campo, `_sy3Prof`, e i record degli esercizi toccati si ricalcolano dagli allenamenti uniti, `_syPrRicalcola`), applica (`_syApplica`: `save()` + `load()` +
   `renderAll()`), rimanda con scrittura condizionata (409 = riunisce). Dopo ogni attesa del server controlla di essere ancora
   nello stesso account (`stesso` in `_syGiro`): uscito, anche da un'altra finestra, si ferma senza scrivere nulla.
   "Unisci i dati": alla conferma, se i dati di qui sono cambiati, si ricalcola e si fa ricontrollare. Mai con `_sess` o un foglio aperto (`_syOccupato`;
@@ -328,6 +337,19 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   (`_sdTestata`). Si correggono solo i numeri delle serie gia' fatte: niente serie aggiunte o tolte, serie non fatte e cardio
   non si toccano. Campo vuoto = 0 (come in allenamento). Salva: `salvaSicuro()` (memoria piena = resta in modifica), record
   degli esercizi toccati ricalcolati da tutti gli allenamenti (`_prRicalcola`). Chiuso col dito = "Ignora modifiche".
+- v50: si scrivono solo i campi cambiati (`dataset.v0`); dopo Salva "Annulla" (`showUndo`) con il messaggio del record se
+  cambia ("Record di Panca: da 800 a 80 kg"); Annulla rimette allenamento e record solo se l'allenamento non e' cambiato nel
+  frattempo (altrimenti lo dice e restituisce `false`: `doUndo` allora non dice "Operazione annullata").
+
+## Inserimento rapido delle serie (v50, `js/allenamento.js`; Impostazioni › Allenamento › Serie, tutto spento di base)
+- "Copia dall'ultima volta" (`serieCopia`): i riquadri di "Ultima volta" sono pulsanti (`data-a="ult-copia"`, `_ultCopia`):
+  il riquadro N scrive peso e ripetizioni nella serie N (solo quella; gia' fatta o mancante = avviso), non la segna; "Annulla".
+- "Pulsanti + e −" (`seriePiuMeno`): i campi di serie, riscaldamento e drop da fare hanno `readonly data-pm` (`_pmAttr`) e il
+  tocco apre il pannello `#pmpick` (foglio `.tp` come le rotelle, `_pmApri`): −/+ (peso del passo `seriePasso`, scritto
+  libero nelle Impostazioni; ripetizioni di 1), tocco sul numero = tastiera numerica (`_pmScrivi`/`_pmFissa`), "Fine" (`_pmOk`)
+  scrive i numeri e usa la spunta di sempre. Parte dai numeri scritti, poi dall'ultima volta, poi dalle ripetizioni previste.
+  Non nei circuiti, negli esercizi a tempo e nel cardio. "Tasto ,5" (`serieMezzo`, visibile solo con + e −): mezzo chilo
+  in piu' o in meno (`_pmMezzo`: 82 <-> 82,5). Test: `t_rapide`, `t_webkit`.
 
 ## Progressi
 - Senza allenamenti salvati: un solo messaggio (`#prog-vuoto`, classe `p-vuoto` sulla pagina) al posto delle cinque

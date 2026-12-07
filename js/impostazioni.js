@@ -6,7 +6,7 @@
 // ══════════════════════════════════════════
 // ── Impostazioni a categorie (come sull'iPhone): pagina principale con le categorie, ognuna con la sua pagina.
 // I valori restano nei campi mentre si passa da una pagina all'altra: Salva li salva tutti, Annulla li scarta tutti.
-var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',account:'Account',backup:'Backup'};
+var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',scheda:'Scheda e settimana',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',account:'Account',backup:'Backup'};
 // fermo = senza l'animazione di entrata (la pagina e' gia' al suo posto: gesto dal bordo appena finito)
 function setPnl(id,fermo){
   if(id&&!SET_PNL[id])id='';
@@ -127,6 +127,10 @@ function setFotoScelta(inp){
 function setFotoRimuovi(){_tempFoto='';_setFotoUI();}
 // "Un esercizio aperto alla volta" e "Chiudi gli esercizi completati" hanno senso solo con gli esercizi apribili:
 // compaiono sotto, come sull'iPhone
+// "Passo del peso" e "Tasto ,5": solo con i pulsanti + e −
+function _setPassoVis(){var c=document.getElementById('set-serie-pm');['set-passo-row','set-mezzo-row'].forEach(function(id){var r=document.getElementById(id);if(c&&r)r.style.display=c.checked?'':'none';});}
+// lasciando il campo, un passo non valido (0, oltre 100) torna quello salvato
+function _passoFissa(el){var v=String(el.value).trim();if(v==='')return;var n=_numVal(v);if(!(n>0&&n<=100))el.value=_pmKgTxt(_pmPasso());}
 function _setEsAutoVis(){
   var c=document.getElementById('set-es-chiudibili'),r=document.getElementById('set-es-auto-row'),u=document.getElementById('set-es-uno-row');
   if(c&&r)r.style.display=c.checked?'':'none';
@@ -142,6 +146,46 @@ function setRestBarOpt(v){
   document.querySelectorAll('[data-restbar-opt]').forEach(function(b){var on=b.dataset.restbarOpt===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
 }
 function openSettings(pnl){
+  _setRiempi();
+  setPnl(pnl||'');
+  openMo('mo-settings');_moSegna('mo-settings');
+  _setInizio=_setStato();_setVerAperte=_dataVer;
+}
+// ── Impostazioni aperte mentre i dati cambiano altrove (un'altra finestra, la sincronizzazione): salvando si scrivono
+// solo i campi toccati qui; gli altri prendono i valori nuovi (altrimenti una categoria aperta prima riscriverebbe
+// i valori vecchi sopra una modifica appena salvata altrove)
+var _setInizio=null,_setVerAperte=-1;
+function _setStato(){
+  var o={};
+  document.querySelectorAll('#mo-settings input[id], #mo-settings select[id], #mo-settings textarea[id]').forEach(function(x){
+    if(x.type==='file'||x.type==='password')return;
+    o[x.id]=x.type==='checkbox'||x.type==='radio'?x.checked:x.value;
+  });
+  var r=document.getElementById('set-rest');if(r)o['#rest']=r.dataset.sec;
+  var w=document.getElementById('set-w-list');if(w)o['#wl']=JSON.stringify(_hwLeggi(w));   // ordine e interruttori dei widget
+  o['#foto']=_tempFoto;o['#esdb']=JSON.stringify(_tempEsDb);o['#presa']=JSON.stringify(_tempPresaDb);
+  return o;
+}
+function _setAllinea(){
+  if(!_setInizio||_setVerAperte===_dataVer)return;
+  var ora=_setStato(),toccati=Object.keys(ora).filter(function(k){return ora[k]!==_setInizio[k];});
+  _setRiempi();
+  toccati.forEach(function(k){
+    var v=ora[k];
+    if(k==='#rest'){var rEl=document.getElementById('set-rest-pick');if(rEl)rEl.innerHTML=minSecHTML('set-rest',+v||0,'_setRiepilogo','Recupero');}
+    else if(k==='#wl'){var w=document.getElementById('set-w-list');if(w)JSON.parse(v).forEach(function(it){var r=w.querySelector('.hw-row[data-id="'+it.id+'"]');if(!r)return;w.appendChild(r);var c=r.querySelector('input');if(c)c.checked=it.on;});}
+    else if(k==='#foto'){_tempFoto=v;_setFotoUI();}
+    else if(k==='#esdb')_tempEsDb=JSON.parse(v);
+    else if(k==='#presa')_tempPresaDb=JSON.parse(v);
+    else{var x=document.getElementById(k);if(x){if(x.type==='checkbox'||x.type==='radio')x.checked=v;else x.value=v;}}
+  });
+  setRestBarOpt((document.getElementById('set-rest-bar')||{}).value);
+  setNotifOpt((document.getElementById('set-notif-mode')||{}).value);
+  _setPassoVis();_setEsAutoVis();
+  _setInizio=_setStato();_setVerAperte=_dataVer;
+}
+// campi delle Impostazioni dai dati
+function _setRiempi(){
   if(!S.settings)S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
   var nEl=document.getElementById('set-nome');
   if(nEl)nEl.value=S.settings.nome||'';
@@ -151,7 +195,7 @@ function openSettings(pnl){
   var aEl2=document.getElementById('set-altezza');
   if(aEl2)aEl2.value=S.settings.altezza||'';
   var _goEl=document.getElementById('set-peso-obiettivo');
-  if(_goEl)_goEl.value=S.settings.pesoObiettivo>0?S.settings.pesoObiettivo:'';
+  if(_goEl)_goEl.value=S.settings.pesoObiettivo>0?_kgIn(S.settings.pesoObiettivo):'';
   _tempFoto=fotoOk(S.settings.foto)?S.settings.foto:'';_setFotoUI();
   var _swl=document.getElementById('set-w-list');if(_swl)_swl.innerHTML=_hwListaHTML(false);
   var _bnEl=document.getElementById('set-bk-notifica');if(_bnEl)_bnEl.checked=S.settings.backupNotifica===true;
@@ -160,6 +204,11 @@ function openSettings(pnl){
   var _hdEl=document.getElementById('set-home-dettagli');
   if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
   var _asEl=document.getElementById('set-auto-spunta');if(_asEl)_asEl.checked=S.settings.autoSpunta===true;
+  var _scEl=document.getElementById('set-serie-copia');if(_scEl)_scEl.checked=S.settings.serieCopia===true;
+  var _spEl=document.getElementById('set-serie-pm');if(_spEl)_spEl.checked=S.settings.seriePiuMeno===true;
+  var _smEl=document.getElementById('set-serie-mezzo');if(_smEl)_smEl.checked=S.settings.serieMezzo===true;
+  var _paEl=document.getElementById('set-passo');if(_paEl)_paEl.value=_pmKgTxt(_pmPasso());
+  _setPassoVis();
   var _ecEl=document.getElementById('set-es-chiudibili');
   if(_ecEl)_ecEl.checked=S.settings.esChiudibili!==false;
   var _euEl=document.getElementById('set-es-uno');if(_euEl)_euEl.checked=S.settings.esUnoAllaVolta!==false;
@@ -197,8 +246,6 @@ function openSettings(pnl){
   // versione in uso (quella dei file caricati): per sapere se l'iPhone ha gia' l'ultimo aggiornamento
   var _verEl=document.getElementById('app-version');
   if(_verEl){var _vs=document.querySelector('script[src*="js/avvio.js"]'),_vm=_vs&&/[?&]v=(\d+)/.exec(_vs.getAttribute('src'));_verEl.textContent=_vm?'GymBoard, versione '+_vm[1]:'';}
-  setPnl(pnl||'');
-  openMo('mo-settings');_moSegna('mo-settings');
 }
 function previewVolume(inp){
   var v=+inp.value;
@@ -207,6 +254,7 @@ function previewVolume(inp){
   // l'anteprima suona con playBeep(valore): il volume in uso cambia solo con Salva
 }
 function saveSettings(){
+  _setAllinea();   // dati cambiati altrove da quando le Impostazioni sono aperte: i campi non toccati prendono i valori nuovi
   // Salva dentro una categoria (es. Home): si torna all'elenco delle Impostazioni; dall'elenco: si chiude
   var _inCat=!!document.querySelector('#mo-settings.set-sub');
   var _chiudi=function(){if(_inCat){openSettings();}else closeMo();};
@@ -230,7 +278,7 @@ function saveSettings(){
   var aEl3=document.getElementById('set-altezza');
   S.settings.altezza=+(aEl3&&aEl3.value)||0;
   var _goS=document.getElementById('set-peso-obiettivo');
-  if(_goS){var _gv=parseFloat(String(_goS.value).replace(',','.'));S.settings.pesoObiettivo=(_gv>=20&&_gv<=300)?Math.round(_gv*10)/10:0;}
+  if(_goS){var _gv=_numVal(_goS.value);S.settings.pesoObiettivo=(_gv>=20&&_gv<=300)?Math.round(_gv*10)/10:0;}
   S.settings.foto=fotoOk(_tempFoto)?_tempFoto:'';
   var _bnS=document.getElementById('set-bk-notifica');if(_bnS)S.settings.backupNotifica=_bnS.checked;
   var _bgS=document.getElementById('set-bk-giorno');if(_bgS)S.settings.backupGiorno=parseInt(_bgS.value,10);
@@ -239,6 +287,12 @@ function saveSettings(){
   var _hdS=document.getElementById('set-home-dettagli');
   S.settings.homeDettagli=!!(_hdS&&_hdS.checked);
   var _asS=document.getElementById('set-auto-spunta');if(_asS)S.settings.autoSpunta=_asS.checked;
+  var _scS=document.getElementById('set-serie-copia');if(_scS)S.settings.serieCopia=_scS.checked;
+  var _spS=document.getElementById('set-serie-pm');if(_spS)S.settings.seriePiuMeno=_spS.checked;
+  var _smS=document.getElementById('set-serie-mezzo');if(_smS)S.settings.serieMezzo=_smS.checked;
+  // passo del peso: un numero da piu' di 0 a 100 kg (vuoto = 1 kg; un valore non valido lascia quello di prima)
+  var _paS=document.getElementById('set-passo');
+  if(_paS){var _pv=String(_paS.value).trim();if(_pv==='')S.settings.seriePasso=1;else{var _pn=_numVal(_pv);if(_pn>0&&_pn<=100)S.settings.seriePasso=Math.round(_pn*1000)/1000;}}
   var _ecS=document.getElementById('set-es-chiudibili');
   if(_ecS)S.settings.esChiudibili=_ecS.checked;
   var _euS=document.getElementById('set-es-uno');if(_euS)S.settings.esUnoAllaVolta=_euS.checked;
@@ -814,6 +868,8 @@ function _bkPulisci(data){
 function _bkRipristina(data,chiave){
     var _v=data&&typeof data==='object'&&(Array.isArray(data.scheda)||Array.isArray(data.programmi));
     if(!_v){ping('Questo file non \u00e8 un backup di GymBoard','err');return;}
+    // allenamento in corso: prima si finisce (o si elimina), altrimenti finirebbe in dati diversi da quelli in cui e' iniziato
+    if(_sess){askChoice('Allenamento in corso','Prima di ripristinare un backup, finisci o elimina l\u2019allenamento in corso.',[{label:'OK',kind:'',fn:null}]);return;}
     // il file si controlla e si pulisce prima di chiedere: i numeri detti sono quelli che verranno ripristinati
     var pul;
     try{pul=_bkPulisci(JSON.parse(JSON.stringify(data)));}
@@ -828,7 +884,9 @@ function _bkRipristina(data,chiave){
     var _pesiVia=!_has('peso')||data.peso==null?0:Array.isArray(data.peso)?data.peso.filter(function(x){return !_pesiOk(x);}).length:1;
     var _setOk=!!data.settings&&typeof data.settings==='object'&&!Array.isArray(data.settings);
     var _setVia=_has('settings')&&data.settings!=null&&!_setOk;
-    if(!_has('peso'))_keep.push('le pesate');
+    // una parte illeggibile (es. le pesate non sono un elenco) non cancella quella di adesso: resta com'e'
+    var _pesiLeggo=_has('peso')&&Array.isArray(data.peso);
+    if(!_pesiLeggo)_keep.push('le pesate');
     if(!_setOk)_keep.push('le impostazioni');
     confirmDel(
       'Ripristinare il backup?',
@@ -841,11 +899,13 @@ function _bkRipristina(data,chiave){
         S.sessioni=pul.sessioni;
         if(_setOk)S.settings=data.settings;
         if(S.settings)delete S.settings.benvenuto;   // ripristinato dal benvenuto: e' gia' fatto
-        if(_has('pr'))S.pr=data.pr&&typeof data.pr==='object'?data.pr:{};
-        if(_has('peso'))S.peso=(Array.isArray(data.peso)?data.peso:[]).filter(_pesiOk);
-        if(_has('esDb'))S.esDb=Array.isArray(data.esDb)?data.esDb:[];
-        if(_has('presaDb'))S.presaDb=Array.isArray(data.presaDb)?data.presaDb:[];
-        if(_has('esDbHidden'))S.esDbHidden=Array.isArray(data.esDbHidden)?data.esDbHidden:[];
+        // record illeggibili nel file: si ricalcolano dagli allenamenti ripristinati
+        if(data.pr&&typeof data.pr==='object'&&!Array.isArray(data.pr))S.pr=data.pr;
+        else if(_has('pr')){S.pr={};var _ids={};S.sessioni.forEach(function(x){(x.esercizi||[]).forEach(function(e){if(e&&e.esercizioId)_ids[e.esercizioId]=1;});});_prRicalcola(_ids);}
+        if(_pesiLeggo)S.peso=data.peso.filter(_pesiOk);
+        if(Array.isArray(data.esDb))S.esDb=data.esDb;
+        if(Array.isArray(data.presaDb))S.presaDb=data.presaDb;
+        if(Array.isArray(data.esDbHidden))S.esDbHidden=data.esDbHidden;
         if(!save()){
           // memoria piena: tutto resta com'era (anche in memoria) e lo si dice chiaramente
           S=JSON.parse(prima);S.scheda=getScheda();renderAll();
