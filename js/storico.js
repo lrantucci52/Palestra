@@ -62,9 +62,27 @@ function renderStorico(){
 // ══════════════════════════════════════════
 // STORICO DETAIL
 // ══════════════════════════════════════════
+var _sdId=null;   // allenamento aperto nel dettaglio dello Storico
+// testata del dettaglio: Modifica / Fine, oppure (modificando) Annulla / Salva; Elimina solo fuori dalla modifica
+function _sdTestata(mod){
+  var l=document.getElementById('sd-l'),r=document.getElementById('sd-r'),del=document.getElementById('storico-del-btn');
+  if(l){l.textContent=mod?'Annulla':'Modifica';l.dataset.a=mod?'sd-annulla':'sd-modifica';}
+  if(r){r.textContent=mod?'Salva':'Fine';r.dataset.a=mod?'sd-salva':'close-mo';}
+  if(del)del.hidden=mod;
+  var mo=document.getElementById('mo-storico-detail');if(mo)mo.classList.toggle('sd-mod',mod);
+  if(!mod)delete _moImp['mo-storico-detail'];
+}
+function _sdData(sess){
+  var _dd=new Date(sess.data+'T12:00:00');
+  var _GG=['domenica','luned\u00ec','marted\u00ec','mercoled\u00ec','gioved\u00ec','venerd\u00ec','sabato'];
+  var _MM=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+  var _dl=_GG[_dd.getDay()]+' '+_dd.getDate()+' '+_MM[_dd.getMonth()]+(_dd.getFullYear()!==new Date().getFullYear()?' '+_dd.getFullYear():'');
+  return '<div class="det-date">'+_dl.replace(/^./,function(c){return c.toUpperCase();})+', '+relDate(sess.data)+'</div>';
+}
 function openStoricoDetail(sessId){
   try{
     const sess=S.sessioni.find(function(s){return s.id===sessId;});if(!sess)return;
+    _sdId=sessId;_sdTestata(false);
     const g=giornoAnyById(sess.schedaId);
     const titEl=document.getElementById('storico-detail-title');
     if(titEl)titEl.textContent=(g&&g.nome)||'Allenamento';
@@ -76,13 +94,9 @@ function openStoricoDetail(sessId){
       if(x.id)_inScheda['id:'+x.id]=1;if(x.nome)_inScheda['n:'+x.nome.trim().toLowerCase()]=1;});});});
     var totSerie=0;
     (sess.esercizi||[]).forEach(function(e){totSerie+=(e.serie||[]).filter(function(s){return s.completata;}).length;});
-    var _dd=new Date(sess.data+'T12:00:00');
-    var _GG=['domenica','luned\u00ec','marted\u00ec','mercoled\u00ec','gioved\u00ec','venerd\u00ec','sabato'];
-    var _MM=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
-    var _dl=_GG[_dd.getDay()]+' '+_dd.getDate()+' '+_MM[_dd.getMonth()]+(_dd.getFullYear()!==new Date().getFullYear()?' '+_dd.getFullYear():'');
     var _vol=sessVolume(sess);
     var _volTxt=_vol>=1000?fmtKg(Math.round(_vol/100)/10)+'<span class="stat-u"> t</span>':Math.round(_vol)+'<span class="stat-u"> kg</span>';
-    let html='<div class="det-date">'+_dl.replace(/^./,function(c){return c.toUpperCase();})+', '+relDate(sess.data)+'</div>'+
+    let html=_sdData(sess)+
       '<div class="sum-stats">'+
       '<div class="stat"><div class="stat-v">'+esc(sess.durata||0)+'</div><div class="stat-l">Minuti</div></div>'+
       '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
@@ -123,6 +137,86 @@ function openStoricoDetail(sessId){
     if(content)content.innerHTML=html;
     openMo('mo-storico-detail');
   }catch(err){console.error('openStoricoDetail error:',err);}
+}
+// ── Modifica di un allenamento salvato: peso e ripetizioni (o secondi) delle serie fatte, durata, nota ──
+// Stesso allenamento (stesso codice): record, grafici, "Ultima volta" e Storico si aggiornano; con l'account si
+// sincronizza come ogni modifica. Si correggono solo le serie fatte (quelle che il dettaglio mostra); il cardio no.
+function _sdInput(ei,t,i,di,campo,val,lbl,kg){
+  var d=' data-ei="'+ei+'" data-t="'+t+'" data-i="'+i+'"'+(di!=null?' data-di="'+di+'"':'')+' data-c="'+campo+'"';
+  // zero = campo vuoto con "0" in grigio (salvando, un campo vuoto vale 0)
+  return kg?'<input class="det-in" type="number" inputmode="decimal" step="0.5" min="0" autocomplete="off" placeholder="0"'+d+' value="'+esc(+val>0?String(+val):'')+'" aria-label="'+esc(lbl)+'">':
+    '<input class="det-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"'+d+' value="'+esc(val==null||String(val)==='0'?'':String(val))+'" oninput="_digits(this)" aria-label="'+esc(lbl)+'">';
+}
+function sdModifica(){
+  var sess=S.sessioni.find(function(s){return s.id===_sdId;});if(!sess)return;
+  var h=_sdData(sess)+
+    '<div class="det-rows sd-dur"><label class="det-row"><span class="sd-l">Durata</span>'+
+    '<input class="det-in" id="sd-dur" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="'+esc(+sess.durata||0)+'" oninput="_digits(this)" aria-label="Durata in minuti">'+
+    '<span class="sd-u">min</span></label></div>';
+  (sess.esercizi||[]).forEach(function(e,ei){
+    if(isCardio(e))return;
+    var wu=[],tempo=e.modo==='tempo',nome=e.nome||'Esercizio';
+    (e.warmupSerie||[]).forEach(function(w,wi){if(w.completata)wu.push(wi);});
+    var sv=[];(e.serie||[]).forEach(function(x,si){if(x.completata)sv.push(si);});
+    if(!sv.length&&!wu.length)return;
+    h+='<div class="det-ex"><div class="det-ex-h"><div class="det-ex-t">'+esc(nome)+(e.presa?'<span class="pill">'+esc(e.presa)+'</span>':'')+
+      (e.corpoLibero?'<span class="pill">Corpo libero</span>':'')+'</div></div>'+
+      '<div class="det-rows sd-rows"><div class="sd-hd" aria-hidden="true"><span></span><span>'+(e.corpoLibero?'+kg':'kg')+'</span><span>'+(tempo?'secondi':'rip.')+'</span></div>';
+    wu.forEach(function(wi,n){var w=e.warmupSerie[wi];
+      h+='<div class="det-row sd-row wu"><span class="det-n">W'+(n+1)+'</span>'+
+        _sdInput(ei,'w',wi,null,'peso',w.peso,'Peso, '+nome+', riscaldamento '+(n+1),true)+
+        _sdInput(ei,'w',wi,null,'rep',w.rep,'Ripetizioni, '+nome+', riscaldamento '+(n+1))+'</div>';});
+    sv.forEach(function(si,n){var x=e.serie[si];
+      h+='<div class="det-row sd-row'+(x.warmup?' wu':'')+'"><span class="det-n">'+(n+1)+'</span>'+
+        _sdInput(ei,'s',si,null,'peso',x.peso,'Peso, '+nome+', serie '+(n+1),true)+
+        (tempo?_sdInput(ei,'s',si,null,'sec',x.sec,'Secondi, '+nome+', serie '+(n+1)):_sdInput(ei,'s',si,null,'rep',x.rep,'Ripetizioni, '+nome+', serie '+(n+1)))+'</div>';
+      var dn=0;(x.drops||[]).forEach(function(d,di){if(!d.completata)return;dn++;
+        h+='<div class="det-row sd-row drop"><span class="det-n">\u2193'+dn+'</span>'+
+          _sdInput(ei,'s',si,di,'peso',d.peso,'Peso, '+nome+', serie '+(n+1)+', drop '+dn,true)+
+          _sdInput(ei,'s',si,di,'rep',d.rep,'Ripetizioni, '+nome+', serie '+(n+1)+', drop '+dn)+'</div>';});
+    });
+    h+='</div></div>';
+  });
+  h+='<div class="fl sd-nota"><label class="flb" for="sd-nota">Nota</label><textarea class="fta" id="sd-nota" rows="3" placeholder="Come \u00e8 andata">'+esc(sess.note||'')+'</textarea></div>';
+  document.getElementById('storico-detail-content').innerHTML=h;
+  document.getElementById('storico-detail-title').textContent='Modifica';
+  _sdTestata(true);
+  var mb=document.querySelector('#mo-storico-detail .mb2');if(mb)mb.scrollTop=0;
+  _moSegna('mo-storico-detail');
+}
+// record degli esercizi toccati: il peso piu' alto fatto (serie di lavoro), dopo la correzione (anche piu' basso: 800 -> 80)
+function _prRicalcola(ids){
+  if(!S.pr)S.pr={};
+  Object.keys(ids).forEach(function(id){
+    var mx=0,dt='';
+    S.sessioni.forEach(function(s){(s.esercizi||[]).forEach(function(e){if(!e||e.esercizioId!==id)return;
+      (e.serie||[]).forEach(function(z){if(z&&z.completata&&!z.warmup&&+z.peso>mx){mx=+z.peso;dt=s.data||'';}});});});
+    if(!(mx>0))delete S.pr[id];else if(!S.pr[id]||+S.pr[id].peso!==mx)S.pr[id]={peso:mx,data:dt};
+  });
+}
+function sdSalva(){
+  var sess=S.sessioni.find(function(s){return s.id===_sdId;});
+  if(!sess){closeMo();renderAll();return ping('Questo allenamento non c\u2019\u00e8 pi\u00f9','err');}
+  if(!_moModificato('mo-storico-detail'))return openStoricoDetail(_sdId);   // niente di cambiato
+  var ids={};
+  document.querySelectorAll('#storico-detail-content .det-in[data-ei]').forEach(function(inp){
+    var e=sess.esercizi[+inp.dataset.ei];if(!e)return;
+    var x=inp.dataset.t==='w'?(e.warmupSerie||[])[+inp.dataset.i]:(e.serie||[])[+inp.dataset.i];
+    if(x&&inp.dataset.di!=null)x=(x.drops||[])[+inp.dataset.di];
+    if(!x)return;
+    var c=inp.dataset.c,v=inp.value;
+    // una serie fatta lasciata vuota vale 0 (come durante l'allenamento)
+    if(c==='peso'){var k=_kgVal(v);x.peso=k===''?0:k;}
+    else if(c==='rep')x.rep=String(v).trim()===''?'0':String(v).trim();
+    else if(c==='sec')x.sec=String(v).trim()===''?'0':String(v).trim();
+    if(e.esercizioId)ids[e.esercizioId]=1;
+  });
+  var du=document.getElementById('sd-dur');if(du)sess.durata=parseInt(du.value,10)||0;
+  var no=document.getElementById('sd-nota');if(no)sess.note=no.value.trim();
+  _prRicalcola(ids);
+  // memoria piena: i dati tornano quelli salvati, il foglio resta in modifica con i numeri scritti (si puo' riprovare)
+  if(!salvaSicuro())return;
+  renderAll();openStoricoDetail(_sdId);ping('Allenamento aggiornato');
 }
 function delSessione(id){
   var _sessIdx=S.sessioni.findIndex(function(s){return s.id===id;});

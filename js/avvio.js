@@ -75,6 +75,9 @@ document.addEventListener('click',function(e){
     else if(a==='ci-info'){ciInfo(btn);}
     else if(a==='open-storico-detail'){openStoricoDetail(id);}
     else if(a==='del-sessione'){delSessione(id);}
+    else if(a==='sd-modifica'){sdModifica();}
+    else if(a==='sd-annulla'){openStoricoDetail(_sdId);}
+    else if(a==='sd-salva'){sdSalva();}
     else if(a==='close-mo'){closeMo();}
     else if(a==='open-settings'){openSettings();renderEsDb();renderPresaDb();}
     else if(a==='save-settings'){saveSettings();}
