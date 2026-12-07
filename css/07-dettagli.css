@@ -82,8 +82,9 @@
 .p-tab{flex:1 1 auto;}
 /* Etichette sotto i numeri: se vanno a capo, righe di lunghezza simile ("Settimana / di fila") */
 .stat-l{text-wrap:balance;}
-/* Riepilogo di fine allenamento (4 caselle): il volume ha piu' spazio e non esce dal bordo */
-.sum-stats .stat:first-child:nth-last-child(4)~.stat:last-child{flex:1.4;}
+/* Riepilogo di fine allenamento (4 caselle): ogni casella larga quanto il suo contenuto, poi lo spazio in piu' diviso
+   in parti uguali: il volume non esce dal bordo e "Esercizio" non va a capo con il trattino a 320 px */
+.sum-stats .stat:first-child:nth-last-child(4),.sum-stats .stat:first-child:nth-last-child(4)~.stat{flex:1 1 auto;}
 .sum-stats .stat:first-child:nth-last-child(4),.sum-stats .stat:first-child:nth-last-child(4)~.stat{padding:0 10px;}
 /* Allenamento: sotto il nome, ogni informazione resta intera ("Record 75 kg" non si spezza) */
 .ex-sub{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:2px;}
