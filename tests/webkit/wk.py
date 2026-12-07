@@ -55,10 +55,14 @@ function ev(tipo,t,tocchi,cambiati,annullabile){
   Object.defineProperty(e,"changedTouches",{value:cambiati});
   ["altKey","ctrlKey","metaKey","shiftKey"].forEach(function(k){Object.defineProperty(e,k,{value:false});});
   t.dispatchEvent(e);return e;}
+// come iOS: il dito scorre la prima parte che puo' scorrere in quella direzione; una parte gia' in fondo (o in cima) passa
+// il gesto a quella sotto, fino alla pagina, salvo con overscroll-behavior contain/none (allora fa solo l'elastico)
 function scorrevole(el,dx,dy){
   for(var p=el;p&&p.nodeType===1;p=p.parentElement){var c=getComputedStyle(p);
-    if(dy&&/(auto|scroll)/.test(c.overflowY)&&p.scrollHeight>p.clientHeight+1)return p;
-    if(dx&&/(auto|scroll)/.test(c.overflowX)&&p.scrollWidth>p.clientWidth+1)return p;}
+    if(dy&&/(auto|scroll)/.test(c.overflowY)&&p.scrollHeight>p.clientHeight+1&&
+      (/contain|none/.test(c.overscrollBehaviorY)||(dy<0?p.scrollTop+p.clientHeight<p.scrollHeight-1:p.scrollTop>0)))return p;
+    if(dx&&/(auto|scroll)/.test(c.overflowX)&&p.scrollWidth>p.clientWidth+1&&
+      (/contain|none/.test(c.overscrollBehaviorX)||(dx<0?p.scrollLeft+p.clientWidth<p.scrollWidth-1:p.scrollLeft>0)))return p;}
   return document.scrollingElement;}
 // pts = [[x,y,ms prima di questo punto],...]; il primo e' il tocco. Risponde (fatto) quando il dito si e' alzato.
 window.__dito=function(pts,fatto){

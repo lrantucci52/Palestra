@@ -157,6 +157,35 @@ document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribut
 // il doppio tocco lo ferma gia' il CSS (touch-action: manipulation), questo e' per Safari che a volte lo ignora
 ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});
 document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
+// Sfondo fermo (v52): su iPhone il dito su un foglio, un pannello, un avviso o una barra fissa senza niente da scorrere
+// faceva scorrere la pagina dietro (Impostazioni aperte sull'elenco delle categorie). Al primo movimento (dopo iOS non
+// lo restituisce): se tra il dito e lo strato in primo piano nessuna parte scorre in quella direzione, il movimento si
+// ferma. Le parti che scorrono hanno overscroll-behavior: arrivate in fondo non passano il gesto alla pagina.
+// (overflow:hidden sul body non basta: nell'app installata dalla Home iOS lo ignora, WebKit bug 259568)
+var SOPRA='.mo.open,.tp.open,.bv,.fs-ov,#pg-session.on,.bot-nav,.sess-mini,.undo,.notif,.rec-banner,.home-fine';
+(function(){
+  var x0=0,y0=0,ferma=null;
+  var scorre=function(el,su,vert){
+    for(var p=el;p&&p.nodeType===1;p=p===su?null:p.parentElement){
+      var c=getComputedStyle(p);
+      if(vert?/(auto|scroll)/.test(c.overflowY)&&p.scrollHeight>p.clientHeight+1:/(auto|scroll)/.test(c.overflowX)&&p.scrollWidth>p.clientWidth+1)return true;
+    }
+    return false;
+  };
+  document.addEventListener('touchstart',function(e){
+    ferma=null;if(e.touches.length===1){x0=e.touches[0].clientX;y0=e.touches[0].clientY;}
+  },{passive:true,capture:true});
+  document.addEventListener('touchmove',function(e){
+    if(e.touches.length!==1)return;
+    if(ferma===null){
+      var t=e.touches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(!dx&&!dy)return;
+      var el=e.target&&e.target.nodeType===1?e.target:e.target&&e.target.parentElement,su=el&&el.closest(SOPRA);
+      // nel campo in cui si sta scrivendo il dito sposta il cursore o seleziona: si lascia fare all'iPhone
+      ferma=!!su&&!(el===document.activeElement&&_isTyping(el))&&!scorre(el,su,Math.abs(dy)>=Math.abs(dx));
+    }
+    if(ferma&&e.cancelable)e.preventDefault();
+  },{passive:false});
+})();
 // ── Keyboard shortcuts ──
 document.addEventListener('keydown',function(e){
   // Righe e voci "a pulsante": Invio/Spazio come un tocco
