@@ -215,12 +215,13 @@ function renderVolume(){
     var fmt=v=>v>=1000?fmtKg((v/1000).toFixed(1))+'<span class="stat-u"> t</span>':v+'<span class="stat-u"> kg</span>';
     var weekStart=new Date();weekStart.setDate(weekStart.getDate()-weekStart.getDay()+(weekStart.getDay()===0?-6:1));weekStart.setHours(0,0,0,0);
     var weekStartStr=ymd(weekStart);
-    // calcolato sui singoli allenamenti: vale in ogni vista (allenamento/settimana/mese)
+    // calcolato sui singoli allenamenti: vale in ogni vista (allenamento/settimana/mese); il confronto con la settimana prima
+    // solo da quando questa ne ha uno (a inizio settimana sarebbe sempre "−100%")
     var weekVol=rawData.filter(d=>d.x>=weekStartStr).reduce((a,d)=>a+d.y,0);
     var prevWeekStart=new Date(weekStart);prevWeekStart.setDate(prevWeekStart.getDate()-7);
     var prevWeekStartStr=ymd(prevWeekStart);
     var prevWeekVol=rawData.filter(d=>d.x>=prevWeekStartStr&&d.x<weekStartStr).reduce((a,d)=>a+d.y,0);
-    var wDiff=prevWeekVol>0?Math.round((weekVol-prevWeekVol)/prevWeekVol*100):null;
+    var wDiff=prevWeekVol>0&&weekVol>0?Math.round((weekVol-prevWeekVol)/prevWeekVol*100):null;
     var wDiffHtml=wDiff!==null?'<span class="trend '+(wDiff>=0?'up':'dn')+'" style="font-size:13px">'+(wDiff>=0?'+':'\u2212')+Math.abs(wDiff)+'% sulla precedente</span>':'';
     var vs=document.getElementById('vol-stats');
     if(vs)vs.innerHTML='<div class="stats"><div class="stat"><div class="stat-v">'+fmt(weekVol)+'</div><div class="stat-l">Questa settimana</div></div>'+

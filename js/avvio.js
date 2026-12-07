@@ -153,6 +153,10 @@ try{_initAutoSpunta();}catch(e){console.error('spunta automatica:',e);}
 try{_initPiuMeno();}catch(e){console.error('pulsanti + e -:',e);}
 // campi dei pesi (data-dec): solo cifre e una virgola, prima dei loro oninput (fase di cattura)
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-dec'))_numIn(t);},true);
+// niente zoom (iPhone): pizzico con due dita (gesture* di Safari) e doppio tocco veloce fermati in tutta l'app;
+// il doppio tocco lo ferma gia' il CSS (touch-action: manipulation), questo e' per Safari che a volte lo ignora
+['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});
+document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
 // ── Keyboard shortcuts ──
 document.addEventListener('keydown',function(e){
   // Righe e voci "a pulsante": Invio/Spazio come un tocco

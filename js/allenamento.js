@@ -143,8 +143,9 @@ function startSession(gId,_nuovo){
     if(S.settings.esChiudibili!==false&&esercizi.length){esercizi.forEach(function(x){x.chiuso=true;});_apriGruppo(0);}
     var _sn=document.getElementById('session-note');if(_sn)_sn.value='';
     closeMo();
-    document.getElementById('pg-session').classList.add('on');
+    var _pgs=document.getElementById('pg-session');_pgs.classList.add('on');
     renderSessionPage();
+    if(!_movRidotto())_sessScorri(_pgs,'translateY(100%)','',380,null);   // sale dal basso, come riaprendolo dalla capsula
     _stopSessionTicker();
     _sessStartTime=Date.now();
     _startSessionTicker();
@@ -1341,8 +1342,9 @@ function _checkRecovery(){
       _sessStartTime=!vecchio&&rec.sessStartTime?rec.sessStartTime:(Date.now()-((+rec.sessSec||0)*1000));
       _sessSec=Math.max(0,Math.floor((Date.now()-_sessStartTime)/1000));
       var _sn=document.getElementById('session-note');if(_sn)_sn.value=_sess.note||'';
-      document.getElementById('pg-session').classList.add('on');
+      var _pgs=document.getElementById('pg-session');_pgs.classList.add('on');
       renderSessionPage();
+      if(!_movRidotto())_sessScorri(_pgs,'translateY(100%)','',380,null);
       _startSessionTicker();
       _riprendiRecupero(rec.rest);
       startAutoSave();

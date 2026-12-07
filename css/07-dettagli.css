@@ -6,7 +6,7 @@
 .icon-btn:disabled{opacity:.3;}
 .search{position:relative;margin-bottom:10px;}
 .search svg.i{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--mu);pointer-events:none;}
-.search .fi{padding-left:36px;min-height:38px;font-size:17px;background:var(--fill2);}
+.search .fi{padding-left:36px;font-size:17px;background:var(--fill2);}
 .search .fi::-webkit-search-cancel-button{-webkit-appearance:none;}
 .st-filter{margin-bottom:6px;}
 .chart-card{position:relative;height:230px;padding:14px 10px 8px;}
@@ -82,8 +82,9 @@
 .p-tab{flex:1 1 auto;}
 /* Etichette sotto i numeri: se vanno a capo, righe di lunghezza simile ("Settimana / di fila") */
 .stat-l{text-wrap:balance;}
-/* Riepilogo di fine allenamento (4 caselle): il volume ha piu' spazio e non esce dal bordo */
-.sum-stats .stat:first-child:nth-last-child(4)~.stat:last-child{flex:1.4;}
+/* Riepilogo di fine allenamento (4 caselle): ogni casella larga quanto il suo contenuto, poi lo spazio in piu' diviso
+   in parti uguali: il volume non esce dal bordo e "Esercizio" non va a capo con il trattino a 320 px */
+.sum-stats .stat:first-child:nth-last-child(4),.sum-stats .stat:first-child:nth-last-child(4)~.stat{flex:1 1 auto;}
 .sum-stats .stat:first-child:nth-last-child(4),.sum-stats .stat:first-child:nth-last-child(4)~.stat{padding:0 10px;}
 /* Allenamento: sotto il nome, ogni informazione resta intera ("Record 75 kg" non si spezza) */
 .ex-sub{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:2px;}
@@ -220,7 +221,7 @@
 .ci-gh.aperto .ci-gh-c{transform:none;}
 .ci-giro{padding:0 0 6px;}
 .ci-es{border-radius:12px;padding:2px 0 0;}
-.ci-es.ora{background:var(--or-soft);margin:0 -8px 6px;padding:2px 8px 0;}
+.ci-es.ora{margin:0 -8px 6px;padding:2px 8px 0;}
 .ci-es-t{display:flex;align-items:baseline;gap:8px;margin:6px 2px 6px;min-width:0;}
 .ci-es-n{font-size:15px;font-weight:600;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ci-es-p{flex-shrink:0;font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums;}

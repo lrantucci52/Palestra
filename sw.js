@@ -1,7 +1,7 @@
 // GymBoard service worker: rende l'app disponibile anche senza connessione.
 // AGGIORNAMENTI: quando cambi un file in css/ o js/, aumenta lo stesso numero sia qui (V) sia
 // nei ?v= di Palestra.html. Cosi' il telefono scarica tutti i file nuovi insieme e non mescola versioni.
-var V = '50';
+var V = '51';
 var VERSION = 'gymboard-v' + V;
 var CSS_FILES = ['01-tema', '02-layout', '03-allenamento', '04-pagine', '05-timer', '06-fogli', '07-dettagli'];
 var JS_FILES = ['utils', 'dati', 'home', 'scheda', 'storico', 'progressi', 'allenamento', 'circuiti', 'recupero', 'impostazioni', 'account', 'avvio'];
@@ -56,15 +56,14 @@ self.addEventListener('activate', function (e) {
 
 // Prima la cache (apertura immediata, anche offline). La pagina (Palestra.html) cambia SOLO con un aggiornamento
 // completo (install qui sopra): mai in background, altrimenti una pagina nuova citerebbe file nuovi non ancora in cache.
-// Gli altri file (icone, font...) si rinfrescano in background.
+// Gli altri file (icone, Chart.js...) si rinfrescano in background.
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   var sameOrigin = url.origin === self.location.origin;
   var isChart = url.href.indexOf('cdn.jsdelivr.net/npm/chart.js') >= 0;
-  var isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-  if (!sameOrigin && !isChart && !isFont) return; // es. ntfy.sh: mai in cache
+  if (!sameOrigin && !isChart) return; // es. ntfy.sh: mai in cache
   var key = (req.mode === 'navigate') ? './Palestra.html' : req;
   e.respondWith(caches.open(VERSION).then(function (cache) {
     return cache.match(key, { ignoreSearch: req.mode === 'navigate' }).then(function (cached) {

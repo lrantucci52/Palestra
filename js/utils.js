@@ -24,10 +24,6 @@ function confirmDel(title,msg,cb,btnLabel){
   openMo('mo-confirm');
 }
 // ══════════════════════════════════════════
-// UTILS
-// ══════════════════════════════════════════
-
-// ══════════════════════════════════════════
 // ICONE (tratti semplici, stile SF Symbols) + ESCAPE TESTO
 // ══════════════════════════════════════════
 var _IC={
