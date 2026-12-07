@@ -46,6 +46,7 @@ document.addEventListener('click',function(e){
     else if(a==='add-es'){aggiungiEs(btn.dataset.gid||'');}
     else if(a==='add-scheda'){aggiungiScheda();}
     else if(a==='toggle-cardio'){toggleCardio(+btn.dataset.ei);}
+    else if(a==='ult-copia'){_ultCopia(+btn.dataset.ei,+btn.dataset.li);}
     else if(a==='ci-giro'){ciGiro(id);}
     else if(a==='ci-tempo'){ciTempo(+btn.dataset.ei,+btn.dataset.si);}
     else if(a==='ci-add-giro'){ciAggiungiGiro(+btn.dataset.ei);}
@@ -149,13 +150,16 @@ try{_pushRefresh();}catch(e){console.error('push init:',e);}
 try{bvMostra();}catch(e){console.error('benvenuto:',e);}
 try{nvMostra();}catch(e){console.error('novita:',e);}
 try{_initAutoSpunta();}catch(e){console.error('spunta automatica:',e);}
+try{_initPiuMeno();}catch(e){console.error('pulsanti + e -:',e);}
+// campi dei pesi (data-dec): solo cifre e una virgola, prima dei loro oninput (fase di cattura)
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-dec'))_numIn(t);},true);
 // ── Keyboard shortcuts ──
 document.addEventListener('keydown',function(e){
   // Righe e voci "a pulsante": Invio/Spazio come un tocco
   if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&/^(button|radio)$/.test(e.target.getAttribute('role')||'')){e.preventDefault();e.target.click();return;}
-  // Tab con un foglio aperto: si resta nel foglio (non si finisce sui comandi della pagina o di un altro foglio sotto)
+  // Tab con un foglio aperto (anche rotelle e pannello + e −): si resta nel foglio (non si finisce sui comandi della pagina o di un altro foglio sotto)
   if(e.key==='Tab'){
-    var _top=document.querySelector('.mo.mo-su.open')||[].slice.call(document.querySelectorAll('.mo.open')).pop();
+    var _top=document.querySelector('.tp.open')||document.querySelector('.mo.mo-su.open')||[].slice.call(document.querySelectorAll('.mo.open')).pop();
     if(_top){
       var _f=[].slice.call(_top.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')).filter(function(x){return !x.disabled&&x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden';});
       if(_f.length){
@@ -234,7 +238,8 @@ window.addEventListener('storage',function(e){
   // l'altra finestra ha cancellato tutti i dati (Impostazioni › Backup): si riparte da capo anche qui,
   // altrimenti il prossimo salvataggio di questa finestra rimetterebbe i dati vecchi
   if(e.newValue==null){if(!_azzerato){_sess=null;_azzerato=true;location.reload();}return;}
-  try{load();renderAll();}catch(x){}
+  // _dataVer: chi aveva letto i dati prima (sincronizzazione in corso, Impostazioni aperte) sa che sono cambiati
+  try{load();_dataVer++;renderAll();}catch(x){}
 });
 document.addEventListener('focusin',function(e){if(_isTyping(e.target))document.body.classList.add('kb-on');});
 document.addEventListener('focusout',_kbCheck);

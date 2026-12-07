@@ -10,7 +10,7 @@ KO=()
 esito(){ # $1 = nome, $2 = riga stampata, $3 = espressione che deve esserci per dire "superata"
   if echo "$2" | grep -qE "FAIL|INTERROTTO" || ! echo "$2" | grep -qE "$3"; then KO+=("$1"); fi; }
 echo "== codice (ESLint) e pagina (html-validate)"; ./lint.sh || { echo "   ATTENZIONE: controllo del codice non superato"; KO+=("lint"); }
-for t in t_zero t_aggiunte t_spieg t_ultima t_pull t_recupero t_eschiudi t_unoalla t_righe t_final t_giorni t_peso t_home t_widget t_apertura t_backup t_bkcifrato t_circuito t_fogli t_corpo t_superset t_dati t_primo t_benvenuto t_azzera t_report t_spunta t_audit t_foto t_storico t_xss t_nav t_mini t_audio t_swipe t_sri t_indietro t_revisione t_esterno t_modifica; do
+for t in t_zero t_aggiunte t_spieg t_ultima t_pull t_recupero t_eschiudi t_unoalla t_righe t_final t_giorni t_peso t_home t_widget t_apertura t_backup t_bkcifrato t_circuito t_fogli t_corpo t_superset t_dati t_primo t_benvenuto t_azzera t_report t_spunta t_audit t_foto t_storico t_xss t_nav t_mini t_audio t_swipe t_sri t_indietro t_revisione t_esterno t_modifica t_rapide t_controllo49; do
   printf "%-14s " $t; r=$(timeout 500 node $t.js 2>&1 | grep -E "RISULTATO|INTERROTTO|FAIL" | tr '\n' ' '); echo "$r"; esito $t "$r" "RISULTATO.* 0 falliti"
 done
 for t in t_worker t_sync t_novita t_push; do

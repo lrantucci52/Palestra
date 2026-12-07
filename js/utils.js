@@ -208,6 +208,14 @@ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'
 // Testo dentro un onclick="f('...')": protetto prima come stringa JavaScript, poi come attributo HTML
 // (apostrofi, virgolette, barre, a capo e < > non possono uscire dalla stringa)
 function jsArg(v){return esc(String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n\u2028\u2029]/g,' '));}
+// Numeri con la virgola (pesi): campi di testo con la tastiera decimale, non type="number". In Chromium (Android, computer)
+// un campo numerico perde la virgola a seconda della lingua del sistema: "80,5" diventava 805. Si accettano virgola e
+// punto; nel campo solo cifre e un separatore, al massimo due decimali (data-dec: lo fa da sola avvio.js a ogni tasto).
+function _numIn(el){var v=String(el.value).replace(/[^\d.,]/g,''),i=v.search(/[.,]/);if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/[.,]/g,'').slice(0,2);v=v.slice(0,8);if(v!==el.value)el.value=v;return v;}
+// testo -> numero (NaN se vuoto o non valido)
+function _numVal(v){var t=String(v==null?'':v).trim().replace(',','.');return /^\d*\.?\d+$|^\d+\.$/.test(t)?parseFloat(t):NaN;}
+// numero -> testo del campo, con la virgola (62.5 -> "62,5"; vuoto resta vuoto)
+function _kgIn(v){return v===''||v==null?'':String(v).replace('.',',');}
 function fmtKg(v){var n=+v;if(!isFinite(n))return '';return (Math.round(n*10)/10).toString().replace('.',',');}
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 // ── Submit lock globale (anti-double-submit) ──

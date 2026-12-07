@@ -240,6 +240,36 @@
 .tp.open .tp-bg{opacity:1;}
 .tp.open .tp-sh{transform:none;}
 @media (min-width:700px){.tp{align-items:center;}.tp-sh{border-radius:16px;max-width:420px;}}
+/* Pannello + e − di una serie (Impostazioni › Allenamento › Pulsanti + e −): stesso foglio delle rotelle */
+.pm-sub{text-align:center;font-size:13px;color:var(--mu);margin:12px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pm-row{display:flex;align-items:center;gap:12px;padding:14px 4px;}
+.pm-row+.pm-row{border-top:.5px solid var(--sep);}
+.pm-l{flex:1;min-width:0;font-size:17px;color:var(--tx);}
+.pm-l small{display:block;font-size:13px;color:var(--mu);margin-top:2px;}
+.pm-b{flex-shrink:0;width:48px;height:48px;border-radius:50%;border:none;background:var(--fill2);color:var(--or);font-size:28px;font-weight:500;
+  line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.pm-b:active{opacity:.5;}
+.pm-b:disabled{opacity:.35;cursor:default;}
+.pm-b:focus-visible,.pm-n:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+.pm-v{position:relative;flex-shrink:0;width:118px;height:48px;}
+.pm-n{width:100%;height:100%;border:none;background:none;padding:0;cursor:pointer;color:var(--tx);font-family:var(--font-num);font-size:34px;font-weight:600;
+  font-variant-numeric:tabular-nums;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
+.pm-n i{font-style:normal;font-size:17px;font-weight:500;color:var(--mu);margin-left:2px;}
+.pm-in{display:none;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:none;border-radius:10px;background:var(--fill2);
+  color:var(--or);text-align:center;font-family:var(--font-num);font-size:30px;font-weight:600;-webkit-appearance:none;appearance:none;}
+.pm-in::placeholder{color:var(--or);opacity:.45;}
+.pm-in:focus{outline:none;box-shadow:0 0 0 2px var(--or);}
+.pm-v.edit .pm-in{display:block;}
+.pm-v.edit .pm-n{visibility:hidden;}
+.pm .tp-hint{margin-top:8px;}
+#set-passo-row .cell-fw{flex:0 0 76px;}
+.pm-mezzo{display:block;margin-top:6px;min-width:44px;height:30px;padding:0 12px;border:none;border-radius:15px;background:var(--fill2);color:var(--or);
+  font-family:var(--font-num);font-size:17px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.pm-mezzo[hidden]{display:none;}
+.pm-mezzo[aria-pressed=true]{background:var(--or-fill);color:var(--or-tx);}
+.pm-mezzo:active{opacity:.6;}
+.pm-mezzo:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+@media (max-width:340px){.pm-row{gap:8px;}.pm-v{width:84px;}.pm-n{font-size:30px;}.pm-in{font-size:26px;}.pm-b{width:44px;height:44px;}}
 .tp-body{position:relative;display:flex;justify-content:center;gap:8px;height:238px;margin-top:8px;
   -webkit-mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);}
 .tp-band{position:absolute;left:0;right:0;top:50%;height:34px;transform:translateY(-50%);background:var(--fill2);border-radius:9px;pointer-events:none;}

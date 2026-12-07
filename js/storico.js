@@ -144,7 +144,7 @@ function openStoricoDetail(sessId){
 function _sdInput(ei,t,i,di,campo,val,lbl,kg){
   var d=' data-ei="'+ei+'" data-t="'+t+'" data-i="'+i+'"'+(di!=null?' data-di="'+di+'"':'')+' data-c="'+campo+'"';
   // zero = campo vuoto con "0" in grigio (salvando, un campo vuoto vale 0)
-  return kg?'<input class="det-in" type="number" inputmode="decimal" step="0.5" min="0" autocomplete="off" placeholder="0"'+d+' value="'+esc(+val>0?String(+val):'')+'" aria-label="'+esc(lbl)+'">':
+  return kg?'<input class="det-in" type="text" data-dec inputmode="decimal" autocomplete="off" placeholder="0"'+d+' value="'+esc(+val>0?_kgIn(+val):'')+'" aria-label="'+esc(lbl)+'">':
     '<input class="det-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"'+d+' value="'+esc(val==null||String(val)==='0'?'':String(val))+'" oninput="_digits(this)" aria-label="'+esc(lbl)+'">';
 }
 function sdModifica(){
@@ -181,6 +181,9 @@ function sdModifica(){
   document.getElementById('storico-detail-content').innerHTML=h;
   document.getElementById('storico-detail-title').textContent='Modifica';
   _sdTestata(true);
+  // valore di partenza di ogni campo: salvando si scrivono solo i campi cambiati qui (una correzione fatta nel frattempo
+  // in un'altra finestra o arrivata con la sincronizzazione, in un campo non toccato, resta)
+  document.querySelectorAll('#storico-detail-content .det-in, #sd-nota').forEach(function(x){x.dataset.v0=x.value;});
   var mb=document.querySelector('#mo-storico-detail .mb2');if(mb)mb.scrollTop=0;
   _moSegna('mo-storico-detail');
 }
@@ -198,8 +201,10 @@ function sdSalva(){
   var sess=S.sessioni.find(function(s){return s.id===_sdId;});
   if(!sess){closeMo();renderAll();return ping('Questo allenamento non c\u2019\u00e8 pi\u00f9','err');}
   if(!_moModificato('mo-storico-detail'))return openStoricoDetail(_sdId);   // niente di cambiato
-  var ids={};
+  var ids={},prima=JSON.parse(JSON.stringify(sess)),prPrima=JSON.parse(JSON.stringify(S.pr||{}));
+  var cambiato=function(x){return !!x&&x.value!==x.dataset.v0;};
   document.querySelectorAll('#storico-detail-content .det-in[data-ei]').forEach(function(inp){
+    if(!cambiato(inp))return;
     var e=sess.esercizi[+inp.dataset.ei];if(!e)return;
     var x=inp.dataset.t==='w'?(e.warmupSerie||[])[+inp.dataset.i]:(e.serie||[])[+inp.dataset.i];
     if(x&&inp.dataset.di!=null)x=(x.drops||[])[+inp.dataset.di];
@@ -211,12 +216,32 @@ function sdSalva(){
     else if(c==='sec')x.sec=String(v).trim()===''?'0':String(v).trim();
     if(e.esercizioId)ids[e.esercizioId]=1;
   });
-  var du=document.getElementById('sd-dur');if(du)sess.durata=parseInt(du.value,10)||0;
-  var no=document.getElementById('sd-nota');if(no)sess.note=no.value.trim();
+  var du=document.getElementById('sd-dur');if(cambiato(du))sess.durata=parseInt(du.value,10)||0;
+  var no=document.getElementById('sd-nota');if(cambiato(no))sess.note=no.value.trim();
   _prRicalcola(ids);
   // memoria piena: i dati tornano quelli salvati, il foglio resta in modifica con i numeri scritti (si puo' riprovare)
   if(!salvaSicuro())return;
-  renderAll();openStoricoDetail(_sdId);ping('Allenamento aggiornato');
+  var id=_sdId,dopo=JSON.stringify(sess);
+  renderAll();openStoricoDetail(id);
+  // "Annulla" per qualche secondo; se la correzione ha cambiato un record, lo si dice (es. un refuso: 800 -> 80)
+  var rec=Object.keys(ids).filter(function(k){return (prPrima[k]&&+prPrima[k].peso||0)!==(S.pr&&S.pr[k]&&+S.pr[k].peso||0);});
+  var msg='Allenamento aggiornato';
+  if(rec.length===1){
+    var k0=rec[0],ex=prima.esercizi.find(function(e){return e&&e.esercizioId===k0;}),da=prPrima[k0]&&+prPrima[k0].peso||0,a=S.pr&&S.pr[k0]&&+S.pr[k0].peso||0;
+    msg='Record'+(ex&&ex.nome?' di '+ex.nome:'')+(da&&a?': da '+fmtKg(da)+' a '+fmtKg(a)+' kg':a?': '+fmtKg(a)+' kg':': nessuno');
+  }else if(rec.length>1)msg='Allenamento aggiornato, '+rec.length+' record cambiati';
+  showUndo(msg,function(){
+    // si torna indietro solo se l'allenamento e' ancora come dopo la correzione (non cambiato altrove nel frattempo)
+    var i=S.sessioni.findIndex(function(x){return x.id===id;});
+    if(i<0||JSON.stringify(S.sessioni[i])!==dopo){ping('L\u2019allenamento \u00e8 cambiato nel frattempo: correzione non annullata','err');return false;}
+    S.sessioni[i]=prima;
+    if(!S.pr)S.pr={};
+    Object.keys(ids).forEach(function(k){if(prPrima[k])S.pr[k]=prPrima[k];else delete S.pr[k];});
+    if(!salvaSicuro())return false;   // memoria piena: resta la correzione (salvaSicuro rimette i dati salvati)
+    renderAll();
+    var mo=document.getElementById('mo-storico-detail');
+    if(mo&&mo.classList.contains('open')&&_sdId===id&&!mo.classList.contains('sd-mod'))openStoricoDetail(id);
+  });
 }
 function delSessione(id){
   var _sessIdx=S.sessioni.findIndex(function(s){return s.id===id;});

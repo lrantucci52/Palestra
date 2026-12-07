@@ -30,8 +30,8 @@ const DATA={settings:{restTimer:90},programmaAttivoId:'p1',
  await E(()=>startSession('gA'));await W(300);
  const card=i=>E(i=>{const c=document.querySelectorAll('.ex-card')[i];return {ult:[...c.querySelectorAll('.ultima-c')].map(x=>x.textContent).join(' | '),
    inc:(c.querySelector('.can-inc b, .ci-pill')||{}).textContent||'',rec:(c.querySelector('.ex-sub').textContent.match(/Record [\d,]+ kg/)||[''])[0],
-   ph:[...c.querySelectorAll('.set-row-swipe input[type=number]')].map(x=>x.placeholder).join(','),
-   rep:(()=>{const r=c.querySelector('.set-row-swipe input[type=text]');return r.getAttribute('inputmode')+'/'+r.getAttribute('pattern');})()};},i);
+   ph:[...c.querySelectorAll('.set-row-swipe input[data-kg]')].map(x=>x.placeholder).join(','),
+   rep:(()=>{const r=c.querySelector('.set-row-swipe input:not([data-kg])');return r.getAttribute('inputmode')+'/'+r.getAttribute('pattern');})()};},i);
  // programma esistente: come prima
  let c=await card(0);
  ok(c.ult==='80 × 8 | 80 × 8 | 80 × 7','programma esistente: "Ultima volta" come prima ('+c.ult+')');
@@ -61,8 +61,8 @@ const DATA={settings:{restTimer:90},programmaAttivoId:'p1',
  const sym=await E(()=>[...document.querySelectorAll('#sess-es-0 .set-n')].slice(0,2).map(x=>(x.querySelector('.up,.dn,.eq')||{}).textContent||''));
  ok(sym[0]==='▲'&&sym[1]==='=','nella scheda: 80×9 contro 80×8 = ▲, 80×8 contro 80×8 = "=" ('+sym.join(' ')+')');
  // ripetizioni solo numeri
- await pg.fill('#set-row-0-2 input[type=text]','8a');await pg.type('#set-row-0-2 input[type=text]','x');
- ok(await E(()=>document.querySelector('#set-row-0-2 input[type=text]').value==='8'&&_sess.esercizi[0].serie[2].rep==='8'),'ripetizioni: le lettere vengono tolte (resta "8")');
+ await pg.fill('#set-row-0-2 input:not([data-kg])','8a');await pg.type('#set-row-0-2 input:not([data-kg])','x');
+ ok(await E(()=>document.querySelector('#set-row-0-2 input:not([data-kg])').value==='8'&&_sess.esercizi[0].serie[2].rep==='8'),'ripetizioni: le lettere vengono tolte (resta "8")');
  await E(()=>{_sess=null;document.getElementById('pg-session').classList.remove('on');clearAutoSave();restSkip();});
  // nuovo programma: la scelta sta nel foglio (niente piu' domanda), di base "Solo da questo programma"
  await E(()=>{openEditProgramma('');});await W(400);

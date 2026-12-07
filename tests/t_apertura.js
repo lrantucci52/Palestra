@@ -89,7 +89,7 @@ ok(await E(()=>!!document.querySelector('.kg-sug')&&document.querySelector('.kg-
 ok(await E(()=>{const p=document.querySelector('.kg-sug').getBoundingClientRect(),i=document.querySelector('#set-row-0-2 input[data-kg]').getBoundingClientRect(),h=document.querySelector('#pg-session .s-top').getBoundingClientRect().bottom;return (p.bottom<=i.top||p.top>=i.bottom)&&p.top>=h&&p.left>=0&&p.right<=innerWidth;}),T+'la pillola sta sopra il campo (o sotto, se in alto c\'e\' la barra del recupero), dentro lo schermo');
 await pg.tap('.kg-sug');await W(200);
 const dopo=await E(()=>({v:document.activeElement===document.querySelector('#set-row-0-2 input[data-kg]'),val:document.querySelector('#set-row-0-2 input[data-kg]').value,s:_sess.esercizi[0].serie[2],altri:_sess.esercizi[0].serie.filter((x,i)=>i!==2).map(x=>x.peso).join(','),timer:_restRunning,ann:(document.querySelector('.kg-sug')||{}).textContent}));
-ok(dopo.val==='57.5'&&dopo.s.peso===57.5&&dopo.s.rep===''&&!dopo.s.completata&&dopo.altri===',,'&&!dopo.timer&&dopo.v,T+'tocco: scritto 57,5 solo in quella serie; ripetizioni vuote, serie non segnata, nessun timer, tastiera ancora sul campo');
+ok(dopo.val==='57,5'&&dopo.s.peso===57.5&&dopo.s.rep===''&&!dopo.s.completata&&dopo.altri===',,'&&!dopo.timer&&dopo.v,T+'tocco: scritto 57,5 solo in quella serie; ripetizioni vuote, serie non segnata, nessun timer, tastiera ancora sul campo');
 ok(dopo.ann==='Annulla',T+'la pillola diventa "Annulla"');
 await pg.tap('.kg-sug');await W(200);
 ok(await E(()=>document.querySelector('#set-row-0-2 input[data-kg]').value===''&&_sess.esercizi[0].serie[2].peso===''&&document.querySelector('.kg-sug').textContent==='Ultima volta57,5 kg'),T+'Annulla: il campo torna vuoto e la pillola torna a proporre il peso');

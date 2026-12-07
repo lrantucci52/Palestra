@@ -9,7 +9,7 @@ function _dataPesoOk(d){return /^\d{4}-\d{2}-\d{2}$/.test(String(d||''))&&d<=tod
 // quick: dalla Home (sempre oggi); altrimenti dalla pagina Peso, con il giorno scelto
 function addPeso(quick){
   var inp=document.getElementById(quick?'peso-quick':'peso-inp');
-  var v=parseFloat(String((inp&&inp.value)||'').replace(',','.'));
+  var v=_numVal((inp&&inp.value)||'');
   if(!v||v<20||v>300)return ping('Peso non valido (20-300 kg)','err');
   // si puo' registrare anche una pesata passata (dimenticata o dati vecchi); stesso giorno = si aggiorna
   var dEl=quick?null:document.getElementById('peso-data');var data=(dEl&&dEl.value)||today();
@@ -133,7 +133,7 @@ function renderPesoPage(){
     if(note.length)h+='<div class="list-f">Puoi aggiungere '+note.join(' e ')+' in <button class="link-tx" type="button" data-a="open-settings-profilo">Impostazioni › Profilo</button>.</div>';
   }
   h+='<div class="list-h">Nuova pesata</div><div class="card">'+
-    '<div class="peso-in"><input id="peso-inp" type="number" class="fi num" placeholder="'+(latest?fmtKg(latest.kg):'Peso')+'" step="0.1" min="20" max="300" inputmode="decimal" aria-label="Peso in kg" onkeydown="if(event.key===\'Enter\')addPeso()"/>'+
+    '<div class="peso-in"><input id="peso-inp" type="text" data-dec class="fi num" placeholder="'+(latest?fmtKg(latest.kg):'Peso')+'" inputmode="decimal" autocomplete="off" aria-label="Peso in kg" onkeydown="if(event.key===\'Enter\')addPeso()"/>'+
     '<button class="btn bp" type="button" onclick="addPeso()">Salva</button></div>'+
     '<div class="peso-row"><label for="peso-data">Giorno</label><input id="peso-data" type="date" class="fi" value="'+today()+'" max="'+today()+'"/></div></div>'+
     '<div class="list-f">Puoi scegliere anche un giorno passato. Una nuova pesata nello stesso giorno sostituisce quella vecchia.</div>';
@@ -283,7 +283,7 @@ function _wPeso(){
     corpo='<div class="wg-b wg-pb"><div class="wg-pv"><div class="wg-num">'+fmtKg(latest.kg)+'<span class="wg-u">kg</span></div>'+
       righe.map(function(r){return '<div class="wg-s">'+r+'</div>';}).join('')+'</div>'+_sparkline(t.serie.length>=2?t.serie:sorted.slice(-2),goal)+'</div>';
   } else corpo='<div class="wg-b"><div class="wg-big">Nessuna pesata</div><div class="wg-s">Registra il peso per vederne l’andamento.</div></div>';
-  corpo+='<div class="hp-add"><input id="peso-quick" type="number" class="fi num" placeholder="Peso di oggi" step="0.1" min="20" max="300" inputmode="decimal" aria-label="Peso di oggi in kg" onkeydown="if(event.key===\'Enter\')addPeso(1)"/>'+
+  corpo+='<div class="hp-add"><input id="peso-quick" type="text" data-dec class="fi num" placeholder="Peso di oggi" inputmode="decimal" autocomplete="off" aria-label="Peso di oggi in kg" onkeydown="if(event.key===\'Enter\')addPeso(1)"/>'+
     '<button class="btn bgy" type="button" onclick="addPeso(1)">Registra</button></div>';
   return _wGuscio('peso',corpo,latest?(latest.data===today()?'oggi':relDate(latest.data)):'','peso');
 }
@@ -609,7 +609,7 @@ function calcolaBMI(){
   var pesoEl=document.getElementById('bmi-peso');
   var altEl=document.getElementById('bmi-altezza');
   if(!pesoEl||!altEl)return;
-  var peso=parseFloat(pesoEl.value);
+  var peso=_numVal(pesoEl.value);
   var alt=parseFloat(altEl.value);
   if(!peso||!alt||alt<100||peso<20){ping('Inserisci peso e altezza validi','err');return;}
   var h=alt/100;
@@ -639,7 +639,7 @@ function openBMICalc(){
   openMo('mo-bmi');
 }
 function calcola1RM(){
-  var peso=parseFloat((document.getElementById('rm-calc-peso')||{}).value||'');
+  var peso=_numVal((document.getElementById('rm-calc-peso')||{}).value||'');
   var reps=parseInt((document.getElementById('rm-calc-reps')||{}).value||'');
   var nome=((document.getElementById('rm-calc-nome')||{}).value||'').trim();
   if(!peso||peso<=0)return ping('Inserisci un peso valido','err');

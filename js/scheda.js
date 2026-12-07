@@ -20,7 +20,7 @@ function renderScheda(){
     let html='';
     // giorni chiusi (si vede solo il titolo): ricordati tra un'apertura e l'altra
     var chiusi=(S.settings&&S.settings.giorniChiusi)||{};
-    // Impostazioni › Allenamento: pulsante per iniziare ogni giorno e giorni fatti questa settimana (attivi di base)
+    // Impostazioni › Scheda e settimana: pulsante per iniziare ogni giorno e giorni fatti questa settimana (attivi di base)
     var inizia=S.settings.schedaInizia!==false,segna=S.settings.schedaFatti!==false,fatto={};
     if(segna){var sow=ymd(_lunedi());S.sessioni.forEach(function(s){if(s.data>=sow&&!(fatto[s.schedaId]>=s.data))fatto[s.schedaId]=s.data;});}
     sch.forEach(function(g){
@@ -402,7 +402,7 @@ function openEsercizio(gId,esId){
       });
     }
   }
-  var obEl=document.getElementById('es-obiettivo');if(obEl)obEl.value=(es&&es.obiettivo)||'';
+  var obEl=document.getElementById('es-obiettivo');if(obEl)obEl.value=_kgIn((es&&es.obiettivo)||'');
   var _clEl=document.getElementById('es-corpo');if(_clEl)_clEl.checked=!!(es&&es.corpoLibero);
   var noEl=document.getElementById('es-note');if(noEl)noEl.value=(es&&es.note)||'';
   var _ssSel=document.getElementById('es-superset');
@@ -522,7 +522,7 @@ function saveEsercizio(){
     var _fSerEl=document.getElementById('es-serie');var _fSerie=parseInt((_fSerEl&&_fSerEl.value)||4)||4;
     var _fRecEl=document.getElementById('es-recupero');var _fRec=+((_fRecEl&&_fRecEl.value)||0);
     var _fPresaEl=document.getElementById('es-presa');var _fPresa=(_fPresaEl&&_fPresaEl.value.trim())||'';
-    var _fObEl=document.getElementById('es-obiettivo');var _fOb=parseFloat((_fObEl&&_fObEl.value)||0)||0;
+    var _fObEl=document.getElementById('es-obiettivo');var _fOb=_numVal((_fObEl&&_fObEl.value)||'')||0;
     var _fCl=_esCorpo();
     var _fNoEl=document.getElementById('es-note');var _fNota=(_fNoEl&&_fNoEl.value.trim())||'';
     var _fRepModeEl=document.getElementById('es-rep-mode');var _fRepMode=(_fRepModeEl&&_fRepModeEl.value)||'uniform';
@@ -649,7 +649,7 @@ function saveEsercizio(){
     _togliFatteOk=false;
     var _sRecEl=document.getElementById('es-recupero');var _sRec=+((_sRecEl&&_sRecEl.value)||0);
     var _sPresaEl=document.getElementById('es-presa');var _sPresa=(_sPresaEl&&_sPresaEl.value.trim())||'';
-    var _sObEl=document.getElementById('es-obiettivo');var _sOb=parseFloat((_sObEl&&_sObEl.value)||0)||0;
+    var _sObEl=document.getElementById('es-obiettivo');var _sOb=_numVal((_sObEl&&_sObEl.value)||'')||0;
     var _sCl=_esCorpo();
     var _sNoEl=document.getElementById('es-note');var _sNota=(_sNoEl&&_sNoEl.value.trim())||'';
     var _sRepModeEl=document.getElementById('es-rep-mode');var _sRepMode=(_sRepModeEl&&_sRepModeEl.value)||'uniform';
@@ -788,7 +788,7 @@ function saveEsercizio(){
   var _ssGroup=_ssPartnerId?[id,_ssPartnerId].sort().join('_ss_'):'';
   const recVal=+(recEl2&&recEl2.value)||0;
   var _obEl=document.getElementById('es-obiettivo');
-  var _obVal=parseFloat(_obEl&&_obEl.value)||0;
+  var _obVal=_numVal(_obEl&&_obEl.value)||0;
   var _cpSave=document.getElementById('es-contr-peak');
   var _repModeEl2=document.getElementById('es-rep-mode');
   var _repModeVal=(_repModeEl2&&_repModeEl2.value)||'uniform';

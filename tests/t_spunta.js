@@ -42,10 +42,10 @@ ok(await fatta(0,0),'tastiera chiusa: la serie si segna da sola');
 ok(await E(()=>_sess.esercizi[0].serie[0].peso===80&&_sess.esercizi[0].serie[0].rep==='10'),'valori quelli scritti (80 x 10)');
 ok(await E(()=>!!document.querySelector('#set-row-0-0 .set-chk.on')),'spunta accesa nella pagina');
 // drop della serie fatta
-await scrivi('#drop-row-0-0-0 input[type=number]','60');await scrivi('#drop-row-0-0-0 input[type=text]','6');await chiudiTastiera();
+await scrivi('#drop-row-0-0-0 input[data-dec]','60');await scrivi('#drop-row-0-0-0 input:not([data-dec])','6');await chiudiTastiera();
 ok(await E(()=>!!_sess.esercizi[0].serie[0].drops[0].completata),'drop: si segna da solo');
 // riscaldamento
-await scrivi('#wu-row-0-0 input[type=number]','40');await scrivi('#wu-row-0-0 input[type=text]','12');await chiudiTastiera();
+await scrivi('#wu-row-0-0 input[data-dec]','40');await scrivi('#wu-row-0-0 input:not([data-dec])','12');await chiudiTastiera();
 ok(await E(()=>!!_sess.esercizi[0].warmupSerie[0].completata),'riscaldamento: si segna da solo');
 // "10" scritto un carattere alla volta: nessuna spunta a "1"
 await scrivi(kg(0,1),'80');await pg.click(rip(0,1));await pg.keyboard.type('1');await W(150);

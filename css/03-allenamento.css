@@ -96,6 +96,12 @@ button.rest-num:active{opacity:.6;}
 .ultima-c{font-family:var(--font-num);font-size:17px;font-weight:600;line-height:1.2;color:var(--tx);background:var(--fill2);
   border-radius:10px;padding:6px 10px;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .ultima-c i{font-style:normal;font-weight:500;color:var(--mu);}
+/* Copia dall'ultima volta: i riquadri sono pulsanti (stesso aspetto) */
+button.ultima-c{border:none;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+button.ultima-c:active{opacity:.55;}
+button.ultima-c:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+/* Pulsanti + e −: il campo apre il pannello (niente tastiera) */
+.set-inp[data-pm]{cursor:pointer;caret-color:transparent;}
 .ultima-n{font-size:13px;color:var(--mu);margin-top:6px;}
 .ultima-prima{font-size:15px;color:var(--mu);}
 /* Minimo raggiunto: etichetta piccola; la spiegazione si apre al tocco */
