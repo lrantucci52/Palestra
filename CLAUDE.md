@@ -44,7 +44,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v45, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
   ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
-  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -79,7 +79,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     WebKitGTK); in Chromium diventa 625 (nei test Chromium usare "62.5").
   - Prova con il vero motore di Safari (WebKitGTK, nel container): `tests/webkit/prepara.sh` (una volta per sessione, ~2 min)
     e poi `python3 tests/webkit/t_webkit.py` (320 x 568, app installata, tastiera italiana: benvenuto, scheda da zero,
-    "62,5" cifra per cifra, spunta automatica, kg cancellato, corpo libero, niente fuori schermo). Non insieme a
+    "62,5" cifra per cifra, spunta automatica, kg cancellato, corpo libero, Modifica nello Storico con "60,5", niente fuori schermo). Non insieme a
     `esegui.sh`. Account in WebKit: `python3 tests/webkit/t_webkit_sync.py` (cifratura e compressione, novita', crea e accedi scrivendo, Unisci i dati,
     server locale `srv_sync.mjs`). `gbrowser.py` = finestra senza barre (PyGObject, `python3.12`). Le rotelle 3D si vedono storte nel disegno
     di WebKitGTK senza scheda grafica (le misure sono giuste: non e' un difetto dell'app).
@@ -321,6 +321,13 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   file: "Salva in File" › iCloud Drive); senza condivisione (computer) scarica. Safari rifiuta la condivisione se passa
   troppo tempo dal tocco: il file si prepara **in anticipo** (`_bkPreparaPoi`, all'apertura di Backup e con la riga in Home);
   se rifiutata comunque, avviso "Backup pronto" con Salva. Condivisione annullata = nessun backup segnato.
+
+## Storico: Modifica (v49, `js/storico.js`)
+- Dettaglio di un allenamento (`mo-storico-detail`): "Modifica" in alto a sinistra (`sdModifica`) apre i campi di durata, serie
+  fatte (riscaldamento W, serie, drop ↓; kg o "+kg" a corpo libero, ripetizioni o secondi) e nota; "Annulla" / "Salva"
+  (`_sdTestata`). Si correggono solo i numeri delle serie gia' fatte: niente serie aggiunte o tolte, serie non fatte e cardio
+  non si toccano. Campo vuoto = 0 (come in allenamento). Salva: `salvaSicuro()` (memoria piena = resta in modifica), record
+  degli esercizi toccati ricalcolati da tutti gli allenamenti (`_prRicalcola`). Chiuso col dito = "Ignora modifiche".
 
 ## Progressi
 - Senza allenamenti salvati: un solo messaggio (`#prog-vuoto`, classe `p-vuoto` sulla pagina) al posto delle cinque

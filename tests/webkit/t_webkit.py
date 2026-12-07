@@ -144,6 +144,14 @@ try:
     for p in ['Home', 'Scheda', 'Storico', 'Progressi']:
         E("var b=[...document.querySelectorAll('.bn-item')].find(x=>(x.getAttribute('aria-label')||'').trim()==arguments[0]);b&&b.click()", p); W(0.7)
         f = E(FUORI); ok(f[0] == 320 and not f[1], '%s a 320 px: niente fuori schermo %s' % (p, f[1]))
+    # v49: Modifica di un allenamento salvato nello Storico, "60,5" con la virgola, a 320 px
+    E("openStoricoDetail(S.sessioni[0].id)"); W(0.8); tap(Q('#sd-l')); W(0.6)
+    f = E(FUORI); ok(f[0] == 320 and not f[1], 'Storico, Modifica a 320 px: niente fuori schermo %s' % f[1])
+    k = Q('#storico-detail-content .det-in[data-c=peso]'); tap(k); k.send_keys(Keys.CONTROL, 'a'); k.send_keys(Keys.BACKSPACE); scrivi(k, '60,5', 0.2)
+    r = Q('#storico-detail-content .det-in[data-c=rep]'); tap(r); r.send_keys(Keys.CONTROL, 'a'); r.send_keys(Keys.BACKSPACE); scrivi(r, '9')
+    tap(Q('#sd-r')); W(0.8)
+    v = E("var z=S.sessioni[0].esercizi[0].serie[0];return [z.peso,z.rep,JSON.parse(localStorage.getItem('gymboard-v1')).sessioni[0].esercizi[0].serie[0].peso]")
+    ok(v == [60.5, '9', 60.5] and Q('#sd-l').text.strip() == 'Modifica', 'Storico, Modifica: "60,5" e 9 salvati (%s)' % v)
     ok(not E('return window.__errs'), 'nessun errore JavaScript %s' % E('return window.__errs'))
 except Exception as ex:
     falliti += 1; print('INTERROTTO', str(ex)[:300])

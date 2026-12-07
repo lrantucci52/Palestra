@@ -113,6 +113,22 @@
 .det-row.wu .det-n,.det-row.wu .det-kg{color:var(--or);}
 .det-row.drop{padding-left:36px;}
 .det-row.drop .det-n{color:var(--ind);}
+/* Storico › Modifica: peso e ripetizioni delle serie fatte in campi, una colonna ciascuno */
+.sd-rows .det-row,.sd-hd{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr);gap:10px;}
+.sd-rows .det-row{min-height:52px;}
+.sd-rows .det-row.drop{padding-left:14px;}
+.sd-hd{padding:10px 14px 0;font-size:13px;font-weight:600;color:var(--mu);text-align:center;}
+.det-in{width:100%;min-width:0;height:38px;border:none;border-radius:9px;background:var(--fill2);color:var(--tx);text-align:center;
+  font-family:var(--font-num);font-size:17px;font-weight:600;padding:0 6px;-webkit-appearance:none;appearance:none;-moz-appearance:textfield;}
+.det-in::-webkit-outer-spin-button,.det-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.det-in:focus{outline:none;box-shadow:0 0 0 2px var(--or);}
+.sd-dur{margin-bottom:4px;}
+.sd-dur .det-row{gap:12px;}
+.sd-dur .sd-l{flex:1;font-size:17px;}
+.sd-dur .det-in{width:84px;}
+.sd-u{font-size:15px;color:var(--mu);min-width:28px;}
+.sd-nota{margin-top:22px;}
+#mo-storico-detail.sd-mod #storico-del-btn{display:none;}
 .det-note{margin-top:22px;padding:12px 14px;background:var(--cell);border-radius:12px;font-size:15px;color:var(--mu);line-height:1.4;}
 .trend{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;}
 .trend.up{color:var(--gn);}.trend.dn{color:var(--rd);}.trend.eq{color:var(--mu);}
