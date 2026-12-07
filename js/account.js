@@ -89,10 +89,14 @@ function _sy3(b,l,r,loc){
 }
 // elenchi con una chiave (allenamenti: id; pesate: data; programmi: id; nomi: in minuscolo). Ordine: quello del
 // server, poi le voci nuove di questo dispositivo
+// L'ordine segue chi l'ha cambiato (es. giorni riordinati su un solo dispositivo); cambiato da tutti e due: come per le voci.
 function _syElenco(b,l,r,chiave,loc,scegli){
   var mappa=function(a){var m={};(Array.isArray(a)?a:[]).forEach(function(x){var k=chiave(x);if(k!=null&&k!=='')m[k]=x;});return m;};
+  var chiavi=function(a){var o=[];(Array.isArray(a)?a:[]).forEach(function(x){var k=chiave(x);if(k!=null&&k!=='')o.push(String(k));});return o;};
   var mb=mappa(b),ml=mappa(l),mr=mappa(r),ordine=[],visto={};
-  [r,l,b].forEach(function(a){(Array.isArray(a)?a:[]).forEach(function(x){var k=chiave(x);if(k!=null&&k!==''&&!visto[k]){visto[k]=1;ordine.push(k);}});});
+  var kb=chiavi(b).join('\n'),kl=chiavi(l),kr=chiavi(r);
+  var primo=kl.join('\n')===kb?r:kr.join('\n')===kb?l:loc?l:r;
+  [primo,r,l,b].forEach(function(a){(Array.isArray(a)?a:[]).forEach(function(x){var k=chiave(x);if(k!=null&&k!==''&&!visto[k]){visto[k]=1;ordine.push(k);}});});
   var out=[];
   ordine.forEach(function(k){
     var v=scegli?scegli(mb[k],ml[k],mr[k]):_sy3(mb[k],ml[k],mr[k],loc);
@@ -119,13 +123,28 @@ function _syUnisci(b,l,r,loc,modo){
   o.peso=_syElenco(b.peso,l.peso,r.peso,function(x){return x&&x.data;},loc)
     .sort(function(x,y){return x.data<y.data?-1:x.data>y.data?1:0;});
   var giorni=function(p){return p&&Array.isArray(p.scheda)?p.scheda.length:0;};
+  // stesso programma cambiato su due dispositivi: si uniscono i giorni (e in ogni giorno gli esercizi) per codice,
+  // cosi' un giorno rinominato qui e un altro giorno cambiato altrove restano tutti e due; stessa voce cambiata
+  // da tutti e due: vince la modifica piu' recente (loc)
+  var obj=function(x){return !!x&&typeof x==='object'&&!Array.isArray(x);};
+  var voce=function(sotto,figli){return function(vb,vl,vr){
+    if(!obj(vl)||!obj(vr)||_syCanon(vl)===_syCanon(vr))return _sy3(vb,vl,vr,loc);
+    vb=obj(vb)?vb:{};
+    var v=_syMappa(vb,vl,vr,loc,[sotto]);
+    var conId=function(a){return a==null||Array.isArray(a)&&a.every(function(x){return obj(x)&&x.id!=null&&x.id!=='';});};
+    if(Array.isArray(vl[sotto])&&Array.isArray(vr[sotto])&&conId(vb[sotto])&&conId(vl[sotto])&&conId(vr[sotto]))
+      v[sotto]=_syElenco(vb[sotto],vl[sotto],vr[sotto],id,loc,figli);
+    else{var x=_sy3(vb[sotto],vl[sotto],vr[sotto],loc);if(x!==undefined)v[sotto]=x;}
+    return v;
+  };};
+  var esercizio=function(eb,el,er){return _sy3(eb,el,er,loc);};
   o.programmi=_syElenco(b.programmi,l.programmi,r.programmi,id,loc,nb&&modo==='accesso'?function(pb,pl,pr){
     if(!pl||!pr||_syCanon(pl)===_syCanon(pr))return pr||pl;
     if(!giorni(pl))return pr;
     if(!giorni(pr))return pl;
     var copia=_syCopiaProg(pl);copia.nome=(pl.nome||'Programma')+' (questo dispositivo)';
     return [pr,copia];
-  }:null);
+  }:nb?null:voce('scheda',voce('esercizi',esercizio)));
   if(!o.programmi.length)o.programmi=(l.programmi&&l.programmi.length?l.programmi:r.programmi)||[];
   var att=_sy3(b.programmaAttivoId,l.programmaAttivoId,r.programmaAttivoId,loc);
   o.programmaAttivoId=o.programmi.some(function(p){return p&&p.id===att;})?att:(o.programmi[0]&&o.programmi[0].id);
@@ -149,11 +168,11 @@ async function _syBaseLeggi(){
     return JSON.parse(t.slice(2));
   }catch(e){return null;}
 }
-async function _syBaseScrivi(o){
+async function _syBaseScrivi(o,ancora){
   try{
     var t=JSON.stringify(o);
     t=_syZipOk()?'z:'+_b64(await _syComprimi(t)):'j:'+t;
-    if(_azzerato)return false;
+    if(_azzerato||ancora&&!ancora())return false;
     localStorage.setItem(SY_BASE,t);return true;
   }catch(e){try{localStorage.removeItem(SY_BASE);}catch(x){}return false;}   // memoria piena: la prossima unione non cancella nulla
 }
@@ -203,10 +222,14 @@ async function _sySinc(opz){
   return esito;
 }
 async function _syGiro(opz){
+  // uscito dall'account (o entrato in un altro) mentre si aspettava il server, anche da un'altra finestra: ci si ferma
+  // senza applicare nulla e senza riscrivere la base
+  var s0=_syLeggi(),stesso=function(){var x=_syLeggi();return !!x.u&&x.u===s0.u&&x.a===s0.a;};
   for(var giro=0;giro<4;giro++){
     if(_syOccupato(opz.manuale))return 'occupato';
     var st=_syLeggi(),ver0=_dataVer;
     var r=await _syPost('leggi',{u:st.u,a:st.a,ver:typeof st.ver==='number'?st.ver:-1});
+    if(!stesso())return 'uscito';
     if(r.s===401)return 'accesso';
     if(r.s===429)return 'rete';
     if(r.s===503)return 'server';
@@ -215,6 +238,7 @@ async function _syGiro(opz){
     if(r.j.ver!==st.ver||!base){
       if(typeof r.j.dati!=='string'){st.ver=-1;_syScrivi(st);continue;}   // serve la busta: la si richiede
       var busta=await _syDecifra(r.j.dati,st.k);
+      if(!stesso())return 'uscito';
       remoto=busta.S;rq=+busta.quando||0;
       var modo=st.modo||'';
       unito=_syUnisci(base,loc,remoto,(+st.mod||0)>(+busta.quando||0),modo);
@@ -224,6 +248,7 @@ async function _syGiro(opz){
     // nel frattempo l'utente ha salvato qualcosa: si ricomincia con i dati nuovi
     if(_dataVer!==ver0)continue;
     if(_syOccupato(opz.manuale))return 'occupato';
+    if(!stesso())return 'uscito';
     var cl=_syCanon(loc),cu=_syCanon(unito);
     if(cu!==cl){
       if(!_syApplica(unito))return 'memoria';
@@ -232,6 +257,7 @@ async function _syGiro(opz){
     var ver=r.j.ver;
     if(cu!==_syCanon(remoto)){
       var w=await _syPost('scrivi',{u:st.u,a:st.a,base:ver,dati:await _syCifra({v:1,quando:Math.max(+st.mod||0,rq)||Date.now(),S:unito},st.k)});
+      if(!stesso())return 'uscito';
       if(w.s===409){st=_syLeggi();st.ver=-1;_syScrivi(st);continue;}   // un altro dispositivo ha appena scritto: si riunisce
       if(w.s===401)return 'accesso';
       if(w.s===413)return 'grande';
@@ -239,7 +265,7 @@ async function _syGiro(opz){
       ver=w.j.ver;
     }
     st=_syLeggi();st.ver=ver;delete st.modo;_syScrivi(st);
-    await _syBaseScrivi(unito);
+    await _syBaseScrivi(unito,stesso);
     return 'ok';
   }
   return 'cambiato';
@@ -617,6 +643,14 @@ function _unAggiorna(){
 function unAnnulla(){_unCtx=null;closeMo();ping('Accesso annullato: nulla è cambiato');}
 function unConferma(){
   if(!_unCtx)return;
+  // dati di questo dispositivo cambiati mentre il foglio era aperto (es. un'altra finestra): si ricalcola tutto e si
+  // fa ricontrollare, altrimenti l'unione userebbe la fotografia vecchia e toglierebbe le cose nuove
+  var ora=_sySnap();
+  if(_syCanon(ora)!==_syCanon(_unCtx.l)){
+    var sc=_unScelte();unApri(_unCtx.u,_unCtx.a,ora);
+    Object.keys(sc).forEach(function(k){var e=document.getElementById('un-'+k);if(e&&[].some.call(e.options,function(o){return o.value===sc[k];}))e.value=sc[k];});
+    _unAggiorna();ping('I dati di questo dispositivo sono cambiati: controlla di nuovo e conferma','yw');return;
+  }
   var c=_unCtx;_unAggiorna();
   var vai=function(){_unCtx=null;closeMo();_syDopoAccesso(c.u,c.a,'scelte',c.o);};
   if(!c.tolti)return vai();

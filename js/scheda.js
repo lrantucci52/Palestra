@@ -85,7 +85,7 @@ function openGiorno(id){
   const del=document.getElementById('g-del-btn');
   if(del){del.style.display=id?'':'none';del.dataset.id=id||'';}
   var _gc=((g&&g.colore)||'#f97316').replace('#','').toLowerCase();
-  document.querySelectorAll('#g-cpc .co').forEach(function(c){c.classList.toggle('sel',c.dataset.c.replace('#','').toLowerCase()===_gc);});
+  document.querySelectorAll('#g-cpc .co').forEach(function(c){var on=c.dataset.c.replace('#','').toLowerCase()===_gc;c.classList.toggle('sel',on);c.setAttribute('aria-checked',on?'true':'false');});
   openMo('mo-giorno');_moSegna('mo-giorno');
   setTimeout(function(){const el=document.getElementById('g-nome');if(el)el.focus();},80);
 }
@@ -96,16 +96,21 @@ function saveGiorno(){
   const nome=(nEl&&nEl.value.trim())||'';
   if(!nome){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Inserisci il nome del giorno','err');}
   const idEl=document.getElementById('g-id');
+  const _modifica=!!(idEl&&idEl.value);
   const id=(idEl&&idEl.value)||uid();
   const sel=document.querySelector('#g-cpc .co.sel');
   const _rawC=(sel&&sel.dataset.c)||'f97316';const colore=_rawC.startsWith('#')?_rawC:'#'+_rawC;
   const _descEl=document.getElementById('g-desc');
   const desc=(_descEl&&_descEl.value.trim())||'';
-  const existing=giornoById(id);
+  // il giorno si cerca in tutti i programmi: aperto il foglio, il programma in uso puo' essere cambiato (altra finestra)
+  const existing=giornoAnyById(id);
+  if(_modifica&&!existing){closeMo();renderAll();return ping('Questo giorno non c\u2019\u00e8 pi\u00f9: \u00e8 stato eliminato','err');}
   const obj={id:id,nome:nome,colore:colore,desc:desc,esercizi:(existing&&existing.esercizi)||[]};
-  const _sch=getScheda();const idx=_sch.findIndex(function(g){return g.id===id;});
+  const _pDi=existing&&(S.programmi||[]).find(function(p){return p.id===_progMappaGiorni()[id];});
+  const _sch=_pDi?_pDi.scheda:getScheda();const idx=_sch.findIndex(function(g){return g.id===id;});
   if(idx>=0)_sch[idx]=obj;else _sch.push(obj);
-  save();closeMo();renderAll();ping('Giorno salvato');
+  if(!salvaSicuro())return;   // memoria piena: il foglio resta aperto con i campi scritti
+  closeMo();renderAll();ping('Giorno salvato');
 }
 function delGiorno(id){
   var _g0=giornoById(id);if(!_g0)return;
@@ -121,7 +126,8 @@ function delGiorno(id){
     // storico tenuto: i suoi allenamenti restano di questo programma (record e grafici "da questo programma")
     if(!withHist)S.sessioni.forEach(function(s){if(s.schedaId===id&&!s.programmaId)s.programmaId=_pId;});
     if(withHist){S.sessioni=S.sessioni.filter(function(s){return s.schedaId!==id;});_prDopoTolti(_sessBackup);}
-    save();renderAll();
+    if(!salvaSicuro())return;   // memoria piena: il giorno resta (nulla e' stato tolto)
+    renderAll();
     showUndo('“'+(_gBackup.nome||'Giorno')+'” eliminato'+(withHist?' con il suo storico':''),function(){
       // nel programma da cui e' stato tolto (anche se nel frattempo se ne e' scelto un altro)
       var _p=(S.programmi||[]).find(function(p){return p.id===_pId;});
@@ -135,7 +141,7 @@ function delGiorno(id){
       if(_sessBackup.length){var _pos={};_ordine.forEach(function(x,i){_pos[x]=i;});var _n=_ordine.length;
         S.sessioni=S.sessioni.map(function(x,i){return {x:x,k:_pos[x.id]!=null?_pos[x.id]:_n+i};}).sort(function(a,b){return a.k-b.k;}).map(function(o){return o.x;});}
       if(withHist)S.pr=JSON.parse(_prPrima);
-      save();renderAll();
+      if(salvaSicuro())renderAll();
     });
   };
   if(_nSess>0){
@@ -199,8 +205,8 @@ function _togliConAnnulla(gId,id,nome){
   var g=giornoById(gId);if(!g)return;
   var i=g.esercizi.findIndex(function(e){return e.id===id;});if(i<0)return;
   var bak=JSON.parse(JSON.stringify(g.esercizi[i]));
-  g.esercizi.splice(i,1);save();closeMo();renderScheda();
-  showUndo('\u201C'+nome+'\u201D tolto',function(){var gg=giornoAnyById(gId);if(!gg||gg.esercizi.some(function(e){return e.id===bak.id;}))return;gg.esercizi.splice(Math.min(i,gg.esercizi.length),0,bak);save();renderScheda();});
+  g.esercizi.splice(i,1);if(!salvaSicuro())return;closeMo();renderScheda();
+  showUndo('\u201C'+nome+'\u201D tolto',function(){var gg=giornoAnyById(gId);if(!gg||gg.esercizi.some(function(e){return e.id===bak.id;}))return;gg.esercizi.splice(Math.min(i,gg.esercizi.length),0,bak);if(salvaSicuro())renderScheda();});
 }
 
 // ── Cardio: nome, durata e fino a 3 parametri (dall'elenco o propri) con i valori da fare ──
@@ -268,7 +274,8 @@ function saveCardio(){
     note:document.getElementById('cd-note').value.trim()};
   var i=g.esercizi.findIndex(function(e){return e.id===id;});
   if(i>=0)g.esercizi[i]=obj;else g.esercizi.push(obj);
-  save();closeMo();renderScheda();ping(i>=0?'Cardio aggiornato':'Cardio aggiunto');
+  if(!salvaSicuro())return;
+  closeMo();renderScheda();ping(i>=0?'Cardio aggiornato':'Cardio aggiunto');
 }
 function delCardio(){var gId=document.getElementById('cd-gid').value,id=document.getElementById('cd-id').value,e=_trovaEs(gId,id);if(e)_togliConAnnulla(gId,id,e.nome);}
 
@@ -356,7 +363,8 @@ function saveCircuito(){
     pausaEs:pt==='nessuna'?0:minSecVal('ci-pausa-es'),pausaUguale:uguale,pausaGiro:minSecVal('ci-pausa-giro'),esercizi:es};
   var i=g.esercizi.findIndex(function(e){return e.id===id;});
   if(i>=0)g.esercizi[i]=obj;else g.esercizi.push(obj);
-  save();closeMo();renderScheda();ping(i>=0?'Circuito aggiornato':'Circuito aggiunto');
+  if(!salvaSicuro())return;
+  closeMo();renderScheda();ping(i>=0?'Circuito aggiornato':'Circuito aggiunto');
 }
 function delCircuito(){var gId=document.getElementById('ci-gid').value,id=document.getElementById('ci-id').value,c=_trovaEs(gId,id);if(c)_togliConAnnulla(gId,id,c.nome||'Circuito');}
 // ══════════════════════════════════════════
@@ -598,7 +606,7 @@ function saveEsercizio(){
           contrPeakConfig:_fCpConf,warmupEnabled:_fWu,warmupCount:_fWuCount,warmupRep:_fWuRep,
           warmupRecupero:_fWuRec,warmupPreRest:_fWuPre,dropset:_fDs,dropsetConfig:_fDsConf};
         _fGiorno.esercizi.push(_fNewPlanEs);
-        save();
+        salvaSicuro();
       }
     }
     quickSaveSession();
@@ -749,7 +757,7 @@ function saveEsercizio(){
           _ex.dropset=_sDs;_ex.dropsetConfig=_sDsConf;
           delete _ex.warmup;delete _ex.warmupConfig;
         }
-        save();
+        salvaSicuro();
       }
     }
     quickSaveSession();
@@ -875,7 +883,8 @@ function saveEsercizio(){
     if(!S.esDb)S.esDb=[];
     var _nNorm=nome.trim().toLowerCase();
     if(!S.esDb.some(function(n){return n.toLowerCase()===_nNorm;}))S.esDb.push(nome.trim());
-    save();closeMo();renderAll();ping('Esercizio salvato');
+    if(!salvaSicuro())return;
+    closeMo();renderAll();ping('Esercizio salvato');
   }
   if(idx>=0&&_oldKey!==_newKey){
     var _conflictId=null;
@@ -926,13 +935,14 @@ function delEsercizio(esId){
   var _gIdBackup=gId;
   // Elimina subito (senza conferma)
   g.esercizi.splice(_esIdx,1);
-  save();closeMo();renderAll();
+  if(!salvaSicuro())return;
+  closeMo();renderAll();
   // Offri undo
   showUndo('Esercizio \u201C'+_esBackup.nome+'\u201D eliminato',function(){
     var _gr=giornoAnyById(_gIdBackup);   // anche se nel frattempo si e' scelto un altro programma
     if(_gr&&!_gr.esercizi.some(function(e){return e.id===_esBackup.id;})){
       _gr.esercizi.splice(Math.min(_esIdx,_gr.esercizi.length),0,_esBackup);
-      save();renderAll();
+      if(salvaSicuro())renderAll();
     }
   });
 }
@@ -968,7 +978,8 @@ function openProgrammi(){
 function switchProgramma(id){
   if(id===S.programmaAttivoId){closeMo();return;}
   S.programmaAttivoId=id;S.scheda=getScheda();
-  save();closeMo();renderAll();ping('Programma in uso: '+(S.programmi.find(function(p){return p.id===id;})||{}).nome);
+  if(!salvaSicuro())return;
+  closeMo();renderAll();ping('Programma in uso: '+(S.programmi.find(function(p){return p.id===id;})||{}).nome);
 }
 // aiFonti: aperto da Progressi ("Cambia"): niente tastiera, si va alla scelta di record e grafici
 function openEditProgramma(id,aiFonti){
@@ -1047,10 +1058,12 @@ function saveProgramma(){
     var np={id:id,nome:nome,scheda:[]};_fonti(np);
     S.programmi.push(np);
     S.programmaAttivoId=id;S.scheda=getScheda(); // si passa subito al programma appena creato
-    save();closeMo();renderAll();ping('Programma creato');
+    if(!salvaSicuro())return;
+    closeMo();renderAll();ping('Programma creato');
     return;
   }
-  save();closeMo();renderAll();ping('Programma salvato');
+  if(!salvaSicuro())return;
+  closeMo();renderAll();ping('Programma salvato');
 }
 function delProgramma(){
   var iEl=document.getElementById('new-prog-id');
@@ -1065,12 +1078,12 @@ function delProgramma(){
       var _bak=JSON.parse(JSON.stringify(S.programmi[_i])),_attivo=S.programmaAttivoId;
       S.programmi.splice(_i,1);
       if(S.programmaAttivoId===id)S.programmaAttivoId=S.programmi[0].id;
-      S.scheda=getScheda();save();closeMo();renderAll();
+      S.scheda=getScheda();if(!salvaSicuro())return;closeMo();renderAll();
       showUndo('\u201C'+_nomeP+'\u201D eliminato',function(){
         if(S.programmi.some(function(p){return p.id===_bak.id;}))return;
         S.programmi.splice(Math.min(_i,S.programmi.length),0,_bak);
         if(_attivo===_bak.id)S.programmaAttivoId=_bak.id;
-        S.scheda=getScheda();save();renderAll();
+        S.scheda=getScheda();if(salvaSicuro())renderAll();
       });
     },'Elimina');
 }
@@ -1197,7 +1210,7 @@ function _sdEnd(cancel){
     if(fromD<toD)toD--;
     if(!st.before)toD++;
     sch.splice(toD,0,gg);
-    if(toD!==fromD){save();renderScheda();}
+    if(toD!==fromD){salvaSicuro();renderScheda();}
     return;
   }
   var g=giornoById(st.row.dataset.gid);if(!g||!g.esercizi)return;
@@ -1208,7 +1221,7 @@ function _sdEnd(cancel){
   if(from<to)to--;           // l'indice si sposta dopo la rimozione
   if(!st.before)to++;        // rilasciato sotto la riga di destinazione
   g.esercizi.splice(to,0,item);
-  if(to!==from){save();renderScheda();}
+  if(to!==from){salvaSicuro();renderScheda();}
   else renderScheda();
 }
 // ── Sezione Avanzata toggle ──

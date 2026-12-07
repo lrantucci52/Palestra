@@ -59,6 +59,19 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   await ctx.setOffline(true);await pg.reload();await pg.waitForTimeout(1500);
   ok(await pg.evaluate(()=>typeof startSession==='function'&&typeof circuitoHTML==='function'&&typeof _ntfySync==='function'&&S.peso.length===1),'e senza rete l\'app si apre completa (si puo\' iniziare l\'allenamento), dati conservati');
   await ctx.setOffline(false);await ctx.unroute('**/js/allenamento.js?v='+V3);
+  // PAGINA VECCHIA con file nuovi (subito dopo una pubblicazione il server puo' dare ancora la pagina di prima):
+  // l'aggiornamento non si attiva, resta la versione completa in uso
+  const V4=V3+1,htmlV2=fs.readFileSync(D+'/Palestra.html','utf8').split('?v='+V3+'"').join('?v='+V2+'"');
+  fs.writeFileSync(D+'/sw.js',fs.readFileSync(D+'/sw.js','utf8').replace("var V = '"+V3+"';","var V = '"+V4+"';"));
+  fs.writeFileSync(D+'/Palestra.html',htmlV2.split('?v='+V2+'"').join('?v='+V4+'"'));
+  await ctx.route('**/Palestra.html*',r=>r.fulfill({status:200,contentType:'text/html',body:htmlV2}));
+  await pg.reload();await pg.waitForTimeout(2500);
+  const k4=await pg.evaluate(async()=>(await caches.keys()));
+  ok(JSON.stringify(k4)==='["gymboard-v'+V2+'"]','pagina vecchia con i file nuovi: aggiornamento rimandato, resta la versione in uso ('+k4+')');
+  await ctx.unroute('**/Palestra.html*');
+  await ctx.setOffline(true);await pg.reload();await pg.waitForTimeout(1500);
+  ok(await pg.evaluate(()=>typeof startSession==='function'&&typeof _ntfySync==='function'&&S.peso.length===1),'e offline l\'app si apre (prima restava ferma: pagina e file di versioni diverse)');
+  await ctx.setOffline(false);
   ok(errs.filter(e=>!/ERR_INTERNET_DISCONNECTED|Failed to fetch|net::|status code 500|Failed to load resource|ServiceWorker|service worker/i.test(e)).length===0,'nessun errore JS'+(errs.length?' (rete: '+errs.join(' | ')+')':''));
   console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);
   await b.close();

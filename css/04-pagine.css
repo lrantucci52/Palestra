@@ -402,7 +402,7 @@
   /* in corso, aperta: tempi veloci su tutta la riga; sotto "Salta" e "Schermo intero" con la scritta, larghi uguali */
   .rest-bar.stretta .rest-row2{flex-wrap:wrap;row-gap:10px;}
   .rest-bar.stretta .rest-row2 .rest-presets,.rest-bar.stretta .rest-row2 .rest-ms{flex:1 1 100%;}
-  .rest-bar.stretta .rest-row2 .rest-adj.sm{flex:1;width:auto;gap:6px;font-size:15px;}
+  .rest-bar.stretta .rest-row2 .rest-adj.sm{flex:1 1 auto;width:auto;padding:0 12px;gap:6px;font-size:15px;}
   .rest-bar.stretta .rest-row2 .rest-tx{display:inline;}
 }
 

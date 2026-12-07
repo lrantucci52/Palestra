@@ -33,6 +33,13 @@ self.addEventListener('install', function (e) {
     // cache:'reload' = sempre dal server, mai dalla cache HTTP del browser (GitHub Pages la tiene 10 minuti: senza,
     // un aggiornamento appena pubblicato potrebbe salvare la pagina VECCHIA sotto la versione nuova)
     return c.addAll(locali.map(function (u) { return new Request(u, { cache: 'reload' }); })).then(function () {
+      // la pagina scaricata deve essere di QUESTA versione (subito dopo una pubblicazione il server puo' dare ancora
+      // la pagina vecchia insieme ai file nuovi): con file di versioni diverse, offline l'app non partirebbe
+      return c.match('./Palestra.html').then(function (r) { return r ? r.text() : ''; }).then(function (t) {
+        var v = (t.match(/\?v=\d+/g) || []).filter(function (x) { return x !== '?v=' + V; });
+        if (!t || v.length || t.indexOf('?v=' + V) < 0) throw new Error('pagina di un\'altra versione: aggiornamento rimandato');
+      });
+    }).then(function () {
       return Promise.all(esterni.map(function (u) { return c.add(u).catch(function () { return _daCacheVecchia(c, u); }); }));
     });
   }).then(function () { return self.skipWaiting(); }, function (err) {

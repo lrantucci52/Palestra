@@ -145,7 +145,7 @@ function delSessione(id){
         if(!S.sessioni.find(function(s){return s.id===_sessBackup.id;})){
           S.sessioni.splice(Math.min(_i,S.sessioni.length),0,_sessBackup);S.pr=JSON.parse(_prPrima);
         }
-        save();renderAll();
+        if(salvaSicuro())renderAll();   // memoria piena: niente torna sullo schermo senza essere salvato
       });
     },'Elimina');
 }

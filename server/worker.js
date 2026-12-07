@@ -233,10 +233,12 @@ export class Timer {
       await st.delete('job');
       return json({ ok: true });
     }
+    // ogni programmazione ha il suo codice (id): un invio ancora in corso non tocca quella nuova (vedi alarm)
     // /schedule: sostituisce l'eventuale notifica in attesa
     const at = Math.max(Date.now(), Number(d.at));
     const backup = d.slot === 'backup';
     await st.put('job', {
+      id: crypto.randomUUID(),
       sub: { endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth } },
       title: backup ? BACKUP.title : String(d.title || 'GymBoard').slice(0, 80),
       body: backup ? BACKUP.body : String(d.body || 'Recupero finito.').slice(0, 240),
@@ -259,6 +261,10 @@ export class Timer {
       if (!res.ok) reason = (await res.text()).slice(0, 300);
     } catch (e) { reason = String(e && e.message || e).slice(0, 300); }
     await st.put('last', { status, reason, at: job.at, sentAt: Date.now() });
+    // durante l'invio e' arrivata una nuova programmazione o un annullamento: non si tocca nulla (si cancellerebbe il
+    // recupero nuovo o si riprogrammerebbe un promemoria annullato)
+    const ora = await st.get('job');
+    if (!ora || ora.id !== job.id) return;
     const temporary = status === 0 || status === 429 || status >= 500;
     if (temporary && Date.now() - job.at < (job.backup ? RETRY_WINDOW_BACKUP_MS : RETRY_WINDOW_MS)) throw new Error('push non riuscita (' + status + '), nuovo tentativo');
     // promemoria del backup ignorato: la settimana dopo si ripete (iscrizione scaduta, 404/410: basta)

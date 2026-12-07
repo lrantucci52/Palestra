@@ -39,11 +39,11 @@ var PESO_PERIODI=[[30,'1 mese'],[90,'3 mesi'],[180,'6 mesi'],[365,'1 anno'],[0,'
 var PESO_PER_MENU={30:'Ultimo mese',90:'Ultimi 3 mesi',180:'Ultimi 6 mesi',365:'Ultimo anno',0:'Dall\u2019inizio','-1':'Da un giorno'};
 function setPesoPeriodo(giorni){
   if(!S.settings)S.settings={};
-  S.settings.pesoPeriodo=giorni;save();renderPesoPage();
+  S.settings.pesoPeriodo=giorni;salvaSicuro();renderPesoPage();
 }
 function setPesoDal(d){
   if(!_dataPesoOk(d))return ping('Scegli oggi o un giorno passato','err');
-  S.settings.pesoDal=d;save();renderPesoPage();
+  S.settings.pesoDal=d;salvaSicuro();renderPesoPage();
 }
 function _dataBreve(ds){var d=new Date(ds+'T12:00:00');return d.getDate()+' '+['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'][d.getMonth()];}
 // pesate in ordine di data; scartate quelle non valide (possibili solo da un backup modificato a mano)
@@ -199,7 +199,7 @@ function homeWidgets(){
   HOME_WIDGET.forEach(function(d){if(!visti[d.id])out.push({id:d.id,on:!d.off});});
   return out;
 }
-function _salvaWidget(lista){if(!S.settings)S.settings={};S.settings.homeWidgets=lista.map(function(w){return {id:w.id,on:!!w.on};});save();}
+function _salvaWidget(lista){if(!S.settings)S.settings={};S.settings.homeWidgets=lista.map(function(w){return {id:w.id,on:!!w.on};});salvaSicuro();}
 // Guscio comune: titolo colorato, dato breve a destra (meta), freccia se il widget porta altrove (vai = dove).
 // tutta: tutta la scheda si tocca (widget senza pulsanti dentro); altrimenti solo il titolo
 function _wGuscio(id,corpo,meta,vai,tutta){
@@ -371,7 +371,7 @@ function _wEsercizio(){
     (rec>ult.kg?'<div class="wg-s">Record '+fmtKg(rec)+' kg</div>':'')+'</div>'+_sparkline(pt,0,'wg-spe')+'</div></div>';
   return _wGuscio('esercizio',corpo,relDate(ult.data),'carichi:'+sc.key);
 }
-function homeEsercizio(k){S.settings.homeEsercizio=k;save();var w=document.querySelector('#home-widgets .wg-esercizio');if(!w)return;
+function homeEsercizio(k){S.settings.homeEsercizio=k;if(!salvaSicuro())return;var w=document.querySelector('#home-widgets .wg-esercizio');if(!w)return;
   var t=document.createElement('div');t.innerHTML=_wEsercizio();w.replaceWith(t.firstChild);}
 // ── Volume settimanale: chili sollevati (peso x ripetizioni) in ognuna delle ultime 8 settimane ──
 function _wVolume(){
