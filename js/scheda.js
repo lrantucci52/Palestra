@@ -428,7 +428,7 @@ function openEsercizio(gId,esId){
             '<span class="per-serie-track"></span><span class="per-serie-thumb"></span></label>';
           _cpHtml+='<input type="number" min="1" max="30" step="1" value="'+esc(_csec)+'" '+
             'class="ps-num" inputmode="numeric" aria-label="Secondi"/>';
-          _cpHtml+='<span style="font-size:.65rem;color:var(--mu2)">sec</span>';
+          _cpHtml+='<span style="font-size:.65rem;color:var(--mu2)">s</span>';
           _cpHtml+='</div>';
         }
         _cpPerDiv.innerHTML=_cpHtml;
@@ -592,7 +592,8 @@ function saveEsercizio(){
     if(_fPlanCb&&_fPlanCb.checked){
       var _fGiorno=giornoById(_sess.schedaId);
       if(_fGiorno){
-        var _fNewPlanEs={id:uid(),nome:_fNome,presa:_fPresa,serie:_fSerie,rep:_fRep,repMode:_fRepMode,corpoLibero:_fCl,
+        // stesso codice dell'esercizio fatto adesso: questo allenamento resta nel suo storico (record, "Ultima volta")
+        var _fNewPlanEs={id:_fNewEx.esercizioId,nome:_fNome,presa:_fPresa,serie:_fSerie,rep:_fRep,repMode:_fRepMode,corpoLibero:_fCl,
           recupero:_fRec,note:_fNota,obiettivo:_fOb,contrPeak:_fCp,contrPeakSec:_fCpSec,
           contrPeakConfig:_fCpConf,warmupEnabled:_fWu,warmupCount:_fWuCount,warmupRep:_fWuRep,
           warmupRecupero:_fWuRec,warmupPreRest:_fWuPre,dropset:_fDs,dropsetConfig:_fDsConf};
@@ -767,7 +768,7 @@ function saveEsercizio(){
   if(!nome){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Inserisci il nome dell’esercizio','err');}
   const gidEl=document.getElementById('es-giorno-id');
   const gId=(gidEl&&gidEl.value)||'';
-  const g=giornoById(gId);if(!g)return ping('Errore: giorno non trovato, riapri il modale','err');
+  const g=giornoById(gId);if(!g)return ping('Giorno non trovato: chiudi e riapri il foglio','err');
   const idEl=document.getElementById('es-id');
   const id=(idEl&&idEl.value)||uid();
   const sEl=document.getElementById('es-serie');
@@ -882,7 +883,7 @@ function saveEsercizio(){
       if(x.id!==id&&!x.tipo&&esKey(x.nome,x.presa||'')===_newKey)_conflictId=x.id;   // solo esercizi con i pesi (non cardio o circuiti)
     });});});
     if(_conflictId){
-      confirmDel('Unisci esercizi?','"'+esLabel(nome,_presaVal)+'" esiste gi\xe0. Vuoi unire i dati storici?',function(){
+      confirmDel('Unire gli esercizi?','\u201C'+esLabel(nome,_presaVal)+'\u201D esiste gi\u00e0. Vuoi unire anche i loro allenamenti?',function(){
         _doMerge();
         S.sessioni.forEach(function(sess){
           if(sess.esercizi)sess.esercizi.forEach(function(e){
@@ -917,7 +918,7 @@ function saveEsercizio(){
 function delEsercizio(esId){
   const gidEl=document.getElementById('es-giorno-id');
   const gId=(gidEl&&gidEl.value)||'';
-  const g=giornoById(gId);if(!g)return ping('Errore: giorno non trovato, riapri il modale','err');
+  const g=giornoById(gId);if(!g)return ping('Giorno non trovato: chiudi e riapri il foglio','err');
   // Salva copia profonda + posizione originale
   var _esIdx=g.esercizi.findIndex(function(e){return e.id===esId;});
   if(_esIdx<0)return;
@@ -1359,7 +1360,7 @@ function renderContrPerSerie(){
     html+='</label>';
     html+='<input type="number" min="1" max="30" step="1" value="'+esc(cfg.secs)+'" '+
       'class="ps-num" inputmode="numeric" aria-label="Secondi"/>';
-    html+='<span style="font-size:.65rem;color:var(--mu2)">sec</span>';
+    html+='<span style="font-size:.65rem;color:var(--mu2)">s</span>';
     html+='</div>';
   }
   container.innerHTML=html;

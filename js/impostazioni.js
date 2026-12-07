@@ -260,10 +260,10 @@ function saveSettings(){
   if(_ntS)S.settings.ntfyTopic=_ntS.value.trim();
   var _nm=document.getElementById('set-notif-mode');
   if(_nm)S.settings.notifMode=_nm.value==='gymboard'?'gymboard':'ntfy';
-  if(_sess)renderSessionPage();   // allenamento in corso (ridotto): le nuove opzioni valgono subito (dopo averle lette tutte)
   _lastPreset=S.settings.restTimer;
-  _restTotal=_lastPreset;
-  _restSec=_lastPreset;
+  // un recupero in corso o in pausa continua com'era; a barra ferma vale subito il nuovo tempo
+  if(_restState()==='idle'){_restTotal=_lastPreset;_restSec=_lastPreset;}
+  if(_sess)renderSessionPage();   // allenamento in corso (ridotto): le nuove opzioni valgono subito (dopo averle lette tutte)
   // Esercizi tolti dall'elenco: se hanno serie nello storico, decide l'utente se eliminarle
   var _removedNorm=[],_removedNames=[],_affSess=0;
   if(_tempEsDb!==null){
