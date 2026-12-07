@@ -105,6 +105,7 @@
 .det-ex-t .pill{vertical-align:1px;}
 .det-ex-v{font-size:15px;color:var(--mu);flex-shrink:0;font-variant-numeric:tabular-nums;}
 .det-rows{background:var(--cell);border-radius:12px;overflow:hidden;}
+.det-ex-nota{margin:6px 4px 0;font-size:13px;line-height:1.4;color:var(--mu);white-space:pre-line;overflow-wrap:anywhere;}
 .det-row{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;position:relative;font-variant-numeric:tabular-nums;}
 .det-row+.det-row::before{content:'';position:absolute;top:0;left:14px;right:0;border-top:.5px solid var(--sep);}
 .det-n{width:22px;font-size:13px;color:var(--mu);font-weight:600;}

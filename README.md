@@ -23,12 +23,13 @@ js/                    funzioni, caricate in quest'ordine
   dati.js              dati: lettura, salvataggio, annulla
   home.js              Home a widget (scelti e ordinati), pagina Peso corporeo, calcolatori 1RM e IMC
   scheda.js            giorni, esercizi, programmi, riordino di giorni ed esercizi
-  storico.js           elenco e dettaglio degli allenamenti
+  storico.js           elenco e dettaglio degli allenamenti, vista delle sole note
   progressi.js         grafici e calendario
   allenamento.js       sessione, serie, fine allenamento, esercizi aggiunti, salvataggio automatico
   circuiti.js          cardio e circuiti durante l'allenamento
   recupero.js          timer di recupero, notifiche (GymBoard o ntfy), schermo intero, suono
   impostazioni.js      preferenze, attivazione notifiche, backup, tema, installazione
+  guida.js             esempi delle opzioni (ⓘ nelle Impostazioni) e Guida con domande e risposte
   account.js           account e sincronizzazione tra dispositivi (cifratura, unione dei dati)
   avvio.js             collega gli eventi e avvia l'app (sempre per ultimo)
 sw.js                  service worker: app offline, mostra le notifiche di GymBoard
@@ -48,8 +49,8 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '51';` (diventa '52')
-   - `Palestra.html`: tutti i `?v=51` dei file css e js (diventano `?v=52`)
+   - `sw.js`: `var V = '52';` (diventa '53')
+   - `Palestra.html`: tutti i `?v=52` dei file css e js (diventano `?v=53`)
 3. Fai girare i controlli: `tests/esegui.sh` (servono node con playwright e python3). Tutto deve passare.
 4. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.

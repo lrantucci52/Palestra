@@ -21,7 +21,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Testi: apostrofo tipografico (’) e virgolette “ ”, mai quelli dritti; contrasto almeno **4,5:1** in chiaro e in scuro (eccezioni volute:
   giorni futuri del calendario, rosso di Elimina nello scuro = rosso Apple). Durate scritte con `fmtDur` ("45 s", "1:30", "2 min").
 - Impostazioni (categorie: Profilo; Home, Allenamento, Scheda e settimana, Suono e notifiche, Aspetto; Esercizi e prese,
-  Account, Backup; dalla v50 "Scheda e settimana" e' separata da Allenamento, che era troppo lunga): nell'elenco delle categorie **solo i nomi**, nessun valore accanto (farebbe pensare che dentro ci sia
+  Account, Backup, Guida; dalla v50 "Scheda e settimana" e' separata da Allenamento, che era troppo lunga): nell'elenco delle categorie **solo i nomi**, nessun valore accanto (farebbe pensare che dentro ci sia
   solo quello).
 - Nuove opzioni: spesso l'utente le vuole **attivabili nelle Impostazioni**; le cose che cambiano la scheda
   durante l'allenamento si confermano a fine allenamento ("Da tenere nella scheda").
@@ -31,7 +31,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
   scrivono in chat.
 - Si lavora sul ramo di sviluppo indicato dalla sessione; il push su quel ramo pubblica l'app.
-- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (19 punti),
+- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (20 punti),
   e aggiornare il numero d'esempio in `README.md`. Sull'iPhone l'aggiornamento arriva alla seconda apertura;
   la versione in uso si legge in fondo alle Impostazioni.
 - Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero.
@@ -45,7 +45,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v45, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
   ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
-  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -93,6 +93,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     `foto()` con barre e tastiera disegnate. Prova: `t_webkit_iphone.py` (zoom, pannello + e −).
 
 ## Trappole tecniche note (iPhone e codice)
+- **Sfondo fermo (v52)**: iOS passa al documento un trascinamento su un foglio, velo o barra che non scorre, e
+  `overflow:hidden` sul body non basta nell'app installata (bug WebKit 259568): `SOPRA` + controllo al primo `touchmove`
+  in avvio.js. Test: `t_webkit_iphone.py` sezione 5.
 - **Gesti su iPhone**: decidere al **primo** `touchmove` (con `preventDefault` su listener non passivo);
   se si aspettano alcuni pixel, iOS ha gia' iniziato il suo scorrimento e non restituisce il gesto.
   Sulle pagine che si trascinano: `overscroll-behavior:none`.
@@ -115,7 +118,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   annullata da una piu' avanti (es. in `07`). Misurare, non supporre.
   Gli interruttori (`.sw`) sono disegnati solo dal CSS (con `!important`): non colorarli da JS.
 - **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine di
-  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, account, avvio).
+  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, guida, account, avvio).
   Allenamento diviso in tre: `allenamento.js` (sessione, serie, fine, aggiunte, salvataggio), `circuiti.js` (cardio e
   circuiti in allenamento), `recupero.js` (timer, notifiche, schermo intero, suono, schermo acceso). Un file nuovo va
   aggiunto in `Palestra.html`, in `JS_FILES` di `sw.js` e in `tests/lint.sh`.
@@ -362,6 +365,21 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   scrive i numeri e usa la spunta di sempre. Parte dai numeri scritti, poi dall'ultima volta, poi dalle ripetizioni previste.
   Non nei circuiti, negli esercizi a tempo e nel cardio. "Tasto ,5" (`serieMezzo`, visibile solo con + e −): mezzo chilo
   in piu' o in meno (`_pmMezzo`: 82 <-> 82,5). Test: `t_rapide`, `t_webkit`.
+
+## Esempi delle opzioni e Guida (v52, `js/guida.js`)
+- Accanto a 21 opzioni delle Impostazioni un pulsante ⓘ (`.inf-b`, `data-a="inf"`, `data-id` = chiave in `INF`) apre il foglio
+  "Esempio": Spenta/Accesa (parte dallo stato non salvato dell'interruttore, non cambia nulla) con un disegno fatto con le
+  vere classi dell'app (statico, `inert`), disegnato alla larghezza del telefono e rimpicciolito (`_infMisura`, al minimo 80%),
+  altezza uguale nei due stati, e "Altro nella Guida" (domanda `g`). L'ⓘ sta con l'ultima parola (`.inf-w`) e non dentro un
+  `<label>` (diventerebbe il suo comando: toccare il nome aprirebbe l'esempio). Un'opzione nuova: voce in `INF` + ⓘ + test.
+- Impostazioni › Guida (ultima voce, senza Salva): `GUIDA` = gruppi di domande (`id` unici, che finiscono con "?", testi
+  con ’ e “ ”), risposta in paragrafi, `dove` = collegamento finale (`set:<sezione>` o `pg:<pagina>`: chiude le
+  Impostazioni, con "Ignora modifiche" se serve, e riduce l'allenamento in corso). Ricerca senza maiuscole, accenti e
+  apostrofi; parole di 5+ lettere senza l'ultima (singolare/plurale); tutte le parole devono esserci. Cambiando l'app,
+  aggiornare le risposte che ne parlano (si cercano per parola in `guida.js`).
+- Storico › "Allenamenti / Note" (`stVista`): solo gli allenamenti con note, con le note (quella dell'esercizio con il suo
+  nome). `_notaEs`: la nota dell'esercizio compare (anche nel dettaglio) solo se diversa da quella attuale della scheda,
+  che l'allenamento copia all'inizio.
 
 ## Progressi
 - Senza allenamenti salvati: un solo messaggio (`#prog-vuoto`, classe `p-vuoto` sulla pagina) al posto delle cinque

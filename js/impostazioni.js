@@ -6,7 +6,7 @@
 // ══════════════════════════════════════════
 // ── Impostazioni a categorie (come sull'iPhone): pagina principale con le categorie, ognuna con la sua pagina.
 // I valori restano nei campi mentre si passa da una pagina all'altra: Salva li salva tutti, Annulla li scarta tutti.
-var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',scheda:'Scheda e settimana',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',account:'Account',backup:'Backup'};
+var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',scheda:'Scheda e settimana',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',account:'Account',backup:'Backup',guida:'Guida'};
 // fermo = senza l'animazione di entrata (la pagina e' gia' al suo posto: gesto dal bordo appena finito)
 function setPnl(id,fermo){
   if(id&&!SET_PNL[id])id='';
@@ -23,13 +23,15 @@ function setPnl(id,fermo){
     else{l.dataset.a='close-mo';l.textContent='Annulla';l.removeAttribute('aria-label');}
   }
   if(t)t.textContent=id?SET_PNL[id]:'Impostazioni';
-  // Account: ogni comando agisce subito, non c'e' niente da salvare (Salva non serve e confonderebbe)
-  var sv=mo&&mo.querySelector('.sh-r');if(sv){sv.style.visibility=id==='account'?'hidden':'';sv.disabled=id==='account';}
+  // Account e Guida: niente da salvare (Salva non serve e confonderebbe)
+  var nos=id==='account'||id==='guida';
+  var sv=mo&&mo.querySelector('.sh-r');if(sv){sv.style.visibility=nos?'hidden':'';sv.disabled=nos;}
   if(!id)_setRiepilogo();
   var ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#mo-settings .set-pnl')&&ae.blur)ae.blur();
   var mb=mo&&mo.querySelector('.mb2');if(mb)mb.scrollTop=0;
   if(id==='backup')_bkPreparaPoi();
   if(id==='account')_syUI();
+  if(id==='guida'&&typeof _gdEntra==='function')_gdEntra();
 }
 // Dentro una sezione, il gesto dal bordo sinistro verso destra torna all'elenco, come su iPhone: la sezione segue il dito
 // e sotto rientra l'elenco (piu' lento, un po' scurito); lasciata oltre un terzo (o con uno scatto) torna indietro,
@@ -672,7 +674,7 @@ function _bkChiedi(t,m,btns){
     if(b.fn)b.fn();}};}));
 }
 function _bkProntoChiedi(f){
-  _bkChiedi('Backup pronto','Tocca Salva, poi «Salva in File» e scegli una cartella di iCloud Drive.',
+  _bkChiedi('Backup pronto','Tocca Salva, poi “Salva in File” e scegli una cartella di iCloud Drive.',
     [{label:'Salva',fn:function(){_bkConsegna(f);}},{label:'Annulla',kind:'cancel'}]);
 }
 // "Salva backup" (Impostazioni e riga della Home)

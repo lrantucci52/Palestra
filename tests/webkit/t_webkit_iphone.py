@@ -151,7 +151,67 @@ def giro(telefono, scuro):
         tastiera('#storico-detail-content .det-in[data-c=peso]', 'Storico › Modifica', "go('storico');openStoricoDetail('s0');sdModifica()"); E("closeMo()"); W(0.5)
         t.errori('tastiera')
 
-        # ── 5. ogni schermata: niente fuori schermo, ogni comando si tocca (barre del telefono comprese), foto ──
+        # ── 5. sfondo fermo: con un foglio, un pannello o un avviso aperto il dito non fa scorrere la pagina dietro ──
+        # (segnalazione: Impostazioni aperte sull'elenco delle categorie, il dito muoveva la pagina sotto). Come iOS: il
+        # dito scorre la prima parte che puo' scorrere sotto di lui; se non ce n'e' nessuna, la pagina (wk.py, scorrevole)
+        E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.3)
+        E("go('progressi')"); W(0.8)
+        alta = E("return document.scrollingElement.scrollHeight-innerHeight")
+        t.ok(alta >= 120, 'sfondo: la pagina sotto (Progressi) scorre di %d px, la prova ha senso' % alta)
+        def fermo(dove, apri, punti, dentro=None):
+            E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.4)
+            E("scrollTo(0,%d)" % (alta // 2)); W(0.3)
+            if apri: E(apri); W(0.8)
+            for nome, (x, y, dy) in punti.items():
+                E("scrollTo(0,%d)" % (alta // 2)); W(0.2)   # a meta': la pagina potrebbe scorrere sia in su sia in giu'
+                y0 = E("return scrollY")
+                p = E(x) if isinstance(x, str) else None
+                xx, yy = (p[0], p[1]) if p else (x, y)
+                if dentro: E("var e=document.querySelector(arguments[0]);if(e)e.scrollTop=0", dentro)
+                d0 = E("var e=document.querySelector(arguments[0]);return e?e.scrollTop:0", dentro) if dentro else 0
+                t.trascina(xx, yy, 0, dy, passi=10); W(0.2)
+                y1 = E("return scrollY")
+                t.ok(y1 == y0, 'sfondo fermo, %s, %s: la pagina dietro non si muove (%s -> %s)' % (dove, nome, y0, y1))
+                if dentro and dy < 0:
+                    d1 = E("var e=document.querySelector(arguments[0]);return e?e.scrollTop:0", dentro)
+                    t.ok(d1 > d0, 'sfondo fermo, %s, %s: scorre il foglio (%s -> %s)' % (dove, nome, d0, d1))
+        CEN = "var e=document.querySelector('%s');var r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+Math.min(r.height/2,40)]"
+        su, w, h = t.tel['su'], t.tel['w'], t.tel['h']
+        fermo('Impostazioni (elenco delle categorie)', "openSettings()", {
+            'dito in su sull’elenco': (CEN % '#set-main [data-id=allenamento]', 0, -200),
+            'dito in su sulla testata': (CEN % '#mo-settings .sh-t', 0, -150),
+            'dito sul velo sopra il foglio, in su': (w // 2, su + 12, -40),
+            'dito sul velo sopra il foglio, in giu’': (w // 2, su + 12, 60)})
+        t.ok(E("return document.getElementById('mo-settings').classList.contains('open')"), 'sfondo fermo: le Impostazioni restano aperte')
+        fermo('Impostazioni › Allenamento (pagina che scorre)', "openSettings('allenamento')", {
+            'dito in su': (CEN % '#set-p-allenamento .cells', 0, -220)}, dentro='#mo-settings .mb2')
+        E("var m=document.querySelector('#mo-settings .mb2');m.scrollTop=m.scrollHeight"); W(0.3)
+        y0 = E("return scrollY"); x, y = E(CEN % '#mo-settings .sh-t'); t.trascina(x, y + 120, 0, -200, passi=10)
+        t.ok(E("return scrollY") == y0, 'sfondo fermo, Impostazioni › Allenamento in fondo: il dito in su non passa alla pagina dietro')
+        fermo('rotelle del recupero', "openSettings('allenamento');msApri(document.querySelector('#set-rest-pick .ms-btn'))", {
+            'dito in su sulla testata': (CEN % '#tpick .sh-t', 0, -150)})
+        fermo('avviso', "confirmDel('Eliminare?','Prova dello sfondo.',function(){})", {
+            'dito in su sull’avviso': (CEN % '#mo-confirm .alert', 0, -150),
+            'dito in su sul velo': (w // 2, su + 12, -60)})
+        fermo('allenamento con gli esercizi chiusi', "restoreSession();_sess.esercizi.forEach(function(x){x.chiuso=true});renderSessionPage()", {
+            'dito in su': (CEN % '#sess-es-0', 0, -150)})
+        E("minimizeSession()"); W(0.6)
+        fermo('capsula dell\u2019allenamento ridotto', None, {'dito in su sulla capsula': (CEN % '#sess-mini', 0, -30)})
+        E("restoreSession()"); W(0.6); E("minimizeSession()"); W(0.6)
+        E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.3)
+        fermo('barra in basso', None, {'dito in su sulla barra': (CEN % '.bot-nav', 0, -150)})
+        # il cursore del volume (Suono e notifiche) si trascina: il dito non va fermato
+        E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.4); E("openSettings('notifiche')"); W(0.8)
+        E("document.getElementById('set-timer-volume').scrollIntoView({block:'center'})"); W(0.3)
+        x, y = E("var r=document.getElementById('set-timer-volume').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]")
+        bersaglio = E("var e=document.elementFromPoint(arguments[0],arguments[1]);return e&&e.id", x, y)
+        r = t.trascina(x - 30, y, 60, 0, passi=10)
+        t.ok(bersaglio == 'set-timer-volume' and r and r.get('primoMove') is False,
+             'sfondo fermo: il cursore del volume si trascina, il dito non è fermato (%s, %s)' % (bersaglio, r and r.get('primoMove')))
+        E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.3)
+        t.errori('sfondo fermo')
+
+        # ── 6. ogni schermata: niente fuori schermo, ogni comando si tocca (barre del telefono comprese), foto ──
         E("S.settings.seriePiuMeno=true;go('home')"); W(0.6)
         for pg, js in [('home', "go('home')"), ('scheda', "go('scheda')"), ('storico', "go('storico')"), ('progressi', "go('progressi')"),
                        ('storico-dettaglio', "go('storico');openStoricoDetail('s0')"), ('peso', "go('peso')"),
@@ -165,7 +225,7 @@ def giro(telefono, scuro):
             if pg == 'allenamento': E("minimizeSession()"); W(0.6)
         t.errori('schermate')
 
-        # ── 6. app chiusa e riaperta (come chiuderla dal multitasking): dati e allenamento in corso ci sono ancora ──
+        # ── 7. app chiusa e riaperta (come chiuderla dal multitasking): dati e allenamento in corso ci sono ancora ──
         E("restoreSession()"); W(0.6)
         n0 = E("return S.sessioni.length"); fatte = E("return _sess.esercizi[0].serie.filter(function(s){return s.completata}).length")
         t.chiudi_browser(); t.avvia(pulisci=False); t.apri(); W(1)

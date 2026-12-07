@@ -4,6 +4,30 @@
 // ══════════════════════════════════════════
 // RENDER STORICO
 // ══════════════════════════════════════════
+// Storico: "Allenamenti" (di base) oppure "Note": solo le note, ognuna con il suo allenamento (un tocco lo apre)
+var _stVista='all';
+function stVista(v){
+  _stVista=v==='note'?'note':'all';
+  document.querySelectorAll('[data-st-vista]').forEach(function(b){var on=b.dataset.stVista===_stVista;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  var q=document.getElementById('storico-search');if(q)q.placeholder=_stVista==='note'?'Cerca nelle note':'Cerca un esercizio';
+  renderStorico();
+}
+// Nota di un esercizio scritta in quell'allenamento: quella della scheda (copiata in ogni allenamento) non si ripete
+function _notaEs(e){
+  var n=String(e.nota||'').trim();if(!n)return '';
+  var nm=(e.nome||'').trim().toLowerCase(),sch=null;
+  (S.programmi||[]).some(function(p){return (p.scheda||[]).some(function(g){
+    sch=esPiatti(g).find(function(x){return x.id===e.esercizioId;})||null;return !!sch;});});
+  if(!sch)(S.programmi||[]).some(function(p){return (p.scheda||[]).some(function(g){
+    sch=esPiatti(g).find(function(x){return (x.nome||'').trim().toLowerCase()===nm&&(x.presa||'')===(e.presa||'');})||null;return !!sch;});});
+  return sch&&String(sch.note||'').trim()===n?'':n;
+}
+// note di un allenamento: [{es:nome dell'esercizio o '', t:testo}]
+function _sessNote(sess){
+  var o=[];var n=String(sess.note||'').trim();if(n)o.push({es:'',t:n});
+  (sess.esercizi||[]).forEach(function(e){var t=_notaEs(e);if(t)o.push({es:e.nome||'',t:t});});
+  return o;
+}
 function renderStorico(){
   try{
     var fSel=document.getElementById('storico-filter-giorno');
@@ -18,18 +42,28 @@ function renderStorico(){
     var sorted=_perDataDesc(S.sessioni);
     // filtro per giorno: gli allenamenti registrati con quel giorno (anche se nel frattempo gli esercizi sono cambiati)
     if(filterG)sorted=sorted.filter(function(s){return s.schedaId===filterG;});
-    if(_sq)sorted=sorted.filter(function(s){
+    var _note=_stVista==='note',_nv={};
+    // vista Note: per ogni allenamento le note da mostrare (cercando, solo quelle con la parola; tutte se la cerca e' la data)
+    if(_note)sorted=sorted.filter(function(s){var n=_sessNote(s);
+      if(_sq&&!(s.data||'').includes(_sq))n=n.filter(function(x){return (x.t+' '+x.es).toLowerCase().includes(_sq);});
+      _nv[s.id]=n;return n.length;});
+    if(_sq&&!_note)sorted=sorted.filter(function(s){
       if((s.data||'').includes(_sq))return true;
       return (s.esercizi||[]).some(function(e){return (e.nome||'').toLowerCase().includes(_sq);});
     });
     const sub=document.getElementById('storico-sub');
     // nessun allenamento ancora: niente "0 allenamenti", ricerca e filtro (non c'e' nulla da cercare)
     var _vuoto=!S.sessioni.length;
-    document.querySelectorAll('#pg-storico .search, #pg-storico .st-filter').forEach(function(x){x.style.display=_vuoto?'none':'';});
-    if(sub)sub.textContent=_vuoto?'':sorted.length+(sorted.length===1?' allenamento':' allenamenti')+(filterG||_sq?' trovati':'');
+    document.querySelectorAll('#pg-storico .search, #pg-storico .st-filter, #pg-storico .st-vista').forEach(function(x){x.style.display=_vuoto?'none':'';});
+    var _nN=_note?sorted.reduce(function(a,s){return a+_nv[s.id].length;},0):0;
+    if(sub)sub.textContent=_vuoto?'':_note?_nN+(_nN===1?' nota':' note')+(filterG||_sq?(_nN===1?' trovata':' trovate'):''):sorted.length+(sorted.length===1?' allenamento':' allenamenti')+(filterG||_sq?' trovati':'');
     const list=document.getElementById('storico-list');if(!list)return;
+    if(!sorted.length&&_note&&!filterG&&!_sq){
+      list.innerHTML='<div class="card"><div class="empty"><div class="et">Ancora nessuna nota</div><div class="es">Le note che scrivi su un esercizio durante l\u2019allenamento, o a fine allenamento, le ritrovi qui tutte insieme.</div></div></div>';
+      return;
+    }
     if(!sorted.length){
-      list.innerHTML='<div class="card"><div class="empty"><div class="et">'+((filterG||_sq)?'Nessun risultato':'Ancora nessun allenamento')+'</div><div class="es">'+((filterG||_sq)?'Prova a cercare un altro esercizio o a scegliere un altro giorno.':'Quando finisci e salvi un allenamento lo trovi qui.')+'</div></div></div>';
+      list.innerHTML='<div class="card"><div class="empty"><div class="et">'+((filterG||_sq)?'Nessun risultato':'Ancora nessun allenamento')+'</div><div class="es">'+((filterG||_sq)?(_note?'Prova con un\u2019altra parola o un altro giorno.':'Prova a cercare un altro esercizio o a scegliere un altro giorno.'):'Quando finisci e salvi un allenamento lo trovi qui.')+'</div></div></div>';
       return;
     }
     let html='';let lastMese='';
@@ -52,7 +86,7 @@ function renderStorico(){
       html+='<div class="row" role="button" tabindex="0" data-a="open-storico-detail" data-id="'+esc(sess.id)+'">'+
         '<span class="date-tile" aria-hidden="true"><span class="dt-d">'+dd.getDate()+'</span><span class="dt-w">'+WD[dd.getDay()]+'</span></span>'+
         '<span class="row-main"><span class="row-t"><span class="row-dot sm" style="background:'+esc(col)+'"></span>'+esc((g&&g.nome)||'Allenamento')+'</span>'+
-        '<span class="row-s">'+info.join(', ')+'</span></span>'+
+        (_note?_nv[sess.id].map(function(x){return '<span class="row-s st-nota">'+(x.es?'<b>'+esc(x.es)+'</b> ':'')+esc(x.t)+'</span>';}).join(''):'<span class="row-s">'+info.join(', ')+'</span>')+'</span>'+
         '<span class="row-chev">'+ic('chev')+'</span></div>';
     });
     if(lastMese)html+='</div>';
@@ -79,6 +113,8 @@ function _sdData(sess){
   var _dl=_GG[_dd.getDay()]+' '+_dd.getDate()+' '+_MM[_dd.getMonth()]+(_dd.getFullYear()!==new Date().getFullYear()?' '+_dd.getFullYear():'');
   return '<div class="det-date">'+_dl.replace(/^./,function(c){return c.toUpperCase();})+', '+relDate(sess.data)+'</div>';
 }
+// nota scritta su un esercizio durante l'allenamento (non quella della scheda, vedi _notaEs): sotto le sue serie
+function _sdNotaEs(e){var n=_notaEs(e);return n?'<div class="det-ex-nota">'+esc(n)+'</div>':'';}
 function openStoricoDetail(sessId){
   try{
     const sess=S.sessioni.find(function(s){return s.id===sessId;});if(!sess)return;
@@ -102,16 +138,18 @@ function openStoricoDetail(sessId){
       '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
       '<div class="stat"><div class="stat-v">'+(_vol>0?_volTxt:'\u2013')+'</div><div class="stat-l">Volume</div></div></div>';
     var any=false;
+    // esercizio non fatto ma con una nota: solo il nome e la nota (la nota si ritrova anche da Storico › Note)
+    var _sdSoloNota=function(e){var n=_sdNotaEs(e);if(n)html+='<div class="det-ex"><div class="det-ex-h"><div class="det-ex-t">'+esc(e.nome)+'</div></div>'+n+'</div>';};
     (sess.esercizi||[]).forEach(function(e){
       if(isCardio(e)){
-        if(!e.completata)return;
+        if(!e.completata)return _sdSoloNota(e);
         any=true;
         html+='<div class="det-ex"><div class="det-ex-h"><div class="det-ex-t">'+esc(e.nome)+'<span class="pill cd">'+ic('cuore')+'Cardio</span></div></div>'+
-          '<div class="det-cd">'+esc(_cardioTesto(e)||'Fatto')+'</div></div>';
+          '<div class="det-cd">'+esc(_cardioTesto(e)||'Fatto')+'</div>'+_sdNotaEs(e)+'</div>';
         return;
       }
       const serie=(e.serie||[]).filter(function(s){return s.completata;});
-      if(!serie.length&&!(e.warmupSerie||[]).some(function(w){return w.completata;}))return;
+      if(!serie.length&&!(e.warmupSerie||[]).some(function(w){return w.completata;}))return _sdSoloNota(e);
       any=true;
       var inS=(e.esercizioId&&_inScheda['id:'+e.esercizioId])||_inScheda['n:'+(e.nome||'').trim().toLowerCase()];
       var maxKg=Math.max.apply(null,serie.filter(function(s){return !s.warmup;}).map(function(s){return +s.peso||0;}).concat([0]));
@@ -129,7 +167,7 @@ function openStoricoDetail(sessId){
           html+='<div class="det-row drop"><span class="det-n">↓'+(di+1)+'</span><span class="det-kg">'+(+d.peso>0?(e.corpoLibero?'+':'')+fmtKg(d.peso)+' kg':'–')+'</span><span class="det-rep">'+(d.rep&&String(d.rep)!=='0'?esc(d.rep)+' rip.':'')+'</span></div>';
         });
       });
-      html+='</div></div>';
+      html+='</div>'+_sdNotaEs(e)+'</div>';
     });
     if(!any)html+='<div class="hint" style="margin-top:18px;text-align:center">Nessuna serie segnata come fatta in questo allenamento.</div>';
     if(sess.note)html+='<div class="det-note">'+esc(sess.note)+'</div>';
