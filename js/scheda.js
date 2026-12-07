@@ -1088,8 +1088,6 @@ function delProgramma(){
       });
     },'Elimina');
 }
-// ══ RIORDINA ESERCIZI IN SCHEDA ══
-// ══ RIORDINA ESERCIZI IN SESSIONE ══
 // ══════════════════════════════════════════
 // RIORDINO GIORNI ED ESERCIZI NELLA SCHEDA
 // Dal simbolo ≡ si trascina subito; altrove si tiene premuto e poi si trascina.

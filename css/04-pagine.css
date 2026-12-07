@@ -5,7 +5,7 @@
 /* ── Progressi ── */
 .p-tabs{display:flex;background:var(--fill2);border-radius:9px;padding:2px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none;}
 .p-tabs::-webkit-scrollbar{display:none;}
-.p-tab{flex:1;padding:0 10px;height:32px;border-radius:7px;border:none;background:none;color:var(--tx);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;}
+.p-tab{height:32px;border-radius:7px;border:none;background:none;color:var(--tx);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;}
 .p-tab.on{background:var(--c3);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.25);}
 [data-theme="light"] .p-tab.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);}
 .p-pnl{display:none;}.p-pnl.on{display:block;}
@@ -21,10 +21,9 @@
   font-variant-numeric:tabular-nums;user-select:none;}
 .cal-day.trained{cursor:pointer;}
 .cal-day.trained:active{transform:scale(.9);}
-.cal-day.today{font-weight:700;}
 
 /* ── Storico ── */
-.st-filter{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+.st-filter{display:flex;gap:8px;align-items:center;}
 .st-filter .fsel{flex:1;}
 
 /* ── Database esercizi / prese ── */
@@ -51,7 +50,7 @@
 .ob-reached{color:var(--gn)!important;}
 
 /* ── Righe configurazione per serie ── */
-.per-serie-row{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--fill2);border-radius:10px;}
+.per-serie-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;}
 .per-serie-num{width:28px;height:28px;border-radius:8px;background:var(--fill);color:var(--tx);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;}
 .per-serie-toggle{position:relative;display:inline-block;width:51px;height:31px;flex-shrink:0;cursor:pointer;}
 .per-serie-toggle input{opacity:0;width:0;height:0;position:absolute;}
@@ -80,7 +79,7 @@
 .imc-scale span:last-child{transform:translateX(-100%);}
 
 /* ── 1RM ── */
-.rm-perc-cell{background:var(--fill2);border:none;border-radius:10px;padding:8px 4px;text-align:center;}
+.rm-perc-cell{border:none;border-radius:10px;padding:8px 4px;text-align:center;}
 .rm-perc-pct{font-size:12px;color:var(--mu);display:block;margin-bottom:2px;}
 .rm-perc-kg{font-family:var(--font-num);font-size:17px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums;}
 
@@ -93,9 +92,8 @@
 
 @media(max-width:360px){
   .pt{font-size:30px;}
-  .rest-num{font-size:30px;min-width:0;}
-  .rest-toggle-btn{min-width:80px;padding:0 12px;}
-  .rest-adj{min-width:40px;height:40px;}
+  .rest-num{min-width:0;}
+  .rest-adj{height:40px;}
   .set-hdr,.set-row-swipe,.drop-row,.wu-row{grid-template-columns:28px 1fr 1fr 44px;gap:6px;}
   .ex-card.circ .set-row-swipe{grid-template-columns:28px 1fr 1fr 32px 44px;}
   .set-hdr{font-size:10px;letter-spacing:0;}
@@ -106,7 +104,6 @@
 /* parole lunghe nelle colonne strette: vanno a capo con il trattino invece di uscire */
 .stat-l{overflow-wrap:break-word;}
 @media(max-width:360px){.stat-l{-webkit-hyphens:auto;hyphens:auto;}}
-.btn,.bn-item,.p-tab,.row{touch-action:manipulation;}
 /* Stato delle notifiche di GymBoard nelle Impostazioni */
 .push-state{font-size:15px;color:var(--mu);margin:2px 4px 10px;}
 .push-state.ok{color:var(--gn);font-weight:600;}

@@ -96,9 +96,13 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - **Gesti su iPhone**: decidere al **primo** `touchmove` (con `preventDefault` su listener non passivo);
   se si aspettano alcuni pixel, iOS ha gia' iniziato il suo scorrimento e non restituisce il gesto.
   Sulle pagine che si trascinano: `overscroll-behavior:none`.
-- **Zoom (v51)**: mai, in nessun punto (l'utente: il doppio tocco veloce su + e − ingrandiva la pagina). `touch-action:
-  manipulation` su `html` e su tutto cio' che si tocca (css/01), viewport `maximum-scale=1,user-scalable=no`, `gesture*` e
+- **Zoom (v51)**: mai, in nessun punto (l'utente: il doppio tocco veloce su + e − ingrandiva la pagina). `*{touch-action:
+  manipulation}` (css/01: su ogni elemento, perche' Safari riparte da capo dentro ogni parte che scorre; non metterlo
+  altrove, i gesti col dito hanno i loro `none`/`pan-y`), viewport `maximum-scale=1,user-scalable=no`, `gesture*` e
   `dblclick` fermati (avvio.js), campi con il testo da 16 px in su. Test: `tests/webkit/t_webkit_iphone.py`.
+- **Fogli (v51)**: il foglio sale e scende pieno; sfuma solo il velo (`.mo` con `background-color` e `visibility`, non
+  `opacity`). L'allenamento sale dal basso anche iniziandolo o riprendendolo (`_sessScorri`). Animazioni da rivedere:
+  fermarle con `document.getAnimations()` e fotografarle a tempi fissi (in `p_snap.js` i grafici restano fermi: orologio fisso).
 - **Tastiera su iPhone**: per mostrare il campo Safari sposta la parte visibile (`visualViewport.offsetTop`) e gli elementi
   `position:fixed` a tutto schermo finiscono con la parte alta sotto la barra di stato. Con la tastiera aperta i fogli aperti
   (`.mo`) e l'allenamento (`#pg-session`) prendono posizione e altezza della parte visibile (classe `kb-vv`, `_moTastiera`
