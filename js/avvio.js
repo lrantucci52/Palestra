@@ -29,8 +29,8 @@ document.addEventListener('click',function(e){
     // Color picker
     var co=e.target.closest('.co');
     if(co&&co.closest('#g-cpc')){
-      document.querySelectorAll('#g-cpc .co').forEach(function(c){c.classList.remove('sel');});
-      co.classList.add('sel');return;
+      document.querySelectorAll('#g-cpc .co').forEach(function(c){c.classList.toggle('sel',c===co);c.setAttribute('aria-checked',c===co?'true':'false');});
+      return;
     }
     // Azioni
     var btn=e.target.closest('[data-a]');if(!btn)return;
@@ -149,7 +149,20 @@ try{_initAutoSpunta();}catch(e){console.error('spunta automatica:',e);}
 // ── Keyboard shortcuts ──
 document.addEventListener('keydown',function(e){
   // Righe e voci "a pulsante": Invio/Spazio come un tocco
-  if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('role')==='button'){e.preventDefault();e.target.click();return;}
+  if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&/^(button|radio)$/.test(e.target.getAttribute('role')||'')){e.preventDefault();e.target.click();return;}
+  // Tab con un foglio aperto: si resta nel foglio (non si finisce sui comandi della pagina o di un altro foglio sotto)
+  if(e.key==='Tab'){
+    var _top=document.querySelector('.mo.mo-su.open')||[].slice.call(document.querySelectorAll('.mo.open')).pop();
+    if(_top){
+      var _f=[].slice.call(_top.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')).filter(function(x){return !x.disabled&&x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden';});
+      if(_f.length){
+        var _i=_f.indexOf(document.activeElement);
+        if(e.shiftKey&&_i<=0){e.preventDefault();_f[_f.length-1].focus();}
+        else if(!e.shiftKey&&(_i<0||_i===_f.length-1)){e.preventDefault();_f[0].focus();}
+      }
+      return;
+    }
+  }
   // Esc chiude sempre il foglio aperto, anche mentre si scrive in un campo
   // (sulla domanda "Ignorare le modifiche?" Esc vale "Continua a modificare")
   if(e.key==='Escape'){

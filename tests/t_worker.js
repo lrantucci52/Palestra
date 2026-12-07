@@ -69,5 +69,20 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   const s2=sent[sent.length-1],m2=decifra(s2.b);
   ok(r.status===200&&s2.h.TTL==='120'&&s2.h.Urgency==='high'&&m2.body==='Recupero finito.'&&!m2.tag,'recupero: come prima (valido 2 minuti, urgente, testo del telefono)');
   ok(!(await ob.t.state.storage.get('job')),'il recupero non tocca il promemoria del backup');
+  // 5. invio lento (rete): nel frattempo arriva un recupero nuovo o si annulla il promemoria; l'invio vecchio non li tocca
+  const lento=()=>{let via;const p=new Promise(r=>{via=r;});const f0=globalThis.fetch;
+    globalThis.fetch=async(u,o)=>{await p;return f0(u,o);};return ()=>{via();globalThis.fetch=f0;};};
+  await req('/schedule',{sub,at:Date.now()+1000,title:'GymBoard',body:'Recupero finito.'});
+  let libera=lento();const inv=ot.t.alarm();await new Promise(r=>setTimeout(r,30));
+  const tNuovo=Date.now()+120000;await req('/schedule',{sub,at:tNuovo,title:'GymBoard',body:'Recupero finito.'});
+  libera();await inv;
+  j=await ot.t.state.storage.get('job');
+  ok(j&&j.at===tNuovo&&ot.alarm()===tNuovo,'recupero nuovo programmato durante un invio lento: resta (prima l\'invio vecchio lo cancellava)');
+  await req('/cancel',{sub,slot:'timer'});
+  const tb=Date.now()+1000;await req('/schedule',{sub,slot:'backup',at:tb,poi:[tb+set]});
+  libera=lento();const inv2=ob.t.alarm();await new Promise(r=>setTimeout(r,30));
+  await req('/cancel',{sub,slot:'backup'});
+  libera();await inv2;
+  ok(!(await ob.t.state.storage.get('job'))&&ob.alarm()===null,'promemoria annullato durante l\'invio: non torna la settimana dopo');
   console.log(out.join('\n'));console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);
 })().catch(e=>console.log('INTERROTTO',e.stack));

@@ -23,6 +23,8 @@ function setPnl(id,fermo){
     else{l.dataset.a='close-mo';l.textContent='Annulla';l.removeAttribute('aria-label');}
   }
   if(t)t.textContent=id?SET_PNL[id]:'Impostazioni';
+  // Account: ogni comando agisce subito, non c'e' niente da salvare (Salva non serve e confonderebbe)
+  var sv=mo&&mo.querySelector('.sh-r');if(sv){sv.style.visibility=id==='account'?'hidden':'';sv.disabled=id==='account';}
   if(!id)_setRiepilogo();
   var ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#mo-settings .set-pnl')&&ae.blur)ae.blur();
   var mb=mo&&mo.querySelector('.mb2');if(mb)mb.scrollTop=0;
@@ -275,7 +277,7 @@ function saveSettings(){
     });
   }
   var finish=function(delHist){
-    var _removedCount=0;
+    var _removedCount=0,_tE=_tempEsDb,_tP=_tempPresaDb;
     if(_tempEsDb!==null){
       var _tolti=[];
       if(delHist){
@@ -298,8 +300,15 @@ function saveSettings(){
     }
     // prese prima di chiudere: chiudendo dentro una categoria si riapre l'elenco, che rilegge le prese salvate
     if(_tempPresaDb!==null){S.presaDb=_tempPresaDb.slice();_tempPresaDb=null;}
-    var ok=save();renderAll();_chiudi();
-    if(!ok)return;   // memoria piena: resta l'avviso dell'errore
+    // memoria piena: i dati tornano quelli salvati e le Impostazioni restano aperte con i campi scritti (si puo' riprovare)
+    if(!salvaSicuro()){
+      _tempEsDb=_tE;_tempPresaDb=_tP;_lastPreset=S.settings.restTimer;
+      if(_restState()==='idle'){_restTotal=_lastPreset;_restSec=_lastPreset;}
+      if(_sess)renderSessionPage();
+      if(!document.getElementById('mo-settings').classList.contains('open'))openMo('mo-settings');
+      return;
+    }
+    renderAll();_chiudi();
     if(_removedCount>0)ping(_removedCount+(_removedCount===1?' esercizio eliminato':' esercizi eliminati')+' dallo storico','yw');
     else ping('Impostazioni salvate');
   };
@@ -395,7 +404,7 @@ function _pushCheckTest(sub){
     .then(function(d){
       var l=d&&d.last;if(!l||(l.status>=200&&l.status<300))return;
       if(l.status===404||l.status===410){try{localStorage.removeItem('gymboard-push');}catch(e){}_renderPushState();
-        return ping('Iscrizione alle notifiche scaduta: tocca di nuovo "Attiva notifiche"','err');}
+        return ping('Iscrizione alle notifiche scaduta: tocca di nuovo “Attiva notifiche”','err');}
       ping('La prova non e\u2019 stata consegnata ('+(l.status||'nessuna risposta')+(l.reason?': '+l.reason.slice(0,80):'')+')','err');
     }).catch(function(){});
 }
@@ -674,6 +683,8 @@ function _bkPwOk(){
   var sale=crypto.getRandomValues(new Uint8Array(16));
   _bkDeriva(p1,sale,BK_GIRI).then(function(raw){
     btn.disabled=false;
+    // Annulla toccato mentre si preparava la chiave (circa un secondo): la password non si attiva
+    if(!mo.classList.contains('open')||document.getElementById('bkpw-1').value!==p1)return;
     var b=_bkLeggi();b.ck=_b64(raw);b.cs=_b64(sale);b.cg=BK_GIRI;delete b.noPw;
     // memoria piena: la password NON e' salvata e lo si dice (il prossimo backup sarebbe senza protezione)
     if(!_bkScrivi(b)){_bkPwErr('Memoria del telefono piena: password non salvata');return;}
@@ -812,21 +823,26 @@ function _bkRipristina(data,chiave){
     // si sostituisce solo cio' che il file contiene (un backup completo contiene tutto)
     var _has=function(k){return Object.prototype.hasOwnProperty.call(data,k);};
     var _keep=[];
+    // pesate e impostazioni rovinate: si tralasciano, e lo si dice (le impostazioni allora restano quelle di adesso)
+    var _pesiOk=function(x){return x&&_bkDataOk(String(x.data||''))&&+x.kg>0;};
+    var _pesiVia=!_has('peso')||data.peso==null?0:Array.isArray(data.peso)?data.peso.filter(function(x){return !_pesiOk(x);}).length:1;
+    var _setOk=!!data.settings&&typeof data.settings==='object'&&!Array.isArray(data.settings);
+    var _setVia=_has('settings')&&data.settings!=null&&!_setOk;
     if(!_has('peso'))_keep.push('le pesate');
-    if(!_has('settings'))_keep.push('le impostazioni');
+    if(!_setOk)_keep.push('le impostazioni');
     confirmDel(
       'Ripristinare il backup?',
       'Contiene '+conta+', che sostituiscono scheda e storico attuali.'+
-        (pul.scartati?' Alcune parti del file sono rovinate e verranno tralasciate.':'')+
+        (pul.scartati||_pesiVia||_setVia?' Alcune parti del file sono rovinate e verranno tralasciate.':'')+
         (_keep.length?' Restano come sono '+_keep.join(' e ')+'.':' Anche pesate e impostazioni verranno sostituite.'),
       function(){
         var prima=JSON.stringify(S);
         S.programmi=pul.programmi;S.programmaAttivoId=pul.programmaAttivoId;S.scheda=getScheda();
         S.sessioni=pul.sessioni;
-        if(data.settings&&typeof data.settings==='object'&&!Array.isArray(data.settings))S.settings=data.settings;
+        if(_setOk)S.settings=data.settings;
         if(S.settings)delete S.settings.benvenuto;   // ripristinato dal benvenuto: e' gia' fatto
         if(_has('pr'))S.pr=data.pr&&typeof data.pr==='object'?data.pr:{};
-        if(_has('peso'))S.peso=(Array.isArray(data.peso)?data.peso:[]).filter(function(x){return x&&_bkDataOk(String(x.data||''))&&+x.kg>0;});
+        if(_has('peso'))S.peso=(Array.isArray(data.peso)?data.peso:[]).filter(_pesiOk);
         if(_has('esDb'))S.esDb=Array.isArray(data.esDb)?data.esDb:[];
         if(_has('presaDb'))S.presaDb=Array.isArray(data.presaDb)?data.presaDb:[];
         if(_has('esDbHidden'))S.esDbHidden=Array.isArray(data.esDbHidden)?data.esDbHidden:[];
@@ -899,7 +915,8 @@ function clearEsDb(){
     if(!S.esDbHidden)S.esDbHidden=[];
     S.esDb.forEach(function(n){var k=n.toLowerCase().trim();if(S.esDbHidden.indexOf(k)<0)S.esDbHidden.push(k);});
     S.esDb=[];_tempEsDb=[];
-    save();openMo('mo-settings');renderEsDb();ping('Elenco svuotato');   // le Impostazioni restano aperte, con le altre modifiche
+    if(!salvaSicuro()){_tempEsDb=null;openMo('mo-settings');renderEsDb();return;}
+    openMo('mo-settings');renderEsDb();ping('Elenco svuotato');   // le Impostazioni restano aperte, con le altre modifiche
   },'Svuota');
 }
 // ══════════════════════════════════════════
@@ -931,7 +948,8 @@ function clearPresaDb(){
   if(!(S.presaDb&&S.presaDb.length))return ping('L’elenco è già vuoto','err');
   confirmDel('Svuotare l\u2019elenco delle prese?',(S.presaDb.length===1?'La presa salvata esce':'Tutte le '+S.presaDb.length+' prese salvate escono')+' dall\u2019elenco. Scheda e storico restano come sono.',function(){
     S.presaDb=[];_tempPresaDb=[];
-    save();openMo('mo-settings');renderPresaDb();ping('Elenco svuotato');
+    if(!salvaSicuro()){_tempPresaDb=null;openMo('mo-settings');renderPresaDb();return;}
+    openMo('mo-settings');renderPresaDb();ping('Elenco svuotato');
   },'Svuota');
 }
 function addPresaDbManual(){
@@ -1002,7 +1020,7 @@ function _initPWA(){
 }
 function installPWA(){
   if(!_deferredInstall){
-    ping('Usa il menu del browser → "Aggiungi a schermata Home"','ok');return;
+    ping('Usa il menu del browser → “Aggiungi a schermata Home”','ok');return;
   }
   _deferredInstall.prompt();
   _deferredInstall.userChoice.then(function(r){

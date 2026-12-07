@@ -19,6 +19,12 @@ try{
  const pieno=()=>E(()=>{window.__orig=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='gymboard-v1'){const e=new Error('pieno');e.name='QuotaExceededError';throw e;}return window.__orig.call(this,k,v);};});
  const libero=()=>E(()=>{Storage.prototype.setItem=window.__orig;});
 
+ // 0. v48: singolare con un solo allenamento; elenco degli esercizi salvati senza parte nascosta da scorrere
+ await E(()=>{go('progressi');renderFrequenza();});await W(300);
+ ok(await E(()=>/1Allenamento in tutto/.test(document.getElementById('freq-content').textContent)),'Frequenza con un allenamento: "Allenamento in tutto"');
+ ok(await E(()=>{const c=getComputedStyle(document.getElementById('esdb-list'));return c.maxHeight==='none'&&c.overflowY==='visible';}),'elenco esercizi e prese: tutto visibile, niente riquadro da scorrere');
+ await E(()=>go('home'));await W(200);
+
  // 1. obiettivo della scheda nell'allenamento: riepilogo e foglio dell'esercizio; "Salva nel piano" non lo cancella
  await E(()=>startSession('g1'));await W(300);
  ok(await E(()=>_sess.esercizi[0].obiettivo===100),'l’obiettivo della scheda arriva nell’allenamento');

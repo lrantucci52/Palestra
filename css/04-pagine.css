@@ -28,7 +28,7 @@
 .st-filter .fsel{flex:1;}
 
 /* ── Database esercizi / prese ── */
-.esdb-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:200px;overflow-y:auto;}
+.esdb-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
 .esdb-tag,.presadb-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;background:var(--fill2);
   border-radius:16px;font-size:15px;color:var(--tx);border:none;}
 .esdb-tag button,.presadb-tag button{width:22px;height:22px;border-radius:50%;border:none;background:var(--fill);color:var(--mu);
@@ -402,7 +402,7 @@
   /* in corso, aperta: tempi veloci su tutta la riga; sotto "Salta" e "Schermo intero" con la scritta, larghi uguali */
   .rest-bar.stretta .rest-row2{flex-wrap:wrap;row-gap:10px;}
   .rest-bar.stretta .rest-row2 .rest-presets,.rest-bar.stretta .rest-row2 .rest-ms{flex:1 1 100%;}
-  .rest-bar.stretta .rest-row2 .rest-adj.sm{flex:1;width:auto;gap:6px;font-size:15px;}
+  .rest-bar.stretta .rest-row2 .rest-adj.sm{flex:1 1 auto;width:auto;padding:0 12px;gap:6px;font-size:15px;}
   .rest-bar.stretta .rest-row2 .rest-tx{display:inline;}
 }
 

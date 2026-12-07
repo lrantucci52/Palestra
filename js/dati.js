@@ -89,6 +89,16 @@ function save(){
   }
 }
 var _saveWarnShown=false,_saveErrAt=0;
+// Salva una modifica; se non si puo' scrivere (memoria piena) i dati in uso tornano quelli salvati, cosi' lo schermo
+// non mostra cose che alla prossima apertura non ci sarebbero. false = non salvato: chi chiama lascia il foglio aperto
+// (i campi scritti restano, si puo' riprovare). Chi rimette a posto da se' (es. saveSession) usa save().
+function salvaSicuro(){
+  if(save())return true;
+  try{
+    if(!(typeof _azzerato!=='undefined'&&_azzerato)&&!_guastoDaCopiare&&localStorage.getItem(KEY)){load();renderAll();}
+  }catch(e){}
+  return false;
+}
 // Record (S.pr) dopo aver tolto allenamenti o esercizi dallo storico: per gli esercizi toccati il record non puo'
 // superare il peso piu' alto rimasto (es. 800 scritto per sbaglio al posto di 80, poi l'allenamento eliminato);
 // senza piu' serie con peso il record si toglie. Non ne crea di nuovi. tolti = allenamenti (o pezzi) tolti.

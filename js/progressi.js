@@ -117,13 +117,14 @@ function _serieDi(sess,esId){
 function buildChart(esId){
   try{
     const _cutoffC=(typeof _chartPeriod!=='undefined'&&_chartPeriod>0)?ymd(new Date(Date.now()-_chartPeriod*864e5)):null;
-    const data=[];
+    const data=[];var _nAll=0;   // allenamenti con l'esercizio (due nello stesso giorno = un punto, ma due allenamenti)
     _sessProgressi().filter(function(s){return s.data&&(!_cutoffC||s.data>=_cutoffC);}).sort(function(a,b){return a.data.localeCompare(b.data);}).forEach(function(sess){
       if(!sess.esercizi)return;
       const ser=_serieDi(sess,esId);
       if(ser.length){
         const pesi=ser.filter(function(s){return s.completata&&!s.warmup&&s.peso>0;}).map(function(s){return +s.peso;});
         if(pesi.length){
+          _nAll++;
           // due allenamenti nello stesso giorno: un solo punto (il piu' alto), non due punti sulla stessa data
           var _ul=data[data.length-1],_mx=Math.max(...pesi);
           if(_ul&&_ul.x===sess.data)_ul.y=Math.max(_ul.y,_mx);else data.push({x:sess.data,y:_mx});
@@ -158,7 +159,7 @@ function buildChart(esId){
     if(stats)stats.innerHTML='<div class="stats">'+
       '<div class="stat"><div class="stat-v">'+fmtKg(max)+'<span class="stat-u"> kg</span></div><div class="stat-l">Peso massimo</div></div>'+
       '<div class="stat"><div class="stat-v">'+(_delta>0?'+':_delta<0?'\u2212':'')+fmtKg(Math.abs(_delta))+'<span class="stat-u"> kg</span></div><div class="stat-l">Dalla prima volta</div></div>'+
-      (rmEst||'<div class="stat"><div class="stat-v">'+data.length+'</div><div class="stat-l">Allenamenti</div></div>')+
+      (rmEst||'<div class="stat"><div class="stat-v">'+_nAll+'</div><div class="stat-l">'+(_nAll===1?'Allenamento':'Allenamenti')+'</div></div>')+
       '</div>'+
       (_obTarget>0?'<div class="card" style="margin-top:12px"><div class="ob-label"><span>Obiettivo '+fmtKg(_obTarget)+' kg</span><span>'+Math.min(100,Math.round(max/_obTarget*100))+'%</span></div><div class="ob-track"><div class="ob-fill" style="width:'+Math.min(100,Math.round(max/_obTarget*100))+'%;background:var(--gn)"></div></div></div>':'');
   }catch(err){console.error('buildChart error:',err);}
@@ -182,7 +183,7 @@ function renderVolume(){
   var data=[];
   if(_volMode==='sessione'){
     // due allenamenti nello stesso giorno: una colonna con il totale (le medie restano per allenamento)
-    rawData.forEach(function(d){var u=data[data.length-1];if(u&&u.x===d.x)u.y+=d.y;else data.push({x:d.x,y:d.y});});
+    rawData.forEach(function(d){var u=data[data.length-1];if(u&&u.x===d.x){u.y+=d.y;u.n++;}else data.push({x:d.x,y:d.y,n:1});});
   }
   else if(_volMode==='settimana'||_volMode==='mese'){
     var _agg={};
@@ -205,7 +206,7 @@ function renderVolume(){
       type:'bar',
       data:{datasets:[{data:data,backgroundColor:_c.acc,borderWidth:0,borderRadius:4,maxBarThickness:22}]},
       options:{responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.parsed.y.toLocaleString('it-IT')+' kg';}}}},
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){var n=(c.raw&&c.raw.n)||1;return c.parsed.y.toLocaleString('it-IT')+' kg'+(n>1?' ('+n+' allenamenti)':'');}}}},
         scales:_axes(_c,function(v){return v>=1000?fmtKg(v/1000)+' t':v;},6)
       }
     });
@@ -244,7 +245,7 @@ function renderFrequenza(){
   var best=Math.max(...weeks.map(w=>w.y)),_obG=(S.settings&&S.settings.streakMinDays)||3;
   el.innerHTML='<div class="stats mb"><div class="stat"><div class="stat-v">'+String(avg).replace('.',',')+'</div><div class="stat-l">A settimana, ultime 12</div></div>'+
     '<div class="stat"><div class="stat-v">'+best+'</div><div class="stat-l">Settimana migliore</div></div>'+
-    '<div class="stat"><div class="stat-v">'+S.sessioni.length+'</div><div class="stat-l">Allenamenti in tutto</div></div></div>'+
+    '<div class="stat"><div class="stat-v">'+S.sessioni.length+'</div><div class="stat-l">'+(S.sessioni.length===1?'Allenamento in tutto':'Allenamenti in tutto')+'</div></div></div>'+
     '<div class="card mb chart-card"><canvas id="freq-chart" aria-label="Allenamenti per settimana"></canvas></div>'+
     // l'obiettivo conta i giorni: una colonna alta come l'obiettivo ma con due allenamenti nello stesso giorno resta grigia
     '<div class="hint p-hint">Quanti allenamenti hai fatto ogni settimana, nelle ultime 12. In verde le settimane con l\u2019obiettivo settimanale raggiunto: '+(_obG===1?'1 allenamento':_obG+' allenamenti in giorni diversi')+' (si cambia in Impostazioni \u203A Allenamento).</div>';
@@ -402,8 +403,8 @@ function renderCalendario(){
       '<div class="cal-g">'+cells+'</div>'+
     '</div>'+
     '<div class="stats">'+
-      '<div class="stat"><div class="stat-v">'+monthDays+'</div><div class="stat-l">Giorni di allenamento</div></div>'+
-      '<div class="stat"><div class="stat-v">'+monthSessions.length+'</div><div class="stat-l">Allenamenti</div></div>'+
+      '<div class="stat"><div class="stat-v">'+monthDays+'</div><div class="stat-l">'+(monthDays===1?'Giorno di allenamento':'Giorni di allenamento')+'</div></div>'+
+      '<div class="stat"><div class="stat-v">'+monthSessions.length+'</div><div class="stat-l">'+(monthSessions.length===1?'Allenamento':'Allenamenti')+'</div></div>'+
       '<div class="stat"><div class="stat-v">'+volStr+'</div><div class="stat-l">Volume</div></div>'+
     '</div>';
 }

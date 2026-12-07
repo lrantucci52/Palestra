@@ -292,11 +292,11 @@ function _sessByDateDesc(){
   }
   return c.arr;
 }
-// Dalla piu' recente; nello stesso giorno l'ultima salvata (sta piu' avanti nell'elenco) viene prima.
+// Dalla piu' recente; nello stesso giorno l'ultima salvata prima (ora del salvataggio `ora`; senza, la posizione nell'elenco).
 // Date AAAA-MM-GG: confronto diretto, piu' veloce.
 function _perDataDesc(list){
   return list.map(function(s,i){return {s:s,i:i};}).filter(function(x){return x.s&&x.s.data;})
-    .sort(function(a,b){return a.s.data<b.s.data?1:a.s.data>b.s.data?-1:b.i-a.i;}).map(function(x){return x.s;});
+    .sort(function(a,b){return a.s.data<b.s.data?1:a.s.data>b.s.data?-1:(+a.s.ora&&+b.s.ora&&a.s.ora!==b.s.ora)?b.s.ora-a.s.ora:b.i-a.i;}).map(function(x){return x.s;});
 }
 // Massimale stimato di una serie (Epley); con 1 ripetizione e' il peso stesso; oltre 15 ripetizioni non e' affidabile: 0
 function rmStima(peso,rep){

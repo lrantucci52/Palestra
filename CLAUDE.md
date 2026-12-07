@@ -36,12 +36,15 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero.
 
 ## Controlli (cartella `tests/`)
-- `tests/esegui.sh` = giro completo (circa 15 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min).
+- `tests/esegui.sh` = giro completo (circa 17 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min). Finisce con
+  "FINE: TUTTO VERDE" (uscita 0) o "FINE: NON SUPERATE: ..." (uscita 1; anche una prova senza la riga del risultato).
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
   pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_sync` (account e sincronizzazione: server con D1 finto
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v45, ultima pagina del
-  benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
+  ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -61,6 +64,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     novita' gia' vista (`gymboard-novita`), altrimenti coprirebbe l'app a chi ha dati; un test nuovo usi `require('./pw')`;
   - con `file://` Chromium a volte **perde la memoria locale ricaricando la pagina**: per "riaprire l'app"
     usare `S=null;load();...` oppure `_checkRecovery()`, non `pg.reload()` (tranne `t_sw`, che usa http);
+  - due finestre con `file://`: Chromium a volte da' alla seconda pagina una memoria tutta sua; `t_dati` le apre su un indirizzo
+    http finto (`http://gymboard.test`, servito dai file con `route`);
   - non lanciare due giri di test insieme e non fotografare mentre girano: i tempi saltano;
   - dopo un trascinamento l'app ignora i tocchi per 0,7 s (`_sdBlockClick`): aspettare prima di toccare;
   - Niente "W" sulle serie di lavoro e niente timer nella scheda dell'esercizio (v42): il riscaldamento si aggiunge da
@@ -157,7 +162,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 
 ## Protezione dei dati (regole da non rompere)
 - `save()` restituisce `true`/`false`: chi salva qualcosa di importante (es. `saveSession`) controlla e, se non riesce
-  (memoria piena), rimette tutto com'era e **non** chiude/cancella la bozza.
+  (memoria piena), rimette tutto com'era e **non** chiude/cancella la bozza. Per tutte le altre modifiche si usa
+  `salvaSicuro()` (dati.js): se la scrittura non riesce i dati in uso tornano quelli salvati (`load()` + `renderAll()`) e chi
+  chiama lascia aperto il foglio con i campi scritti (si riprova). Un salvataggio nuovo usi `salvaSicuro()`, non `save()`.
 - Nome o presa cambiati (Scheda): si toccano solo gli allenamenti di **quell'esercizio** (stesso `esercizioId`; per i dati
   vecchi senza codice, stesso nome+presa) e, se ce ne sono, si chiede: "Si', correggi anche quelli" / "No, e' un esercizio
   nuovo" (nuovo `id`, lo storico resta com'era). "Unisci": il doppione sparisce solo nello stesso giorno, altrove prende
@@ -178,7 +185,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   vale solo con la stessa chiave (`ck`). "Contiene tutti i dati" (Cancella tutti i dati) solo se `impT` (impronta con le
   impostazioni, del file **consegnato**) e' uguale a quella di adesso.
 - Dati illeggibili e copia `-guasto` non riuscita (memoria piena): `_guastoDaCopiare`, `save()` non scrive sopra.
-- Ordine degli allenamenti: `_perDataDesc` (stesso giorno: l'ultimo salvato prima). Massimale stimato: `rmStima`
+- Ordine degli allenamenti: `_perDataDesc` (stesso giorno: l'ultimo salvato prima, con `ora` = ora del salvataggio, dalla v48;
+  senza, la posizione nell'elenco). Massimale stimato: `rmStima`
   (1 ripetizione = il peso; oltre 15 nessuna stima), uguale in Carichi e 1RM.
 - Dopo un salvataggio fallito, per 2,8 s `ping` non mostra messaggi di riuscita (`_saveErrAt`): sarebbero falsi.
 - **Cancella tutti i dati** (Impostazioni › Backup, in fondo, `azzeraChiedi`/`_azzera`): avviso con invito al backup
@@ -195,7 +203,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   fatte si chiede dicendo quali. Dopo un avviso (`askChoice`) `closeMo` azzera `es-sess-ei`: va rimesso prima di risalvare.
 - Lo stesso esercizio due volte in un allenamento: grafici (`_serieDi`) e storico (`esHistory`) usano quello con serie fatte.
 - Service worker: aggiornamento tutto o niente (`addAll`, con `cache:'reload'` per non prendere file vecchi dalla cache
-  del browser); la pagina in cache cambia solo con un aggiornamento completo.
+  del browser); la pagina in cache cambia solo con un aggiornamento completo. La pagina scaricata deve avere tutti i `?v=`
+  uguali a `V` (subito dopo una pubblicazione il server puo' dare la pagina vecchia): altrimenti l'aggiornamento si rimanda.
 
 ## Allenamento: apertura esercizi, ultimi carichi, obiettivo
 - Barra del recupero (`recupero.js`): ferma = una riga con il pulsante del tempo che partira' davvero (`_prossimoRec`:
@@ -264,8 +273,11 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   Elimina account) e "Hai un account? Accedi" nel benvenuto. Server: `/sync/...` in `server/worker.js` con D1 (`DB`).
 - Cifratura end-to-end: password → PBKDF2 (`SY_GIRI` 600.000) → HKDF → chiave di accesso (il server tiene l'impronta)
   e chiave dei dati (AES-GCM, mai al server). Busta = JSON `{v,z,iv,d}`, gzip (`CompressionStream`) prima di cifrare.
-- `_sySinc`: legge la versione, unisce (`_syUnisci`, tre vie con la base), applica (`_syApplica`: `save()` + `load()` +
-  `renderAll()`), rimanda con scrittura condizionata (409 = riunisce). Mai con `_sess` o un foglio aperto (`_syOccupato`;
+- `_sySinc`: legge la versione, unisce (`_syUnisci`, tre vie con la base; i programmi giorno per giorno e, nel giorno,
+  esercizio per esercizio, per codice; l'ordine segue chi l'ha cambiato; stessa voce cambiata da tutti e due = la piu' recente), applica (`_syApplica`: `save()` + `load()` +
+  `renderAll()`), rimanda con scrittura condizionata (409 = riunisce). Dopo ogni attesa del server controlla di essere ancora
+  nello stesso account (`stesso` in `_syGiro`): uscito, anche da un'altra finestra, si ferma senza scrivere nulla.
+  "Unisci i dati": alla conferma, se i dati di qui sono cambiati, si ricalcola e si fa ricontrollare. Mai con `_sess` o un foglio aperto (`_syOccupato`;
   "Sincronizza adesso", accesso e cambio password ammettono Impostazioni e `mo-acc`). `save()` chiama `_syDopoSalva`.
 - Impostazioni del solo dispositivo, mai sincronizzate: `SY_LOCALI` (benvenuto, notifiche, ntfy, volume, promemoria backup).
 - Accesso con dati gia' presenti (e account con dati, altro utente): foglio `mo-unisci` ("Unisci i dati", `unApri`):
@@ -298,6 +310,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   il testo lo scrive il server (`BACKUP` in `server/worker.js`); con `poi` (3 settimane dopo, calcolate dal telefono)
   il server lo ripete se viene ignorato e GymBoard non si riapre, il tocco apre la sezione Backup (`#backup` o messaggio
   dal service worker). Si annulla dopo il backup. Test: `t_backup` (app), `t_worker` (server, senza Cloudflare).
+  Sul server ogni programmazione ha un `id`: un invio lento non cancella un recupero nuovo ne' fa tornare un promemoria annullato (v48).
 - **Backup cifrato** (`t_bkcifrato`): password facoltativa (Impostazioni › Backup › Password, foglio `mo-bkpw`).
   File `{gymboard:'backup-cifrato',v:1,kdf:{nome,giri,sale},iv,dati}` = AES-GCM della copia, chiave PBKDF2-SHA256.
   Sul telefono, in `gymboard-backup`, solo la chiave derivata (`ck`, `cs`, `cg`), mai la password; `noPw` = scelto di

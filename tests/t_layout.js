@@ -42,7 +42,7 @@ const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
           const rc=el.getBoundingClientRect();if(!rc.width||!rc.height)return;
           if(rc.right>vw+1||rc.left<-1)out.push((el.id?'#'+el.id:el.tagName.toLowerCase()+'.'+[...el.classList].join('.'))+' ['+Math.round(rc.left)+','+Math.round(rc.right)+']');
           // testo che trabocca dal proprio contenitore senza ellissi
-          if(el.children.length===0&&el.scrollWidth>el.clientWidth+1&&cs.overflow==='visible'&&cs.textOverflow!=='ellipsis'&&el.clientWidth>0&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(el.tagName))out.push('testo stretto: '+(el.className||el.tagName)+' "'+el.textContent.slice(0,30)+'"');
+          if(el.children.length===0&&el.textContent.trim()&&el.scrollWidth>el.clientWidth+1&&cs.overflow==='visible'&&cs.textOverflow!=='ellipsis'&&el.clientWidth>0&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(el.tagName))out.push('testo stretto: '+(el.className||el.tagName)+' "'+el.textContent.slice(0,30)+'"');
         });
         const ids={};document.querySelectorAll('[id]').forEach(e=>{ids[e.id]=(ids[e.id]||0)+1;});
         const dup=Object.keys(ids).filter(k=>ids[k]>1);

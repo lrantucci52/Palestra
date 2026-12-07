@@ -164,7 +164,8 @@ function _cmpLast(s,last){
   return r>lr?1:r<lr?-1:0;
 }
 // Ripetizioni: solo numeri (tastiera numerica su iPhone; eventuali altri caratteri vengono tolti)
-function _digits(el){var v=String(el.value).replace(/[^0-9]/g,'');if(v!==el.value)el.value=v;return v;}
+// solo il primo numero intero: "8.5" incollato resta 8 (non 85), "12 rip" = 12
+function _digits(el){var m=String(el.value).match(/[0-9]+/),v=m?m[0]:'';if(v!==el.value)el.value=v;return v;}
 // Peso dell'ultima volta come suggerimento nel campo vuoto (al posto di "kg")
 // (a corpo libero: "+kg", si scrive solo il peso aggiunto)
 function _lastKg(last,cl){return last&&+last.peso>0?(cl?'+':'')+fmtKg(last.peso):(cl?'+kg':'kg');}
@@ -764,8 +765,8 @@ function endSession(){
   const el=document.getElementById('session-end-summary');
   if(el)el.innerHTML=
     '<div class="sum-stats">'+
-      '<div class="stat"><div class="stat-v">'+_sess.durata+'</div><div class="stat-l">min</div></div>'+
-      '<div class="stat"><div class="stat-v">'+totEs+'</div><div class="stat-l">Esercizi</div></div>'+
+      '<div class="stat"><div class="stat-v">'+_sess.durata+'</div><div class="stat-l">'+(_sess.durata===1?'Minuto':'Minuti')+'</div></div>'+
+      '<div class="stat"><div class="stat-v">'+totEs+'</div><div class="stat-l">'+(totEs===1?'Esercizio':'Esercizi')+'</div></div>'+
       '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
       (totVol>0?'<div class="stat"><div class="stat-v">'+_volTxt.replace(/ (kg|t)$/,'<span class="stat-u"> $1</span>')+'</div><div class="stat-l">Volume</div></div>':'')+
     '</div>'+
@@ -822,6 +823,7 @@ function saveSession(){
   rec.programmaId=_progMappaGiorni()[rec.schedaId]||rec.programmaId||S.programmaAttivoId;
   const noteEl=document.getElementById('session-note');
   rec.note=(noteEl&&noteEl.value.trim())||'';
+  rec.ora=Date.now();   // ora del salvataggio: ordina due allenamenti dello stesso giorno anche dopo la sincronizzazione
   if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
   var _nPR=typeof _newPRs!=='undefined'?_newPRs.filter(function(p){return p.nuovo!==false;}).length:0;
   var _prMsg=_nPR?(_nPR===1?', 1 nuovo record':', '+_nPR+' nuovi record'):'';
