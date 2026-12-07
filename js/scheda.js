@@ -87,7 +87,8 @@ function openGiorno(id){
   var _gc=((g&&g.colore)||'#f97316').replace('#','').toLowerCase();
   document.querySelectorAll('#g-cpc .co').forEach(function(c){var on=c.dataset.c.replace('#','').toLowerCase()===_gc;c.classList.toggle('sel',on);c.setAttribute('aria-checked',on?'true':'false');});
   openMo('mo-giorno');_moSegna('mo-giorno');
-  setTimeout(function(){const el=document.getElementById('g-nome');if(el)el.focus();},80);
+  // il nome si scrive subito solo per un giorno nuovo (modificandone uno, niente cornice arancione ne' tastiera)
+  if(!id)setTimeout(function(){const el=document.getElementById('g-nome');if(el)el.focus();},80);
 }
 function saveGiorno(){
   var _sbtn=document.querySelector('[data-a="save-giorno"]');
@@ -493,7 +494,7 @@ function openEsercizio(gId,esId){
   if(_advArrow)_advArrow.textContent=_hasAdv?'\u25b2':'\u25bc';
   if(_advBtn)_advBtn.style.background=_hasAdv?'rgba(249,115,22,.1)':'rgba(255,255,255,.04)';
   openMo('mo-esercizio');_moSegna('mo-esercizio');
-  setTimeout(function(){var el=document.getElementById('es-nome');if(el)el.focus();},80);
+  if(!esId)setTimeout(function(){var el=document.getElementById('es-nome');if(el)el.focus();},80);
 }
 // Recupero dell'esercizio: 0 = "Come nelle impostazioni" (di base per i nuovi); un tempo fuori elenco si aggiunge
 // al suo posto, in ordine di durata
