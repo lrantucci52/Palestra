@@ -45,9 +45,13 @@ def giro(telefono, scuro):
         piccoli = E('''var o=[];document.querySelectorAll('input,select,textarea').forEach(function(e){if(e.type==='hidden'||e.type==='checkbox'||e.type==='radio'||e.type==='file'||e.type==='range')return;
             var f=parseFloat(getComputedStyle(e).fontSize);if(f<16)o.push((e.id||e.className)+' '+f);});return o;''')
         t.ok(not piccoli, 'zoom: nessun campo con il testo sotto i 16 px (Safari ingrandirebbe toccandolo) %s' % piccoli)
-        senza = E('''var o=[];document.querySelectorAll('button,input,select,textarea,a,[data-a],[role=button],label').forEach(function(e){
-            var c=getComputedStyle(e).touchAction;if(c==='auto')o.push(e.id||e.className||e.tagName);});return o.slice(0,6);''')
-        t.ok(not senza, 'zoom: ogni pulsante, campo e voce toccabile ha touch-action (niente doppio tocco) %s' % senza)
+        # come fa Safari: dall'elemento toccato si sale fino alla prima parte che scorre (compresa); il doppio tocco
+        # ingrandisce solo se in tutta quella catena touch-action e' 'auto'
+        senza = E('''function scorre(e){var c=getComputedStyle(e);return /(auto|scroll)/.test(c.overflowX+c.overflowY);}
+            function zoomabile(e){for(var x=e;x&&x.nodeType===1;x=x.parentElement){if(getComputedStyle(x).touchAction!=='auto')return false;if(scorre(x))return true;}return true;}
+            var o=[];document.querySelectorAll('body *').forEach(function(e){if(o.length<6&&e.getClientRects().length&&zoomabile(e))o.push(e.id||e.className||e.tagName);});
+            if(zoomabile(document.documentElement))o.push('html');return o;''')
+        t.ok(not senza, 'zoom: nessun punto della pagina dove il doppio tocco ingrandisce (anche dentro le parti che scorrono) %s' % senza)
 
         # ── 2. pannello + e −: tocchi veloci sullo stesso pulsante, come nella segnalazione ──
         if E("return !!_sess.esercizi[0].chiuso"): t.tocca('[data-a=toggle-es][data-ei="0"]')
@@ -123,12 +127,15 @@ def giro(telefono, scuro):
           return o.join('; ');'''
         def tastiera(sel, dove, prima=None):
             if prima: E(prima); W(0.8)
-            el = Q(sel); t.tocca(el, 0.6)
+            # il campo si tocca quando e' in basso nello schermo: e' li' che Safari sposta la pagina per mostrarlo
+            el = Q(sel); t.tocca(el, 0.6, 'end')
+            t.ok(E('return visualViewport.offsetTop') > 0, '%s: il caso difficile, Safari sposta la parte visibile per mostrare il campo (di %s px)' % (dove, E('return visualViewport.offsetTop')))
             v = E(VIS, t.tel['su'])
             t.ok(v == '', 'tastiera aperta, %s: campo e testata in vista %s' % (dove, v))
             t.foto(fp('tastiera-' + dove.split()[0].lower()))
             t.chiudi_tastiera()
-        tastiera('#set-nome', 'Profilo (nome)', "openSettings('profilo')"); E("closeMo()"); W(0.5)
+        tastiera('#set-peso-obiettivo', 'Profilo (peso obiettivo)', "openSettings('profilo')"); E("closeMo()"); W(0.5)
+        tastiera('#set-passo', 'Passo del peso (Impostazioni › Allenamento)', "S.settings.seriePiuMeno=true;openSettings('allenamento')"); E("closeMo()"); W(0.5)
         tastiera('#es-note', 'esercizio (nota, in fondo al foglio)', "openEsercizio('g1','e1')"); E("closeMo()"); W(0.5)
         E("restoreSession()"); W(0.8)
         E("var e=_sess.esercizi.length-1;if(_sess.esercizi[e].chiuso)toggleEs(e)"); W(0.5)

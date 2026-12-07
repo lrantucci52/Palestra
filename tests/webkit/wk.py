@@ -189,13 +189,14 @@ class Prova:
         if r and r.get('clic'):
             a = ActionBuilder(self.d); a.pointer_action.move_to_location(int(r['x']), int(r['y'])).pointer_down().pointer_up(); a.perform()
         return r
-    def centro(self, el):
-        self.E("arguments[0].scrollIntoView({block:'center',inline:'nearest'})", el); time.sleep(0.25)
+    def centro(self, el, blocco='center'):
+        self.E("arguments[0].scrollIntoView({block:arguments[1],inline:'nearest'})", el, blocco); time.sleep(0.25)
         b = self.E("var r=arguments[0].getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]", el)
         return b
-    def tocca(self, el, pausa=0.3):
+    def tocca(self, el, pausa=0.3, blocco='center'):
+        # blocco='end': prima si porta l'elemento in fondo alla parte che scorre (un campo in basso nello schermo)
         if isinstance(el, str): el = self.Q(el)
-        x, y = self.centro(el)
+        x, y = self.centro(el, blocco)
         r = self.gesto([(x, y)]); time.sleep(pausa); return r
     def tocca_testo(self, testo, ambito='body', pausa=0.3):
         els = [e for e in self.QA(ambito + ' *') if e.is_displayed() and (e.text or '').strip() == testo]
