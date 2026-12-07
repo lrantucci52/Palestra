@@ -86,11 +86,19 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     `esegui.sh`. Account in WebKit: `python3 tests/webkit/t_webkit_sync.py` (cifratura e compressione, novita', crea e accedi scrivendo, Unisci i dati,
     server locale `srv_sync.mjs`). `gbrowser.py` = finestra senza barre (PyGObject, `python3.12`). Le rotelle 3D si vedono storte nel disegno
     di WebKitGTK senza scheda grafica (le misure sono giuste: non e' un difetto dell'app).
+    `tests/webkit/wk.py` (v51) = base comune che imita l'iPhone in WebKitGTK: dito (touchstart/move/end con le regole di iOS:
+    si decide al primo touchmove, poi scorre; tocco fermo = clic vero), matchMedia (hover:none, pointer:coarse, standalone),
+    tastiera (visualViewport piu' corto, spostato come Safari), barra di stato e barra della Home (safe-area), iPhone SE
+    320x568 x2 e iPhone 15 393x852 x3, chiaro/scuro; `raggiungibili()` = ogni comando si porta in vista e si tocca;
+    `foto()` con barre e tastiera disegnate. Prova: `t_webkit_iphone.py` (zoom, pannello + e −).
 
 ## Trappole tecniche note (iPhone e codice)
 - **Gesti su iPhone**: decidere al **primo** `touchmove` (con `preventDefault` su listener non passivo);
   se si aspettano alcuni pixel, iOS ha gia' iniziato il suo scorrimento e non restituisce il gesto.
   Sulle pagine che si trascinano: `overscroll-behavior:none`.
+- **Zoom (v51)**: mai, in nessun punto (l'utente: il doppio tocco veloce su + e − ingrandiva la pagina). `touch-action:
+  manipulation` su `html` e su tutto cio' che si tocca (css/01), viewport `maximum-scale=1,user-scalable=no`, `gesture*` e
+  `dblclick` fermati (avvio.js), campi con il testo da 16 px in su. Test: `tests/webkit/t_webkit_iphone.py`.
 - **Tastiera su iPhone**: per mostrare il campo Safari sposta la parte visibile (`visualViewport.offsetTop`) e gli elementi
   `position:fixed` a tutto schermo finiscono con la parte alta sotto la barra di stato. Con la tastiera aperta i fogli aperti
   (`.mo`) e l'allenamento (`#pg-session`) prendono posizione e altezza della parte visibile (classe `kb-vv`, `_moTastiera`

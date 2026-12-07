@@ -1,0 +1,178 @@
+# GymBoard nel vero motore di Safari (WebKitGTK) come su un iPhone: dito (tocchi e gesti, con le regole di iOS), tastiera
+# che accorcia lo schermo, barra di stato e barra della Home, iPhone SE (320) e iPhone 15 (393), chiaro e scuro.
+# Vedi wk.py per cosa si imita e come. Uso: python3 tests/webkit/t_webkit_iphone.py [SE|15] [scuro]
+# (senza argomenti: SE chiaro e 15 scuro). Prima: tests/webkit/prepara.sh. Non insieme a tests/esegui.sh.
+import os, sys, time, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import wk
+
+SER = lambda kg, rep, **x: dict({'peso': kg, 'rep': str(rep), 'completata': True}, **x)
+DATI = {'settings': {'restTimer': 90, 'nome': 'Prova', 'seriePiuMeno': True, 'serieMezzo': True, 'serieCopia': True, 'seriePasso': 2.5},
+        'programmaAttivoId': 'p1',
+        'programmi': [{'id': 'p1', 'nome': 'Uno', 'scheda': [
+            {'id': 'g1', 'nome': 'Petto', 'colore': '#f97316', 'esercizi': [
+                {'id': 'e1', 'nome': 'Panca piana', 'serie': 3, 'rep': '8-10', 'warmupEnabled': True, 'warmupCount': 1, 'warmupRep': '10'},
+                {'id': 'e2', 'nome': 'Trazioni', 'serie': 2, 'rep': '8', 'corpoLibero': True},
+                {'id': 'e3', 'nome': 'Croci ai cavi', 'serie': 3, 'rep': '12'}]},
+            {'id': 'g2', 'nome': 'Gambe', 'colore': '#30d158', 'esercizi': [
+                {'id': 'e4', 'nome': 'Squat', 'serie': 4, 'rep': '6'}]}]}],
+        'sessioni': [{'id': 's0', 'schedaId': 'g1', 'programmaId': 'p1', 'data': '2026-12-04', 'durata': 50, 'ora': 1, 'note': '', 'esercizi': [
+            {'esercizioId': 'e1', 'nome': 'Panca piana', 'presa': '', 'serie': [SER(82, 8), SER(82, 8), SER(80, 7)], 'warmupSerie': [{'peso': 40, 'rep': '10', 'completata': True}]},
+            {'esercizioId': 'e2', 'nome': 'Trazioni', 'presa': '', 'corpoLibero': True, 'serie': [SER(0, 10), SER(10, 8)]},
+            {'esercizioId': 'e3', 'nome': 'Croci ai cavi', 'presa': '', 'serie': [SER(20, 12), SER(20, 12), SER(20, 11)]}]}],
+        'peso': [{'data': '2026-12-01', 'kg': 81.4}, {'data': '2026-12-05', 'kg': 80.9}],
+        'pr': {'e1': {'peso': 82, 'data': '2026-12-04'}, 'e2': {'peso': 10, 'data': '2026-12-04'}, 'e3': {'peso': 20, 'data': '2026-12-04'}}}
+
+FOTO = '/tmp/gb-wk-foto'
+
+def giro(telefono, scuro):
+    nome = 'iphone-%s-%s' % (telefono, 'scuro' if scuro else 'chiaro')
+    t = wk.Prova(nome, telefono=telefono, scuro=scuro, dati=DATI)
+    W, E, Q = t.W, t.E, t.Q
+    w, h = t.tel['w'], t.tel['h']
+    os.makedirs(FOTO, exist_ok=True); fp = lambda n: '%s/%s-%s.png' % (FOTO, nome, n)
+    try:
+        t.apri()
+        t.ok(E('return innerWidth') == w and E('return devicePixelRatio') == t.tel['scala'], '%s: schermo %d x %d, x%d (%s x %s, x%s)' % (telefono, w, h, t.tel['scala'], E('return innerWidth'), E('return innerHeight'), E('return devicePixelRatio')))
+        t.ok(E("return matchMedia('(hover: none)').matches&&matchMedia('(pointer: coarse)').matches&&navigator.standalone===true&&'ontouchstart' in window"), 'come un iPhone: schermo tattile, app installata')
+
+        # ── 1. niente zoom (doppio tocco, pizzico, campi di testo) ──
+        t.ok(E("return getComputedStyle(document.documentElement).touchAction") == 'manipulation', 'zoom: doppio tocco tolto su tutta la pagina (touch-action: manipulation)')
+        vp = E("return document.querySelector('meta[name=viewport]').content")
+        t.ok('maximum-scale=1' in vp and 'user-scalable=no' in vp, 'zoom: pagina non ingrandibile (%s)' % vp)
+        t.ok(E("var e=new Event('gesturestart',{bubbles:true,cancelable:true});document.body.dispatchEvent(e);return e.defaultPrevented"), 'zoom: pizzico con due dita fermato')
+        E("startSession('g1')"); W(0.9)
+        piccoli = E('''var o=[];document.querySelectorAll('input,select,textarea').forEach(function(e){if(e.type==='hidden'||e.type==='checkbox'||e.type==='radio'||e.type==='file'||e.type==='range')return;
+            var f=parseFloat(getComputedStyle(e).fontSize);if(f<16)o.push((e.id||e.className)+' '+f);});return o;''')
+        t.ok(not piccoli, 'zoom: nessun campo con il testo sotto i 16 px (Safari ingrandirebbe toccandolo) %s' % piccoli)
+        senza = E('''var o=[];document.querySelectorAll('button,input,select,textarea,a,[data-a],[role=button],label').forEach(function(e){
+            var c=getComputedStyle(e).touchAction;if(c==='auto')o.push(e.id||e.className||e.tagName);});return o.slice(0,6);''')
+        t.ok(not senza, 'zoom: ogni pulsante, campo e voce toccabile ha touch-action (niente doppio tocco) %s' % senza)
+
+        # ── 2. pannello + e −: tocchi veloci sullo stesso pulsante, come nella segnalazione ──
+        if E("return !!_sess.esercizi[0].chiuso"): t.tocca('[data-a=toggle-es][data-ei="0"]')
+        t.tocca('#set-row-0-0 input[data-kg]', 0.6)
+        t.ok(E("return document.getElementById('pmpick').classList.contains('open')"), 'dito sul peso della serie 1: si apre il pannello + e −')
+        k0 = E('return _pm.kg')
+        piu = Q('#pm-kg-p'); x, y = t.centro(piu)
+        for _ in range(6): t.gesto([(x, y)]); W(0.12)   # sei tocchi in meno di un secondo
+        W(0.3)
+        t.ok(abs(E('return _pm.kg') - (k0 + 15)) < 1e-6 and E("return document.getElementById('pmpick').classList.contains('open')"),
+             'sei tocchi veloci su +: +15 kg (2,5 x 6), nessun tocco perso, pannello aperto (%s -> %s)' % (k0, E('return _pm.kg')))
+        t.ok(E("return getComputedStyle(document.getElementById('pm-kg-p')).touchAction") == 'manipulation', 'pulsanti + e −: niente zoom col doppio tocco')
+        meno = Q('#pm-rep-m'); x, y = t.centro(meno); r0 = E('return _pm.rep')
+        for _ in range(3): t.gesto([(x, y)]); W(0.1)
+        W(0.3); t.ok(E('return _pm.rep') == r0 - 3, 'tre tocchi veloci su − delle ripetizioni: −3 (%s -> %s)' % (r0, E('return _pm.rep')))
+        t.foto(fp('pannello')); t.raggiungibili('pannello + e −')
+        t.tocca('#pm-ok', 0.8)
+        t.ok(E('return _sess.esercizi[0].serie[0].completata===true'), 'Fine: serie segnata')
+        t.errori('pannello')
+
+        # ── 3. gesti col dito, con le regole di iOS ──
+        # serie: dito verso destra = fatta
+        if E("return !!_sess.esercizi[0].chiuso"): t.tocca('[data-a=toggle-es][data-ei="0"]')
+        E("var s=_sess.esercizi[0].serie[1];s.peso=80;s.rep='8';renderSessionPage()"); W(0.4)
+        x, y = t.centro(Q('#set-row-0-1 .set-n'))
+        r = t.trascina(x, y, 110, 4, passi=10)
+        t.ok(E('return _sess.esercizi[0].serie[1].completata===true'), 'dito verso destra su una serie: fatta %s' % r)
+        # allenamento: il dito verso l'alto fa scorrere la pagina (non la riduce, non segna nulla)
+        E("document.getElementById('pg-session').scrollTop=0"); W(0.2)
+        r = t.trascina(w / 2, h * 0.75, 0, -260, passi=10)
+        t.ok(r.get('scorso') and E("return document.getElementById('pg-session').scrollTop") > 100 and E("return document.getElementById('pg-session').classList.contains('on')"),
+             'dito verso l\'alto nell\'allenamento: la pagina scorre (%s px)' % E("return document.getElementById('pg-session').scrollTop"))
+        # in cima, dito verso il basso = l'allenamento si riduce; un tocco sulla capsula lo riapre
+        E("document.getElementById('pg-session').scrollTop=0"); W(0.3)
+        x, y = t.centro(Q('#pg-session .s-top .s-title, #pg-session .s-top'))
+        r = t.trascina(w / 2, y + 40, 0, 260, passi=12)
+        W(0.5); t.ok(not E("return document.getElementById('pg-session').classList.contains('on')") and E('return !!_sess') and r.get('primoMove') is True,
+                     'in cima, dito verso il basso: l\'allenamento si riduce (deciso al primo movimento) %s' % r)
+        t.foto(fp('ridotto')); t.tocca('#sess-mini', 1.0)
+        t.ok(E("return document.getElementById('pg-session').classList.contains('on')"), 'tocco sulla capsula: l\'allenamento si riapre')
+        E("minimizeSession()"); W(0.6)
+        # Impostazioni: dentro una sezione il dito dal bordo sinistro torna all'elenco; dal titolo in giu' si chiude
+        E("openSettings('allenamento')"); W(0.8)
+        mb = E("var r=document.querySelector('#mo-settings .mb2').getBoundingClientRect();return [r.left,r.top]")
+        t.trascina(mb[0] + 6, h * 0.55, w * 0.6, 2, passi=12)
+        t.ok(E("var m=document.getElementById('mo-settings');return m.classList.contains('open')&&!m.classList.contains('set-sub')"), 'Impostazioni, dal bordo sinistro verso destra: si torna all\'elenco')
+        x, y = t.centro(Q('#mo-settings .sh-t'))
+        t.trascina(x, y, 0, 300, passi=12)
+        t.ok(not E("return document.getElementById('mo-settings').classList.contains('open')"), 'Impostazioni, dal titolo verso il basso: si chiudono')
+        # foglio con modifiche non salvate: chiuso col dito chiede prima
+        E("openSettings('profilo')"); W(0.7); n = Q('#set-nome'); t.tocca(n); t.svuota(n); t.scrivi(n, 'Nuovo'); t.chiudi_tastiera()
+        E("setPnl('')"); W(0.5); x, y = t.centro(Q('#mo-settings .sh-t'))
+        t.trascina(x, y, 0, 300, passi=12)
+        t.ok(E("return document.getElementById('mo-settings').classList.contains('open')&&document.getElementById('mo-choice').classList.contains('open')&&document.getElementById('choice-title').textContent==='Ignorare le modifiche?'"),
+             'modifiche non salvate, foglio chiuso col dito: prima chiede')
+        t.foto(fp('ignora-modifiche'))
+        E("closeMo();closeMo();"); W(0.5)
+        # Home: tenere premuto un widget = modifica (tremano), "Fine" per uscire
+        E("go('home')"); W(0.7)
+        x, y = t.centro(Q('#home-widgets .wg .wg-in'))
+        t.gesto([(x, y, 0), (x, y, 700)]); W(0.6)
+        t.ok(E("return document.body.classList.contains('home-edit')"), 'Home: tenendo premuto un widget si entra in modifica')
+        t.foto(fp('home-modifica'))
+        E("homeEdit(false)"); W(0.4)
+        t.errori('gesti')
+
+        # ── 4. tastiera: il campo e la testata restano in vista, sopra la tastiera e sotto la barra di stato ──
+        VIS = r'''var a=document.activeElement,vv=visualViewport,SU=arguments[0];if(!a||!__tastiera.aperta)return 'tastiera chiusa';
+          var r=a.getBoundingClientRect(),top=vv.offsetTop,bot=top+vv.height,o=[];
+          if(r.top<top+SU-1||r.bottom>bot+1)o.push('campo fuori ('+Math.round(r.top)+'-'+Math.round(r.bottom)+', visibile '+Math.round(top+SU)+'-'+Math.round(bot)+')');
+          var c=a.closest('.mo.open .mb2')||a.closest('#pg-session'),hd=c&&c.querySelector('.sh-h,.s-top');
+          if(hd){var hb=hd.querySelector('button')||hd,q=hb.getBoundingClientRect();if(q.top<top+SU-1||q.bottom>bot)o.push('testata fuori ('+Math.round(q.top)+')');}
+          return o.join('; ');'''
+        def tastiera(sel, dove, prima=None):
+            if prima: E(prima); W(0.8)
+            el = Q(sel); t.tocca(el, 0.6)
+            v = E(VIS, t.tel['su'])
+            t.ok(v == '', 'tastiera aperta, %s: campo e testata in vista %s' % (dove, v))
+            t.foto(fp('tastiera-' + dove.split()[0].lower()))
+            t.chiudi_tastiera()
+        tastiera('#set-nome', 'Profilo (nome)', "openSettings('profilo')"); E("closeMo()"); W(0.5)
+        tastiera('#es-note', 'esercizio (nota, in fondo al foglio)', "openEsercizio('g1','e1')"); E("closeMo()"); W(0.5)
+        E("restoreSession()"); W(0.8)
+        E("var e=_sess.esercizi.length-1;if(_sess.esercizi[e].chiuso)toggleEs(e)"); W(0.5)
+        S0 = "S.settings.seriePiuMeno=false;renderSessionPage()"
+        E(S0); W(0.4)
+        ul = E("return _sess.esercizi.length-1")
+        tastiera('#set-row-%d-2 input[data-kg]' % ul, 'allenamento (ultima serie in fondo)')
+        E("minimizeSession()"); W(0.6)
+        tastiera('#storico-detail-content .det-in[data-c=peso]', 'Storico › Modifica', "go('storico');openStoricoDetail('s0');sdModifica()"); E("closeMo()"); W(0.5)
+        t.errori('tastiera')
+
+        # ── 5. ogni schermata: niente fuori schermo, ogni comando si tocca (barre del telefono comprese), foto ──
+        E("S.settings.seriePiuMeno=true;go('home')"); W(0.6)
+        for pg, js in [('home', "go('home')"), ('scheda', "go('scheda')"), ('storico', "go('storico')"), ('progressi', "go('progressi')"),
+                       ('storico-dettaglio', "go('storico');openStoricoDetail('s0')"), ('peso', "go('peso')"),
+                       ('impostazioni', "openSettings()")] + [('imp-' + c, "openSettings('%s')" % c) for c in
+                       ['profilo', 'home', 'allenamento', 'scheda', 'notifiche', 'aspetto', 'esercizi', 'account', 'backup']] + [
+                       ('esercizio', "openEsercizio('g1','e1')"), ('allenamento', "restoreSession()")]:
+            E("try{closeMo();closeMo();}catch(e){}"); W(0.3)
+            try: E(js)
+            except Exception as ex: t.ok(False, '%s: non si apre (%s)' % (pg, str(ex)[:80])); continue
+            W(0.9); t.fuori(pg); t.raggiungibili(pg); t.foto(fp(pg))
+            if pg == 'allenamento': E("minimizeSession()"); W(0.6)
+        t.errori('schermate')
+
+        # ── 6. app chiusa e riaperta (come chiuderla dal multitasking): dati e allenamento in corso ci sono ancora ──
+        E("restoreSession()"); W(0.6)
+        n0 = E("return S.sessioni.length"); fatte = E("return _sess.esercizi[0].serie.filter(function(s){return s.completata}).length")
+        t.chiudi_browser(); t.avvia(pulisci=False); t.apri(); W(1)
+        t.ok(E("return S.sessioni.length") == n0 and E("return S.settings.nome") == 'Prova', 'riaperta: i dati ci sono ancora')
+        t.ok(E("return !!document.getElementById('recovery-banner')"), 'riaperta: "Allenamento interrotto" con Riprendi')
+        t.foto(fp('riaperta')); t.raggiungibili('riaperta, avviso di ripresa')
+        t.tocca('#rec-yes', 1.0)
+        t.ok(E("return !!_sess&&_sess.esercizi[0].serie.filter(function(s){return s.completata}).length") == fatte, 'Riprendi: l\'allenamento torna con le %d serie fatte' % fatte)
+        t.errori('riapertura')
+    except Exception as ex:
+        t.falliti += 1; print('INTERROTTO', str(ex)[:400], flush=True)
+    return t.fine()
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    giri = [(a[0], 'scuro' in a)] if a else [('SE', False), ('15', True)]
+    esito = 0
+    for tel, sc in giri:
+        print('── iPhone %s, %s' % (tel, 'scuro' if sc else 'chiaro'), flush=True)
+        esito |= giro(tel, sc)
+    sys.exit(esito)
