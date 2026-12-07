@@ -128,8 +128,12 @@ def giro(telefono, scuro):
         def tastiera(sel, dove, prima=None):
             if prima: E(prima); W(0.8)
             # il campo si tocca quando e' in basso nello schermo: e' li' che Safari sposta la pagina per mostrarlo
-            el = Q(sel); t.tocca(el, 0.6, 'end')
-            t.ok(E('return visualViewport.offsetTop') > 0, '%s: il caso difficile, Safari sposta la parte visibile per mostrare il campo (di %s px)' % (dove, E('return visualViewport.offsetTop')))
+            el = Q(sel); t.centro(el, 'end')
+            sotto = E('return arguments[0].getBoundingClientRect().bottom+12>innerHeight-__tastiera.alta', el)
+            t.tocca(el, 0.6, 'end')
+            # campo che la tastiera coprirebbe: Safari deve spostare la parte visibile (e' il caso che metteva le testate
+            # sotto la barra di stato); un foglio corto su un telefono alto lascia il campo sopra la tastiera
+            if sotto: t.ok(E('return visualViewport.offsetTop') > 0, '%s: il caso difficile, Safari sposta la parte visibile per mostrare il campo (di %s px)' % (dove, E('return visualViewport.offsetTop')))
             v = E(VIS, t.tel['su'])
             t.ok(v == '', 'tastiera aperta, %s: campo e testata in vista %s' % (dove, v))
             t.foto(fp('tastiera-' + dove.split()[0].lower()))
