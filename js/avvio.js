@@ -97,6 +97,7 @@ document.addEventListener('click',function(e){
     else if(a==='peso-back'){go(_pesoFrom);}
     else if(a==='set-pnl'){setPnl(id);}
     else if(a==='set-back'){setPnl('');}
+    else if(a==='inf'){infApri(id,btn);}
     else if(a==='open-settings-profilo'){openSettings('profilo');}
     else if(a==='home-vai'){homeVai(id);}
     else if(a==='home-widget'){openHomeWidget();}

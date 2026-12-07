@@ -34,6 +34,7 @@ var _IC={
   gear:'<path d="M4 7h9.5M17.5 7H20M4 17h3M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   play:'<path d="M8 5.6v12.8a.9.9 0 0 0 1.4.8l10-6.4a.9.9 0 0 0 0-1.5l-10-6.4a.9.9 0 0 0-1.4.7z" fill="currentColor" stroke="none"/>',
   chev:'<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
+  search:'<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.6 4.6"/>',
   info:'<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/>',
   back:'<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
   user:'<circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 19.6c1.1-3.4 3.9-5.1 7.2-5.1s6.1 1.7 7.2 5.1"/>',
@@ -575,12 +576,13 @@ function _moChiudiFuori(m){
   if(_moModificato(m.id))_moChiediIgnora(m.id);else closeMo();
 }
 // la domanda compare sopra il foglio, che resta aperto con tutto com'era
-function _moChiediIgnora(id){
+// poi: cosa fare dopo "Ignora modifiche" (es. un collegamento della Guida che porta a un'altra pagina)
+function _moChiediIgnora(id,poi){
   var ch=document.getElementById('mo-choice');if(!ch)return;
   document.getElementById('choice-title').textContent='Ignorare le modifiche?';
   document.getElementById('choice-msg').textContent='Non le hai ancora salvate.';
   var acts=document.getElementById('choice-acts');acts.innerHTML='';
-  [{label:'Ignora modifiche',kind:'destructive',fn:function(){ch.classList.remove('mo-su');closeMo();}},
+  [{label:'Ignora modifiche',kind:'destructive',fn:function(){ch.classList.remove('mo-su');closeMo();if(poi)poi();}},
    {label:'Continua a modificare',kind:'cancel',fn:function(){ch.classList.remove('open','mo-su');}}].forEach(function(b){
     var el=document.createElement('button');el.type='button';el.textContent=b.label;el.className=b.kind;el.onclick=b.fn;acts.appendChild(el);
   });
