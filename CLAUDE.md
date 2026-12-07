@@ -41,7 +41,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
   pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_sync` (account e sincronizzazione: server con D1 finto
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v45, ultima pagina del
-  benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -61,6 +61,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     novita' gia' vista (`gymboard-novita`), altrimenti coprirebbe l'app a chi ha dati; un test nuovo usi `require('./pw')`;
   - con `file://` Chromium a volte **perde la memoria locale ricaricando la pagina**: per "riaprire l'app"
     usare `S=null;load();...` oppure `_checkRecovery()`, non `pg.reload()` (tranne `t_sw`, che usa http);
+  - due finestre con `file://`: Chromium a volte da' alla seconda pagina una memoria tutta sua; `t_dati` le apre su un indirizzo
+    http finto (`http://gymboard.test`, servito dai file con `route`);
   - non lanciare due giri di test insieme e non fotografare mentre girano: i tempi saltano;
   - dopo un trascinamento l'app ignora i tocchi per 0,7 s (`_sdBlockClick`): aspettare prima di toccare;
   - Niente "W" sulle serie di lavoro e niente timer nella scheda dell'esercizio (v42): il riscaldamento si aggiunge da

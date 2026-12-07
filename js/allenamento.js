@@ -764,8 +764,8 @@ function endSession(){
   const el=document.getElementById('session-end-summary');
   if(el)el.innerHTML=
     '<div class="sum-stats">'+
-      '<div class="stat"><div class="stat-v">'+_sess.durata+'</div><div class="stat-l">min</div></div>'+
-      '<div class="stat"><div class="stat-v">'+totEs+'</div><div class="stat-l">Esercizi</div></div>'+
+      '<div class="stat"><div class="stat-v">'+_sess.durata+'</div><div class="stat-l">'+(_sess.durata===1?'Minuto':'Minuti')+'</div></div>'+
+      '<div class="stat"><div class="stat-v">'+totEs+'</div><div class="stat-l">'+(totEs===1?'Esercizio':'Esercizi')+'</div></div>'+
       '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
       (totVol>0?'<div class="stat"><div class="stat-v">'+_volTxt.replace(/ (kg|t)$/,'<span class="stat-u"> $1</span>')+'</div><div class="stat-l">Volume</div></div>':'')+
     '</div>'+

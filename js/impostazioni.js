@@ -395,7 +395,7 @@ function _pushCheckTest(sub){
     .then(function(d){
       var l=d&&d.last;if(!l||(l.status>=200&&l.status<300))return;
       if(l.status===404||l.status===410){try{localStorage.removeItem('gymboard-push');}catch(e){}_renderPushState();
-        return ping('Iscrizione alle notifiche scaduta: tocca di nuovo "Attiva notifiche"','err');}
+        return ping('Iscrizione alle notifiche scaduta: tocca di nuovo “Attiva notifiche”','err');}
       ping('La prova non e\u2019 stata consegnata ('+(l.status||'nessuna risposta')+(l.reason?': '+l.reason.slice(0,80):'')+')','err');
     }).catch(function(){});
 }
@@ -1002,7 +1002,7 @@ function _initPWA(){
 }
 function installPWA(){
   if(!_deferredInstall){
-    ping('Usa il menu del browser → "Aggiungi a schermata Home"','ok');return;
+    ping('Usa il menu del browser → “Aggiungi a schermata Home”','ok');return;
   }
   _deferredInstall.prompt();
   _deferredInstall.userChoice.then(function(r){

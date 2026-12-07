@@ -1,7 +1,7 @@
 // GymBoard service worker: rende l'app disponibile anche senza connessione.
 // AGGIORNAMENTI: quando cambi un file in css/ o js/, aumenta lo stesso numero sia qui (V) sia
 // nei ?v= di Palestra.html. Cosi' il telefono scarica tutti i file nuovi insieme e non mescola versioni.
-var V = '47';
+var V = '48';
 var VERSION = 'gymboard-v' + V;
 var CSS_FILES = ['01-tema', '02-layout', '03-allenamento', '04-pagine', '05-timer', '06-fogli', '07-dettagli'];
 var JS_FILES = ['utils', 'dati', 'home', 'scheda', 'storico', 'progressi', 'allenamento', 'circuiti', 'recupero', 'impostazioni', 'account', 'avvio'];

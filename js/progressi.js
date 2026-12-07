@@ -158,7 +158,7 @@ function buildChart(esId){
     if(stats)stats.innerHTML='<div class="stats">'+
       '<div class="stat"><div class="stat-v">'+fmtKg(max)+'<span class="stat-u"> kg</span></div><div class="stat-l">Peso massimo</div></div>'+
       '<div class="stat"><div class="stat-v">'+(_delta>0?'+':_delta<0?'\u2212':'')+fmtKg(Math.abs(_delta))+'<span class="stat-u"> kg</span></div><div class="stat-l">Dalla prima volta</div></div>'+
-      (rmEst||'<div class="stat"><div class="stat-v">'+data.length+'</div><div class="stat-l">Allenamenti</div></div>')+
+      (rmEst||'<div class="stat"><div class="stat-v">'+data.length+'</div><div class="stat-l">'+(data.length===1?'Allenamento':'Allenamenti')+'</div></div>')+
       '</div>'+
       (_obTarget>0?'<div class="card" style="margin-top:12px"><div class="ob-label"><span>Obiettivo '+fmtKg(_obTarget)+' kg</span><span>'+Math.min(100,Math.round(max/_obTarget*100))+'%</span></div><div class="ob-track"><div class="ob-fill" style="width:'+Math.min(100,Math.round(max/_obTarget*100))+'%;background:var(--gn)"></div></div></div>':'');
   }catch(err){console.error('buildChart error:',err);}
@@ -244,7 +244,7 @@ function renderFrequenza(){
   var best=Math.max(...weeks.map(w=>w.y)),_obG=(S.settings&&S.settings.streakMinDays)||3;
   el.innerHTML='<div class="stats mb"><div class="stat"><div class="stat-v">'+String(avg).replace('.',',')+'</div><div class="stat-l">A settimana, ultime 12</div></div>'+
     '<div class="stat"><div class="stat-v">'+best+'</div><div class="stat-l">Settimana migliore</div></div>'+
-    '<div class="stat"><div class="stat-v">'+S.sessioni.length+'</div><div class="stat-l">Allenamenti in tutto</div></div></div>'+
+    '<div class="stat"><div class="stat-v">'+S.sessioni.length+'</div><div class="stat-l">'+(S.sessioni.length===1?'Allenamento in tutto':'Allenamenti in tutto')+'</div></div></div>'+
     '<div class="card mb chart-card"><canvas id="freq-chart" aria-label="Allenamenti per settimana"></canvas></div>'+
     // l'obiettivo conta i giorni: una colonna alta come l'obiettivo ma con due allenamenti nello stesso giorno resta grigia
     '<div class="hint p-hint">Quanti allenamenti hai fatto ogni settimana, nelle ultime 12. In verde le settimane con l\u2019obiettivo settimanale raggiunto: '+(_obG===1?'1 allenamento':_obG+' allenamenti in giorni diversi')+' (si cambia in Impostazioni \u203A Allenamento).</div>';
@@ -402,8 +402,8 @@ function renderCalendario(){
       '<div class="cal-g">'+cells+'</div>'+
     '</div>'+
     '<div class="stats">'+
-      '<div class="stat"><div class="stat-v">'+monthDays+'</div><div class="stat-l">Giorni di allenamento</div></div>'+
-      '<div class="stat"><div class="stat-v">'+monthSessions.length+'</div><div class="stat-l">Allenamenti</div></div>'+
+      '<div class="stat"><div class="stat-v">'+monthDays+'</div><div class="stat-l">'+(monthDays===1?'Giorno di allenamento':'Giorni di allenamento')+'</div></div>'+
+      '<div class="stat"><div class="stat-v">'+monthSessions.length+'</div><div class="stat-l">'+(monthSessions.length===1?'Allenamento':'Allenamenti')+'</div></div>'+
       '<div class="stat"><div class="stat-v">'+volStr+'</div><div class="stat-l">Volume</div></div>'+
     '</div>';
 }

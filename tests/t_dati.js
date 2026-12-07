@@ -76,13 +76,22 @@ for(const ord of perm(['pp','la','pi'])){
 ok(unOk===6,'Unisci (Panca Inclinata -> Panca Piana) in tutti i 6 ordini: Lento Avanti resta, nessun doppione, storico unito'+(unKo.length?' — '+unKo.join(' | '):''));
 
 // ── 4. due finestre: quella aperta prima non cancella cio' che l'altra ha salvato ──
-await reset();
-const pg2=await ctx.newPage();await pg2.goto(APP);await pg2.waitForTimeout(500);
-await E(()=>{S.sessioni.push({id:'nuova',schedaId:'g1',data:today(),durata:20,esercizi:[]});save();});await W(300);
-await pg2.evaluate(()=>{openSettings();document.getElementById('set-nome').value='Finestra B';saveSettings();});await W(400);
-sv=await salvato();
+// (su un indirizzo http finto servito dai file: con file:// Chromium a volte da' a una finestra nuova una memoria tutta sua)
+{const path=require('path'),R=path.resolve(__dirname,'..');
+const cx=await b.newContext({viewport:{width:390,height:844}});
+await cx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
+await cx.route('http://gymboard.test/**',r=>{const u=new URL(r.request().url()),f=path.join(R,decodeURIComponent(u.pathname));
+  if(!f.startsWith(R)||!fs.existsSync(f))return r.fulfill({status:404,body:''});
+  const t={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'}[path.extname(f)]||'application/octet-stream';
+  r.fulfill({status:200,contentType:t,body:fs.readFileSync(f)});});
+const pa=await cx.newPage();await pa.addInitScript(base=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify(base));},BASE);
+await pa.goto('http://gymboard.test/Palestra.html');await pa.waitForTimeout(500);
+const pg2=await cx.newPage();await pg2.goto('http://gymboard.test/Palestra.html');await pg2.waitForTimeout(500);
+await pa.evaluate(()=>{S.sessioni.push({id:'nuova',schedaId:'g1',data:today(),durata:20,esercizi:[]});save();});await pa.waitForTimeout(300);
+await pg2.evaluate(()=>{openSettings();document.getElementById('set-nome').value='Finestra B';saveSettings();});await pa.waitForTimeout(400);
+sv=await pa.evaluate(()=>JSON.parse(localStorage.getItem('gymboard-v1')));
 ok(sv.settings.nome==='Finestra B'&&sv.sessioni.some(s=>s.id==='nuova'),'due finestre: B salva il nome e l\'allenamento salvato in A resta');
-await pg2.close();
+await cx.close();}
 
 // ── 5. serie tolte durante l'allenamento ──
 await reset();
