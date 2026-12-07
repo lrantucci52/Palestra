@@ -181,8 +181,9 @@ var SOPRA='.mo.open,.tp.open,.bv,.fs-ov,#pg-session.on,.bot-nav,.sess-mini,.undo
     if(ferma===null){
       var t=e.touches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(!dx&&!dy)return;
       var el=e.target&&e.target.nodeType===1?e.target:e.target&&e.target.parentElement,su=el&&el.closest(SOPRA);
-      // nel campo in cui si sta scrivendo il dito sposta il cursore o seleziona: si lascia fare all'iPhone
-      ferma=!!su&&!(el===document.activeElement&&_isTyping(el))&&!scorre(el,su,Math.abs(dy)>=Math.abs(dx));
+      // nel campo in cui si sta scrivendo il dito sposta il cursore o seleziona, sul cursore del volume lo trascina:
+      // si lascia fare all'iPhone (fermato, il cursore del volume non si muoverebbe)
+      ferma=!!su&&!(el===document.activeElement&&_isTyping(el))&&!(el.type==='range')&&!scorre(el,su,Math.abs(dy)>=Math.abs(dx));
     }
     if(ferma&&e.cancelable)e.preventDefault();
   },{passive:false});

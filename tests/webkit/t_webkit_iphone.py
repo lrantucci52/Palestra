@@ -200,6 +200,15 @@ def giro(telefono, scuro):
         E("restoreSession()"); W(0.6); E("minimizeSession()"); W(0.6)
         E("try{closeMo();closeMo();}catch(e){}"); W(0.3)
         fermo('barra in basso', None, {'dito in su sulla barra': (CEN % '.bot-nav', 0, -150)})
+        # il cursore del volume (Suono e notifiche) si trascina: il dito non va fermato
+        E("try{closeMo();closeMo();}catch(e){}"); W(0.4); E("openSettings('notifiche')"); W(0.8)
+        E("document.getElementById('set-timer-volume').scrollIntoView({block:'center'})"); W(0.3)
+        x, y = E("var r=document.getElementById('set-timer-volume').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]")
+        bersaglio = E("var e=document.elementFromPoint(arguments[0],arguments[1]);return e&&e.id", x, y)
+        r = t.trascina(x - 30, y, 60, 0, passi=10)
+        t.ok(bersaglio == 'set-timer-volume' and r and r.get('primoMove') is False,
+             'sfondo fermo: il cursore del volume si trascina, il dito non è fermato (%s, %s)' % (bersaglio, r and r.get('primoMove')))
+        E("try{closeMo();closeMo();}catch(e){}"); W(0.3)
         t.errori('sfondo fermo')
 
         # ── 6. ogni schermata: niente fuori schermo, ogni comando si tocca (barre del telefono comprese), foto ──

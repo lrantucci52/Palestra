@@ -138,9 +138,12 @@ try{
    // nota di un esercizio scritta in allenamento: nello Storico, sotto le sue serie
    await E(()=>{var g=getScheda()[0];S.sessioni.push({id:'sn1',schedaId:g.id,data:today(),durata:30,ora:Date.now(),esercizi:[
       {esercizioId:'x1',nome:'Panca',presa:'',nota:'Sedile al 4',serie:[{peso:80,rep:'8',completata:true}]},
-      {esercizioId:'x2',nome:'Croci',presa:'',nota:'',serie:[{peso:20,rep:'12',completata:true}]}]});save();openStoricoDetail('sn1');});await Wt(400);
-   ok(await E(()=>{var n=document.querySelectorAll('#storico-detail-content .det-ex-nota');return n.length===1&&n[0].textContent==='Sedile al 4'&&n[0].closest('.det-ex').textContent.indexOf('Panca')>=0;}),
+      {esercizioId:'x2',nome:'Croci',presa:'',nota:'',serie:[{peso:20,rep:'12',completata:true}]},
+      {esercizioId:'x3',nome:'Dip',presa:'',nota:'Saltato: spalla',serie:[{peso:0,rep:'',completata:false}]}]});save();openStoricoDetail('sn1');});await Wt(400);
+   ok(await E(()=>{var n=document.querySelectorAll('#storico-detail-content .det-ex-nota');return n.length===2&&n[0].textContent==='Sedile al 4'&&n[0].closest('.det-ex').textContent.indexOf('Panca')>=0;}),
      'Storico: la nota scritta su un esercizio si legge sotto le sue serie');
+   ok(await E(()=>{var n=document.querySelectorAll('#storico-detail-content .det-ex-nota')[1];var b=n&&n.closest('.det-ex');return !!b&&n.textContent==='Saltato: spalla'&&b.textContent.indexOf('Dip')>=0&&!b.querySelector('.det-row');}),
+     'Storico: un esercizio non fatto ma con una nota mostra nome e nota');
    await E(()=>{document.querySelector('#mo-storico-detail [data-a="close-mo"]').click();});await Wt(300);
    // nota della scheda copiata nell'allenamento: non si ripete
    ok(await E(()=>{var g=getScheda()[0],x=esPiatti(g)[0];x.note='Busto a 45';var r1=_notaEs({esercizioId:x.id,nome:x.nome,nota:'Busto a 45'}),r2=_notaEs({esercizioId:x.id,nome:x.nome,nota:'Busto a 30'});x.note='';return r1===''&&r2==='Busto a 30';}),
@@ -148,10 +151,10 @@ try{
    // Storico › Note: solo gli allenamenti con note, con le note e il nome dell'esercizio; ricerca; un tocco apre l'allenamento
    await E(()=>{S.sessioni.push({id:'sn2',schedaId:getScheda()[0].id,data:today(),durata:20,ora:Date.now()+1,note:'Spalla ok',esercizi:[]});save();go('storico');stVista('note');});await Wt(300);
    ok(await E(()=>{var r=document.querySelectorAll('#storico-list .row');var t=document.getElementById('storico-list').textContent;
-       return r.length===2&&t.indexOf('Sedile al 4')>=0&&t.indexOf('Spalla ok')>=0&&document.querySelector('#storico-list .st-nota b').textContent==='Panca'&&document.getElementById('storico-sub').textContent==='2 note'&&document.getElementById('storico-search').placeholder==='Cerca nelle note';}),
+       return r.length===2&&t.indexOf('Sedile al 4')>=0&&t.indexOf('Spalla ok')>=0&&document.querySelector('#storico-list .st-nota b').textContent==='Panca'&&document.getElementById('storico-sub').textContent==='3 note'&&document.getElementById('storico-search').placeholder==='Cerca nelle note';}),
      'Storico › Note: solo gli allenamenti con una nota, con il nome dell’esercizio e il conteggio');
    await E(()=>{var q=document.getElementById('storico-search');q.value='sedile';renderStorico();});
-   ok(await E(()=>document.querySelectorAll('#storico-list .row').length===1&&document.getElementById('storico-sub').textContent==='1 nota trovata'),'Note: la ricerca cerca nelle note');
+   ok(await E(()=>document.querySelectorAll('#storico-list .row').length===1&&document.getElementById('storico-sub').textContent==='1 nota trovata'&&document.getElementById('storico-list').textContent.indexOf('Saltato')<0),'Note: la ricerca cerca nelle note e mostra solo quelle trovate');
    await E(()=>document.querySelector('#storico-list .row').click());await Wt(400);
    ok(await E(()=>document.getElementById('mo-storico-detail').classList.contains('open')&&_sdId==='sn1'),'Note: un tocco apre il suo allenamento');
    await E(()=>{closeMo();var q=document.getElementById('storico-search');q.value='';stVista('all');});

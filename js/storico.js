@@ -42,18 +42,20 @@ function renderStorico(){
     var sorted=_perDataDesc(S.sessioni);
     // filtro per giorno: gli allenamenti registrati con quel giorno (anche se nel frattempo gli esercizi sono cambiati)
     if(filterG)sorted=sorted.filter(function(s){return s.schedaId===filterG;});
-    var _note=_stVista==='note';
-    if(_note)sorted=sorted.filter(function(s){return _sessNote(s).length;});
-    if(_sq)sorted=sorted.filter(function(s){
+    var _note=_stVista==='note',_nv={};
+    // vista Note: per ogni allenamento le note da mostrare (cercando, solo quelle con la parola; tutte se la cerca e' la data)
+    if(_note)sorted=sorted.filter(function(s){var n=_sessNote(s);
+      if(_sq&&!(s.data||'').includes(_sq))n=n.filter(function(x){return (x.t+' '+x.es).toLowerCase().includes(_sq);});
+      _nv[s.id]=n;return n.length;});
+    if(_sq&&!_note)sorted=sorted.filter(function(s){
       if((s.data||'').includes(_sq))return true;
-      if(_note)return _sessNote(s).some(function(x){return (x.t+' '+x.es).toLowerCase().includes(_sq);});
       return (s.esercizi||[]).some(function(e){return (e.nome||'').toLowerCase().includes(_sq);});
     });
     const sub=document.getElementById('storico-sub');
     // nessun allenamento ancora: niente "0 allenamenti", ricerca e filtro (non c'e' nulla da cercare)
     var _vuoto=!S.sessioni.length;
     document.querySelectorAll('#pg-storico .search, #pg-storico .st-filter, #pg-storico .st-vista').forEach(function(x){x.style.display=_vuoto?'none':'';});
-    var _nN=_note?sorted.reduce(function(a,s){return a+_sessNote(s).length;},0):0;
+    var _nN=_note?sorted.reduce(function(a,s){return a+_nv[s.id].length;},0):0;
     if(sub)sub.textContent=_vuoto?'':_note?_nN+(_nN===1?' nota':' note')+(filterG||_sq?(_nN===1?' trovata':' trovate'):''):sorted.length+(sorted.length===1?' allenamento':' allenamenti')+(filterG||_sq?' trovati':'');
     const list=document.getElementById('storico-list');if(!list)return;
     if(!sorted.length&&_note&&!filterG&&!_sq){
@@ -84,7 +86,7 @@ function renderStorico(){
       html+='<div class="row" role="button" tabindex="0" data-a="open-storico-detail" data-id="'+esc(sess.id)+'">'+
         '<span class="date-tile" aria-hidden="true"><span class="dt-d">'+dd.getDate()+'</span><span class="dt-w">'+WD[dd.getDay()]+'</span></span>'+
         '<span class="row-main"><span class="row-t"><span class="row-dot sm" style="background:'+esc(col)+'"></span>'+esc((g&&g.nome)||'Allenamento')+'</span>'+
-        (_note?_sessNote(sess).map(function(x){return '<span class="row-s st-nota">'+(x.es?'<b>'+esc(x.es)+'</b> ':'')+esc(x.t)+'</span>';}).join(''):'<span class="row-s">'+info.join(', ')+'</span>')+'</span>'+
+        (_note?_nv[sess.id].map(function(x){return '<span class="row-s st-nota">'+(x.es?'<b>'+esc(x.es)+'</b> ':'')+esc(x.t)+'</span>';}).join(''):'<span class="row-s">'+info.join(', ')+'</span>')+'</span>'+
         '<span class="row-chev">'+ic('chev')+'</span></div>';
     });
     if(lastMese)html+='</div>';
@@ -136,16 +138,18 @@ function openStoricoDetail(sessId){
       '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
       '<div class="stat"><div class="stat-v">'+(_vol>0?_volTxt:'\u2013')+'</div><div class="stat-l">Volume</div></div></div>';
     var any=false;
+    // esercizio non fatto ma con una nota: solo il nome e la nota (la nota si ritrova anche da Storico › Note)
+    var _sdSoloNota=function(e){var n=_sdNotaEs(e);if(n)html+='<div class="det-ex"><div class="det-ex-h"><div class="det-ex-t">'+esc(e.nome)+'</div></div>'+n+'</div>';};
     (sess.esercizi||[]).forEach(function(e){
       if(isCardio(e)){
-        if(!e.completata)return;
+        if(!e.completata)return _sdSoloNota(e);
         any=true;
         html+='<div class="det-ex"><div class="det-ex-h"><div class="det-ex-t">'+esc(e.nome)+'<span class="pill cd">'+ic('cuore')+'Cardio</span></div></div>'+
           '<div class="det-cd">'+esc(_cardioTesto(e)||'Fatto')+'</div>'+_sdNotaEs(e)+'</div>';
         return;
       }
       const serie=(e.serie||[]).filter(function(s){return s.completata;});
-      if(!serie.length&&!(e.warmupSerie||[]).some(function(w){return w.completata;}))return;
+      if(!serie.length&&!(e.warmupSerie||[]).some(function(w){return w.completata;}))return _sdSoloNota(e);
       any=true;
       var inS=(e.esercizioId&&_inScheda['id:'+e.esercizioId])||_inScheda['n:'+(e.nome||'').trim().toLowerCase()];
       var maxKg=Math.max.apply(null,serie.filter(function(s){return !s.warmup;}).map(function(s){return +s.peso||0;}).concat([0]));

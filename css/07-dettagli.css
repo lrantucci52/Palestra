@@ -419,7 +419,7 @@ body.bv-on .mo{z-index:1250;}
 .gp-sh{background:var(--sheet);border-radius:14px;padding:4px 14px 12px;}
 .gp-fs{position:static;inset:auto;z-index:auto;height:230px;border-radius:12px;transform:none!important;}
 .gp-fs .fs-num{font-size:64px;}
-.gp-tast{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px -12px -12px;padding:8px 6px calc(8px);background:#D1D3D9;}
+.gp-tast{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px -12px -12px;padding:8px 6px;background:#D1D3D9;}
 .gp-tast span{display:flex;align-items:center;justify-content:center;height:34px;border-radius:6px;background:#fff;color:#000;font-size:20px;
   box-shadow:0 1px 0 rgba(0,0,0,.3);}
 .gp-tast span.v{background:none;box-shadow:none;}

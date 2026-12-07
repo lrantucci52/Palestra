@@ -139,7 +139,7 @@ var INF={
     p:function(v){return _gpEs('Panca piana',{ultima:_UV,copia:v,righe:[_gpRiga(1,'80','8',v?'s':'v',['80','8-10']),_gpRiga(2,'','','v',['80','8-10'])]});},
     c:['I riquadri di “Ultima volta” servono solo da promemoria.',
        'Tocca un riquadro di “Ultima volta”: la serie nella stessa posizione si riempie con quel peso e quelle ripetizioni (qui il primo riquadro, nella serie 1). La serie non si segna: la segni tu.'],
-    n:'Se quella serie è già fatta, non cambia nulla. Dopo la copia compare “Annulla”.'},
+    n:'I numeri già scritti in quella serie vengono sostituiti; dopo la copia compare “Annulla”. Se la serie è già fatta, o oggi non c’è, te lo dice e non cambia nulla.'},
   seriePiuMeno:{t:'Pulsanti + e −',campo:'set-serie-pm',g:'all-rapido',
     p:function(v){return v?_gpPm('82',false):_gpEs('Panca piana',{righe:[_gpRiga(1,'','','k',['80','8-10'])]})+_GP_TAST;},
     c:['Tocca il peso o le ripetizioni di una serie: si apre la tastiera e scrivi il numero.',
@@ -198,7 +198,7 @@ var INF={
   notifMode:{t:'Notifica a telefono bloccato',s:['GymBoard','App ntfy'],g:'rec-bloccato',stato:function(){return (document.getElementById('set-notif-mode')||{}).value==='gymboard'?0:1;},
     p:function(v){return _gpNotifica(v?'ntfy':'GymBoard','Recupero finito. Prossima serie: Panca piana.',v);},
     c:['La notifica arriva da GymBoard, all’ora esatta, con il suo nome e la sua icona; toccandola si apre GymBoard. Va attivata una volta con “Attiva notifiche”.',
-       'La notifica arriva dall’app gratuita ntfy, da scaricare e collegare con un canale (i passi sono qui sotto). Arriva qualche secondo prima della fine del recupero.']},
+       'La notifica arriva dall’app gratuita ntfy, da scaricare e collegare con un canale (i passi sono qui sotto). Arriva alla fine del recupero, al massimo qualche secondo prima o dopo.']},
   bkPassword:{t:'Password del backup',s:['Nessuna','Con password'],g:'bk-password',stato:function(){return typeof _bkHaPw==='function'&&_bkHaPw()?1:0;},
     p:function(v){return '<div class="gp-file"><div class="gp-file-n">'+ic('list')+'gymboard-backup-2026-12-07.json</div><pre>'+
       (v?'{"gymboard": "backup-cifrato",\n "dati": "q8Zr3vT0mWb1kX9eP4sL…"}':'{"programmi": [{"nome": "Scheda",\n  "scheda": [{"nome": "Petto e tricipiti", …')+'</pre></div>';},
@@ -622,7 +622,7 @@ var GUIDA=[
   {id:'rec-bloccato',q:'Come ricevo l’avviso di fine recupero a telefono bloccato?',a:[
     'A telefono bloccato, o in un’altra app, il suono non si sente: serve una notifica. In Impostazioni › Suono e notifiche scegli:',
     '• GymBoard: tocca Attiva notifiche e consenti. Arriva all’ora esatta, con il nome di GymBoard. Funziona solo aprendo GymBoard dall’icona della schermata Home (iOS 16.4 o successivo).',
-    '• App ntfy: scarica l’app gratuita ntfy e collegala con un canale, seguendo i passi scritti lì. Arriva qualche secondo prima della fine.',
+    '• App ntfy: scarica l’app gratuita ntfy e collegala con un canale, seguendo i passi scritti lì. Arriva alla fine del recupero, al massimo qualche secondo prima o dopo.',
     'La notifica dice “Recupero finito. Prossima serie: …”. Con Full Immersion attiva, aggiungi l’app alle consentite.'],
     dove:['Impostazioni › Suono e notifiche','set:notifiche']},
   {id:'rec-suono',q:'Perché non sento il suono di fine recupero?',a:[
