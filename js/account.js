@@ -345,6 +345,11 @@ function _syRiapriImp(){
 
 // ── Account: crea, accedi, cambia password, esci, elimina ──
 function _syNomeOk(u){return /^[a-z0-9._-]{3,32}$/.test(u);}
+// parametri della password ricevuti dal server: stessi limiti del server (SYNC_GIRI_MIN/MAX, sale da 16 a 64 caratteri)
+function _syKdfOk(sale,giri){
+  if(typeof sale!=='string'||sale.length<16||sale.length>64||!(giri>=100000&&giri<=5000000))return false;
+  try{return _unb64(sale).length>=8;}catch(e){return false;}
+}
 async function _syCrea(u,pw){
   var sale=_b64(crypto.getRandomValues(new Uint8Array(16)));
   var ch=await _syDeriva(pw,sale,SY_GIRI),snap=_sySnap(),now=Date.now();
@@ -353,6 +358,7 @@ async function _syCrea(u,pw){
   if(r.s===413)return 'I dati sono troppo grandi per il cloud';
   if(r.s===503)return 'Il server degli account non è ancora attivo';
   if(r.s===400&&r.j.error==='bad_user')return 'Nome utente non valido';
+  if(r.s===403&&r.j.error==='pieno')return 'Il server non accetta altri account';
   if(r.s!==200)return 'Account non creato: riprova più tardi';
   if(!_syScrivi({u:u,a:ch.a,k:ch.k,ver:r.j.ver,ultimo:Date.now(),mod:now}))return 'Memoria del telefono piena: account non salvato su questo dispositivo';
   await _syBaseScrivi(snap);
@@ -363,7 +369,10 @@ async function _syAccedi(u,pw){
   var r0=await _syPost('sale',{u:u});
   if(r0.s===503)return {err:'Il server degli account non è ancora attivo'};
   if(r0.s!==200)return {err:r0.s===400?'Nome utente non valido':'Accesso non riuscito: riprova più tardi'};
-  var ch=await _syDeriva(pw,r0.j.sale,+r0.j.giri||SY_GIRI);
+  // giri e sale solo entro i limiti del server: un server alterato non deve poter indebolire la protezione della password
+  var giri=r0.j.giri==null?SY_GIRI:Math.round(+r0.j.giri);
+  if(!_syKdfOk(r0.j.sale,giri))return {err:'Accesso non riuscito: riprova più tardi'};
+  var ch=await _syDeriva(pw,r0.j.sale,giri);
   var r=await _syPost('leggi',{u:u,a:ch.a,ver:-1});
   if(r.s===401)return {err:'Nome utente o password sbagliati'};
   if(r.s===429)return {err:'Troppi tentativi: riprova tra qualche minuto'};
