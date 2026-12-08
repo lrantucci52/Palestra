@@ -83,6 +83,7 @@ const SYNC_MAX = 1900000;            // busta cifrata (base64): D1 accetta righe
 const SYNC_STORIA = 5;               // versioni precedenti tenute per account
 const SYNC_ERRORI = 10, SYNC_BLOCCO_MS = 15 * 60 * 1000;   // dopo 10 accessi sbagliati di fila: 15 minuti di pausa
 const SYNC_GIRI_MIN = 100000, SYNC_GIRI_MAX = 5000000;
+const SYNC_ACCOUNT_MAX = 50;         // account al massimo (uso personale): nessuno puo' riempire il database gratuito
 let syncPronto = false;
 
 async function sync(op, req, env, cors) {
@@ -122,23 +123,32 @@ async function sync(op, req, env, cors) {
     const giri = Math.round(Number(d.giri));
     if (!sale || !(giri >= SYNC_GIRI_MIN && giri <= SYNC_GIRI_MAX)) return r({ error: 'bad_kdf' }, 400);
     if (!datiOk) return r({ error: dati && dati.length > SYNC_MAX ? 'troppo_grande' : 'bad_data' }, dati && dati.length > SYNC_MAX ? 413 : 400);
-    const res = await db.prepare('INSERT OR IGNORE INTO utenti (u, h, sale, giri, ver, dati, quando, creato) VALUES (?, ?, ?, ?, 1, ?, ?, ?)')
-      .bind(u, h, sale, giri, dati, now, now).run();
-    if (!res.meta || !res.meta.changes) return r({ error: 'nome_preso' }, 409);
+    // inserito solo se c'e' ancora posto (controllo e inserimento in un'unica istruzione: niente scappatoie in parallelo)
+    const res = await db.prepare('INSERT OR IGNORE INTO utenti (u, h, sale, giri, ver, dati, quando, creato) SELECT ?, ?, ?, ?, 1, ?, ?, ? WHERE (SELECT COUNT(*) FROM utenti) < ?')
+      .bind(u, h, sale, giri, dati, now, now, SYNC_ACCOUNT_MAX).run();
+    if (!res.meta || !res.meta.changes) {
+      const c = await db.prepare('SELECT u FROM utenti WHERE u = ?').bind(u).first();
+      return c ? r({ error: 'nome_preso' }, 409) : r({ error: 'pieno' }, 403);
+    }
     return r({ ok: true, ver: 1, quando: now });
   }
 
-  // tutte le altre operazioni: account esistente e chiave giusta
-  const acc = await db.prepare('SELECT h, ver, quando, errori, blocco FROM utenti WHERE u = ?').bind(u).first();
-  if (!acc) return r({ error: 'accesso' }, 401);
-  if (acc.blocco > now) return r({ error: 'troppi_tentativi', riprova: acc.blocco - now }, 429);
-  if (!uguali(acc.h, h)) {
-    const err = acc.errori + 1;
-    await db.prepare('UPDATE utenti SET errori = ?, blocco = ? WHERE u = ?')
-      .bind(err >= SYNC_ERRORI ? 0 : err, err >= SYNC_ERRORI ? now + SYNC_BLOCCO_MS : 0, u).run();
-    return r({ error: 'accesso' }, 401);
+  // tutte le altre operazioni: account esistente e chiave giusta.
+  // Ogni richiesta prenota un tentativo PRIMA del confronto (un'unica istruzione): anche con mille richieste nello
+  // stesso istante se ne confrontano al massimo SYNC_ERRORI; con la chiave giusta il conto torna a zero.
+  const pren = await db.prepare('UPDATE utenti SET errori = errori + 1 WHERE u = ? AND blocco <= ? AND errori < ?')
+    .bind(u, now, SYNC_ERRORI).run();
+  const acc = pren.meta && pren.meta.changes ? await db.prepare('SELECT h, ver, quando FROM utenti WHERE u = ?').bind(u).first() : null;
+  if (!acc) {
+    const x = await db.prepare('SELECT blocco FROM utenti WHERE u = ?').bind(u).first();
+    if (!x) return r({ error: 'accesso' }, 401);
+    if (x.blocco > now) return r({ error: 'troppi_tentativi', riprova: x.blocco - now }, 429);
+    // SYNC_ERRORI tentativi sbagliati di fila: pausa
+    await db.prepare('UPDATE utenti SET errori = 0, blocco = ? WHERE u = ? AND blocco <= ?').bind(now + SYNC_BLOCCO_MS, u, now).run();
+    return r({ error: 'troppi_tentativi', riprova: SYNC_BLOCCO_MS }, 429);
   }
-  if (acc.errori) await db.prepare('UPDATE utenti SET errori = 0 WHERE u = ?').bind(u).run();
+  if (!uguali(acc.h, h)) return r({ error: 'accesso' }, 401);
+  await db.prepare('UPDATE utenti SET errori = 0 WHERE u = ?').bind(u).run();
 
   if (op === 'leggi') {
     // i dati solo se il telefono non ha gia' questa versione

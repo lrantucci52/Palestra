@@ -1,5 +1,5 @@
 // GymBoard — Recupero: barra e timer degli esercizi, notifiche (GymBoard o ntfy), schermo intero, suono, schermo acceso
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
+// Ordine di caricamento: quello dei <script> in Palestra.html (uguale a JS_FILES in sw.js; lo controlla tests/t_struttura.js).
 
 // ══════════════════════════════════════════
 // BARRA DEL RECUPERO

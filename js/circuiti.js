@@ -1,5 +1,5 @@
 // GymBoard — Cardio e circuiti durante l'allenamento (nella scheda sono in scheda.js)
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
+// Ordine di caricamento: quello dei <script> in Palestra.html (uguale a JS_FILES in sw.js; lo controlla tests/t_struttura.js).
 
 // ══════════════════════════════════════════
 // CARDIO E CIRCUITI NELL'ALLENAMENTO

@@ -1,5 +1,5 @@
 // GymBoard — Funzioni di base: dialoghi di conferma, icone, date, navigazione, messaggi
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
+// Ordine di caricamento: quello dei <script> in Palestra.html (uguale a JS_FILES in sw.js; lo controlla tests/t_struttura.js).
 
 function confirmDel(title,msg,cb,btnLabel){
   // Salva i modal aperti PRIMA di aprire la confirm (per ripristinarli se si annulla)
