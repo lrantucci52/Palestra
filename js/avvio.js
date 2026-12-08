@@ -1,5 +1,5 @@
 // GymBoard — Avvio: collegamento degli eventi e avvio dell'app (eseguito per ultimo, quando tutte le funzioni esistono)
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
+// Ordine di caricamento: quello dei <script> in Palestra.html (uguale a JS_FILES in sw.js; lo controlla tests/t_struttura.js).
 
 // Verifica disponibilità localStorage all'avvio
 (function(){

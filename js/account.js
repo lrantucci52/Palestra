@@ -1,5 +1,5 @@
 // GymBoard — Account e sincronizzazione (facoltativi): stessi dati su piu' dispositivi, cifrati sul telefono.
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, account, avvio.
+// Ordine di caricamento: quello dei <script> in Palestra.html (uguale a JS_FILES in sw.js; lo controlla tests/t_struttura.js).
 //
 // Come funziona
 // - Il telefono resta la fonte principale: l'app lavora sempre sui dati locali, senza rete non cambia nulla.

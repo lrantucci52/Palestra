@@ -1,7 +1,6 @@
 // GymBoard — Profili e livelli (v57): piu' profili sullo stesso telefono (e nello stesso account), ognuno con scheda,
 // allenamenti, pesate, record e impostazioni suoi; ogni profilo e' Principiante o Avanzato.
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero,
-// impostazioni, guida, account, profili, avvio.
+// Ordine di caricamento: quello dei <script> in Palestra.html (uguale a JS_FILES in sw.js; lo controlla tests/t_struttura.js).
 //
 // Dove stanno i dati: vedi dati.js (R = tutto, S = il profilo in uso, PROF_KEY = profilo in uso su questo dispositivo).
 // - Il primo profilo (PROF_PRINC) sono i dati di sempre: non si elimina. Gli altri si creano, si eliminano, si usano.

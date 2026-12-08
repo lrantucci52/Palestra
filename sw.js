@@ -4,7 +4,7 @@
 var V = '57';
 var VERSION = 'gymboard-v' + V;
 var CSS_FILES = ['01-tema', '02-layout', '03-allenamento', '04-pagine', '05-timer', '06-fogli', '07-dettagli'];
-var JS_FILES = ['utils', 'dati', 'home', 'scheda', 'storico', 'progressi', 'allenamento', 'circuiti', 'recupero', 'impostazioni', 'guida', 'account', 'profili', 'avvio'];
+var JS_FILES = ['utils', 'dati', 'home', 'scheda', 'scheda-esercizio', 'storico', 'progressi', 'allenamento', 'serie-rapide', 'fine-allenamento', 'circuiti', 'recupero', 'impostazioni', 'backup', 'benvenuto', 'guida', 'account', 'profili', 'avvio'];
 var APP_FILES = [
   './Palestra.html',
   './manifest.webmanifest',

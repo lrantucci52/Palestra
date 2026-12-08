@@ -1,5 +1,5 @@
 // GymBoard — Home a widget (scelti e ordinati da chi usa l'app), pagina Peso corporeo, calcolatori 1RM e IMC
-// Caricato da Palestra.html nell'ordine: utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, avvio.
+// Ordine di caricamento: quello dei <script> in Palestra.html (uguale a JS_FILES in sw.js; lo controlla tests/t_struttura.js).
 
 // ══════════════════════════════════════════
 // PESO CORPOREO
