@@ -35,6 +35,7 @@ def porta():
 # ── codice iniettato nella copia dell'app (prima di tutto il resto) ──
 SHIM = r'''<script>
 window.__errs=[];addEventListener("error",function(e){__errs.push(String(e.message))});
+document.addEventListener("securitypolicyviolation",function(e){__errs.push("CSP: "+e.violatedDirective+" "+e.blockedURI)});
 addEventListener("unhandledrejection",function(e){__errs.push("promessa: "+String(e.reason&&e.reason.message||e.reason))});
 (function(){
 var CFG=__CFG__;

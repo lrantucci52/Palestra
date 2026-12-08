@@ -23,7 +23,7 @@ shutil.copy(os.path.join(R, 'tests', 'chart.umd.min.js'), APP)
 PS = porta()
 h = open(APP + '/Palestra.html', encoding='utf-8').read()
 h = re.sub(r'https://cdn\.jsdelivr\.net/npm/chart\.js@[^"]+/chart\.umd\.min\.js', 'chart.umd.min.js', h)
-h = h.replace('<head>\n', '<head>\n<script>window.__errs=[];addEventListener("error",function(e){__errs.push(String(e.message))});'
+h = h.replace('<head>\n', '<head>\n<script>window.__errs=[];addEventListener("error",function(e){__errs.push(String(e.message))});document.addEventListener("securitypolicyviolation",function(e){__errs.push("CSP: "+e.violatedDirective+" "+e.blockedURI)});'
               'Object.defineProperty(navigator,"standalone",{get:function(){return true}});</script>\n', 1)
 # il server degli account: quello locale
 h = h.replace('<script src="js/avvio.js', '<script>PUSH_SERVER="http://127.0.0.1:%d";</script>\n<script src="js/avvio.js' % PS, 1)
