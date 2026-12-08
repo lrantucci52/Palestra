@@ -2,7 +2,8 @@
 // Prende gli errori che nessun test dell'app vedrebbe subito:
 //  1. elenchi dei file: <script>/<link> di Palestra.html = JS_FILES/CSS_FILES di sw.js = file nelle cartelle js/ e css/
 //     (un file dimenticato in sw.js non sarebbe disponibile offline);
-//  2. versione: tutti i ?v= della pagina = V di sw.js; README con l'esempio della versione attuale;
+//  2. versione: tutti i ?v= della pagina = V di sw.js; README con l'esempio della versione attuale; ogni indirizzo esterno
+//     usato dal codice e' nella lista dei posti ammessi (CSP) della pagina;
 //  3. regole del codice condiviso (i file js/ sono script normali con le stesse variabili globali):
 //     - nessun nome dichiarato due volte in cima ai file (una funzione doppia sostituirebbe l'altra senza avvisi);
 //     - fuori da avvio.js solo dichiarazioni (funzioni e variabili): l'avvio vero sta in avvio.js, che va per ultimo;
@@ -35,6 +36,11 @@ if(vs.length!==jsPag.length+cssPag.length)no('numero di ?v= nella pagina: '+vs.l
 if(vs.some(v=>v!==V))no('?v= della pagina diversi da V='+V+': '+[...new Set(vs)].join(','));
 const readme=fs.readFileSync(path.join(R,'README.md'),'utf8');
 if(readme.indexOf("var V = '"+V+"';")<0||readme.indexOf('?v='+V+'`')<0)no('README.md: l\'esempio della versione non e\' '+V);
+// 2b. lista dei posti ammessi (CSP, v58): ogni indirizzo esterno scritto nel codice deve esserci (altrimenti il telefono lo blocca)
+const csp=(html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)||[])[1];
+if(!csp)no('Palestra.html: manca la lista dei posti ammessi (meta Content-Security-Policy)');
+else for(const f of fs.readdirSync(path.join(R,'js')))for(const m of fs.readFileSync(path.join(R,'js',f),'utf8').matchAll(/https:\/\/([a-z0-9.-]+)/gi))
+  if(csp.indexOf('https://'+m[1])<0)no('js/'+f+': https://'+m[1]+' non e\' nella lista dei posti ammessi (CSP) di Palestra.html');
 // 3. regole del codice
 const decl=new Map();   // nome -> {file, i (posizione del file), riga, fn}
 const sorgenti=jsPag.map((f,i)=>{const src=fs.readFileSync(path.join(R,'js',f+'.js'),'utf8');return {f:f+'.js',i,src,ast:espree.parse(src,{ecmaVersion:2022,loc:true,range:true})};});

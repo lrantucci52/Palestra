@@ -40,7 +40,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - `tests/esegui.sh` = giro completo (circa 17 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min). Finisce con
   "FINE: TUTTO VERDE" (uscita 0) o "FINE: NON SUPERATE: ..." (uscita 1; anche una prova senza la riga del risultato).
   `tests/lint.sh` = solo ESLint + html-validate + `t_struttura` (pochi secondi: lanciarlo dopo ogni modifica). Servono node con **playwright** (e Chromium) e python3.
-- Un test per area: `t_final` (giro generale), `t_struttura` (senza browser: elenchi dei file, versioni, regole della struttura; anche `node tests/t_struttura.js <altra copia>`), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
+- Un test per area: `t_final` (giro generale), `t_struttura` (senza browser: elenchi dei file, versioni, indirizzi esterni nella CSP, regole della struttura; anche `node tests/t_struttura.js <altra copia>`), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
   pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_sync` (account e sincronizzazione: server con D1 finto
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v57, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
@@ -54,7 +54,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   riepilogo, recupero dell'esercizio nella barra, backup cifrato rovinato sullo stesso telefono), `t_report` (correzioni v39: password e backup con memoria piena, Cancella tutti i
   dati che dice il vero, bozza non sovrascritta/salvata due volte, stesso giorno, obiettivo, massimale, CSV), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_unoalla` (un esercizio aperto alla volta, riquadri dell'Ultima volta), `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
-  (sicurezza), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
+  (sicurezza), `t_sicurezza` (v58: lista dei posti ammessi, parametri della password dal server e del backup, CSV senza formule), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
 - **Pulizie e ristrutturazioni**: confronto pixel per pixel prima/dopo con `p_snap.js` + `p_cmp.py`
   (fotografare 2 volte la versione di partenza: una fascia di 30 px in cima ai fogli delle Impostazioni varia
@@ -161,6 +161,10 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   istruzioni e le 681 funzioni identiche nell'app caricata.
 - **Modifiche con sostituzioni di testo**: controllare sempre il diff; una sostituzione troppo ampia ha gia'
   cancellato due funzioni una volta (ESLint `no-undef` l'ha scoperto subito).
+- **Lista dei posti ammessi (CSP, v58)**: meta `Content-Security-Policy` in testa a `Palestra.html`. Ammessi solo: file
+  dell'app, Chart.js da cdn.jsdelivr.net, il server `gymboard-push` e ntfy.sh; immagini e suoni anche `data:`/`blob:`; restano
+  ammessi gli `onclick` e gli stili scritti nella pagina (`'unsafe-inline'`). Un nuovo indirizzo esterno o script esterno va
+  aggiunto li' (`t_struttura` lo controlla per gli indirizzi scritti nei file js); nei test WebKit una violazione conta come errore.
 - Su `file://` il service worker non si registra (solo https o localhost): per provarlo serve http.
 
 ## Dati (memoria locale del telefono)
