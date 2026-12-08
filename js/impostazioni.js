@@ -209,7 +209,7 @@ function _setRiempi(){
   var _scEl=document.getElementById('set-serie-copia');if(_scEl)_scEl.checked=S.settings.serieCopia===true;
   var _spEl=document.getElementById('set-serie-pm');if(_spEl)_spEl.checked=S.settings.seriePiuMeno===true;
   var _smEl=document.getElementById('set-serie-mezzo');if(_smEl)_smEl.checked=S.settings.serieMezzo===true;
-  var _swEl=document.getElementById('set-serie-scrivi');if(_swEl)_swEl.value=S.settings.serieScrivi==='modifica'?'modifica':'sostituisci';
+  var _swEl=document.getElementById('set-serie-scrivi');if(_swEl)_swEl.checked=S.settings.serieScrivi==='modifica';
   var _paEl=document.getElementById('set-passo');if(_paEl)_paEl.value=_pmKgTxt(_pmPasso());
   _setPassoVis();
   var _ecEl=document.getElementById('set-es-chiudibili');
@@ -293,7 +293,7 @@ function saveSettings(){
   var _scS=document.getElementById('set-serie-copia');if(_scS)S.settings.serieCopia=_scS.checked;
   var _spS=document.getElementById('set-serie-pm');if(_spS)S.settings.seriePiuMeno=_spS.checked;
   var _smS=document.getElementById('set-serie-mezzo');if(_smS)S.settings.serieMezzo=_smS.checked;
-  var _swS=document.getElementById('set-serie-scrivi');if(_swS)S.settings.serieScrivi=_swS.value==='modifica'?'modifica':'sostituisci';
+  var _swS=document.getElementById('set-serie-scrivi');if(_swS)S.settings.serieScrivi=_swS.checked?'modifica':'sostituisci';
   // passo del peso: un numero da piu' di 0 a 100 kg (vuoto = 1 kg; un valore non valido lascia quello di prima)
   var _paS=document.getElementById('set-passo');
   if(_paS){var _pv=String(_paS.value).trim();if(_pv==='')S.settings.seriePasso=1;else{var _pn=_numVal(_pv);if(_pn>0&&_pn<=100)S.settings.seriePasso=Math.round(_pn*1000)/1000;}}

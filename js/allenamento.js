@@ -579,11 +579,11 @@ function _kgSugTocco(){
 function _copiaOn(){return !!(S.settings&&S.settings.serieCopia===true);}
 function _pmOn(ei){var e=_sess&&_sess.esercizi[ei];return !!(S.settings&&S.settings.seriePiuMeno===true&&e&&!e.circuito&&e.modo!=='tempo'&&!isCardio(e));}
 function _mezzoOn(){return !!(S.settings&&S.settings.serieMezzo===true);}
-// Impostazioni › Allenamento › Serie › "Scrivendo con la tastiera": 'modifica' = il numero resta scritto, con il cursore in
+// Impostazioni › Allenamento › Serie › "Modifica il numero" (interruttore): 'modifica' = il numero resta scritto, con il cursore in
 // fondo (si aggiunge ",5" o si cancella una cifra); altrimenti (di base) la tastiera parte vuota e si scrive da capo
 function _pmMod(){return !!(S.settings&&S.settings.serieScrivi==='modifica');}
 function _pmTesto(c){return c==='kg'?(_pm.kg>0?_pmKgTxt(_pm.kg):''):(_pm.rep>0?String(_pm.rep):'');}
-// campo in scrittura con il numero attuale e il cursore in fondo (solo con "Modifichi il numero")
+// campo in scrittura con il numero attuale e il cursore in fondo (solo con "Modifica il numero")
 function _pmRiempi(inp,c){
   if(!_pmMod()||!_pm)return;
   inp.value=_pmTesto(c);
@@ -728,7 +728,7 @@ function _pmFissa(solo,resta){
     if(!box||!box.classList.contains('edit'))return;
     if(!resta)box.classList.remove('edit');
     var v=inp.value.trim();inp.value='';
-    // vuoto = resta il numero di prima; con "Modifichi il numero" il numero era gia' scritto: cancellato tutto vale 0
+    // vuoto = resta il numero di prima; con "Modifica il numero" il numero era gia' scritto: cancellato tutto vale 0
     if(v===''){if(_pmMod()){if(c==='kg')_pm.kg=0;else _pm.rep=0;}return;}
     if(c==='kg'){var k=_numVal(v);if(isFinite(k))_pm.kg=Math.max(0,Math.min(9999,_pmNum(k)));}   // solo ",": resta quello di prima
     else _pm.rep=Math.min(999,parseInt(v,10)||0);

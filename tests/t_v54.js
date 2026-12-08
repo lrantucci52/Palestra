@@ -71,13 +71,13 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>_sess.esercizi[0].serie[0].completata===true),T+'scorrere a destra su una serie fatta: resta fatta (si toglie con la spunta)');
  await swipe('#set-row-0-1',4,60);
  ok(await E(()=>!document.querySelector('#set-row-0-1').classList.contains('swiping')),T+'dito che scorre in verticale: la riga non resta "in trascinamento"');
- // ── pannello + e −: "Scrivendo con la tastiera" ──
+ // ── pannello + e −: "Modifica il numero" ──
  await E(()=>{_fermaTimer();_sess=null;document.getElementById('pg-session').classList.remove('on');clearAutoSave();S.settings.seriePiuMeno=true;save();startSession('g1');});await W(400);
  await E(()=>document.querySelector('#set-row-0-0 input[data-kg]').click());await W(200);
- ok(await E(()=>{var i=document.getElementById('pm-kg-in');return document.activeElement===i&&i.value===''&&i.placeholder==='90';}),T+'di base (Scrivi da capo): la tastiera parte vuota, 90 in grigio');
+ ok(await E(()=>{var i=document.getElementById('pm-kg-in');return document.activeElement===i&&i.value===''&&i.placeholder==='90';}),T+'di base (spento): la tastiera parte vuota, 90 in grigio');
  await E(()=>_pmChiudi());
  await E(()=>{S.settings.serieScrivi='modifica';save();document.querySelector('#set-row-0-1 input[data-kg]').click();});await W(200);
- ok(await E(()=>{var i=document.getElementById('pm-kg-in');return document.activeElement===i&&i.value==='90'&&i.selectionStart===2&&i.selectionEnd===2;}),T+'Modifichi il numero: 90 resta scritto, cursore in fondo');
+ ok(await E(()=>{var i=document.getElementById('pm-kg-in');return document.activeElement===i&&i.value==='90'&&i.selectionStart===2&&i.selectionEnd===2;}),T+'Modifica il numero accesa: 90 resta scritto, cursore in fondo');
  await pg.keyboard.type(',5');await W(100);
  await E(()=>_pmCambia('kg',1));await W(100);
  ok(await E(()=>_pm&&_pm.kg===91.5&&document.getElementById('pm-kg-in').value==='91,5'),T+'aggiunto ",5" e poi +: 91,5 scritto nel campo, sempre modificabile');
@@ -85,10 +85,10 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>_pm.kg===0&&document.getElementById('pm-rep-in').value==='8'),T+'peso cancellato tutto = 0; ripetizioni con 8 gia’ scritto');
  await E(()=>_pmChiudi());
  await E(()=>{openSettings('allenamento');});await W(300);
- ok(await E(()=>{var r=document.getElementById('set-scrivi-row');return r.style.display!=='none'&&document.getElementById('set-serie-scrivi').value==='modifica';}),T+'Impostazioni: la riga c’è (con + e − accesi) e mostra la scelta salvata');
+ ok(await E(()=>{var r=document.getElementById('set-scrivi-row');return r.style.display!=='none'&&document.getElementById('set-serie-scrivi').checked===true;}),T+'Impostazioni: l’interruttore c’è (con + e − accesi) ed è acceso come salvato');
  await E(()=>{var c=document.getElementById('set-serie-pm');c.checked=false;_setPassoVis();});
  ok(await E(()=>document.getElementById('set-scrivi-row').style.display==='none'),T+'con + e − spenti la riga sparisce');
- await E(()=>{var c=document.getElementById('set-serie-pm');c.checked=true;_setPassoVis();document.getElementById('set-serie-scrivi').value='sostituisci';saveSettings();});await W(300);
+ await E(()=>{var c=document.getElementById('set-serie-pm');c.checked=true;_setPassoVis();document.getElementById('set-serie-scrivi').checked=false;saveSettings();});await W(300);
  ok(await E(()=>S.settings.serieScrivi==='sostituisci'),T+'Salva: la scelta si salva');
  ok(errs.length===0,T+'nessun errore JS '+errs.join(' | '));
  await ctx.close();}

@@ -73,7 +73,7 @@ function _gpGiorno(inizia,fatti){
 }
 // pannello + e − (foglio dal basso, come in allenamento)
 // scrivi = il peso pronto da scrivere (come all'apertura, con la tastiera): riquadro arancione, numero in grigio
-// mod: "Modifichi il numero" (il numero resta scritto nel campo, il cursore in fondo)
+// mod: "Modifica il numero" accesa (il numero resta scritto nel campo, il cursore in fondo)
 function _gpPm(kg,mezzo,mezzoOn,scrivi,mod){
   var riga=function(c,l,s,v){
     var ed=scrivi&&c==='kg';
@@ -153,7 +153,7 @@ var INF={
     c:['Nel pannello il peso cambia solo del passo scelto.',
        'Nel pannello, sotto il peso, c’è “,5”: aggiunge mezzo chilo (82 diventa 82,5); toccato di nuovo lo toglie.'],
     n:'Si vede solo con i Pulsanti + e − accesi.'},
-  serieScrivi:{t:'Scrivendo con la tastiera',s:['Scrivi da capo','Modifichi il numero'],g:'all-rapido',stato:function(){return (document.getElementById('set-serie-scrivi')||{}).value==='modifica'?1:0;},
+  serieScrivi:{t:'Modifica il numero',campo:'set-serie-scrivi',g:'all-rapido',
     p:function(v){return _gpPm('82',false,false,true,!!v)+_GP_TAST;},
     c:['Tocchi il peso: la tastiera parte vuota e scrivi il numero intero (per 82,5: 8, 2, virgola, 5). Finché non scrivi, il numero di prima resta in grigio e, se non scrivi nulla, vale quello.',
        'Tocchi il peso: 82 resta scritto, con il cursore in fondo. Aggiungi quello che manca (virgola e 5: 82,5) o cancelli una cifra alla volta con ⌫.'],
@@ -557,7 +557,7 @@ var GUIDA=[
     'In Impostazioni › Allenamento › Serie ci sono tre aiuti, spenti di base:',
     '• Segna la serie da sola: chiusa la tastiera, la serie con peso e ripetizioni scritti si segna.',
     '• Copia dall’ultima volta: un tocco su un riquadro di “Ultima volta” riempie la serie.',
-    '• Pulsanti + e −: toccando peso o ripetizioni si apre un pannello con − e +, già pronto a scrivere con la tastiera; il passo del peso lo scegli tu (di base 1 kg). ✓ sopra la tastiera passa dal peso alle ripetizioni e poi segna la serie, come Fine. Con Tasto ,5 c’è anche il mezzo chilo. In “Scrivendo con la tastiera” scegli se il numero si scrive da capo o resta scritto, da modificare (per aggiungere ,5 o cancellare una cifra).',
+    '• Pulsanti + e −: toccando peso o ripetizioni si apre un pannello con − e +, già pronto a scrivere con la tastiera; il passo del peso lo scegli tu (di base 1 kg). ✓ sopra la tastiera passa dal peso alle ripetizioni e poi segna la serie, come Fine. Con Tasto ,5 c’è anche il mezzo chilo. Con Modifica il numero, scrivendo nel pannello il numero resta scritto, con il cursore in fondo: aggiungi ,5 o cancelli una cifra (spento, si scrive da capo).',
     'Il pannello non c’è nei circuiti, negli esercizi a tempo e nel cardio.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-minimo',q:'Cosa vogliono dire “Minimo raggiunto” e “Obiettivo raggiunto”?',a:[
