@@ -383,6 +383,11 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   v54: interruttore "Modifica il numero" (`serieScrivi`, visibile solo con + e −): spento di base (`'sostituisci'`: campo vuoto, numero
   in grigio); acceso `'modifica'` = il numero resta scritto con il cursore in fondo (`_pmRiempi`, anche dopo + − ,5:
   `_pmRiempiAperti`); cancellato tutto = 0. Test: `t_v54`.
+  v55: testo e cursore del campo del pannello sono invisibili (`caret-color`/`color` transparent); li disegna l'app nel
+  riquadro (`.pm-eco`, `_pmEco`, cursore `.pm-car` con la classe `fz` sul campo attivo): su iPhone (anche il 13) il cursore
+  vero restava dove il campo era prima che il pannello salisse sopra la tastiera. Pulsante grande `#pm-av` (`_pmAvVedi`,
+  `_pmAvanti`): con un numero in scrittura "Avanti: ripetizioni" (la tastiera resta, tocco nel pannello) poi "Segna la serie".
+  Schermi bassi con la tastiera: niente "± 1 kg" (css/07). Test: `t_webkit_iphone.py` (CUR, pulsante Avanti).
 
 ## Esempi delle opzioni e Guida (v52, `js/guida.js`)
 - Accanto a 21 opzioni delle Impostazioni un pulsante ⓘ (`.inf-b`, `data-a="inf"`, `data-id` = chiave in `INF`) apre il foglio

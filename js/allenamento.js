@@ -588,6 +588,7 @@ function _pmRiempi(inp,c){
   if(!_pmMod()||!_pm)return;
   inp.value=_pmTesto(c);
   try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
+  _pmEco(c);
 }
 function _pmPasso(){var p=S.settings&&+S.settings.seriePasso;return p>0&&p<=100?p:1;}
 // attributi di un campo con il pannello al posto della tastiera
@@ -671,7 +672,7 @@ function _pmDisegna(){
   document.getElementById('pm-kg-m').disabled=_pm.kg<=0;
   document.getElementById('pm-rep-m').disabled=_pm.rep<=0;
   document.getElementById('pm-mezzo').setAttribute('aria-pressed',_pmHaMezzo(_pm.kg)?'true':'false');
-  document.getElementById('pm-kg-in').placeholder=_pmKgTxt(_pm.kg);document.getElementById('pm-rep-in').placeholder=String(_pm.rep);
+  document.getElementById('pm-kg-in').placeholder=_pmKgTxt(_pm.kg);document.getElementById('pm-rep-in').placeholder=String(_pm.rep);_pmEco('kg');_pmEco('rep');
 }
 // − e + (e ",5"): con un numero in scrittura la tastiera resta aperta (il pannello non si sposta sotto il dito):
 // il numero scritto vale, poi il passo; il campo resta pronto, con il nuovo numero in grigio
@@ -696,7 +697,30 @@ function _pmScrivi(c){
   _pmFissa();
   var box=document.getElementById('pm-'+c),inp=document.getElementById('pm-'+c+'-in');
   inp.value='';inp.placeholder=c==='kg'?_pmKgTxt(_pm.kg):String(_pm.rep);
-  box.classList.add('edit');inp.focus();_pmRiempi(inp,c);
+  box.classList.add('edit');inp.focus();_pmRiempi(inp,c);_pmEco(c);_pmAvVedi();
+}
+// Il numero in scrittura e il cursore si disegnano qui (pm-eco); il campo vero resta sotto, con testo e cursore invisibili.
+// Sull'iPhone il pannello si sposta sopra la tastiera dopo che il campo ha preso il fuoco, e Safari disegnava il suo
+// cursore dove il campo era prima (sotto il riquadro, foto di Rantu sulla v53): questo cursore segue sempre il riquadro.
+function _pmEco(c){
+  var inp=document.getElementById('pm-'+c+'-in'),eco=document.getElementById('pm-'+c+'-eco');if(!inp||!eco)return;
+  var v=inp.value,p=inp.selectionStart==null?v.length:Math.min(inp.selectionStart,v.length),s=eco.children;
+  eco.classList.toggle('vuoto',v==='');
+  s[0].textContent=v.slice(0,p);s[2].textContent=v===''?inp.placeholder:v.slice(p);
+  // il cursore ricomincia a lampeggiare a ogni tasto, come quello dell'iPhone
+  var k=s[1];k.style.animation='none';void k.offsetWidth;k.style.animation='';
+}
+// pulsante grande sotto i numeri, con la tastiera aperta: dal peso alle ripetizioni (la tastiera resta), poi segna la serie
+function _pmAvVedi(){
+  var b=document.getElementById('pm-av');if(!b)return;
+  var k=document.getElementById('pm-kg'),r=document.getElementById('pm-rep');
+  var c=k&&k.classList.contains('edit')?'kg':r&&r.classList.contains('edit')?'rep':'';
+  b.hidden=!c;if(c)b.textContent=c==='kg'?'Avanti: ripetizioni':'Segna la serie';
+}
+function _pmAvanti(){
+  if(!_pm)return;
+  var r=document.getElementById('pm-rep');
+  if(r&&r.classList.contains('edit'))_pmOk();else _pmScrivi('rep');
 }
 // Campo lasciato. Con ✓ sopra la tastiera dell'iPhone (o Invio): dal peso si passa alle ripetizioni, dalle ripetizioni
 // la serie si segna come con Fine. Non vale se il campo si lascia toccando il pannello, passando a un altro campo o
@@ -727,19 +751,19 @@ function _pmFissa(solo,resta){
     if(solo&&(c!==solo||inp===document.activeElement))return;
     if(!box||!box.classList.contains('edit'))return;
     if(!resta)box.classList.remove('edit');
-    var v=inp.value.trim();inp.value='';
+    var v=inp.value.trim();inp.value='';_pmEco(c);
     // vuoto = resta il numero di prima; con "Modifica il numero" il numero era gia' scritto: cancellato tutto vale 0
     if(v===''){if(_pmMod()){if(c==='kg')_pm.kg=0;else _pm.rep=0;}return;}
     if(c==='kg'){var k=_numVal(v);if(isFinite(k))_pm.kg=Math.max(0,Math.min(9999,_pmNum(k)));}   // solo ",": resta quello di prima
     else _pm.rep=Math.min(999,parseInt(v,10)||0);
   });
-  _pmDisegna();
+  _pmDisegna();_pmAvVedi();
 }
 // dopo + / − / ,5 con la tastiera aperta: il campo in scrittura mostra il numero nuovo, pronto da modificare
 function _pmRiempiAperti(){['kg','rep'].forEach(function(c){var box=document.getElementById('pm-'+c);if(box&&box.classList.contains('edit'))_pmRiempi(document.getElementById('pm-'+c+'-in'),c);});}
 function _pmChiudi(){
   var el=document.getElementById('pmpick');if(el){el.classList.remove('open');var sh=el.querySelector('.tp-sh');if(sh)sh.style.transform='';}
-  document.querySelectorAll('#pmpick .pm-v.edit').forEach(function(b){b.classList.remove('edit');});
+  document.querySelectorAll('#pmpick .pm-v.edit').forEach(function(b){b.classList.remove('edit');});_pmAvVedi();
   var ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#pmpick'))ae.blur();
   _pm=null;
 }
@@ -768,18 +792,21 @@ function _pmEl(){
       (c==='kg'?'<button type="button" class="pm-mezzo" id="pm-mezzo" data-pm-mezzo="1" aria-pressed="false" aria-label="Mezzo chilo" hidden>,5</button>':'')+'</div>'+
       '<button type="button" class="pm-b" id="pm-'+c+'-m" data-pm-c="'+c+'" data-pm-d="-1" aria-label="'+lbl+': meno">−</button>'+
       '<div class="pm-v" id="pm-'+c+'"><button type="button" class="pm-n" id="pm-'+c+'-v" data-pm-w="'+c+'"></button>'+
-      '<input class="pm-in" id="pm-'+c+'-in" type="text" inputmode="'+inm+'"'+(inm==='numeric'?' pattern="[0-9]*"':'')+' autocomplete="off" aria-label="Scrivi '+(c==='kg'?'il peso':'le ripetizioni')+'"/></div>'+
+      '<input class="pm-in" id="pm-'+c+'-in" type="text" inputmode="'+inm+'"'+(inm==='numeric'?' pattern="[0-9]*"':'')+' autocomplete="off" aria-label="Scrivi '+(c==='kg'?'il peso':'le ripetizioni')+'"/>'+
+      '<div class="pm-eco" id="pm-'+c+'-eco" aria-hidden="true"><span></span><i class="pm-car"></i><span></span></div></div>'+
       '<button type="button" class="pm-b" id="pm-'+c+'-p" data-pm-c="'+c+'" data-pm-d="1" aria-label="'+lbl+': pi\u00f9">+</button></div>';};
   el.innerHTML='<div class="tp-bg" data-pm-x="no"></div><div class="tp-sh">'+
     '<div class="sh-h"><button class="sh-l" type="button" data-pm-x="no">Annulla</button><div class="sh-t" id="pm-t"></div><button class="sh-r" id="pm-ok" type="button" data-pm-x="ok">Fine</button></div>'+
     '<div class="pm-sub" id="pm-sub"></div>'+
     riga('kg','Peso','','decimal')+riga('rep','Ripetizioni','± 1','numeric')+
+    '<button type="button" class="pm-av" id="pm-av" data-pm-av="1" hidden></button>'+
     '<div class="tp-hint">Tocca un numero per scriverlo. Fine segna la serie come fatta</div></div>';
   document.body.appendChild(el);
   el.addEventListener('click',function(ev){
     var x=ev.target.closest('[data-pm-x]');if(x){if(x.dataset.pmX==='ok')_pmOk();else _pmChiudi();return;}
     var b=ev.target.closest('[data-pm-c]');if(b){_pmCambia(b.dataset.pmC,+b.dataset.pmD);return;}
     if(ev.target.closest('[data-pm-mezzo]')){_pmMezzo();return;}
+    if(ev.target.closest('[data-pm-av]')){_pmAvanti();return;}
     var w=ev.target.closest('[data-pm-w]');if(w)_pmScrivi(w.dataset.pmW);
   });
   ['kg','rep'].forEach(function(c){
@@ -788,12 +815,18 @@ function _pmEl(){
       // solo numeri (nel peso anche una virgola o un punto, con due decimali al massimo)
       var v=inp.value;
       if(c==='rep')v=v.replace(/\D/g,'').slice(0,3);
-      else{_numIn(inp);return;}
+      else{_numIn(inp);_pmEco(c);return;}
       if(v!==inp.value)inp.value=v;
+      _pmEco(c);
     });
+    ['focus','keyup','select'].forEach(function(t){inp.addEventListener(t,function(){_pmEco(c);});});
+    // il cursore disegnato si vede solo con il campo attivo (classe, non :focus: vale anche a finestra non attiva)
+    inp.addEventListener('focus',function(){inp.parentNode.classList.add('fz');});
+    inp.addEventListener('blur',function(){inp.parentNode.classList.remove('fz');});
     inp.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();inp.blur();}});
     inp.addEventListener('blur',function(ev){_pmLascia(c,ev);});
   });
+  document.addEventListener('selectionchange',function(){var a=document.activeElement;if(a&&(a.id==='pm-kg-in'||a.id==='pm-rep-in'))_pmEco(a.id==='pm-kg-in'?'kg':'rep');});
   // un tocco nel pannello (+, −, Fine, Annulla, fuori): il campo lasciato non vale come ✓ della tastiera
   ['touchstart','touchend','mousedown'].forEach(function(t){el.addEventListener(t,function(){_pmTocco=Date.now();},{capture:true,passive:true});});
   // con un numero in scrittura, i pulsanti del pannello non tolgono il fuoco al campo: la tastiera resta aperta

@@ -264,6 +264,24 @@
 .pm-in::placeholder{color:var(--or);opacity:.45;}
 .pm-in:focus{outline:none;box-shadow:0 0 0 2px var(--or);}
 .pm-v.edit .pm-in{display:block;}
+/* testo e cursore disegnati dall'app (pm-eco, _pmEco): quelli di Safari possono restare indietro quando il pannello si sposta */
+.pm-v .pm-in{color:transparent;caret-color:transparent;-webkit-text-fill-color:transparent;}
+.pm-v .pm-in::placeholder{color:transparent;-webkit-text-fill-color:transparent;}
+.pm-v .pm-in::selection{background:transparent;}
+.pm-eco{display:none;position:absolute;inset:0;align-items:center;justify-content:center;pointer-events:none;white-space:pre;
+  color:var(--or);font-family:var(--font-num);font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;}
+.pm-v.edit .pm-eco{display:flex;}
+.pm-eco.vuoto span:last-child{opacity:.45;}
+.pm-car{display:none;width:2px;height:1.05em;margin:0 1px;border-radius:1px;background:var(--or);animation:pm-car 1.05s steps(1) infinite;}
+.pm-v.fz .pm-car{display:block;}
+@keyframes pm-car{0%{opacity:1;}50%{opacity:0;}}
+@media (prefers-reduced-motion:reduce){.pm-car{animation:none;}}
+/* pulsante grande con la tastiera aperta: Avanti (peso -> ripetizioni) / Segna la serie */
+.pm-av{display:block;width:100%;height:50px;margin:10px 0 2px;border:none;border-radius:12px;background:var(--or-fill);color:var(--or-tx);
+  font-size:17px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.pm-av[hidden]{display:none;}
+.pm-av:active{opacity:.7;}
+.pm-av:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
 .pm-v.edit .pm-n{visibility:hidden;}
 .pm .tp-hint{margin-top:8px;}
 #set-passo-row .cell-fw{flex:0 0 76px;}
@@ -273,7 +291,7 @@
 .pm-mezzo[aria-pressed=true]{background:var(--or-fill);color:var(--or-tx);}
 .pm-mezzo:active{opacity:.6;}
 .pm-mezzo:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
-@media (max-width:340px){.pm-row{gap:8px;}.pm-v{width:84px;}.pm-n{font-size:30px;}.pm-in{font-size:26px;}.pm-b{width:44px;height:44px;}}
+@media (max-width:340px){.pm-row{gap:8px;}.pm-v{width:84px;}.pm-n{font-size:30px;}.pm-in,.pm-eco{font-size:26px;}.pm-b{width:44px;height:44px;}}
 .tp-body{position:relative;display:flex;justify-content:center;gap:8px;height:238px;margin-top:8px;
   -webkit-mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);}
 .tp-band{position:absolute;left:0;right:0;top:50%;height:34px;transform:translateY(-50%);background:var(--fill2);border-radius:9px;pointer-events:none;}

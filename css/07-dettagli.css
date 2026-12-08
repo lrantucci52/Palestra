@@ -494,3 +494,13 @@ body.bv-on .mo{z-index:1250;}
 .gd-dove svg.i{width:12px;height:12px;stroke-width:2.6;vertical-align:-1px;margin-left:2px;}
 .gd-dove:active{opacity:.5;}
 .gd-it mark{background:var(--or-soft);color:inherit;border-radius:3px;padding:0 1px;}
+/* v55: pannello + e − con la tastiera e il pulsante Avanti: su schermi bassi (iPhone SE) tutto ci sta, testata compresa */
+.tp.kb-vv .pm-av{height:46px;margin-top:8px;}
+@media (max-height:700px){
+  .tp.kb-vv .pm-sub{margin-top:4px;}
+  .tp.kb-vv .pm-row{padding-top:5px;padding-bottom:5px;}
+  .tp.kb-vv .pm-av{height:44px;margin-top:6px;}
+  .tp.kb-vv .pm-l small{display:none;}   /* "± 1 kg": con la tastiera, sugli schermi bassi, non ci sta */
+  .tp.kb-vv .pm-mezzo{margin-top:4px;}
+}
+.gp-pm .pm-av{display:flex;align-items:center;justify-content:center;}

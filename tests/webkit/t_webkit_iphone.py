@@ -74,6 +74,11 @@ def giro(telefono, scuro):
         t.ok(E("return document.activeElement.id==='pm-kg-in'&&__tastiera.aperta"), 'pannello: si apre pronto a scrivere il peso, con la tastiera')
         v = E(VIS, t.tel['su']); t.ok(v == '', 'pannello con la tastiera: campo in vista, niente transform, pannello sopra la tastiera %s' % v)
         t.foto(fp('pannello-tastiera'))
+        # v55: il cursore di Safari restava indietro (foto di Rantu): testo e cursore del campo sono invisibili, quelli
+        # disegnati dall'app (pm-eco) stanno dentro il riquadro
+        CUR = '''var c=arguments[0],i=document.getElementById('pm-'+c+'-in'),k=document.querySelector('#pm-'+c+'-eco .pm-car'),b=document.getElementById('pm-'+c).getBoundingClientRect(),r=k.getBoundingClientRect(),s=getComputedStyle(i);
+          return [s.caretColor,s.color,getComputedStyle(k).display,r.top>=b.top&&r.bottom<=b.bottom&&r.left>=b.left&&r.right<=b.right,document.getElementById('pm-'+c+'-eco').textContent];'''
+        v = E(CUR, 'kg'); t.ok(v[0] == 'rgba(0, 0, 0, 0)' and v[1] == 'rgba(0, 0, 0, 0)' and v[2] == 'block' and v[3] and v[4] != '', 'peso: cursore disegnato dentro il riquadro, quello di Safari invisibile %s' % v)
         k0 = E('return _pm.kg')
         piu = Q('#pm-kg-p'); x, y = t.centro(piu)
         for _ in range(6): t.gesto([(x, y)]); W(0.12)   # sei tocchi in meno di un secondo
@@ -90,6 +95,7 @@ def giro(telefono, scuro):
         t.chiudi_tastiera(); W(0.6)   # ✓ sopra la tastiera dell'iPhone: il campo si lascia
         t.ok(E("return _pm&&_pm.kg===62.5&&document.activeElement.id==='pm-rep-in'&&__tastiera.aperta"), '✓ dopo il peso (62,5): si scrivono le ripetizioni, tastiera aperta')
         v = E(VIS, t.tel['su']); t.ok(v == '', 'ripetizioni con la tastiera: campo in vista, niente transform, pannello sopra la tastiera %s' % v)
+        v = E(CUR, 'rep'); t.ok(v[2] == 'block' and v[3], 'ripetizioni: cursore dentro il riquadro %s' % v)
         t.scrivi(Q('#pm-rep-in'), '9'); t.chiudi_tastiera(); W(0.8)
         t.ok(E("return !document.getElementById('pmpick').classList.contains('open')&&_sess.esercizi[0].serie[0].completata===true&&_sess.esercizi[0].serie[0].peso===62.5&&_sess.esercizi[0].serie[0].rep==='9'"),
              '✓ dopo le ripetizioni: pannello chiuso, serie 1 = 62,5 × 9 segnata')
@@ -101,6 +107,17 @@ def giro(telefono, scuro):
         t.tocca('#pm-ok', 0.8)
         t.ok(E('return _sess.esercizi[0].serie[1].completata===true'), 'Fine: serie segnata')
         E("var s=_sess.esercizi[0].serie[1];s.completata=false;s.peso='';s.rep='';renderSessionPage()"); W(0.3)   # per i gesti qui sotto
+        # v55: pulsante grande "Avanti: ripetizioni" (la tastiera resta aperta), poi "Segna la serie"
+        t.tocca('#set-row-0-1 input[data-kg]', 0.8)
+        t.ok(E("var b=document.getElementById('pm-av');return !b.hidden&&b.textContent==='Avanti: ripetizioni'"), 'con il peso da scrivere: pulsante "Avanti: ripetizioni"')
+        t.scrivi(Q('#pm-kg-in'), '70'); t.tocca('#pm-av', 0.6)
+        t.ok(E("return _pm&&_pm.kg===70&&document.activeElement.id==='pm-rep-in'&&__tastiera.aperta&&document.getElementById('pm-av').textContent==='Segna la serie'"),
+             'Avanti: peso 70, si scrivono le ripetizioni con la tastiera aperta; il pulsante diventa "Segna la serie"')
+        v = E(VIS, t.tel['su']); t.ok(v == '', 'con il pulsante Avanti: tutto in vista sopra la tastiera %s' % v)
+        t.foto(fp('pannello-avanti'))
+        t.scrivi(Q('#pm-rep-in'), '7'); t.tocca('#pm-av', 0.8)
+        t.ok(E("var s=_sess.esercizi[0].serie[1];return !document.getElementById('pmpick').classList.contains('open')&&s.completata===true&&s.peso===70&&s.rep==='7'"), 'Segna la serie: 70 × 7 segnata, pannello chiuso')
+        E("var s=_sess.esercizi[0].serie[1];s.completata=false;s.peso='';s.rep='';renderSessionPage()"); W(0.3)
         t.errori('pannello')
 
         # ── 3. gesti col dito, con le regole di iOS ──
