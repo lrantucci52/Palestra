@@ -109,7 +109,12 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - **Tastiera su iPhone**: per mostrare il campo Safari sposta la parte visibile (`visualViewport.offsetTop`) e gli elementi
   `position:fixed` a tutto schermo finiscono con la parte alta sotto la barra di stato. Con la tastiera aperta i fogli aperti
   (`.mo`) e l'allenamento (`#pg-session`) prendono posizione e altezza della parte visibile (classe `kb-vv`, `_moTastiera`
-  in utils.js; il campo attivo resta fermo e visibile). Un nuovo contenitore fisso con campi va aggiunto li'. Nelle foto
+  in utils.js; il campo attivo resta fermo e visibile). Un nuovo contenitore fisso con campi va aggiunto li'.
+  **Mai alzare sopra la tastiera con `transform`** (v53): l'iPhone non sposta il cursore con il campo e lo disegna dove il
+  campo era prima (v52: cursore sotto il riquadro del pannello + e −). Anche i pannelli dal basso (`.tp`: rotelle, + e −)
+  passano da `_moTastiera` (posizione e altezza, `kb-vv`; con la tastiera piu' compatti, css/07). `t_webkit_iphone.py`
+  (VIS) controlla: nessun `transform` sopra il campo attivo, contenitore con `kb-vv` e fondo = fondo visibile, testata in vista.
+  WebKitGTK non disegna lo sbaglio del cursore: per questo i test della v52 non l'avevano visto. Nelle foto
   dello schermo l'iPhone sembra togliere la tastiera mentre si scrive una password (sotto si vede la pagina). Test: `t_indietro`
   (tastiera imitata con un `visualViewport` finto).
 - **Trasformazioni 3D** (rotelle) allargano gli elementi di qualche pixel: contenitori con `overflow-x:hidden`
@@ -252,6 +257,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   con la freccina (`_sessScendi`, scende); dalla capsula si riapre salendo dal basso (`restoreSession`, v44). Movimento
   comune in `_sessScorri` (durante, `body.sess-pull`: foglio con sotto la Home); con "Riduci movimento" niente movimento.
   Test: `t_mini` (anche il movimento) e `t_webkit`.
+  La capsula si costruisce una volta (`_renderMini`) e ogni secondo cambiano solo i testi: rifatta con innerHTML perdeva
+  i tocchi (v53).
 - Campo kg vuoto di una serie di lavoro: pillola "Ultima volta X kg" (`_kgSugMostra`/`_kgSugTocco`), poi "Annulla".
   Pesi da `lastPesi` (ultima prestazione utile: serie di lavoro fatte, per posizione); mai ripetizioni, riscaldamento, drop.
 - Record, "Ultima volta" e grafici per programma (foglio del programma, `#np-fonti`, solo con almeno due programmi):
@@ -363,7 +370,13 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   tocco apre il pannello `#pmpick` (foglio `.tp` come le rotelle, `_pmApri`): −/+ (peso del passo `seriePasso`, scritto
   libero nelle Impostazioni; ripetizioni di 1), tocco sul numero = tastiera numerica (`_pmScrivi`/`_pmFissa`), "Fine" (`_pmOk`)
   scrive i numeri e usa la spunta di sempre. Parte dai numeri scritti, poi dall'ultima volta, poi dalle ripetizioni previste.
-  Non nei circuiti, negli esercizi a tempo e nel cardio. "Tasto ,5" (`serieMezzo`, visibile solo con + e −): mezzo chilo
+  Non nei circuiti, negli esercizi a tempo e nel cardio.
+  v53: il pannello si apre gia' pronto a scrivere il numero toccato (peso o ripetizioni, `_pmScrivi`, con la tastiera; il
+  numero in grigio-arancio e' il segnaposto: se non si scrive resta quello). ✓ della tastiera (blur senza tocco nel
+  pannello: `_pmLascia`) passa dal peso alle ripetizioni, poi segna la serie come Fine. Non conta come ✓: tocco nel
+  pannello negli ultimi 400 ms (`_pmTocco`), focus passato altrove (`relatedTarget`), app lasciata (`_pmFin`, pagina
+  nascosta), blur voluto (`_pmZitto`). + e − e ,5 non chiudono la tastiera (mousedown fermato). Se dopo ✓ la tastiera
+  non si riapre sulle ripetizioni, dopo 900 ms il campo si chiude e resta il pannello. "Tasto ,5" (`serieMezzo`, visibile solo con + e −): mezzo chilo
   in piu' o in meno (`_pmMezzo`: 82 <-> 82,5). Test: `t_rapide`, `t_webkit`.
 
 ## Esempi delle opzioni e Guida (v52, `js/guida.js`)

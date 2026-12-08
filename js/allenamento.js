@@ -489,11 +489,16 @@ function _renderMini(){
   el.classList.toggle('on',show);
   if(!show){if(el.innerHTML)el.innerHTML='';return;}
   var g=giornoAnyById(_sess.schedaId);
-  var rest=(_restRunning&&_restSec>0)?'<span class="sm-rest">Recupero '+fmtSec(_restSec)+'</span>':'';
-  el.innerHTML='<span class="sm-dot" aria-hidden="true"></span>'+
-    '<span class="sm-main"><span class="sm-t">'+esc((g&&g.nome)||'Allenamento')+'</span>'+
-    '<span class="sm-s">'+fmtSec(_sessSec)+rest+'</span></span>'+
+  // la capsula si disegna una volta e poi cambiano solo i testi (ogni secondo): rifatta da capo, un tocco iniziato
+  // prima del secondo dopo finiva su un pezzo tolto (tocco perso, dito che faceva scorrere la pagina) e il punto verde
+  // ripartiva da capo
+  if(!el.querySelector('.sm-tm'))el.innerHTML='<span class="sm-dot" aria-hidden="true"></span>'+
+    '<span class="sm-main"><span class="sm-t"></span><span class="sm-s"><span class="sm-tm"></span><span class="sm-rest" hidden></span></span></span>'+
     '<span class="sm-go">Riprendi</span>';
+  var testo=function(sel,t){var x=el.querySelector(sel);if(x.textContent!==t)x.textContent=t;};
+  var r=el.querySelector('.sm-rest'),inR=_restRunning&&_restSec>0;
+  testo('.sm-t',(g&&g.nome)||'Allenamento');testo('.sm-tm',fmtSec(_sessSec));
+  if(r.hidden===inR)r.hidden=!inR;if(inR)testo('.sm-rest','Recupero '+fmtSec(_restSec));
 }
 // ══ SERIE: VALORI, PESO DELL'ULTIMA VOLTA, AGGIUNTA, SEGNATA ══
 // peso scritto in un campo: virgola o punto; mai negativo (un "-5" vale 0); campo svuotato = vuoto (non 0: ridisegnando
@@ -608,7 +613,7 @@ function _pmUltima(e,p){
   var l=(e.lastSerie||[])[p.i];if(!l)return null;
   return p.t==='d'?((l.drops||[])[p.di]||null):l;
 }
-function _pmApri(inp,tastiera){
+function _pmApri(inp){
   if(!_sess||!inp||inp.disabled)return;
   var t=inp.dataset.pm,row=inp.closest('.set-row-swipe, .wu-row, .drop-row');if(!row)return;
   var m=/^(?:set|wu|drop)-row-(\d+)-(\d+)(?:-(\d+))?$/.exec(row.id);if(!m)return;
@@ -632,10 +637,14 @@ function _pmApri(inp,tastiera){
   document.getElementById('pm-kg-s').textContent='± '+_pmKgTxt(_pmPasso())+' kg';
   document.getElementById('pm-mezzo').hidden=!_mezzoOn();
   _pmDisegna();
-  el.classList.add('open');
   var ae=document.activeElement;if(ae&&ae.blur&&ae!==document.body)ae.blur();
-  // dalla tastiera (Invio/spazio) il fuoco passa al pannello; col dito no (niente riquadro attorno a Fine)
-  if(tastiera)requestAnimationFrame(function(){var f=document.getElementById('pm-ok');if(f)f.focus({preventScroll:true});});
+  // si apre gia' pronto a scrivere il numero toccato (peso o ripetizioni), con la tastiera: sull'iPhone la tastiera si
+  // apre solo se il campo prende il fuoco in questo stesso tocco. Il pannello compare gia' al suo posto (senza salire dal
+  // basso): un campo che si muove mentre la tastiera si apre confonde Safari.
+  var sh=el.querySelector('.tp-sh');sh.style.transition='none';
+  el.classList.add('open');void sh.offsetHeight;
+  _pmScrivi(inp.hasAttribute('data-dec')?'kg':'rep');
+  requestAnimationFrame(function(){sh.style.transition='';});
 }
 function _pmDisegna(){
   if(!_pm)return;
@@ -649,10 +658,13 @@ function _pmDisegna(){
   document.getElementById('pm-kg-m').disabled=_pm.kg<=0;
   document.getElementById('pm-rep-m').disabled=_pm.rep<=0;
   document.getElementById('pm-mezzo').setAttribute('aria-pressed',_pmHaMezzo(_pm.kg)?'true':'false');
+  document.getElementById('pm-kg-in').placeholder=_pmKgTxt(_pm.kg);document.getElementById('pm-rep-in').placeholder=String(_pm.rep);
 }
+// − e + (e ",5"): con un numero in scrittura la tastiera resta aperta (il pannello non si sposta sotto il dito):
+// il numero scritto vale, poi il passo; il campo resta pronto, con il nuovo numero in grigio
 function _pmCambia(c,d){
   if(!_pm)return;
-  _pmFissa();
+  _pmFissa(null,true);
   if(c==='kg')_pm.kg=Math.max(0,_pmNum(_pm.kg+d*_pmPasso()));
   else _pm.rep=Math.max(0,Math.min(999,_pm.rep+d));
   _pmDisegna();
@@ -661,7 +673,7 @@ function _pmHaMezzo(v){return Math.abs(_pmNum(v-Math.floor(v))-0.5)<1e-9;}
 // ",5": mezzo chilo in piu', o in meno se c'e' gia' (82 <-> 82,5; 81,25 -> 81,5)
 function _pmMezzo(){
   if(!_pm)return;
-  _pmFissa();
+  _pmFissa(null,true);
   var f=Math.floor(_pm.kg);_pm.kg=_pmHaMezzo(_pm.kg)?f:_pmNum(f+0.5);
   _pmDisegna();
 }
@@ -673,13 +685,35 @@ function _pmScrivi(c){
   inp.value='';inp.placeholder=c==='kg'?_pmKgTxt(_pm.kg):String(_pm.rep);
   box.classList.add('edit');inp.focus();
 }
+// Campo lasciato. Con ✓ sopra la tastiera dell'iPhone (o Invio): dal peso si passa alle ripetizioni, dalle ripetizioni
+// la serie si segna come con Fine. Non vale se il campo si lascia toccando il pannello, passando a un altro campo o
+// cambiando app. Se l'iPhone non riapre la tastiera sulle ripetizioni, il campo si lascia e resta il pannello.
+var _pmTocco=0,_pmZitto=false,_pmFin=0;
+window.addEventListener('blur',function(){_pmFin=Date.now();});
+function _pmLascia(c,ev){
+  var box=document.getElementById('pm-'+c),pk=document.getElementById('pmpick');
+  var ok=!!_pm&&!_pmZitto&&!ev.relatedTarget&&Date.now()-_pmTocco>400&&document.visibilityState==='visible'&&
+    !!pk&&pk.classList.contains('open')&&!!box&&box.classList.contains('edit');
+  if(!ok){setTimeout(function(){_pmFissa(c);},0);return;}
+  // la serie si segna solo se intanto non si e' lasciata la finestra o l'app (il campo si lascia anche cosi')
+  if(c==='rep'){setTimeout(function(){if(Date.now()-_pmFin<300||document.visibilityState!=='visible')_pmFissa('rep');else _pmOk();},60);return;}
+  var vv=window.visualViewport,kb=!!vv&&window.innerHeight-vv.height>120;
+  _pmScrivi('rep');
+  if(kb)setTimeout(function(){
+    var r=document.getElementById('pm-rep-in');
+    if(_pm&&r&&document.activeElement===r&&window.innerHeight-vv.height<=120){_pmZitto=true;r.blur();_pmZitto=false;}
+  },900);
+}
 // fine della scrittura: il numero scritto diventa il valore (vuoto = resta quello di prima)
-function _pmFissa(){
+// solo = solo quel campo, e solo se non ha di nuovo il fuoco (campo lasciato: intanto se ne puo' scrivere un altro);
+// resta = il campo resta in scrittura (tastiera aperta), vuoto, con il numero nuovo in grigio
+function _pmFissa(solo,resta){
   if(!_pm)return;
   ['kg','rep'].forEach(function(c){
     var box=document.getElementById('pm-'+c),inp=document.getElementById('pm-'+c+'-in');
+    if(solo&&(c!==solo||inp===document.activeElement))return;
     if(!box||!box.classList.contains('edit'))return;
-    box.classList.remove('edit');
+    if(!resta)box.classList.remove('edit');
     var v=inp.value.trim();inp.value='';
     if(v==='')return;
     if(c==='kg'){var k=_numVal(v);if(isFinite(k))_pm.kg=Math.max(0,Math.min(9999,_pmNum(k)));}   // solo ",": resta quello di prima
@@ -742,15 +776,13 @@ function _pmEl(){
       if(v!==inp.value)inp.value=v;
     });
     inp.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();inp.blur();}});
-    inp.addEventListener('blur',function(){setTimeout(_pmFissa,0);});
+    inp.addEventListener('blur',function(ev){_pmLascia(c,ev);});
   });
-  // con la tastiera aperta il pannello sale sopra la tastiera
-  if(window.visualViewport){
-    var kb=function(){var sh=el.querySelector('.tp-sh');if(!el.classList.contains('open')){sh.style.transform='';return;}
-      var h=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);
-      sh.style.transform=h>40?'translateY('+(-h)+'px)':'';};
-    window.visualViewport.addEventListener('resize',kb);window.visualViewport.addEventListener('scroll',kb);
-  }
+  // un tocco nel pannello (+, −, Fine, Annulla, fuori): il campo lasciato non vale come ✓ della tastiera
+  ['touchstart','touchend','mousedown'].forEach(function(t){el.addEventListener(t,function(){_pmTocco=Date.now();},{capture:true,passive:true});});
+  // con un numero in scrittura, i pulsanti del pannello non tolgono il fuoco al campo: la tastiera resta aperta
+  el.addEventListener('mousedown',function(ev){if(ev.target.closest('button')&&el.querySelector('.pm-v.edit'))ev.preventDefault();});
+  // con la tastiera aperta il pannello sta sopra la tastiera: _moTastiera (utils.js)
   document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&el.classList.contains('open')){ev.stopPropagation();_pmChiudi();}},true);
   return el;
 }
@@ -759,7 +791,7 @@ function _initPiuMeno(){
   var su=function(ev){var t=ev.target;return t&&t.matches&&t.matches('#pg-session .set-inp[data-pm]')?t:null;};
   document.addEventListener('mousedown',function(ev){if(su(ev))ev.preventDefault();},true);
   document.addEventListener('click',function(ev){var t=su(ev);if(t){ev.preventDefault();_pmApri(t);}},true);
-  document.addEventListener('keydown',function(ev){var t=su(ev);if(t&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();_pmApri(t,true);}},true);
+  document.addEventListener('keydown',function(ev){var t=su(ev);if(t&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();_pmApri(t);}},true);
 }
 // "Aggiungi serie": si sceglie se e' una serie normale o di riscaldamento (che va sopra la prima serie)
 function addSet(ei){

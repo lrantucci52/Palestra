@@ -286,7 +286,7 @@
 .tp-u{font-size:17px;font-weight:600;color:var(--tx);margin-left:4px;}
 @media (prefers-reduced-motion:reduce){.tp-sh,.tp-bg{transition:none;}}
 /* scrittura a mano sulla rotella: il numero al centro diventa un campo (arancione, con il cursore) */
-.tp-in{display:none;position:absolute;left:0;top:50%;transform:translateY(-50%);width:64px;height:34px;margin:0;padding:0 6px 0 0;border:none;
+.tp-in{display:none;position:absolute;left:0;top:calc(50% - 17px);width:64px;height:34px;margin:0;padding:0 6px 0 0;border:none;
   background:none;outline:none;text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:22px;font-weight:600;
   color:var(--or);caret-color:var(--or);-webkit-appearance:none;appearance:none;border-radius:0;}
 .tp-in::placeholder{color:var(--or);opacity:.45;}

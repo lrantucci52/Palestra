@@ -137,14 +137,15 @@ try:
     ok(len(mv) == 2 and 0 < mv[0] < mv[1] and E("return !document.getElementById('pg-session').classList.contains('on')&&!!_sess"), 'freccina: l\'allenamento scende e si riduce %s' % mv)
     E(MV); tap(Q('#sess-mini')); W(0.9); mv = E('return window.__mv')
     ok(len(mv) == 2 and mv[0] > mv[1] >= 0 and mv[0] < 568 and E("var p=document.getElementById('pg-session');return p.classList.contains('on')&&p.style.transform===''&&!document.body.classList.contains('sess-pull')"), 'capsula: l\'allenamento sale dal basso e resta a tutto schermo %s' % mv)
-    # v50: pulsanti + e − (pannello al posto della tastiera) e tasto ,5, a 320 px; "62,5" scritto nel pannello
+    # v50: pulsanti + e − (pannello con − e +) e tasto ,5, a 320 px; "62,5" scritto nel pannello
     E("S.settings.seriePiuMeno=true;S.settings.serieMezzo=true;S.settings.seriePasso=2.5;if(_sess.esercizi[0].chiuso)toggleEs(0);_aggiungiSerie(0,false);renderSessionPage()"); W(0.6)
     n = E('return _sess.esercizi[0].serie.length-1')
     tap(kg(0, n)); W(0.6)
-    ok(E("return document.getElementById('pmpick').classList.contains('open')&&!(document.activeElement&&document.activeElement.classList.contains('set-inp'))"),
-       'WebKit: tocco sul kg con + e −: si apre il pannello, nessun campo attivo (niente tastiera)')
+    # v53: il pannello si apre gia' pronto a scrivere il peso (campo del pannello attivo, non quello della serie)
+    ok(E("return document.getElementById('pmpick').classList.contains('open')&&document.activeElement===document.getElementById('pm-kg-in')"),
+       'WebKit: tocco sul kg con + e −: si apre il pannello, pronto a scrivere il peso')
     f = E(FUORI); ok(f[0] == 320 and not f[1], 'pannello + e − a 320 px: niente fuori schermo %s' % f[1])
-    tap(Q('#pm-kg-v')); W(0.3); scrivi(Q('#pm-kg-in'), '62,5', 0.2); tap(Q('#pm-mezzo')); W(0.3)
+    scrivi(Q('#pm-kg-in'), '62,5', 0.2); tap(Q('#pm-mezzo')); W(0.3)
     ok(E('return _pm.kg') == 62, 'WebKit: "62,5" scritto nel pannello, poi ",5": 62 (%s)' % E('return _pm.kg'))
     tap(Q('#pm-kg-p')); tap(Q('#pm-mezzo')); tap(Q('#pm-rep-p')); W(0.3)
     tap(Q('#pm-ok')); W(0.8)
