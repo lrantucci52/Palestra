@@ -304,7 +304,7 @@ body.bv-on{overflow:hidden;}
 .bv-rest .ms-btn{font-size:34px;font-weight:600;min-height:58px;padding:0 26px;border-radius:14px;}
 .bv-hc{text-align:center;margin:0 10px 26px;}
 .bv-lb{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.02em;margin:0 14px 7px;}
-.bv-fsopt .cell-t,.bv-fsopt .cell-s,.bv-esopt .cell-t,.bv-esopt .cell-s,.bv-spopt .cell-t,.bv-spopt .cell-s{display:block;}
+.bv-fsopt .cell-t,.bv-fsopt .cell-s,.bv-esopt .cell-t,.bv-esopt .cell-s,.bv-spopt .cell-t,.bv-spopt .cell-s,.bv-livopt .cell-t,.bv-livopt .cell-s{display:block;}
 .bv-lb+.cells+.bv-lb,.bv-s+.cells+.bv-lb{margin-top:24px;}
 /* Benvenuto, pagina "Installa" (solo nel browser): non si salta, si legge */
 .bv.inst .bv-top,.bv.inst .bv-dots,.bv.inst .bv-ind,.bv.inst .bv-nota{visibility:hidden;}
