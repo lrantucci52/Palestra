@@ -82,20 +82,22 @@ try{
  ok(await E(()=>{var i=document.querySelectorAll('#set-row-0-1 .set-inp');return i[0].readOnly&&i[1].readOnly&&i[0].dataset.pm==='s'&&i[0].getAttribute('aria-haspopup')==='dialog';}),'campi della serie: readonly, con il pannello');
  await tocca('#set-row-0-1 input[data-kg]');
  ok(await aperto(),'tocco sul kg della serie 2: si apre il pannello');
- ok(await E(()=>!(document.activeElement&&document.activeElement.classList.contains('set-inp'))&&!document.querySelector('.kg-sug')),'nessun campo attivo (niente tastiera), nessuna pillola "Ultima volta"');
- ok(await E(()=>!(document.activeElement&&document.activeElement.id==='pm-ok')),'aperto col dito: il fuoco non va su Fine (niente riquadro attorno)');
+ ok(await E(()=>!(document.activeElement&&document.activeElement.classList.contains('set-inp'))&&!document.querySelector('.kg-sug')),'nessun campo della serie attivo, nessuna pillola "Ultima volta"');
+ ok(await E(()=>document.activeElement&&document.activeElement.id==='pm-kg-in'&&document.getElementById('pm-kg').classList.contains('edit')&&document.activeElement.placeholder==='80'&&document.activeElement.value===''),
+   'aperto toccando il peso: pronto a scrivere il peso, con la tastiera (80 in grigio)');
  ok(await E(()=>document.getElementById('pm-t').textContent==='Serie 2'&&document.getElementById('pm-sub').textContent==='Panca · Ultima volta 80 × 8'&&document.getElementById('pm-kg-s').textContent==='± 2,5 kg'),
    'titolo "Serie 2", "Panca · Ultima volta 80 × 8", "± 2,5 kg"');
  ok(await E(()=>_pm.kg===80&&_pm.rep===8&&document.getElementById('pm-kg-v').textContent==='80kg'&&document.getElementById('pm-rep-v').textContent==='8'),'parte da 80 kg e 8 (ultima volta)');
  await tocca('#pm-kg-p');await tocca('#pm-kg-p');await tocca('#pm-rep-m');
  ok(await E(()=>_pm.kg===85&&_pm.rep===7),'+ + sul peso (85), − sulle ripetizioni (7)');
+ ok(await E(()=>document.activeElement.id==='pm-kg-in'&&document.activeElement.placeholder==='85'),'con la tastiera aperta + e − non la chiudono: il peso resta pronto, 85 in grigio');
  ok(JSON.stringify((await serie(0))[1])===JSON.stringify(['','',false]),'finche\' non si tocca Fine la serie non cambia');
  await tocca('#pm-rep-v');
  ok(await E(()=>document.getElementById('pm-rep').classList.contains('edit')&&document.activeElement.id==='pm-rep-in'&&document.activeElement.getAttribute('inputmode')==='numeric'&&document.activeElement.placeholder==='7'),
    'tocco sul numero: si scrive con la tastiera numerica (7 in grigio)');
- await pg.keyboard.type('1x2');await pg.keyboard.press('Enter');await W(100);
- ok(await E(()=>_pm.rep===12&&!document.getElementById('pm-rep').classList.contains('edit')),'scritto "1x2" + Invio: 12 ripetizioni');
- await tocca('#pm-kg-v');await pg.keyboard.type('82,5');await tocca('#pm-kg-m');
+ await pg.keyboard.type('1x2');await tocca('#pm-kg-v');
+ ok(await E(()=>_pm.rep===12&&!document.getElementById('pm-rep').classList.contains('edit')&&document.activeElement.id==='pm-kg-in'),'scritto "1x2", poi tocco sul peso: 12 ripetizioni, si scrive il peso (la serie non si segna)');
+ await pg.keyboard.type('82,5');await tocca('#pm-kg-m');
  ok(await E(()=>_pm.kg===80),'scritto 82,5 e poi −: 80 (il numero scritto vale, poi il passo)');
  await tocca('#pm-ok');await W(300);
  ok(!(await aperto())&&JSON.stringify((await serie(0))[1])===JSON.stringify([80,'12',true]),'Fine: serie 2 = 80 × 12, segnata');
@@ -120,7 +122,8 @@ try{
  ok(await E(()=>_pm.kg===77&&document.getElementById('pm-mezzo').getAttribute('aria-pressed')==='false'),'",5" toccato con 77,5: 77 (mezzo chilo tolto)');
  await tocca('#pm-mezzo');
  ok(await E(()=>_pm.kg===77.5&&document.getElementById('pm-kg-v').textContent==='77,5kg'),'",5" di nuovo: 77,5');
- await tocca('#pm-kg-v');await pg.keyboard.type('81,25');await tocca('#pm-mezzo');
+ ok(await E(()=>document.activeElement.id==='pm-kg-in'&&document.getElementById('pm-kg').classList.contains('edit')&&document.activeElement.placeholder==='77,5'),'dopo ",5" il peso resta pronto da scrivere (tastiera aperta), 77,5 in grigio');
+ await pg.keyboard.type('81,25');await tocca('#pm-mezzo');
  ok(await E(()=>_pm.kg===81.5),'scritto 81,25 e poi ",5": 81,5');
  await E(()=>{S.settings.seriePasso=1;});await tocca('#pm-kg-p');
  ok(await E(()=>_pm.kg===82.5&&document.getElementById('pm-mezzo').getAttribute('aria-pressed')==='true'),'con passo 1 il mezzo chilo resta: 81,5 + 1 = 82,5');
@@ -131,8 +134,9 @@ try{
  await tocca('#set-row-0-2 input[data-kg]');await pg.keyboard.press('Escape');await W(150);
  ok(!(await aperto()),'Esc chiude il pannello');
  // − spento a zero; "Manca il peso" con Annulla: peso vuoto (non "0"), ripetizioni scritte, serie da fare
- await tocca('#set-row-0-2 input[data-kg]');await tocca('#pm-kg-v');await pg.keyboard.type('0');await pg.keyboard.press('Enter');await W(100);
+ await tocca('#set-row-0-2 input[data-kg]');await pg.keyboard.type('0');await pg.keyboard.press('Enter');await W(100);
  ok(await E(()=>_pm.kg===0&&document.getElementById('pm-kg-m').disabled&&!document.getElementById('pm-kg-p').disabled),'peso 0: − spento, + attivo');
+ ok(await E(()=>document.activeElement.id==='pm-rep-in'&&document.getElementById('pm-rep').classList.contains('edit')&&document.activeElement.placeholder==='7'),'✓ (Invio) dopo il peso: si passa alle ripetizioni (7 in grigio)');
  await tocca('#pm-ok');
  ok(await E(()=>document.getElementById('mo-choice').classList.contains('open')&&document.getElementById('choice-title').textContent==='Manca il peso'),'peso 0 e Fine: "Manca il peso"');
  await E(()=>[...document.querySelectorAll('#choice-acts button')].find(x=>x.textContent==='Annulla').click());await W(300);
@@ -148,7 +152,24 @@ try{
  // tastiera: Invio sul campo apre il pannello
  await E(()=>{if(_sess.esercizi[0].chiuso)toggleEs(0);});await W(400);
  await E(()=>document.querySelector('#set-row-0-2 input[data-kg]').focus());await pg.keyboard.press('Enter');await W(150);
- ok(await aperto()&&await E(()=>document.activeElement&&document.activeElement.id==='pm-ok'),'Invio sul campo apre il pannello, con il fuoco su Fine (tastiera)');await E(()=>_pmChiudi());
+ ok(await aperto()&&await E(()=>document.activeElement&&document.activeElement.id==='pm-kg-in'),'Invio sul campo apre il pannello, pronto a scrivere il peso');await E(()=>_pmChiudi());
+ // ✓ della tastiera (Invio): peso -> ripetizioni -> serie segnata, come con Fine
+ await tocca('#set-row-0-2 input[data-kg]');await pg.keyboard.type('90');await pg.keyboard.press('Enter');await W(100);
+ ok(await E(()=>_pm&&_pm.kg===90&&document.activeElement.id==='pm-rep-in'),'scritto 90 e ✓: peso 90, si scrivono le ripetizioni');
+ ok(JSON.stringify((await serie(0))[2])===JSON.stringify(['','7',false]),'prima del secondo ✓ la serie non cambia');
+ await pg.keyboard.type('6');await pg.keyboard.press('Enter');await W(300);
+ ok(!(await aperto())&&JSON.stringify((await serie(0))[2])===JSON.stringify([90,'6',true]),'scritto 6 e ✓: pannello chiuso, serie 3 = 90 × 6 segnata');
+ // toccando le ripetizioni si parte da li'; ✓ senza scrivere = valori del pannello, serie segnata
+ await E(()=>{var s=_sess.esercizi[0].serie[2];s.completata=false;renderSessionPage();});await W(300);
+ await tocca('#set-row-0-2 input:not([data-kg])');
+ ok(await E(()=>document.activeElement.id==='pm-rep-in'&&!document.getElementById('pm-kg').classList.contains('edit')),'aperto toccando le ripetizioni: pronto a scrivere le ripetizioni');
+ await pg.keyboard.press('Enter');await W(300);
+ ok(!(await aperto())&&JSON.stringify((await serie(0))[2])===JSON.stringify([90,'6',true]),'✓ senza scrivere: la serie si segna con i numeri del pannello (90 × 6)');
+ // lasciare il campo toccando il pannello o uscendo dalla finestra non segna nulla
+ await E(()=>{var s=_sess.esercizi[0].serie[2];s.completata=false;s.peso='';s.rep='';renderSessionPage();});await W(300);
+ await tocca('#set-row-0-2 input:not([data-kg])');await tocca('#pm-rep-p');
+ ok(await aperto()&&await E(()=>!_sess.esercizi[0].serie[2].completata),'campo lasciato toccando +: niente serie segnata, pannello aperto');
+ await E(()=>_pmChiudi());
  // circuito, esercizio a tempo: niente pannello
  ok(await E(()=>{_sess.esercizi[1].circuito={id:'c'};var a=_pmOn(1);delete _sess.esercizi[1].circuito;_sess.esercizi[1].modo='tempo';var b=_pmOn(1);delete _sess.esercizi[1].modo;return !a&&!b&&_pmOn(0);}),
    'circuito ed esercizio a tempo: niente pannello');

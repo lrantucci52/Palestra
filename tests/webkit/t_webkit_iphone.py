@@ -53,23 +53,54 @@ def giro(telefono, scuro):
             if(zoomabile(document.documentElement))o.push('html');return o;''')
         t.ok(not senza, 'zoom: nessun punto della pagina dove il doppio tocco ingrandisce (anche dentro le parti che scorrono) %s' % senza)
 
+        VIS = r'''var a=document.activeElement,vv=visualViewport,SU=arguments[0];if(!a||!__tastiera.aperta)return 'tastiera chiusa';
+          var r=a.getBoundingClientRect(),top=vv.offsetTop,bot=top+vv.height,o=[];
+          if(r.top<top+SU-1||r.bottom>bot+1)o.push('campo fuori ('+Math.round(r.top)+'-'+Math.round(r.bottom)+', visibile '+Math.round(top+SU)+'-'+Math.round(bot)+')');
+          var c=a.closest('.mo.open .mb2')||a.closest('#pg-session')||a.closest('.tp.open .tp-sh'),hd=c&&c.querySelector('.sh-h,.s-top');
+          if(hd){var hb=hd.querySelector('button')||hd,q=hb.getBoundingClientRect();if(q.top<top+SU-1||q.bottom>bot)o.push('testata fuori ('+Math.round(q.top)+')');}
+          // v52: il pannello + e − saliva sopra la tastiera con un transform e l'iPhone disegnava il cursore dove il campo
+          // era prima (sotto il riquadro). Un campo attivo non deve avere sopra di se' nessun transform (l'iPhone non ci
+          // sposta il cursore); il foglio o pannello fisso che lo contiene sta sopra la tastiera (kb-vv) e ci arriva fino in fondo
+          for(var x=a;x&&x!==document.body;x=x.parentElement){var tr=getComputedStyle(x).transform;
+            if(tr&&tr!=='none'&&tr!=='matrix(1, 0, 0, 1, 0, 0)'){o.push('campo spostato con transform ('+(x.id||x.className)+': '+tr+')');break;}}
+          var f=a.closest('.mo.open,.tp.open');
+          if(f){if(!f.classList.contains('kb-vv'))o.push('foglio non messo sopra la tastiera');
+            var sh=f.querySelector('.tp-sh,.mb2'),sb=sh&&sh.getBoundingClientRect().bottom;if(sh&&Math.abs(sb-bot)>2)o.push('foglio staccato dalla tastiera ('+Math.round(sb)+' invece di '+Math.round(bot)+')');}
+          return o.join('; ');'''
         # ── 2. pannello + e −: tocchi veloci sullo stesso pulsante, come nella segnalazione ──
         if E("return !!_sess.esercizi[0].chiuso"): t.tocca('[data-a=toggle-es][data-ei="0"]')
-        t.tocca('#set-row-0-0 input[data-kg]', 0.6)
+        t.tocca('#set-row-0-0 input[data-kg]', 0.8)
         t.ok(E("return document.getElementById('pmpick').classList.contains('open')"), 'dito sul peso della serie 1: si apre il pannello + e −')
+        t.ok(E("return document.activeElement.id==='pm-kg-in'&&__tastiera.aperta"), 'pannello: si apre pronto a scrivere il peso, con la tastiera')
+        v = E(VIS, t.tel['su']); t.ok(v == '', 'pannello con la tastiera: campo in vista, niente transform, pannello sopra la tastiera %s' % v)
+        t.foto(fp('pannello-tastiera'))
         k0 = E('return _pm.kg')
         piu = Q('#pm-kg-p'); x, y = t.centro(piu)
         for _ in range(6): t.gesto([(x, y)]); W(0.12)   # sei tocchi in meno di un secondo
         W(0.3)
         t.ok(abs(E('return _pm.kg') - (k0 + 15)) < 1e-6 and E("return document.getElementById('pmpick').classList.contains('open')"),
              'sei tocchi veloci su +: +15 kg (2,5 x 6), nessun tocco perso, pannello aperto (%s -> %s)' % (k0, E('return _pm.kg')))
+        t.ok(E("return document.activeElement.id==='pm-kg-in'&&__tastiera.aperta"), 'i tocchi su + non chiudono la tastiera (il pannello non si sposta sotto il dito)')
         t.ok(E("return getComputedStyle(document.getElementById('pm-kg-p')).touchAction") == 'manipulation', 'pulsanti + e −: niente zoom col doppio tocco')
         meno = Q('#pm-rep-m'); x, y = t.centro(meno); r0 = E('return _pm.rep')
         for _ in range(3): t.gesto([(x, y)]); W(0.1)
         W(0.3); t.ok(E('return _pm.rep') == r0 - 3, 'tre tocchi veloci su − delle ripetizioni: −3 (%s -> %s)' % (r0, E('return _pm.rep')))
-        t.foto(fp('pannello')); t.raggiungibili('pannello + e −')
+        t.scrivi(Q('#pm-kg-in'), '62,5'); W(0.3)
+        t.foto(fp('pannello-scritto'))
+        t.chiudi_tastiera(); W(0.6)   # ✓ sopra la tastiera dell'iPhone: il campo si lascia
+        t.ok(E("return _pm&&_pm.kg===62.5&&document.activeElement.id==='pm-rep-in'&&__tastiera.aperta"), '✓ dopo il peso (62,5): si scrivono le ripetizioni, tastiera aperta')
+        v = E(VIS, t.tel['su']); t.ok(v == '', 'ripetizioni con la tastiera: campo in vista, niente transform, pannello sopra la tastiera %s' % v)
+        t.scrivi(Q('#pm-rep-in'), '9'); t.chiudi_tastiera(); W(0.8)
+        t.ok(E("return !document.getElementById('pmpick').classList.contains('open')&&_sess.esercizi[0].serie[0].completata===true&&_sess.esercizi[0].serie[0].peso===62.5&&_sess.esercizi[0].serie[0].rep==='9'"),
+             '✓ dopo le ripetizioni: pannello chiuso, serie 1 = 62,5 × 9 segnata')
+        # pannello senza tastiera (chiusa senza ✓, per esempio con il gesto in basso): ogni comando si tocca
+        t.tocca('#set-row-0-1 input[data-kg]', 0.8)
+        E("_pmZitto=true;document.activeElement.blur();_pmZitto=false"); W(0.6)
+        t.foto(fp('pannello'))
+        t.raggiungibili('pannello + e −')
         t.tocca('#pm-ok', 0.8)
-        t.ok(E('return _sess.esercizi[0].serie[0].completata===true'), 'Fine: serie segnata')
+        t.ok(E('return _sess.esercizi[0].serie[1].completata===true'), 'Fine: serie segnata')
+        E("var s=_sess.esercizi[0].serie[1];s.completata=false;s.peso='';s.rep='';renderSessionPage()"); W(0.3)   # per i gesti qui sotto
         t.errori('pannello')
 
         # ── 3. gesti col dito, con le regole di iOS ──
@@ -119,12 +150,6 @@ def giro(telefono, scuro):
         t.errori('gesti')
 
         # ── 4. tastiera: il campo e la testata restano in vista, sopra la tastiera e sotto la barra di stato ──
-        VIS = r'''var a=document.activeElement,vv=visualViewport,SU=arguments[0];if(!a||!__tastiera.aperta)return 'tastiera chiusa';
-          var r=a.getBoundingClientRect(),top=vv.offsetTop,bot=top+vv.height,o=[];
-          if(r.top<top+SU-1||r.bottom>bot+1)o.push('campo fuori ('+Math.round(r.top)+'-'+Math.round(r.bottom)+', visibile '+Math.round(top+SU)+'-'+Math.round(bot)+')');
-          var c=a.closest('.mo.open .mb2')||a.closest('#pg-session'),hd=c&&c.querySelector('.sh-h,.s-top');
-          if(hd){var hb=hd.querySelector('button')||hd,q=hb.getBoundingClientRect();if(q.top<top+SU-1||q.bottom>bot)o.push('testata fuori ('+Math.round(q.top)+')');}
-          return o.join('; ');'''
         def tastiera(sel, dove, prima=None):
             if prima: E(prima); W(0.8)
             # il campo si tocca quando e' in basso nello schermo: e' li' che Safari sposta la pagina per mostrarlo
@@ -149,6 +174,11 @@ def giro(telefono, scuro):
         tastiera('#set-row-%d-2 input[data-kg]' % ul, 'allenamento (ultima serie in fondo)')
         E("minimizeSession()"); W(0.6)
         tastiera('#storico-detail-content .det-in[data-c=peso]', 'Storico › Modifica', "go('storico');openStoricoDetail('s0');sdModifica()"); E("closeMo()"); W(0.5)
+        # rotelle del recupero, scrivendo i minuti (stesso caso del pannello + e −: pannello dal basso con un campo)
+        E("openSettings('allenamento');msApri(document.querySelector('#set-rest-pick .ms-btn'))"); W(0.8)
+        E("_tpScrivi(document.getElementById('tp-m'))"); W(0.8)
+        v = E(VIS, t.tel['su']); t.ok(v == '', 'tastiera aperta, rotelle del recupero (minuti scritti a mano): campo in vista, niente transform, pannello sopra la tastiera %s' % v)
+        t.foto(fp('tastiera-rotelle')); t.chiudi_tastiera(); E("try{_tpChiudi();closeMo();}catch(e){}"); W(0.5)
         t.errori('tastiera')
 
         # ── 5. sfondo fermo: con un foglio, un pannello o un avviso aperto il dito non fa scorrere la pagina dietro ──
@@ -169,9 +199,9 @@ def giro(telefono, scuro):
                 xx, yy = (p[0], p[1]) if p else (x, y)
                 if dentro: E("var e=document.querySelector(arguments[0]);if(e)e.scrollTop=0", dentro)
                 d0 = E("var e=document.querySelector(arguments[0]);return e?e.scrollTop:0", dentro) if dentro else 0
-                t.trascina(xx, yy, 0, dy, passi=10); W(0.2)
+                r = t.trascina(xx, yy, 0, dy, passi=10); W(0.2)
                 y1 = E("return scrollY")
-                t.ok(y1 == y0, 'sfondo fermo, %s, %s: la pagina dietro non si muove (%s -> %s)' % (dove, nome, y0, y1))
+                t.ok(y1 == y0, 'sfondo fermo, %s, %s: la pagina dietro non si muove (%s -> %s)%s' % (dove, nome, y0, y1, '' if y1 == y0 else ' %s' % r))
                 if dentro and dy < 0:
                     d1 = E("var e=document.querySelector(arguments[0]);return e?e.scrollTop:0", dentro)
                     t.ok(d1 > d0, 'sfondo fermo, %s, %s: scorre il foglio (%s -> %s)' % (dove, nome, d0, d1))
@@ -195,7 +225,7 @@ def giro(telefono, scuro):
             'dito in su sul velo': (w // 2, su + 12, -60)})
         fermo('allenamento con gli esercizi chiusi', "restoreSession();_sess.esercizi.forEach(function(x){x.chiuso=true});renderSessionPage()", {
             'dito in su': (CEN % '#sess-es-0', 0, -150)})
-        E("minimizeSession()"); W(0.6)
+        E("minimizeSession()"); W(1.2)   # capsula ferma al suo posto (finita l'animazione)
         fermo('capsula dell\u2019allenamento ridotto', None, {'dito in su sulla capsula': (CEN % '#sess-mini', 0, -30)})
         E("restoreSession()"); W(0.6); E("minimizeSession()"); W(0.6)
         E("try{_tpChiudi();closeMo();closeMo();}catch(e){}"); W(0.3)

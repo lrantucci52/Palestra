@@ -120,13 +120,7 @@ function msApri(btn){
       });
       inp.addEventListener('blur',function(){_tpFissa(w);});
     });
-    // con la tastiera aperta il foglio sale sopra la tastiera (le rotelle restano visibili)
-    if(window.visualViewport){
-      var kb=function(){var sh=el.querySelector('.tp-sh');if(!el.classList.contains('open')){sh.style.transform='';return;}
-        var h=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);
-        sh.style.transform=h>40?'translateY('+(-h)+'px)':'';};
-      window.visualViewport.addEventListener('resize',kb);window.visualViewport.addEventListener('scroll',kb);
-    }
+    // con la tastiera aperta il foglio sta sopra la tastiera: _moTastiera (posizione, mai transform: vedi li')
     ['tp-m','tp-s'].forEach(function(id){
       var w=document.getElementById(id),raf=0;
       w.addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(function(){raf=0;_tpDisegna(w);});},{passive:true});
@@ -523,7 +517,9 @@ function _moTastiera(){
   var vv=window.visualViewport;if(!vv)return;
   var kb=vv.scale<1.05&&window.innerHeight-vv.height>120;   // sotto i 120 px: barre del browser, non la tastiera
   var ae=document.activeElement,ss=document.getElementById('pg-session');
-  var els=[].slice.call(document.querySelectorAll('.mo'));if(ss)els.push(ss);
+  // anche i pannelli dal basso (.tp: rotelle, + e −). Mai alzarli con transform: l'iPhone non sposta il cursore con il
+  // campo e lo disegnava dove il campo era prima (sotto il riquadro, v52); qui cambiano posizione e altezza, come i fogli
+  var els=[].slice.call(document.querySelectorAll('.mo,.tp'));if(ss)els.push(ss);
   els.forEach(function(m){
     var su=kb&&(m===ss?m.classList.contains('on')&&!document.body.classList.contains('sess-pull'):m.classList.contains('open'));
     if(!su&&!m.classList.contains('kb-vv'))return;

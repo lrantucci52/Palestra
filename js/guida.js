@@ -72,11 +72,13 @@ function _gpGiorno(inizia,fatti){
       '<span class="grip"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>';}).join('')+'</div></section>';
 }
 // pannello + e − (foglio dal basso, come in allenamento)
-function _gpPm(kg,mezzo,mezzoOn){
+// scrivi = il peso pronto da scrivere (come all'apertura, con la tastiera): riquadro arancione, numero in grigio
+function _gpPm(kg,mezzo,mezzoOn,scrivi){
   var riga=function(c,l,s,v){
+    var ed=scrivi&&c==='kg';
     return '<div class="pm-row"><div class="pm-l"><span>'+l+'</span><small>'+s+'</small>'+(c==='kg'&&mezzo?'<span class="pm-mezzo" aria-pressed="'+!!mezzoOn+'">,5</span>':'')+'</div>'+
-      '<span class="pm-b">−</span><div class="pm-v"><span class="pm-n">'+v+'</span></div><span class="pm-b">+</span></div>';};
-  return '<div class="gp-sh"><div class="sh-h"><span class="sh-l">Annulla</span><div class="sh-t">Serie 2</div><span class="sh-r">Fine</span></div>'+
+      '<span class="pm-b">−</span><div class="pm-v'+(ed?' edit':'')+'"><span class="pm-n">'+v+'</span>'+(ed?'<input class="pm-in gp-foc" readonly tabindex="-1" placeholder="'+kg+'">':'')+'</div><span class="pm-b">+</span></div>';};
+  return '<div class="gp-sh gp-pm"><div class="sh-h"><span class="sh-l">Annulla</span><div class="sh-t">Serie 2</div><span class="sh-r">Fine</span></div>'+
     '<div class="pm-sub">Panca piana · Ultima volta 80 × 8</div>'+riga('kg','Peso','± 1 kg',kg+'<i>kg</i>')+riga('rep','Ripetizioni','± 1','8')+'</div>';
 }
 var _GP_TAST='<div class="gp-tast">'+['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(function(k){return '<span'+(k==='⌫'?' class="v"':'')+'>'+k+'</span>';}).join('')+'</div>';
@@ -141,9 +143,9 @@ var INF={
        'Tocca un riquadro di “Ultima volta”: la serie nella stessa posizione si riempie con quel peso e quelle ripetizioni (qui il primo riquadro, nella serie 1). La serie non si segna: la segni tu.'],
     n:'I numeri già scritti in quella serie vengono sostituiti; dopo la copia compare “Annulla”. Se la serie è già fatta, o oggi non c’è, te lo dice e non cambia nulla.'},
   seriePiuMeno:{t:'Pulsanti + e −',campo:'set-serie-pm',g:'all-rapido',
-    p:function(v){return v?_gpPm('82',false):_gpEs('Panca piana',{righe:[_gpRiga(1,'','','k',['80','8-10'])]})+_GP_TAST;},
-    c:['Tocca il peso o le ripetizioni di una serie: si apre la tastiera e scrivi il numero.',
-       'Tocca il peso o le ripetizioni di una serie: al posto della tastiera si apre un pannello con − e +. Il peso cambia del passo scelto (qui 1 kg), le ripetizioni di 1; tocca un numero per scriverlo. Fine scrive i numeri e segna la serie.'],
+    p:function(v){return (v?_gpPm('82',false,false,true):_gpEs('Panca piana',{righe:[_gpRiga(1,'','','k',['80','8-10'])]}))+_GP_TAST;},
+    c:['Tocca il peso o le ripetizioni di una serie: si apre la tastiera e scrivi il numero nel campo.',
+       'Tocca il peso o le ripetizioni di una serie: si apre un pannello con − e +, già pronto a scrivere quel numero con la tastiera. Il peso cambia del passo scelto (qui 1 kg), le ripetizioni di 1. ✓ sopra la tastiera passa dal peso alle ripetizioni e poi segna la serie, come Fine.'],
     n:'Il pannello parte dai numeri scritti, se no dall’ultima volta, se no dalle ripetizioni previste. Non c’è nei circuiti, negli esercizi a tempo e nel cardio.'},
   serieMezzo:{t:'Tasto ,5',campo:'set-serie-mezzo',g:'all-rapido',
     p:function(v){return _gpPm(v?'82,5':'82',v,v);},
@@ -549,7 +551,7 @@ var GUIDA=[
     'In Impostazioni › Allenamento › Serie ci sono tre aiuti, spenti di base:',
     '• Segna la serie da sola: chiusa la tastiera, la serie con peso e ripetizioni scritti si segna.',
     '• Copia dall’ultima volta: un tocco su un riquadro di “Ultima volta” riempie la serie.',
-    '• Pulsanti + e −: toccando peso o ripetizioni si apre un pannello con − e +; il passo del peso lo scegli tu (di base 1 kg), tocca il numero per scriverlo. Fine scrive i numeri e segna la serie. Con Tasto ,5 c’è anche il mezzo chilo.',
+    '• Pulsanti + e −: toccando peso o ripetizioni si apre un pannello con − e +, già pronto a scrivere con la tastiera; il passo del peso lo scegli tu (di base 1 kg). ✓ sopra la tastiera passa dal peso alle ripetizioni e poi segna la serie, come Fine. Con Tasto ,5 c’è anche il mezzo chilo.',
     'Il pannello non c’è nei circuiti, negli esercizi a tempo e nel cardio.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-minimo',q:'Cosa vogliono dire “Minimo raggiunto” e “Obiettivo raggiunto”?',a:[

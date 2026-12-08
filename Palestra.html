@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=52"/>
-<link rel="stylesheet" href="css/02-layout.css?v=52"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=52"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=52"/>
-<link rel="stylesheet" href="css/05-timer.css?v=52"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=52"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=52"/>
+<link rel="stylesheet" href="css/01-tema.css?v=53"/>
+<link rel="stylesheet" href="css/02-layout.css?v=53"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=53"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=53"/>
+<link rel="stylesheet" href="css/05-timer.css?v=53"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=53"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=53"/>
 <meta name="theme-color" content="#000000" id="meta-theme-color"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -446,7 +446,7 @@
           <label class="sw"><input type="checkbox" id="set-auto-spunta" aria-label="Segna la serie da sola"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Copia dall’ultima <span class="inf-w">volta<button class="inf-b" type="button" data-a="inf" data-id="serieCopia" aria-label="Esempio: Copia dall’ultima volta"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca un riquadro di “Ultima volta”: la serie nella stessa posizione si riempie con quel peso e quelle ripetizioni. Non si segna da sola</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-copia" aria-label="Copia dall’ultima volta"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-        <div class="cell"><div class="cell-l"><div class="cell-t">Pulsanti + e <span class="inf-w">−<button class="inf-b" type="button" data-a="inf" data-id="seriePiuMeno" aria-label="Esempio: Pulsanti + e −"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca il peso o le ripetizioni di una serie: al posto della tastiera si apre un pannello con + e −. Fine segna la serie come fatta</div></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">Pulsanti + e <span class="inf-w">−<button class="inf-b" type="button" data-a="inf" data-id="seriePiuMeno" aria-label="Esempio: Pulsanti + e −"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca il peso o le ripetizioni di una serie: si apre un pannello con − e +, già pronto a scrivere con la tastiera. ✓ sopra la tastiera passa alle ripetizioni, poi segna la serie</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-pm" aria-label="Pulsanti + e −" onchange="_setPassoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell" id="set-passo-row"><div class="cell-l"><label class="cell-t" for="set-passo">Passo del peso</label><div class="cell-s">Di quanto cambia il peso a ogni tocco di + o −</div></div>
           <span class="cell-fw"><input class="cell-fi num" id="set-passo" type="text" data-dec inputmode="decimal" placeholder="1" autocomplete="off" aria-label="Passo del peso in kg" onblur="_passoFissa(this)"/><span class="cell-u">kg</span></span></div>
@@ -889,18 +889,18 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=52"></script>
-<script src="js/dati.js?v=52"></script>
-<script src="js/home.js?v=52"></script>
-<script src="js/scheda.js?v=52"></script>
-<script src="js/storico.js?v=52"></script>
-<script src="js/progressi.js?v=52"></script>
-<script src="js/allenamento.js?v=52"></script>
-<script src="js/circuiti.js?v=52"></script>
-<script src="js/recupero.js?v=52"></script>
-<script src="js/impostazioni.js?v=52"></script>
-<script src="js/guida.js?v=52"></script>
-<script src="js/account.js?v=52"></script>
-<script src="js/avvio.js?v=52"></script>
+<script src="js/utils.js?v=53"></script>
+<script src="js/dati.js?v=53"></script>
+<script src="js/home.js?v=53"></script>
+<script src="js/scheda.js?v=53"></script>
+<script src="js/storico.js?v=53"></script>
+<script src="js/progressi.js?v=53"></script>
+<script src="js/allenamento.js?v=53"></script>
+<script src="js/circuiti.js?v=53"></script>
+<script src="js/recupero.js?v=53"></script>
+<script src="js/impostazioni.js?v=53"></script>
+<script src="js/guida.js?v=53"></script>
+<script src="js/account.js?v=53"></script>
+<script src="js/avvio.js?v=53"></script>
 </body>
 </html>
