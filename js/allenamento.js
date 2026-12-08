@@ -58,6 +58,18 @@ function _canIncrease(e,lastPerf){
   }
   return valutate?(alMax?'max':'min'):'';
 }
+// "Ultima volta" di un esercizio all'inizio dell'allenamento (o aggiunto durante): storico di questo programma (record,
+// "Obiettivo raggiunto"); per "Ultima volta" e i numeri in grigio, se qui l'esercizio non e' mai stato fatto, quello degli
+// altri programmi (stesso nome e presa): solo la prima volta
+function _ultimaDi(id,nome,presa){
+  var histP=esHistory(id,nome,presa),altri=histP.length?null:esHistoryAltri(nome,presa),hist=altri&&altri.length?altri:histP;
+  var lastEs=hist.length?hist[0].ex:null,lastPesi=[];
+  // pesi dell'ultima volta utile, serie di lavoro nella loro posizione (una serie non fatta resta vuota): per la pillola
+  // sul campo kg vuoto
+  hist.some(function(h){var w=_pesiLavoro(h.ex.serie);if(!w.some(function(x){return x;}))return false;lastPesi=w;return true;});
+  return {histP:histP,hist:hist,altri:altri,lastPerf:lastEsPerf(hist),lastEs:lastEs,lastPesi:lastPesi,
+    lastWu:lastEs&&lastEs.warmupSerie?lastEs.warmupSerie.filter(function(w){return w.completata&&(+w.peso>0||+w.rep>0);}):[]};
+}
 function startSession(gId,_nuovo){
   try{
     // un allenamento alla volta: se ce n'e' gia' uno (ridotto), si riapre quello
@@ -82,10 +94,7 @@ function startSession(gId,_nuovo){
     var _unEs=function(e,circ){
       // storico di questo programma (record, "Obiettivo raggiunto"); per "Ultima volta" e i numeri in grigio, se qui
       // l'esercizio non e' mai stato fatto, quello degli altri programmi (stesso nome e presa): solo la prima volta
-      const _histP=esHistory(e.id,e.nome,e.presa);
-      const _altri=_histP.length?null:esHistoryAltri(e.nome,e.presa);
-      const _hist=_altri&&_altri.length?_altri:_histP;
-      const _lastPerf=lastEsPerf(_hist);
+      const u=_ultimaDi(e.id,e.nome,e.presa),_histP=u.histP,_hist=u.hist,_altri=u.altri,_lastPerf=u.lastPerf;
       const lastSerie=_lastPerf?_lastPerf.serie:[];
       const series=[];
       for(var i=0;i<(e.serie||4);i++){
@@ -95,16 +104,11 @@ function startSession(gId,_nuovo){
         var _drops=_dsEnabled?Array.from({length:_dsCnt},function(){return {peso:'',rep:'',completata:false};}):[]; 
         series.push({rep:'',peso:'',completata:false,warmup:false,drops:_drops});
       }
-      var _lastEsData=_hist.length?_hist[0].ex:null;
-      // pesi dell'ultima volta utile, serie di lavoro nella loro posizione (una serie non fatta resta vuota):
-      // per la pillola sul campo kg vuoto
-      var _lastPesi=[];
-      _hist.some(function(h){var w=_pesiLavoro(h.ex.serie);if(!w.some(function(x){return x;}))return false;_lastPesi=w;return true;});
+      var _lastEsData=u.lastEs,_lastPesi=u.lastPesi,_lastWuData=u.lastWu;
       var _wuSeries=[];
       if(e.warmupEnabled&&e.warmupCount>0){
         for(var wi=0;wi<e.warmupCount;wi++){_wuSeries.push({peso:'',rep:'',completata:false});}
       }
-      var _lastWuData=_lastEsData&&_lastEsData.warmupSerie?_lastEsData.warmupSerie.filter(function(w){return w.completata&&(+w.peso>0||+w.rep>0);}):[];
       esercizi.push({
         esercizioId:e.id,nome:e.nome,presa:e.presa||'',
         target:{serie:e.serie,rep:e.rep,repMode:e.repMode||'uniform'},
@@ -256,8 +260,7 @@ function exerciseHTML(e,ei){
   var _last=(e.lastSerie||[]).filter(function(s){return s&&(+s.peso>0||+s.rep>0);});
   // con "Copia dall'ultima volta" ogni riquadro e' un pulsante che scrive quei numeri nella serie nella stessa posizione
   var _lastI=[],_cp=_copiaOn();(e.lastSerie||[]).forEach(function(s,li){if(s&&(+s.peso>0||+s.rep>0))_lastI.push(li);});
-  // Ultima volta: una riga di testo (100 × 8 · 100 × 9 · …), leggibile al volo tra una serie e l'altra;
-  // se le serie sono tante va a capo, mai a meta' di una serie
+  // Ultima volta: un riquadro per serie (100 × 8), che va a capo se le serie sono tante
   // "Minimo raggiunto": un'etichetta piccola, la spiegazione al tocco (mai cambi del carico: lo decide l'utente)
   var _min=e.canIncrease==='min'?'<div class="ci-min"><button type="button" class="ci-pill" data-a="ci-info" aria-expanded="false" aria-controls="ci-s-'+ei+'">'+
       '<span class="ci-ic" aria-hidden="true">'+ic('check')+'</span>Minimo raggiunto<span class="ci-i" aria-hidden="true">'+ic('info')+'</span></button>'+
@@ -576,6 +579,16 @@ function _kgSugTocco(){
 function _copiaOn(){return !!(S.settings&&S.settings.serieCopia===true);}
 function _pmOn(ei){var e=_sess&&_sess.esercizi[ei];return !!(S.settings&&S.settings.seriePiuMeno===true&&e&&!e.circuito&&e.modo!=='tempo'&&!isCardio(e));}
 function _mezzoOn(){return !!(S.settings&&S.settings.serieMezzo===true);}
+// Impostazioni › Allenamento › Serie › "Scrivendo con la tastiera": 'modifica' = il numero resta scritto, con il cursore in
+// fondo (si aggiunge ",5" o si cancella una cifra); altrimenti (di base) la tastiera parte vuota e si scrive da capo
+function _pmMod(){return !!(S.settings&&S.settings.serieScrivi==='modifica');}
+function _pmTesto(c){return c==='kg'?(_pm.kg>0?_pmKgTxt(_pm.kg):''):(_pm.rep>0?String(_pm.rep):'');}
+// campo in scrittura con il numero attuale e il cursore in fondo (solo con "Modifichi il numero")
+function _pmRiempi(inp,c){
+  if(!_pmMod()||!_pm)return;
+  inp.value=_pmTesto(c);
+  try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
+}
 function _pmPasso(){var p=S.settings&&+S.settings.seriePasso;return p>0&&p<=100?p:1;}
 // attributi di un campo con il pannello al posto della tastiera
 function _pmAttr(ei,t){return _pmOn(ei)?' readonly data-pm="'+t+'" aria-haspopup="dialog"':'';}
@@ -667,7 +680,7 @@ function _pmCambia(c,d){
   _pmFissa(null,true);
   if(c==='kg')_pm.kg=Math.max(0,_pmNum(_pm.kg+d*_pmPasso()));
   else _pm.rep=Math.max(0,Math.min(999,_pm.rep+d));
-  _pmDisegna();
+  _pmDisegna();_pmRiempiAperti();
 }
 function _pmHaMezzo(v){return Math.abs(_pmNum(v-Math.floor(v))-0.5)<1e-9;}
 // ",5": mezzo chilo in piu', o in meno se c'e' gia' (82 <-> 82,5; 81,25 -> 81,5)
@@ -675,7 +688,7 @@ function _pmMezzo(){
   if(!_pm)return;
   _pmFissa(null,true);
   var f=Math.floor(_pm.kg);_pm.kg=_pmHaMezzo(_pm.kg)?f:_pmNum(f+0.5);
-  _pmDisegna();
+  _pmDisegna();_pmRiempiAperti();
 }
 // tocco sul numero: si scrive con la tastiera numerica (il numero di prima resta in grigio finche' non si scrive)
 function _pmScrivi(c){
@@ -683,7 +696,7 @@ function _pmScrivi(c){
   _pmFissa();
   var box=document.getElementById('pm-'+c),inp=document.getElementById('pm-'+c+'-in');
   inp.value='';inp.placeholder=c==='kg'?_pmKgTxt(_pm.kg):String(_pm.rep);
-  box.classList.add('edit');inp.focus();
+  box.classList.add('edit');inp.focus();_pmRiempi(inp,c);
 }
 // Campo lasciato. Con ✓ sopra la tastiera dell'iPhone (o Invio): dal peso si passa alle ripetizioni, dalle ripetizioni
 // la serie si segna come con Fine. Non vale se il campo si lascia toccando il pannello, passando a un altro campo o
@@ -715,12 +728,15 @@ function _pmFissa(solo,resta){
     if(!box||!box.classList.contains('edit'))return;
     if(!resta)box.classList.remove('edit');
     var v=inp.value.trim();inp.value='';
-    if(v==='')return;
+    // vuoto = resta il numero di prima; con "Modifichi il numero" il numero era gia' scritto: cancellato tutto vale 0
+    if(v===''){if(_pmMod()){if(c==='kg')_pm.kg=0;else _pm.rep=0;}return;}
     if(c==='kg'){var k=_numVal(v);if(isFinite(k))_pm.kg=Math.max(0,Math.min(9999,_pmNum(k)));}   // solo ",": resta quello di prima
     else _pm.rep=Math.min(999,parseInt(v,10)||0);
   });
   _pmDisegna();
 }
+// dopo + / − / ,5 con la tastiera aperta: il campo in scrittura mostra il numero nuovo, pronto da modificare
+function _pmRiempiAperti(){['kg','rep'].forEach(function(c){var box=document.getElementById('pm-'+c);if(box&&box.classList.contains('edit'))_pmRiempi(document.getElementById('pm-'+c+'-in'),c);});}
 function _pmChiudi(){
   var el=document.getElementById('pmpick');if(el){el.classList.remove('open');var sh=el.querySelector('.tp-sh');if(sh)sh.style.transform='';}
   document.querySelectorAll('#pmpick .pm-v.edit').forEach(function(b){b.classList.remove('edit');});
@@ -838,7 +854,7 @@ function _aggiunte(){
     if(!p){out.push({tipo:'es',ei:ei,txt:e.nome,sub:'Esercizio nuovo, '+ns+' serie'+(nw?' e '+nw+' di riscaldamento':'')});return;}
     var ps=+p.serie||0,pw=p.warmupEnabled?(+p.warmupCount||0):0;
     if(ns!==ps)out.push({tipo:'serie',ei:ei,txt:e.nome,sub:'Serie: '+ps+' → '+ns});
-    if(nw!==pw)out.push({tipo:'wu',ei:ei,txt:e.nome,sub:'Riscaldamento: '+pw+' → '+nw+(nw===1?' serie':' serie')});
+    if(nw!==pw)out.push({tipo:'wu',ei:ei,txt:e.nome,sub:'Riscaldamento: '+pw+' → '+nw+' serie'});
     var tr=e.target&&e.target.rep!=null?String(e.target.rep).trim():'';
     if(tr&&tr!==String(p.rep||'').trim())out.push({tipo:'rep',ei:ei,txt:e.nome,sub:'Ripetizioni: '+rip(p.rep)+' → '+rip(tr)});
     if((+e.recupero||0)!==(+p.recupero||0))out.push({tipo:'rec',ei:ei,txt:e.nome,sub:'Recupero: '+rec(p.recupero)+' → '+rec(e.recupero)});
@@ -996,7 +1012,7 @@ function endSession(){
     if(isPR)_newPRs.push({id:e.esercizioId,nome:e.nome,peso:curMax,nuovo:prevMax!==null});
     var tr;
     if(prevMax===null)tr='<span class="trend eq">Prima volta</span>';
-    else{var df=+(curMax-prevMax).toFixed(1);
+    else{var df=+(curMax-prevMax).toFixed(2);
       tr=df>0?'<span class="trend up">+'+fmtKg(df)+' kg</span>':df<0?'<span class="trend dn">−'+fmtKg(-df)+' kg</span>':'<span class="trend eq">Come l’ultima volta</span>';}
     var sub=_kgTesto(curMax,e.corpoLibero)+' kg il peso massimo';   // a corpo libero "+10 kg" (il peso aggiunto)
     var _objKg=e.obiettivo&&+e.obiettivo>0?+e.obiettivo:null;

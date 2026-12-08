@@ -54,7 +54,9 @@ function renderScheda(){
         if(e.warmupEnabled)pills+='<span class="pill or">Riscaldamento</span>';
         var ob='';
         if(e.obiettivo>0){
-          var mx=lastPesoEs(e)||0;   // stesso esercizio (non uno con lo stesso nome ma altra presa)
+          // il peso piu' alto fatto (record), come nel widget "Record e obiettivi": raggiunto una volta, resta raggiunto.
+          // Stesso esercizio (non uno con lo stesso nome ma altra presa)
+          var mx=Math.max(esRecordKg(esHistory(e.id,e.nome,e.presa)),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0);
           var pct=Math.min(100,Math.round(mx/e.obiettivo*100));
           ob='<span class="ob-wrap"><span class="ob-label"><span>Obiettivo '+fmtKg(e.obiettivo)+' kg</span><span'+(pct>=100?' class="ob-reached"':'')+'>'+(pct>=100?'raggiunto':pct+'%')+'</span></span>'+
             '<span class="ob-track" style="display:block"><span class="ob-fill" style="display:block;width:'+pct+'%;background:'+(pct>=100?'var(--gn)':'var(--or)')+'"></span></span></span>';
@@ -581,14 +583,20 @@ function saveEsercizio(){
       var _fDrops=_fDsCfgI&&_fDsCfgI.enabled?Array.from({length:_fDsCfgI.count||2},function(){return {peso:'',rep:'',completata:false};}):[]; 
       _fSeries.push({rep:'',peso:'',completata:false,warmup:false,drops:_fDrops});
     }
+    // gia' fatto in passato (stesso nome e presa): "Ultima volta", numeri in grigio e record come per gli esercizi della
+    // scheda; nello storico di questo programma prende anche il suo codice (record e grafici restano uniti)
+    var _fU=_ultimaDi('',_fNome,_fPresa),_fLp=_fU.lastPerf,_fId=(_fU.histP[0]&&_fU.histP[0].ex.esercizioId)||uid();
     var _fNewEx={
-      esercizioId:uid(),nome:_fNome,presa:_fPresa,recupero:_fRec,obiettivo:_fOb,nota:_fNota,corpoLibero:_fCl,
+      esercizioId:_fId,nome:_fNome,presa:_fPresa,recupero:_fRec,obiettivo:_fOb,nota:_fNota,corpoLibero:_fCl,
       supersetGroup:_fSsGroup,contrPeak:_fCp,contrPeakSec:_fCpSec,contrPeakConfig:_fCpConf,
-      contrSerie:'all',lastContrPeak:false,lastContrPeakSec:0,
+      contrSerie:'all',lastContrPeak:!!(_fU.lastEs&&_fU.lastEs.contrPeak),lastContrPeakSec:(_fU.lastEs&&_fU.lastEs.contrPeakSec)||0,
       warmupEnabled:_fWu,warmupCount:_fWuCount,warmupRep:_fWuRep,warmupRecupero:_fWuRec,warmupPreRest:_fWuPre,
-      warmupSerie:_fWuSeries,lastWarmupSerie:[],
+      warmupSerie:_fWuSeries,lastWarmupSerie:_fU.lastWu,
       dropset:_fDs,dropsetConfig:_fDsConf,dropsetCount:_fDs&&_fDsConf.length?(_fDsConf[0].count||2):2,
-      target:{serie:_fSerie,rep:_fRep,repMode:_fRepMode},lastSerie:[],serie:_fSeries
+      target:{serie:_fSerie,rep:_fRep,repMode:_fRepMode},serie:_fSeries,
+      lastSerie:_fLp?_fLp.serie:[],lastData:_fLp?_fLp.data:'',lastPesi:_fU.lastPesi,
+      lastProg:_fU.hist===_fU.altri&&_fLp?_progDi(_fLp.schedaId):'',
+      recordKg:Math.max(esRecordKg(_fU.histP),(S.pr&&S.pr[_fId]&&+S.pr[_fId].peso)||0)
     };
     _sess.esercizi.push(_fNewEx);
     if(_unoAllaVolta())_apriSolo(_sess.esercizi.length-1);   // un esercizio aperto alla volta: si apre quello nuovo
@@ -602,7 +610,9 @@ function saveEsercizio(){
       var _fGiorno=giornoById(_sess.schedaId);
       if(_fGiorno){
         // stesso codice dell'esercizio fatto adesso: questo allenamento resta nel suo storico (record, "Ultima volta")
-        var _fNewPlanEs={id:_fNewEx.esercizioId,nome:_fNome,presa:_fPresa,serie:_fSerie,rep:_fRep,repMode:_fRepMode,corpoLibero:_fCl,
+        // (se il giorno ha gia' lo stesso esercizio, la copia nella scheda prende un codice suo: mai due con lo stesso)
+        var _fPid=esPiatti(_fGiorno).some(function(x){return x.id===_fNewEx.esercizioId;})?uid():_fNewEx.esercizioId;
+        var _fNewPlanEs={id:_fPid,nome:_fNome,presa:_fPresa,serie:_fSerie,rep:_fRep,repMode:_fRepMode,corpoLibero:_fCl,
           recupero:_fRec,note:_fNota,obiettivo:_fOb,contrPeak:_fCp,contrPeakSec:_fCpSec,
           contrPeakConfig:_fCpConf,warmupEnabled:_fWu,warmupCount:_fWuCount,warmupRep:_fWuRep,
           warmupRecupero:_fWuRec,warmupPreRest:_fWuPre,dropset:_fDs,dropsetConfig:_fDsConf};
@@ -1298,7 +1308,7 @@ function renderRepInputs(){
     var row=document.createElement('div');
     row.style.cssText='display:flex;align-items:center;gap:8px';
     var lbl=document.createElement('span');
-    lbl.textContent='Serie '+(i+1)+':';
+    lbl.textContent='Serie '+(i+1);
     lbl.style.cssText='font-size:.78rem;color:var(--mu2);width:56px;flex-shrink:0';
     var inp=document.createElement('input');
     inp.className='fi';inp.placeholder='8-10';

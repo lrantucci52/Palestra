@@ -316,7 +316,7 @@ document.addEventListener('click',function(e){
     var dx=e.touches[0].clientX-_sx;
     var dy=e.touches[0].clientY-_sy;
     if(!_locked){
-      if(Math.abs(dy)>Math.abs(dx)){_el.style.transform='';_el=null;return;}
+      if(Math.abs(dy)>Math.abs(dx)){_el.style.transform='';_el.classList.remove('swiping');_el=null;return;}
       _locked=true;
     }
     if(dx>0)_el.style.transform='translateX('+Math.min(dx,90)+'px)';
@@ -326,7 +326,8 @@ document.addEventListener('click',function(e){
     var dx=e.changedTouches[0].clientX-_sx;
     var row=_el;_el=null;
     row.classList.remove('swiping');
-    if(dx>60){
+    // solo per segnare una serie da fare: una serie gia' fatta non si toglie con un dito che scorre (si toglie con la spunta)
+    if(dx>60&&!row.classList.contains('done')){
       var ei=parseInt(row.dataset.ei),si=parseInt(row.dataset.si);
       row.classList.add('swipe-done');
       setTimeout(function(){row.classList.remove('swipe-done');row.style.transform='';},300);

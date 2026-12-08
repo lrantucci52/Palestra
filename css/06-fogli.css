@@ -14,8 +14,11 @@
 .sh-r{justify-self:end;font-weight:600;}
 .sh-l:active,.sh-r:active{opacity:.5;}
 .sh-r:disabled{opacity:.4;}
-.mb2 .fi,.mb2 .fsel,.mb2 .fta{background:var(--cell);}
+/* nei fogli i campi sono del colore delle celle; i menu tengono la loro freccia (background-color, non background) */
+.mb2 .fi,.mb2 .fta{background:var(--cell);}
 .mb2 .fsel{background-color:var(--cell);}
+/* campi dentro una cella (es. Serie di riscaldamento): grigi, altrimenti sparirebbero nel fondo della cella */
+.mb2 .in-cell .fi,.mb2 .in-cell .fsel{background-color:var(--fill2);}
 /* Eliminazione in fondo, separata */
 .btn-del{display:block;width:100%;min-height:50px;margin-top:26px;border:none;border-radius:12px;background:var(--cell);
   color:var(--rd);font-size:17px;cursor:pointer;}
