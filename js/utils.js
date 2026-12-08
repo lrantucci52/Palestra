@@ -209,6 +209,8 @@ function _numVal(v){var t=String(v==null?'':v).trim().replace(',','.');return /^
 function _kgIn(v){return v===''||v==null?'':String(v).replace('.',',');}
 // fino a due decimali, come si scrivono (81,25 resta 81,25: dischi da 1,25 kg); 62.50 -> "62,5"
 function fmtKg(v){var n=+v;if(!isFinite(n))return '';return (Math.round(n*100)/100).toString().replace('.',',');}
+// peso corporeo, IMC e numeri calcolati: un decimale, come una bilancia (104,95 -> 105)
+function fmtKg1(v){var n=+v;if(!isFinite(n))return '';return (Math.round(n*10)/10).toString().replace('.',',');}
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 // ── Submit lock globale (anti-double-submit) ──
 var _submitLock=false;

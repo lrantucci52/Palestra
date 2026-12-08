@@ -16,7 +16,7 @@ function renderProgressi(){
       _pl.innerHTML='<div class="list peso-link"><div class="row has-ic" role="button" tabindex="0" data-pg="peso" aria-label="Peso corporeo: andamento, obiettivo, IMC e pesate">'+
         '<span class="row-ic" style="background:var(--ind-fill)">'+ic('scale')+'</span>'+
         '<span class="row-main"><span class="row-t">Peso corporeo</span><span class="row-s">Andamento, obiettivo e pesate</span></span>'+
-        (_lt?'<span class="row-val">'+fmtKg(_lt.kg)+' kg</span>':'')+'<span class="row-chev">'+ic('chev')+'</span></div></div>';
+        (_lt?'<span class="row-val">'+fmtKg1(_lt.kg)+' kg</span>':'')+'<span class="row-chev">'+ic('chev')+'</span></div></div>';
     }
     // nessun allenamento salvato: un solo messaggio al posto delle cinque sezioni vuote (resta il peso corporeo)
     var _pgP=document.getElementById('pg-progressi');if(_pgP)_pgP.classList.toggle('p-vuoto',!S.sessioni.length);
