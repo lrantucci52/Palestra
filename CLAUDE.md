@@ -60,6 +60,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   (fotografare 2 volte la versione di partenza: una fascia di 30 px in cima ai fogli delle Impostazioni varia
   da sola; conta come cambiata solo una schermata diversa da **entrambe** le foto di riferimento).
   `css_inutili.py` trova (e con `--scrivi` toglie) le classi CSS non usate da nessuna parte.
+  Codice spostato tra file: `node tests/p_uguale.js <copia di prima> <copia di dopo>` prova che le istruzioni sono le stesse
+  e che nell'app caricata ogni funzione e variabile globale e la memoria sono identiche (usato per la v58).
 - Trappole dei test:
   - i test caricano Playwright da `tests/pw.js` (non `require('playwright')`): ogni contesto parte con la schermata delle
     novita' gia' vista (`gymboard-novita`), altrimenti coprirebbe l'app a chi ha dati; un test nuovo usi `require('./pw')`;
@@ -148,7 +150,7 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   annullata da una piu' avanti (es. in `07`). Misurare, non supporre.
   Gli interruttori (`.sw`) sono disegnati solo dal CSS (con `!important`): non colorarli da JS.
 - **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine dei `<script>` di
-  `Palestra.html` (vedi "Mappa del codice" sotto). Un file nuovo va aggiunto in `Palestra.html` e in `JS_FILES` di `sw.js`
+  `Palestra.html` (vedi "Mappa del codice" sopra). Un file nuovo va aggiunto in `Palestra.html` e in `JS_FILES` di `sw.js`
   (stesso ordine); `lint.sh` legge l'elenco dalla pagina. ESLint va fatto sui file uniti (lo fa `lint.sh`).
   Testi dai dati sempre con `esc()` / `jsArg()`.
 - **Regole della struttura** (controllate da `tests/t_struttura.js`, che fallisce se non sono rispettate): fuori da `avvio.js`
