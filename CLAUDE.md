@@ -388,6 +388,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   vero restava dove il campo era prima che il pannello salisse sopra la tastiera. Pulsante grande `#pm-av` (`_pmAvVedi`,
   `_pmAvanti`): con un numero in scrittura "Avanti: ripetizioni" (la tastiera resta, tocco nel pannello) poi "Segna la serie".
   Schermi bassi con la tastiera: niente "± 1 kg" (css/07). Test: `t_webkit_iphone.py` (CUR, pulsante Avanti).
+  `tests/webkit/t_webkit_allenamento.py`: un allenamento intero col pannello come su iPhone (SE e 15), fino a Salva, Storico e record.
 
 ## Esempi delle opzioni e Guida (v52, `js/guida.js`)
 - Accanto a 21 opzioni delle Impostazioni un pulsante ⓘ (`.inf-b`, `data-a="inf"`, `data-id` = chiave in `INF`) apre il foglio
