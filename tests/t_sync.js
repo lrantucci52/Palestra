@@ -47,6 +47,22 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   r=await call('leggi',{u:'prova',a:k32(7),ver:-1});ok(r.s===429,'server: dopo 10 accessi sbagliati di fila: pausa di 15 minuti (anche con la chiave giusta)');
   DB._db.exec("UPDATE utenti SET blocco=0");
   r=await call('leggi',{u:'prova',a:k32(7),ver:-1});ok(r.s===200,'server: finita la pausa si entra');
+  // v58: tentativi tutti insieme (stesso istante): se ne confrontano al massimo 10, poi pausa
+  let tutti=await Promise.all(Array.from({length:40},()=>call('leggi',{u:'prova',a:k32(8),ver:-1})));
+  ok(tutti.filter(x=>x.s===401).length===10&&tutti.filter(x=>x.s===429).length===30,'server: 40 tentativi sbagliati nello stesso istante: 10 confrontati, 30 respinti ('+tutti.filter(x=>x.s===401).length+' confrontati)');
+  ok((await call('leggi',{u:'prova',a:k32(7),ver:-1})).s===429,'server: e poi pausa anche con la chiave giusta');
+  DB._db.exec("UPDATE utenti SET blocco=0,errori=0");
+  for(let i=0;i<9;i++)await call('leggi',{u:'prova',a:k32(8),ver:-1});
+  ok((await call('leggi',{u:'prova',a:k32(7),ver:-1})).s===200&&(await call('leggi',{u:'prova',a:k32(7),ver:-1})).s===200&&DB._db.prepare("SELECT errori FROM utenti WHERE u='prova'").get().errori===0,'server: 9 sbagliati e poi la chiave giusta: si entra e il conto torna a zero');
+  // v58: al massimo 50 account (nessuno puo' riempire il database gratuito)
+  const nAcc=DB._db.prepare('SELECT COUNT(*) AS n FROM utenti').get().n;
+  for(let i=nAcc;i<50;i++)DB._db.prepare("INSERT INTO utenti (u,h,sale,giri,ver,dati,quando,creato) VALUES (?,'h','s',600000,1,'d',0,0)").run('riempi'+i);
+  r=await call('crea',{u:'cinquantuno',a:k32(3),sale:'c2FsZXNhbGVzYWxlc2FsZQ==',giri:600000,dati:'X'});ok(r.s===403&&r.j.error==='pieno','server: 51\u00b0 account rifiutato ("pieno")');
+  r=await call('crea',{u:'prova',a:k32(3),sale:'c2FsZXNhbGVzYWxlc2FsZQ==',giri:600000,dati:'X'});ok(r.s===409,'server: con il database pieno un nome gi\u00e0 usato resta "nome gi\u00e0 usato"');
+  ok((await call('leggi',{u:'prova',a:k32(7),ver:-1})).s===200,'server: gli account esistenti funzionano come prima');
+  DB._db.exec("DELETE FROM utenti WHERE u LIKE 'riempi%'");
+  r=await call('crea',{u:'cinquantuno',a:k32(3),sale:'c2FsZXNhbGVzYWxlc2FsZQ==',giri:600000,dati:'X'});ok(r.s===200,'server: con posto libero si crea');
+  DB._db.exec("DELETE FROM utenti WHERE u='cinquantuno'");
   r=await call('elimina',{u:'prova',a:k32(7)});
   ok(r.s===200&&DB._db.prepare('SELECT count(*) n FROM utenti').get().n===0&&DB._db.prepare('SELECT count(*) n FROM storia').get().n===0,'server: elimina: account e storia cancellati');
   r=await call('leggi',{u:'prova',a:k32(1),ver:-1},{});ok(r.s===503&&r.j.error==='non_configurato','server: senza database collegato: 503 (le notifiche funzionano lo stesso)');

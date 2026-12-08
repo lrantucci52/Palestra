@@ -128,7 +128,9 @@ function exportCSV(){
         });
       });
     });
-    var csv=rows.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+    // testo che inizia con = + - @ (o tab, a capo): Excel lo prenderebbe per una formula; un apostrofo lo lascia testo
+    var cella=function(v){v=String(v);if(/^[=+\-@\t\r]/.test(v)&&!/^[-+]?\d+([.,]\d+)?$/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+    var csv=rows.map(function(r){return r.map(cella).join(',');}).join('\n');
     var b=new Blob([csv],{type:'text/csv;charset=utf-8;'});
     var a=document.createElement('a');a.href=URL.createObjectURL(b);
     a.download='gymboard-storico-'+today()+'.csv';a.click();
@@ -360,7 +362,10 @@ function _bkApriCifrato(f){
   if(!_bkCryptoOk()||!f.kdf||!f.iv||!f.dati){ping('Questo backup non si può aprire qui','err');return;}
   var sale;
   try{sale=_unb64(f.kdf.sale);_unb64(f.iv);_unb64(f.dati);}catch(e){ping('Questo backup \u00e8 danneggiato: i dati restano com\u2019erano','err');return;}
-  var giri=Math.min(5e6,Math.max(1000,+f.kdf.giri||BK_GIRI)),b=_bkLeggi();
+  // protezione minima 100.000 giri (GymBoard ne usa 310.000): un file con meno non e' di GymBoard e la sua chiave debole
+  // finirebbe nei backup successivi
+  var giri=Math.round(+f.kdf.giri||BK_GIRI),b=_bkLeggi();
+  if(!(giri>=1e5&&giri<=5e6)){ping('Questo backup \u00e8 danneggiato: i dati restano com\u2019erano','err');return;}
   var conPw=function(pw){
     var chiave=null;
     return _bkDeriva(pw,sale,giri).then(function(raw){chiave={ck:_b64(raw),cs:f.kdf.sale,cg:giri};return _bkDecifra(f,raw);})
