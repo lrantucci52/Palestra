@@ -266,10 +266,11 @@ function cardioRiassunto(min,par){
   (par||[]).forEach(function(p){if(p&&p.nome&&String(p.valore==null?'':p.valore).trim()!=='')t.push(fmtParam(p,p.valore));});
   return t.join(' \u00B7 ');
 }
-function getScheda(){
-  if(!S.programmi||!S.programmi.length)return S.scheda||[];
-  var _p=S.programmi.find(p=>p.id===S.programmaAttivoId);
-  return (_p&&_p.scheda)||S.scheda||[];
+function getScheda(o){
+  o=o||S;
+  if(!o.programmi||!o.programmi.length)return o.scheda||[];
+  var _p=o.programmi.find(p=>p.id===o.programmaAttivoId);
+  return (_p&&_p.scheda)||o.scheda||[];
 }
 function setScheda(val){
   if(S.programmi&&S.programmi.length){
@@ -619,6 +620,7 @@ function _statsAdatta(){
   });
 }
 function renderAll(){
+  if(typeof _livApplica==='function')_livApplica();
   if(curPage==='home')renderHome();
   else if(curPage==='scheda')renderScheda();
   else if(curPage==='storico')renderStorico();

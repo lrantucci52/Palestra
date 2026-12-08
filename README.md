@@ -31,6 +31,7 @@ js/                    funzioni, caricate in quest'ordine
   impostazioni.js      preferenze, attivazione notifiche, backup, tema, installazione
   guida.js             esempi delle opzioni (ⓘ nelle Impostazioni) e Guida con domande e risposte
   account.js           account e sincronizzazione tra dispositivi (cifratura, unione dei dati)
+  profili.js           profili (più persone o modi di allenarsi) e livelli Principiante/Avanzato
   avvio.js             collega gli eventi e avvia l'app (sempre per ultimo)
 sw.js                  service worker: app offline, mostra le notifiche di GymBoard
 server/                server delle notifiche e degli account (Cloudflare Workers + D1, piano gratuito)
@@ -49,8 +50,8 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '56';` (diventa '57')
-   - `Palestra.html`: tutti i `?v=56` dei file css e js (diventano `?v=57`)
+   - `sw.js`: `var V = '57';` (diventa '58')
+   - `Palestra.html`: tutti i `?v=57` dei file css e js (diventano `?v=58`)
 3. Fai girare i controlli: `tests/esegui.sh` (servono node con playwright e python3). Tutto deve passare.
 4. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.

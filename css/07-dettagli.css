@@ -304,7 +304,7 @@ body.bv-on{overflow:hidden;}
 .bv-rest .ms-btn{font-size:34px;font-weight:600;min-height:58px;padding:0 26px;border-radius:14px;}
 .bv-hc{text-align:center;margin:0 10px 26px;}
 .bv-lb{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.02em;margin:0 14px 7px;}
-.bv-fsopt .cell-t,.bv-fsopt .cell-s,.bv-esopt .cell-t,.bv-esopt .cell-s,.bv-spopt .cell-t,.bv-spopt .cell-s{display:block;}
+.bv-fsopt .cell-t,.bv-fsopt .cell-s,.bv-esopt .cell-t,.bv-esopt .cell-s,.bv-spopt .cell-t,.bv-spopt .cell-s,.bv-livopt .cell-t,.bv-livopt .cell-s{display:block;}
 .bv-lb+.cells+.bv-lb,.bv-s+.cells+.bv-lb{margin-top:24px;}
 /* Benvenuto, pagina "Installa" (solo nel browser): non si salta, si legge */
 .bv.inst .bv-top,.bv.inst .bv-dots,.bv.inst .bv-ind,.bv.inst .bv-nota{visibility:hidden;}
@@ -504,3 +504,38 @@ body.bv-on .mo{z-index:1250;}
   .tp.kb-vv .pm-mezzo{margin-top:4px;}
 }
 .gp-pm .pm-av{display:flex;align-items:center;justify-content:center;}
+/* ── Profili e livelli (v57) ── */
+/* Principiante: le parti di Avanzato non si vedono (i dati restano). Nelle Impostazioni conta il livello scelto nei campi
+   (si vede subito cosa cambia, anche prima di Salva); nel resto dell'app quello salvato */
+#mo-settings.set-base .set-av{display:none!important;}
+#mo-prof-passa [hidden],#set-p-profili [hidden],#set-p-profilo [hidden],#mo-prof-nuovo [hidden]{display:none!important;}
+body.liv-base .solo-av{display:none!important;}
+.pf-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px 12px;margin:26px 8px 0;}
+.pf-it{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:none;color:var(--tx);font:inherit;
+  padding:6px 4px;border-radius:16px;cursor:pointer;min-width:0;}
+.pf-it:active{background:var(--fill2);}
+.pf-it .avatar{width:92px;height:92px;font-size:36px;}
+.pf-n{font-size:17px;font-weight:600;letter-spacing:-.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pf-l{font-size:13px;color:var(--mu);margin-top:-6px;min-height:16px;}
+.pf-add .avatar{background:var(--fill2);color:var(--mu);}
+.pf-add .avatar svg.i{width:40%;height:40%;stroke-width:2;}
+@media (max-width:340px){.pf-it .avatar{width:78px;height:78px;font-size:30px;}.pf-grid{gap:16px 8px;margin-top:18px;}}
+.pf-cell{display:flex;align-items:center;gap:12px;text-align:left;}
+.pf-cell .cell-l{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;}
+.pf-cell .cell-t{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pf-lv{display:flex;flex-direction:column;gap:10px;}
+.pf-lvc{display:block;width:100%;border:2px solid transparent;border-radius:14px;background:var(--cell);padding:13px 14px 12px;
+  text-align:left;color:var(--tx);font:inherit;cursor:pointer;}
+.pf-lvc.on{border-color:var(--or);}
+.pf-lvt{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600;}
+.pf-lvd{display:block;font-size:14px;color:var(--mu);line-height:1.35;margin-top:4px;}
+.pf-lvc .bv-ck{opacity:0;}
+.pf-lvc.on .bv-ck{opacity:1;}
+.pf-lv+.hint{margin-top:8px;}
+.pn-lb{margin:16px 4px 6px;}
+#set-p-profilo .vol-toggle{margin-bottom:0;}
+#set-prof-del{margin-top:28px;}
+/* Livello Avanzato spiegato: sopra le Impostazioni (.mo) e il benvenuto */
+#livtour{z-index:1300;}
+.lv-h{display:flex;align-items:center;gap:2px;}
+.bv-lt{display:block;margin:10px auto 0;}

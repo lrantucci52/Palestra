@@ -348,12 +348,16 @@ function _gdSegna(t,rad){
   while((m=re.exec(n))){var a=m.index+m[1].length,b=m.index+m[0].length;o+=esc(t.slice(i,a))+'<mark>'+esc(t.slice(a,b))+'</mark>';i=b;if(m[0].length===0)re.lastIndex++;}
   return o+esc(t.slice(i));
 }
-function _gdTesto(x){return x.a.map(function(p){return p.replace(/^• /,'');}).join(' ');}
+// Livello (v57): in Principiante le domande av:true (funzioni di Avanzato) non ci sono e b, se c'e', sostituisce a.
+// Nelle Impostazioni conta il livello scelto nei campi (come le opzioni: si vede subito), fuori quello salvato.
+function _gdBase(){var mo=document.getElementById('mo-settings');return mo&&mo.classList.contains('open')?mo.classList.contains('set-base'):_livBase();}
+function _gdA(x){return _gdBase()&&x.b?x.b:x.a;}
+function _gdTesto(x){return _gdA(x).map(function(p){return p.replace(/^• /,'');}).join(' ');}
 // risposta: paragrafi; le righe che cominciano con "• " diventano un elenco
 function _gdRisposta(x,rad){
   var h='',ul=[];
   var chiudi=function(){if(ul.length){h+='<ul>'+ul.join('')+'</ul>';ul=[];}};
-  x.a.forEach(function(p){if(p.indexOf('• ')===0)ul.push('<li>'+_gdSegna(p.slice(2),rad)+'</li>');else{chiudi();h+='<p>'+_gdSegna(p,rad)+'</p>';}});
+  _gdA(x).forEach(function(p){if(p.indexOf('• ')===0)ul.push('<li>'+_gdSegna(p.slice(2),rad)+'</li>');else{chiudi();h+='<p>'+_gdSegna(p,rad)+'</p>';}});
   chiudi();
   if(x.dove)h+='<button class="gd-dove" type="button" data-gd-vai="'+esc(x.dove[1])+'">'+esc(x.dove[0])+ic('chev')+'</button>';
   return h;
@@ -378,10 +382,10 @@ function _gdDisegnaPagina(){
 // elenco delle domande (tutte, o quelle trovate); aperte = id delle domande da mostrare aperte
 function _gdDisegna(aperte){
   var lista=document.getElementById('gd-lista');if(!lista)return;
-  var rad=_gdQ.trim()?_gdRadici(_gdQ):[],n=0,h='';
+  var rad=_gdQ.trim()?_gdRadici(_gdQ):[],n=0,h='',base=_gdBase();
   aperte=aperte||[];
   GUIDA.forEach(function(gr){
-    var its=gr.d.filter(function(x){return !rad.length||_gdTrova(x.q+' '+_gdTesto(x),rad);});
+    var its=gr.d.filter(function(x){return !(base&&x.av)&&(!rad.length||_gdTrova(x.q+' '+_gdTesto(x),rad));});
     if(!its.length)return;n+=its.length;
     h+='<div class="set-h set-h-sm">'+esc(gr.g)+'</div><div class="cells">'+its.map(function(x){
       var on=aperte.indexOf(x.id)>=0,sn='';
@@ -467,6 +471,35 @@ var GUIDA=[
     'Chiaro o scuro si sceglie in Impostazioni › Aspetto; Automatico segue l’iPhone.'],
     dove:['Impostazioni › Profilo','set:profilo']}
 ]},
+{g:'Profili e livelli',d:[
+  {id:'pf-cosa',q:'Cosa sono i profili e a cosa servono?',a:[
+    'Ogni profilo ha la sua scheda, i suoi allenamenti, le sue pesate, i suoi record e le sue impostazioni. Servono se sullo stesso telefono si allenano più persone, o se vuoi tenere separati due modi di allenarti.',
+    'Si creano in Impostazioni › Profili › Aggiungi profilo: scrivi il nome, scegli il livello e, se vuoi, copia la scheda di un altro profilo. Con più profili, all’apertura GymBoard chiede “Chi si allena?” (si spegne con “Chiedi il profilo all’apertura”).',
+    'Tema, notifiche, volume e promemoria del backup sono del telefono: valgono per tutti i profili.'],
+    dove:['Impostazioni › Profili','set:profili']},
+  {id:'pf-livello',q:'Che differenza c’è tra Principiante e Avanzato?',a:[
+    'Con tutti e due ti alleni allo stesso modo: scheda, superset, dropset, contrazione di picco, ripetizioni diverse per ogni serie, cardio, circuiti e più programmi ci sono sempre.',
+    'Avanzato aggiunge ciò che migliora l’esperienza: inserimento rapido delle serie (copia dall’ultima volta, pulsanti + e −), le opzioni per adattare l’allenamento (come si aprono gli esercizi, recupero con le rotelle), Volume e 1RM in Progressi, i widget Esercizio in evidenza, Volume e Strumenti, la scelta dei programmi da cui prendere i record e l’elenco Esercizi e prese.',
+    'Si cambia quando vuoi in Impostazioni › Profilo › Livello: ⓘ accanto a Livello spiega pagina per pagina cosa aggiunge Avanzato. Passando a Principiante non si perde niente: le scelte di Avanzato restano salvate e tornano quando ripassi ad Avanzato.'],
+    dove:['Impostazioni › Profilo','set:profilo']},
+  {id:'pf-cambia',q:'Come cambio profilo?',a:[
+    'In Impostazioni › Profili tocca il profilo da usare, oppure sceglilo in “Chi si allena?” all’apertura.',
+    'Durante un allenamento, o con uno da riprendere, non si cambia profilo: prima salvalo o eliminalo, perché appartiene al profilo in uso.'],
+    dove:['Impostazioni › Profili','set:profili']},
+  {id:'pf-passa',q:'Come passo scheda, allenamenti o pesate a un altro profilo?',a:[
+    'Impostazioni › Profili › Passa i dati a un altro profilo: scegli da quale profilo a quale, poi cosa passare.',
+    '• Programmi e schede si copiano: i due profili restano indipendenti.',
+    '• Allenamenti e pesate si copiano o si spostano (Sposta li toglie dal primo profilo). Lo stesso allenamento non si raddoppia; con due pesate nello stesso giorno resta quella del profilo che riceve.',
+    'I record si ricalcolano dagli allenamenti. Subito dopo compare Annulla.'],
+    dove:['Impostazioni › Profili','set:profili']},
+  {id:'pf-elimina',q:'Come elimino un profilo?',a:[
+    'Usa il profilo da eliminare, poi Impostazioni › Profilo › Elimina profilo, in fondo. Si cancellano scheda, allenamenti, pesate e impostazioni di quel profilo; per qualche secondo c’è Annulla.',
+    'Il primo profilo non si elimina. Per tenere gli allenamenti, prima passali a un altro profilo o salva un backup.'],
+    dove:['Impostazioni › Profilo','set:profilo']},
+  {id:'pf-account',q:'I profili funzionano con l’account e con il backup?',a:[
+    'Sì: il backup contiene tutti i profili, e con l’account tutti i profili si sincronizzano su tutti i tuoi dispositivi.',
+    'Il profilo in uso invece è di ogni dispositivo: su due telefoni possono essere in uso due profili diversi.']}
+]},
 {g:'Scheda',d:[
   {id:'sc-giorni',q:'Come aggiungo, modifico, riordino o elimino un giorno?',a:[
     '• Aggiungi: nella Scheda tocca + › Nuovo giorno.',
@@ -515,13 +548,13 @@ var GUIDA=[
     'Nella Scheda tocca la riga Programma: tocca un programma per usarlo, la matita per rinominarlo o eliminarlo, Nuovo programma per crearne uno vuoto. Se la riga non c’è, crealo con + › Nuovo programma.',
     'Eliminando un programma i suoi giorni spariscono, ma gli allenamenti fatti restano nello Storico. L’unico programma non si elimina.'],
     dove:['Scheda','pg:scheda']},
-  {id:'sc-fonti',q:'Da dove prendono record, “Ultima volta” e grafici quando ho più programmi?',a:[
+  {id:'sc-fonti',av:true,q:'Da dove prendono record, “Ultima volta” e grafici quando ho più programmi?',a:[
     'Con almeno due programmi lo scegli per ognuno: Scheda › Programma › matita, sotto “Record, Ultima volta e grafici”.',
     '• Solo da questo programma (per ripartire da zero): contano solo gli allenamenti fatti qui. Per un esercizio mai fatto qui, “Ultima volta” e i numeri in grigio vengono dagli altri programmi; record e grafici no.',
     '• Da tutti i programmi: anche da quelli che creerai.',
     '• Da programmi scelti: questo più quelli che spunti.',
     'Vale per “Ultima volta”, numeri in grigio e nuovi record in allenamento, e per Carichi, Volume e 1RM in Progressi. Frequenza e Calendario contano sempre tutti gli allenamenti.']},
-  {id:'sc-elenchi',q:'A cosa servono Esercizi e prese nelle Impostazioni?',a:[
+  {id:'sc-elenchi',av:true,q:'A cosa servono Esercizi e prese nelle Impostazioni?',a:[
     'Sono i nomi proposti mentre scrivi il nome o la presa di un esercizio. Si riempiono da soli quando salvi un esercizio; lì puoi aggiungerne, toglierne o svuotare l’elenco, poi tocchi Salva.',
     'Le schede non cambiano. Se togli un esercizio che è in allenamenti salvati, GymBoard chiede se eliminare anche quelle serie dallo storico o tenerle.'],
     dove:['Impostazioni › Esercizi e prese','set:esercizi']}
@@ -553,6 +586,8 @@ var GUIDA=[
   {id:'all-ultima',q:'Cos’è “Ultima volta” sopra le serie?',a:[
     'Sono le serie dell’ultima volta che hai fatto l’esercizio, un riquadro per serie (peso × ripetizioni), con quanto tempo fa. “Prima volta con questo esercizio” vuol dire che non c’è ancora nulla.',
     'Con “Copia dall’ultima volta” acceso, toccare un riquadro scrive quel peso e quelle ripetizioni nella serie nella stessa posizione, se non è già fatta. La serie non si segna e compare Annulla.'],
+    b:['Sono le serie dell’ultima volta che hai fatto l’esercizio, un riquadro per serie (peso × ripetizioni), con quanto tempo fa. “Prima volta con questo esercizio” vuol dire che non c’è ancora nulla.',
+    'Con il livello Avanzato si può accendere “Copia dall’ultima volta”: un tocco su un riquadro scrive peso e ripetizioni nella serie.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-rapido',q:'Come scrivo le serie più in fretta?',a:[
     'In Impostazioni › Allenamento › Serie ci sono tre aiuti, spenti di base:',
@@ -560,6 +595,9 @@ var GUIDA=[
     '• Copia dall’ultima volta: un tocco su un riquadro di “Ultima volta” riempie la serie.',
     '• Pulsanti + e −: toccando peso o ripetizioni si apre un pannello con − e +, già pronto a scrivere con la tastiera; il passo del peso lo scegli tu (di base 1 kg). Con la tastiera aperta, il pulsante grande “Avanti: ripetizioni” passa alle ripetizioni e poi diventa “Segna la serie” (lo stesso fa ✓ sopra la tastiera, ma l’iPhone a volte non riapre la tastiera sulle ripetizioni). Con Tasto ,5 c’è anche il mezzo chilo. Con Modifica il numero, scrivendo nel pannello il numero resta scritto, con il cursore in fondo: aggiungi ,5 o cancelli una cifra (spento, si scrive da capo).',
     'Il pannello non c’è nei circuiti, negli esercizi a tempo e nel cardio.'],
+    b:['In Impostazioni › Allenamento › Serie accendi “Segna la serie da sola”: chiusa la tastiera, la serie con peso e ripetizioni scritti si segna senza toccare la spunta.',
+    'Anche la pillola “Ultima volta … kg” sul peso vuoto aiuta: toccandola scrive il peso dell’ultima volta.',
+    'Con il livello Avanzato (Impostazioni › Profilo) ci sono altri aiuti: copiare una serie dall’ultima volta con un tocco e un pannello con i pulsanti + e −.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-minimo',q:'Cosa vogliono dire “Minimo raggiunto” e “Obiettivo raggiunto”?',a:[
     'Guardano le ripetizioni dell’ultima volta rispetto a quelle della scheda, per esempio 8-10:',
@@ -569,6 +607,8 @@ var GUIDA=[
   {id:'all-apri',q:'Come si aprono e chiudono gli esercizi durante l’allenamento?',a:[
     'Con “Esercizi da aprire e chiudere” acceso, tocca il nome di un esercizio per chiuderlo o aprirlo: chiuso resta una riga con lo stato (Da fare, 1 di 3 serie fatte, Completato). All’inizio è aperto solo il primo.',
     'Di base sono accesi anche “Un esercizio aperto alla volta” (aprendone uno, gli altri si chiudono) e “Chiudi gli esercizi completati” (finito un esercizio si apre il prossimo: il successivo o il primo da finire, come scegli in “Poi apri”). Superset e circuiti contano come un esercizio solo.'],
+    b:['Tocca il nome di un esercizio per chiuderlo o aprirlo: chiuso resta una riga con lo stato (Da fare, 1 di 3 serie fatte, Completato). All’inizio è aperto solo il primo.',
+    'Aprendone uno gli altri si chiudono, e finito un esercizio si apre il successivo. Superset e circuiti contano come un esercizio solo. Con il livello Avanzato puoi scegliere come si comportano.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-aggiungi',q:'Come aggiungo una serie, un riscaldamento, un drop o un esercizio durante l’allenamento?',a:[
     '• Serie o riscaldamento: Aggiungi serie sotto l’esercizio, poi Serie o Serie di riscaldamento.',
@@ -587,6 +627,8 @@ var GUIDA=[
     dove:['Storico','pg:storico']},
   {id:'all-cardio',q:'Come funzionano cardio e circuiti durante l’allenamento?',a:[
     '• Cardio: in grigio ci sono minuti e parametri della scheda. Se li hai fatti così tocca Segna come fatto; se no scrivi solo i valori diversi. Con “Cardio con minuti e parametri” spento c’è solo il pulsante.',
+    '• Circuito: diviso per giri. Fai una serie di ogni esercizio, nell’ordine: segnandola parte da sola la pausa tra gli esercizi e, a fine giro, quella di fine giro. Negli esercizi a tempo, ▶ fa partire il conto alla rovescia: allo zero suona e i secondi vanno nel campo; la serie la segni tu.'],
+    b:['• Cardio: in grigio ci sono minuti e parametri della scheda. Se li hai fatti così tocca Segna come fatto; se no scrivi solo i valori diversi.',
     '• Circuito: diviso per giri. Fai una serie di ogni esercizio, nell’ordine: segnandola parte da sola la pausa tra gli esercizi e, a fine giro, quella di fine giro. Negli esercizi a tempo, ▶ fa partire il conto alla rovescia: allo zero suona e i secondi vanno nel campo; la serie la segni tu.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-mini',q:'Posso tornare alla Home senza interrompere l’allenamento?',a:[
@@ -615,12 +657,17 @@ var GUIDA=[
     '• Nel riscaldamento: tra una serie e l’altra il suo recupero, dopo l’ultima il “Recupero dopo”.',
     '• Dopo l’ultima serie di un esercizio parte solo con “Recupero anche dopo l’ultima serie” acceso (lo è di base).',
     'A recupero fermo, Avvia nella barra lo fa partire subito.'],
+    b:['Parte da solo quando segni una serie, anche l’ultima di un esercizio. Dura il recupero dell’esercizio (Scheda › esercizio › Recupero) o, se non ne ha uno, il recupero predefinito delle Impostazioni.',
+    '• Con i drop parte dopo l’ultimo drop.',
+    '• Nei superset parte quando hai fatto quella serie in tutti gli esercizi del gruppo, e dura il più lungo.',
+    '• Nel riscaldamento: tra una serie e l’altra il suo recupero, dopo l’ultima il “Recupero dopo”.',
+    'A recupero fermo, Avvia nella barra lo fa partire subito.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'rec-superset',q:'Come funziona il recupero nei superset e con i drop?',a:[
     'Superset: fai la serie 1 del primo esercizio, poi la serie 1 del secondo. Il recupero parte quando le hai segnate tutte e due e dura il più lungo dei loro recuperi. Poi la serie 2, e così via.',
     'Drop: segnata la serie si possono segnare i suoi drop, con il loro peso e le loro ripetizioni; il recupero parte dopo l’ultimo. In un superset con i drop il giro è completo quando sono fatti anche quelli.']},
   {id:'rec-cambia',q:'Come cambio il tempo durante il recupero?',a:[
-    'Nella barra in alto: −15 e +15 tolgono o aggiungono 15 secondi, Pausa lo ferma e Riprendi lo fa ripartire, Salta lo chiude. I tempi veloci, da 30 secondi a 3 minuti, lo cambiano; con “Minuti e secondi” c’è un pulsante che apre le rotelle.',
+    'Nella barra in alto: −15 e +15 tolgono o aggiungono 15 secondi, Pausa lo ferma e Riprendi lo fa ripartire, Salta lo chiude. I tempi veloci, da 30 secondi a 3 minuti, lo cambiano; con “Minuti e secondi” (livello Avanzato) c’è un pulsante che apre le rotelle.',
     'Sui telefoni piccoli tocca il tempo per vedere i tempi veloci, Salta e Schermo intero.',
     'A recupero fermo la barra mostra il tempo che partirà dopo la prossima serie: toccalo per cambiarlo.',
     'Schermo intero ingrandisce il tempo; trascinalo giù, o tocca la freccia, per tornare alle serie.'],
@@ -667,17 +714,21 @@ var GUIDA=[
     dove:['Impostazioni › Backup','set:backup']}
 ]},
 {g:'Progressi e peso',d:[
-  {id:'pr-schede',q:'Cosa mostrano Carichi, Volume, Frequenza, 1RM e Calendario?',a:[
+  {id:'pr-schede',q:'Cosa mostrano i grafici di Progressi?',a:[
     '• Carichi: per l’esercizio scelto, il peso più alto di ogni allenamento, negli ultimi 3 o 6 mesi o da sempre. La linea verde tratteggiata è l’obiettivo.',
     '• Volume: il lavoro fatto per allenamento, settimana o mese.',
     '• Frequenza: quanti allenamenti a settimana nelle ultime 12; in verde le settimane con l’obiettivo raggiunto.',
     '• 1RM: il massimale stimato dell’esercizio scelto, allenamento per allenamento.',
     '• Calendario: i giorni in cui ti sei allenato, con il colore del giorno della scheda; tocca un giorno per aprire l’allenamento.'],
+    b:['• Carichi: per l’esercizio scelto, il peso più alto di ogni allenamento, negli ultimi 3 o 6 mesi o da sempre. La linea verde tratteggiata è l’obiettivo.',
+    '• Frequenza: quanti allenamenti a settimana nelle ultime 12; in verde le settimane con l’obiettivo raggiunto.',
+    '• Calendario: i giorni in cui ti sei allenato, con il colore del giorno della scheda; tocca un giorno per aprire l’allenamento.',
+    'Con il livello Avanzato ci sono anche Volume (il lavoro fatto) e 1RM (il massimale stimato).'],
     dove:['Progressi','pg:progressi']},
-  {id:'pr-1rm',q:'Come si calcola il massimale stimato?',a:[
+  {id:'pr-1rm',av:true,q:'Come si calcola il massimale stimato?',a:[
     'Con la formula di Epley: peso × (1 + ripetizioni ÷ 30). Per esempio 80 kg per 8 ripetizioni: 80 × (1 + 8 ÷ 30) = 101,3 kg.',
     'Con 1 ripetizione vale il peso sollevato; oltre le 15 ripetizioni non si stima. È una stima: non usarla per tentare un massimale senza assistenza.']},
-  {id:'pr-volume',q:'Cos’è il volume e come si calcola?',a:[
+  {id:'pr-volume',av:true,q:'Cos’è il volume e come si calcola?',a:[
     'È il lavoro fatto: peso × ripetizioni, sommato su tutte le serie fatte, drop compresi; il riscaldamento non conta. Per esempio 3 serie da 80 kg × 10 = 2.400 kg.',
     'A corpo libero conta solo il peso aggiunto. Se nel tempo il volume cresce, stai facendo più lavoro.']},
   {id:'pr-settimane',q:'Cosa sono le settimane di fila con l’obiettivo?',a:[
@@ -707,7 +758,7 @@ var GUIDA=[
     '• Da fare e già fatti: due elenchi, sopra quelli da fare e sotto quelli già fatti questa settimana.',
     '• Dettagli degli allenamenti: sotto ogni giorno da fare, quanti esercizi ha e quando l’hai fatto l’ultima volta.'],
     dove:['Impostazioni › Home','set:home']},
-  {id:'home-strumenti',q:'Cosa sono gli strumenti Massimale e IMC?',a:[
+  {id:'home-strumenti',av:true,q:'Cosa sono gli strumenti Massimale e IMC?',a:[
     'Sono nel widget Strumenti della Home.',
     '• Massimale: scrivi peso e ripetizioni di una serie e lo stima con quattro formule e la loro media, con i carichi di lavoro in percentuale. Con il nome dell’esercizio vedi anche il tuo migliore dallo storico.',
     '• IMC: scrivi peso e altezza.']}

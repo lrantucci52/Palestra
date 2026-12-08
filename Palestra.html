@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=56"/>
-<link rel="stylesheet" href="css/02-layout.css?v=56"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=56"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=56"/>
-<link rel="stylesheet" href="css/05-timer.css?v=56"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=56"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=56"/>
+<link rel="stylesheet" href="css/01-tema.css?v=57"/>
+<link rel="stylesheet" href="css/02-layout.css?v=57"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=57"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=57"/>
+<link rel="stylesheet" href="css/05-timer.css?v=57"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=57"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=57"/>
 <meta name="theme-color" content="#000000" id="meta-theme-color"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -42,7 +42,7 @@
       <h1 class="pt" id="home-title">Ciao</h1>
       <div id="home-prog-badge"><span id="home-prog-label"></span></div>
     </div>
-    <button class="home-av" type="button" data-a="open-settings-profilo" aria-label="Profilo e impostazioni"><span class="avatar md" id="home-avatar" aria-hidden="true"></span></button></div>
+    <button class="home-av" type="button" data-a="home-avatar" aria-label="Profilo e impostazioni"><span class="avatar md" id="home-avatar" aria-hidden="true"></span></button></div>
     <!-- Promemoria del backup (solo se ci sono dati nuovi e l'ultimo backup ha piu' di una settimana) -->
     <div id="home-bk"></div>
     <!-- Widget della Home (js/home.js): si scelgono e si spostano da Modifica o tenendo premuto un widget -->
@@ -95,9 +95,9 @@
     <div class="card" id="prog-vuoto"><div class="empty"><div class="et">Ancora nessun allenamento</div><div class="es">Quando salvi il primo allenamento, qui vedrai come crescono i carichi e quanto ti alleni.</div></div></div>
     <div class="p-tabs" role="tablist" aria-label="Sezioni progressi">
       <button class="p-tab on" data-ptab="esercizi" role="tab" aria-selected="true">Carichi</button>
-      <button class="p-tab" data-ptab="volume" role="tab" aria-selected="false">Volume</button>
+      <button class="p-tab solo-av" data-ptab="volume" role="tab" aria-selected="false">Volume</button>
       <button class="p-tab" data-ptab="frequenza" role="tab" aria-selected="false">Frequenza</button>
-      <button class="p-tab" data-ptab="1rm" role="tab" aria-selected="false">1RM</button>
+      <button class="p-tab solo-av" data-ptab="1rm" role="tab" aria-selected="false">1RM</button>
       <button class="p-tab" data-ptab="heatmap" role="tab" aria-selected="false">Calendario</button>
     </div>
     <div class="p-pnl on" id="pnl-esercizi" role="tabpanel">
@@ -370,7 +370,8 @@
     <!-- Pagina principale: le categorie (come le Impostazioni dell'iPhone); ogni categoria apre la sua pagina -->
     <div class="set-pnl on" id="set-main">
       <div class="cells">
-        <button class="cell set-go set-prof" type="button" data-a="set-pnl" data-id="profilo"><span class="avatar lg" id="set-avatar-main" aria-hidden="true"></span><span class="set-prof-t"><span class="set-prof-n" id="set-prof-n">Profilo</span><span class="set-prof-s">Foto, nome, altezza e peso obiettivo</span></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go set-prof" type="button" data-a="set-pnl" data-id="profilo"><span class="avatar lg" id="set-avatar-main" aria-hidden="true"></span><span class="set-prof-t"><span class="set-prof-n" id="set-prof-n">Profilo</span><span class="set-prof-s" id="set-prof-s">Foto, nome, livello, altezza e peso obiettivo</span></span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="profili"><span class="row-ic" style="background:#FF9F0A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M15.4 14.2c2.6-.3 4.6 1.4 5.1 4.3"/></svg></span><span class="cell-t">Profili</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
       <div class="cells">
         <button class="cell set-go" type="button" data-a="set-pnl" data-id="home"><span class="row-ic" style="background:#FF9F0A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9v10.2c0 .7.6 1.3 1.3 1.3H10v-5.5h4v5.5h3.2c.7 0 1.3-.6 1.3-1.3V9"/></svg></span><span class="cell-t">Home</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
@@ -380,7 +381,7 @@
         <button class="cell set-go" type="button" data-a="set-pnl" data-id="aspetto"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.9"/><path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M5.8 18.2l1.5-1.5M16.7 7.3l1.5-1.5"/></svg></span><span class="cell-t">Aspetto</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
       </div>
       <div class="cells">
-        <button class="cell set-go" type="button" data-a="set-pnl" data-id="esercizi"><span class="row-ic" style="background:#5E5CE6" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.8" width="14" height="17" rx="2.6"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg></span><span class="cell-t">Esercizi e prese</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <button class="cell set-go set-av" type="button" data-a="set-pnl" data-id="esercizi"><span class="row-ic" style="background:#5E5CE6" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.8" width="14" height="17" rx="2.6"/><path d="M9 9h6M9 13h6M9 17h3.5"/></svg></span><span class="cell-t">Esercizi e prese</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
         <button class="cell set-go" type="button" data-a="set-pnl" data-id="account"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 18.5h10a3.8 3.8 0 0 0 .4-7.6 5.7 5.7 0 0 0-11-1.2 4.4 4.4 0 0 0 .6 8.8z"/></svg></span><span class="cell-t">Account</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
         <button class="cell set-go" type="button" data-a="set-pnl" data-id="backup"><span class="row-ic" style="background:#30B0C7" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8.2 10.4 12 14.2l3.8-3.8"/><path d="M4.6 14.6v3.3c0 .9.7 1.6 1.6 1.6h11.6c.9 0 1.6-.7 1.6-1.6v-3.3"/></svg></span><span class="cell-t">Backup</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
         <button class="cell set-go" type="button" data-a="set-pnl" data-id="guida"><span class="row-ic" style="background:#8E8E93" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.6a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7"/><circle cx="12" cy="17" r=".4" fill="currentColor"/></svg></span><span class="cell-t">Guida</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
@@ -409,6 +410,25 @@
           <span class="cell-fw"><input class="cell-fi num" id="set-peso-obiettivo" type="text" data-dec placeholder="Facoltativo" inputmode="decimal" autocomplete="off"/><span class="cell-u">kg</span></span></label>
       </div>
       <div class="hint set-f">L’altezza serve per l’IMC, il peso obiettivo per seguire i progressi nella pagina Peso corporeo.</div>
+      <div class="set-h set-h-sm lv-h"><span id="set-liv-l">Livello</span><button class="inf-b" type="button" onclick="ltApri('tutto')" aria-label="Cosa aggiunge il livello Avanzato"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></div>
+      <input type="hidden" id="set-livello" value="avanzato"/>
+      <div class="vol-toggle" role="group" aria-labelledby="set-liv-l">
+        <button class="vol-btn" type="button" data-liv-opt="principiante" onclick="setLivOpt('principiante')">Principiante</button>
+        <button class="vol-btn" type="button" data-liv-opt="avanzato" onclick="setLivOpt('avanzato')">Avanzato</button>
+      </div>
+      <div class="hint set-f" id="set-liv-h"></div>
+      <button class="btn-del" type="button" id="set-prof-del" onclick="profElimina()" hidden>Elimina profilo</button>
+    </div>
+
+    <div class="set-pnl" id="set-p-profili">
+      <div class="set-h set-h-sm">Su questo telefono</div>
+      <div class="cells" id="prof-lista" role="radiogroup" aria-label="Profilo in uso"></div>
+      <div class="hint set-f">Tocca un profilo per usarlo: ognuno ha scheda, allenamenti, pesate e impostazioni suoi. Con l’account i profili sono su tutti i tuoi dispositivi.</div>
+      <div class="cells" id="prof-altro">
+        <button class="cell set-go" type="button" id="prof-passa-btn" onclick="ppApri()"><span class="cell-t">Passa i dati a un altro profilo</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+        <div class="cell" id="prof-chiedi-row"><div class="cell-l"><div class="cell-t">Chiedi il profilo all’apertura</div><div class="cell-s">Utile se lo stesso telefono lo usate in più persone</div></div>
+          <label class="sw"><input type="checkbox" id="prof-chiedi" data-nomod aria-label="Chiedi il profilo all’apertura" onchange="profChiediSet(this.checked)"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      </div>
     </div>
 
     <div class="set-pnl" id="set-p-home">
@@ -428,35 +448,35 @@
       <div class="set-h set-h-sm">Recupero</div>
       <div class="cells">
         <div class="cell cell-in"><span class="cell-t">Recupero <span class="inf-w">predefinito<button class="inf-b" type="button" data-a="inf" data-id="restTimer" aria-label="Esempio: Recupero predefinito"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></span><span id="set-rest-pick"></span></div>
-        <div class="cell"><div class="cell-l"><div class="cell-t">Recupero anche dopo l’ultima <span class="inf-w">serie<button class="inf-b" type="button" data-a="inf" data-id="autoTimerLastEx" aria-label="Esempio: Recupero anche dopo l’ultima serie"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
+        <div class="cell set-av"><div class="cell-l"><div class="cell-t">Recupero anche dopo l’ultima <span class="inf-w">serie<button class="inf-b" type="button" data-a="inf" data-id="autoTimerLastEx" aria-label="Esempio: Recupero anche dopo l’ultima serie"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
           <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l’ultima serie"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Timer a schermo <span class="inf-w">intero<button class="inf-b" type="button" data-a="inf" data-id="fullscreenOnRest" aria-label="Esempio: Timer a schermo intero"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Ingrandisce il recupero a ogni serie</div></div>
           <label class="sw"><input type="checkbox" id="set-fullscreen-rest" aria-label="Timer a schermo intero"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
-      <div class="flb set-lb" id="set-rest-bar-l">Durante l’allenamento il recupero si cambia <span class="inf-w">con<button class="inf-b" type="button" data-a="inf" data-id="restBar" aria-label="Esempio: Durante l’allenamento il recupero si cambia con"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div>
+      <div class="flb set-lb set-av" id="set-rest-bar-l">Durante l’allenamento il recupero si cambia <span class="inf-w">con<button class="inf-b" type="button" data-a="inf" data-id="restBar" aria-label="Esempio: Durante l’allenamento il recupero si cambia con"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div>
       <input type="hidden" id="set-rest-bar" value="pulsanti"/>
-      <div class="vol-toggle" role="group" aria-labelledby="set-rest-bar-l">
+      <div class="vol-toggle set-av" role="group" aria-labelledby="set-rest-bar-l">
         <button class="vol-btn" type="button" data-restbar-opt="pulsanti" onclick="setRestBarOpt('pulsanti')">Pulsanti</button>
         <button class="vol-btn" type="button" data-restbar-opt="minsec" onclick="setRestBarOpt('minsec')">Minuti e secondi</button>
       </div>
-      <div class="hint set-f">Pulsanti veloci (30 s, 1 min…) oppure un tempo qualsiasi scelto con minuti e secondi.</div>
+      <div class="hint set-f set-av">Pulsanti veloci (30 s, 1 min…) oppure un tempo qualsiasi scelto con minuti e secondi.</div>
       <div class="set-h set-h-sm">Serie</div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Segna la serie da <span class="inf-w">sola<button class="inf-b" type="button" data-a="inf" data-id="autoSpunta" aria-label="Esempio: Segna la serie da sola"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Quando hai scritto peso e ripetizioni e chiudi la tastiera, senza toccare la spunta</div></div>
           <label class="sw"><input type="checkbox" id="set-auto-spunta" aria-label="Segna la serie da sola"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-        <div class="cell"><div class="cell-l"><div class="cell-t">Copia dall’ultima <span class="inf-w">volta<button class="inf-b" type="button" data-a="inf" data-id="serieCopia" aria-label="Esempio: Copia dall’ultima volta"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca un riquadro di “Ultima volta”: la serie nella stessa posizione si riempie con quel peso e quelle ripetizioni. Non si segna da sola</div></div>
+        <div class="cell set-av"><div class="cell-l"><div class="cell-t">Copia dall’ultima <span class="inf-w">volta<button class="inf-b" type="button" data-a="inf" data-id="serieCopia" aria-label="Esempio: Copia dall’ultima volta"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca un riquadro di “Ultima volta”: la serie nella stessa posizione si riempie con quel peso e quelle ripetizioni. Non si segna da sola</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-copia" aria-label="Copia dall’ultima volta"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-        <div class="cell"><div class="cell-l"><div class="cell-t">Pulsanti + e <span class="inf-w">−<button class="inf-b" type="button" data-a="inf" data-id="seriePiuMeno" aria-label="Esempio: Pulsanti + e −"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca il peso o le ripetizioni di una serie: si apre un pannello con − e +, già pronto a scrivere con la tastiera. “Avanti” (o ✓ sopra la tastiera) passa alle ripetizioni, poi segna la serie</div></div>
+        <div class="cell set-av"><div class="cell-l"><div class="cell-t">Pulsanti + e <span class="inf-w">−<button class="inf-b" type="button" data-a="inf" data-id="seriePiuMeno" aria-label="Esempio: Pulsanti + e −"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca il peso o le ripetizioni di una serie: si apre un pannello con − e +, già pronto a scrivere con la tastiera. “Avanti” (o ✓ sopra la tastiera) passa alle ripetizioni, poi segna la serie</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-pm" aria-label="Pulsanti + e −" onchange="_setPassoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-        <div class="cell" id="set-passo-row"><div class="cell-l"><label class="cell-t" for="set-passo">Passo del peso</label><div class="cell-s">Di quanto cambia il peso a ogni tocco di + o −</div></div>
+        <div class="cell set-av" id="set-passo-row"><div class="cell-l"><label class="cell-t" for="set-passo">Passo del peso</label><div class="cell-s">Di quanto cambia il peso a ogni tocco di + o −</div></div>
           <span class="cell-fw"><input class="cell-fi num" id="set-passo" type="text" data-dec inputmode="decimal" placeholder="1" autocomplete="off" aria-label="Passo del peso in kg" onblur="_passoFissa(this)"/><span class="cell-u">kg</span></span></div>
-        <div class="cell" id="set-mezzo-row"><div class="cell-l"><div class="cell-t">Tasto <span class="inf-w">,5<button class="inf-b" type="button" data-a="inf" data-id="serieMezzo" aria-label="Esempio: Tasto ,5"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Nel pannello, sotto il peso: aggiunge mezzo chilo (82 diventa 82,5); toccato di nuovo lo toglie</div></div>
+        <div class="cell set-av" id="set-mezzo-row"><div class="cell-l"><div class="cell-t">Tasto <span class="inf-w">,5<button class="inf-b" type="button" data-a="inf" data-id="serieMezzo" aria-label="Esempio: Tasto ,5"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Nel pannello, sotto il peso: aggiunge mezzo chilo (82 diventa 82,5); toccato di nuovo lo toglie</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-mezzo" aria-label="Tasto ,5: mezzo chilo"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
-        <div class="cell" id="set-scrivi-row"><div class="cell-l"><div class="cell-t">Modifica il <span class="inf-w">numero<button class="inf-b" type="button" data-a="inf" data-id="serieScrivi" aria-label="Esempio: Modifica il numero"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Scrivendo nel pannello, il numero resta scritto con il cursore in fondo: aggiungi “,5” o cancelli una cifra. Spento: si scrive da capo</div></div>
+        <div class="cell set-av" id="set-scrivi-row"><div class="cell-l"><div class="cell-t">Modifica il <span class="inf-w">numero<button class="inf-b" type="button" data-a="inf" data-id="serieScrivi" aria-label="Esempio: Modifica il numero"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Scrivendo nel pannello, il numero resta scritto con il cursore in fondo: aggiungi “,5” o cancelli una cifra. Spento: si scrive da capo</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-scrivi" aria-label="Modifica il numero scritto nel pannello"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
-      <div class="set-h set-h-sm">Esercizi</div>
-      <div class="cells">
+      <div class="set-h set-h-sm set-av">Esercizi</div>
+      <div class="cells set-av">
         <div class="cell"><div class="cell-l"><div class="cell-t">Esercizi da aprire e <span class="inf-w">chiudere<button class="inf-b" type="button" data-a="inf" data-id="esChiudibili" aria-label="Esempio: Esercizi da aprire e chiudere"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca il nome di un esercizio per chiuderlo: resta solo lo stato delle serie</div></div>
           <label class="sw"><input type="checkbox" id="set-es-chiudibili" aria-label="Esercizi da aprire e chiudere" onchange="_setEsAutoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell" id="set-es-uno-row"><div class="cell-l"><div class="cell-t">Un esercizio aperto alla <span class="inf-w">volta<button class="inf-b" type="button" data-a="inf" data-id="esUnoAllaVolta" aria-label="Esempio: Un esercizio aperto alla volta"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Aprendone un altro, quello aperto si chiude; superset e circuiti contano come uno</div></div>
@@ -468,8 +488,8 @@
             <option value="successivo">Il successivo</option><option value="primo">Il primo da finire</option>
           </select></span></div>
       </div>
-      <div class="set-h set-h-sm">Cardio</div>
-      <div class="cells">
+      <div class="set-h set-h-sm set-av">Cardio</div>
+      <div class="cells set-av">
         <div class="cell"><div class="cell-l"><div class="cell-t">Cardio con minuti e <span class="inf-w">parametri<button class="inf-b" type="button" data-a="inf" data-id="cardioParametri" aria-label="Esempio: Cardio con minuti e parametri"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Spento: segni solo che l’hai fatto; i valori della scheda restano come promemoria</div></div>
           <label class="sw"><input type="checkbox" id="set-cardio-par" aria-label="Cardio con minuti e parametri"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
@@ -695,7 +715,7 @@
       <input type="text" class="fi" id="new-prog-nome" placeholder="Es. Forza, Ipertrofia, Definizione" autocomplete="off">
     </div>
     <input type="hidden" id="new-prog-id">
-    <div id="np-fonti">
+    <div id="np-fonti" class="solo-av">
       <div class="set-lb np-lb" id="np-f-lb">Record, “Ultima volta” e grafici</div>
       <div class="cells" role="radiogroup" aria-labelledby="np-f-lb">
         <button class="cell bv-opt np-opt" type="button" role="radio" data-f="proprio" onclick="_npFonte('proprio')"><span class="cell-l"><span class="cell-t">Solo da questo programma</span><span class="cell-s">Contano solo gli allenamenti fatti qui: utile per ripartire da zero</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
@@ -712,7 +732,50 @@
     <button class="btn-del" id="del-prog-btn" data-a="del-programma" style="display:none">Elimina programma</button>
   </div>
 </div>
-<!-- Benvenuto: solo alla prima apertura. Pagina 1: come funziona; 2-4: le impostazioni che cambiano di piu' l'allenamento -->
+<!-- Profili (v57): nuovo profilo -->
+<div class="mo" id="mo-prof-nuovo" role="dialog" aria-modal="true" aria-labelledby="pn-title">
+  <div class="mb2">
+    <div class="sh-h"><button class="sh-l" type="button" data-a="close-mo">Annulla</button><div class="sh-t" id="pn-title">Nuovo profilo</div><button class="sh-r" type="button" onclick="pnCrea()">Crea</button></div>
+    <div class="fl"><label class="flb" for="pn-nome">Nome</label>
+      <input type="text" class="fi" id="pn-nome" placeholder="Come si chiama chi si allena" autocomplete="off" maxlength="40" onkeydown="if(event.key==='Enter')this.blur()">
+    </div>
+    <div class="flb pn-lb" id="pn-liv-l">Livello</div>
+    <input type="hidden" id="pn-livello" value="">
+    <div class="pf-lv" role="radiogroup" aria-labelledby="pn-liv-l">
+      <button class="pf-lvc" type="button" role="radio" aria-checked="false" data-liv="principiante" onclick="pnLiv('principiante')"><span class="pf-lvt">Principiante <span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></span><span class="pf-lvd">Tutto per allenarti, con le impostazioni ridotte all’essenziale.</span></button>
+      <button class="pf-lvc" type="button" role="radio" aria-checked="false" data-liv="avanzato" onclick="pnLiv('avanzato')"><span class="pf-lvt">Avanzato <span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></span><span class="pf-lvd">In più: inserimento rapido delle serie, allenamento su misura, volume e massimale stimato.</span></button>
+    </div>
+    <div class="hint set-f">Si cambia quando vuoi da Impostazioni › Profilo.</div>
+    <div class="flb pn-lb" id="pn-da-l">Scheda di partenza</div>
+    <div class="cells">
+      <label class="cell cell-in"><span class="cell-t">Scheda</span><span class="cell-selw"><select class="cell-sel" id="pn-da" aria-labelledby="pn-da-l"></select></span></label>
+    </div>
+    <div class="hint set-f">Allenamenti, pesate e record partono da zero: si possono passare dopo, da Impostazioni › Profili.</div>
+  </div>
+</div>
+<!-- Profili (v57): passare i dati da un profilo a un altro -->
+<div class="mo" id="mo-prof-passa" role="dialog" aria-modal="true" aria-labelledby="pp-title">
+  <div class="mb2">
+    <div class="sh-h"><button class="sh-l" type="button" data-a="close-mo">Annulla</button><div class="sh-t" id="pp-title">Passa i dati</div><button class="sh-r" type="button" id="pp-ok" onclick="ppConferma()">Passa</button></div>
+    <div class="cells">
+      <label class="cell cell-in"><span class="cell-t">Da</span><span class="cell-selw"><select class="cell-sel" id="pp-da" aria-label="Da quale profilo" onchange="ppAggiorna(1)"></select></span></label>
+      <label class="cell cell-in"><span class="cell-t">A</span><span class="cell-selw"><select class="cell-sel" id="pp-a" aria-label="A quale profilo" onchange="ppAggiorna()"></select></span></label>
+    </div>
+    <div class="flb pn-lb">Cosa passare</div>
+    <div class="cells">
+      <div class="cell"><div class="cell-l"><div class="cell-t">Programmi e schede</div><div class="cell-s" id="pp-prog-s"></div></div>
+        <label class="sw"><input type="checkbox" id="pp-prog" aria-label="Programmi e schede" onchange="ppAggiorna()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      <div class="cell"><div class="cell-l"><div class="cell-t">Allenamenti</div><div class="cell-s" id="pp-sess-s"></div></div>
+        <label class="sw"><input type="checkbox" id="pp-sess" aria-label="Allenamenti" onchange="ppAggiorna()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      <div class="cell"><div class="cell-l"><div class="cell-t">Pesate</div><div class="cell-s" id="pp-peso-s"></div></div>
+        <label class="sw"><input type="checkbox" id="pp-peso" aria-label="Pesate" onchange="ppAggiorna()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      <label class="cell cell-in" id="pp-modo-row"><span class="cell-t">Allenamenti e pesate</span><span class="cell-selw"><select class="cell-sel" id="pp-modo" aria-label="Allenamenti e pesate: copiare o spostare" onchange="ppAggiorna()">
+        <option value="copia">Copia</option><option value="sposta">Sposta</option></select></span></label>
+    </div>
+    <div class="hint set-f" id="pp-h" role="status"></div>
+  </div>
+</div>
+<!-- Benvenuto: solo alla prima apertura. Pagina 0: come funziona; 1: il livello (da scegliere); 2-4: le impostazioni che cambiano di piu' l'allenamento; 5: i tuoi dati -->
 <div class="bv" id="benvenuto" role="dialog" aria-modal="true" aria-labelledby="bv-t" hidden>
   <div class="bv-top"><button class="btn-tx bv-salta" type="button" id="bv-salta" onclick="bvFine()">Salta</button></div>
   <div class="bv-sc">
@@ -751,7 +814,17 @@
       <button class="btn-tx bv-rip" type="button" onclick="bvRipristina()">Hai già un backup? Ripristinalo</button>
       <button class="btn-tx bv-rip bv-acc" type="button" onclick="syApri('accedi')">Hai un account? Accedi</button>
     </section>
-    <section class="bv-pg" data-n="1" aria-labelledby="bv-t1">
+    <section class="bv-pg" data-n="1" aria-labelledby="bv-tl">
+      <h2 class="bv-t bv-t2" id="bv-tl" tabindex="-1">Come vuoi iniziare?</h2>
+      <p class="bv-s">Ti alleni con tutte le funzioni in tutti e due i modi. Potrai cambiare quando vuoi.</p>
+      <div class="cells" role="radiogroup" aria-labelledby="bv-tl">
+        <button class="cell bv-opt bv-livopt" type="button" role="radio" aria-checked="false" data-liv="principiante" onclick="_bvLivScegli('principiante')"><span class="cell-l"><span class="cell-t">Principiante</span><span class="cell-s">Impostazioni ridotte all’essenziale: parti subito senza pensarci</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
+        <button class="cell bv-opt bv-livopt" type="button" role="radio" aria-checked="false" data-liv="avanzato" onclick="_bvLivScegli('avanzato')"><span class="cell-l"><span class="cell-t">Avanzato</span><span class="cell-s">In più: inserimento rapido delle serie, allenamento su misura, volume e massimale stimato</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
+      </div>
+      <div class="hint bv-h">Scegline uno per continuare. Si cambia da Impostazioni › Profilo.</div>
+      <button class="btn-tx bv-lt" type="button" onclick="ltApri('tutto')">Cosa aggiunge Avanzato?</button>
+    </section>
+    <section class="bv-pg" data-n="2" aria-labelledby="bv-t1">
       <h2 class="bv-t bv-t2" id="bv-t1" tabindex="-1">Il recupero</h2>
       <p class="bv-s">Quanto riposi di solito tra una serie e l’altra?</p>
       <div class="bv-rest" id="bv-rest-w"></div>
@@ -762,26 +835,26 @@
         <button class="cell bv-opt bv-fsopt" type="button" role="radio" data-fs="1" onclick="_bvFs(true)"><span class="cell-l"><span class="cell-t">Timer a tutto schermo</span><span class="cell-s">Numeri grandi, leggibili da lontano</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
       </div>
     </section>
-    <section class="bv-pg" data-n="2" aria-labelledby="bv-t2">
+    <section class="bv-pg" data-n="3" aria-labelledby="bv-t2">
       <h2 class="bv-t bv-t2" id="bv-t2" tabindex="-1">Le serie</h2>
       <p class="bv-s" id="bv-sp-lb">Come vuoi segnarle?</p>
       <div class="cells" role="radiogroup" aria-labelledby="bv-sp-lb">
         <button class="cell bv-opt bv-spopt" type="button" role="radio" data-sp="0" onclick="_bvSp(false)"><span class="cell-l"><span class="cell-t">Le segni tu</span><span class="cell-s">Scritti peso e ripetizioni, tocchi la spunta</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
         <button class="cell bv-opt bv-spopt" type="button" role="radio" data-sp="1" onclick="_bvSp(true)"><span class="cell-l"><span class="cell-t">Si segnano da sole</span><span class="cell-s">Scritti peso e ripetizioni, appena chiudi la tastiera</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
       </div>
-      <div class="set-lb bv-lb" id="bv-es-lb">Gli esercizi</div>
-      <div class="cells" role="radiogroup" aria-labelledby="bv-es-lb">
+      <div class="set-lb bv-lb bv-es-av" id="bv-es-lb">Gli esercizi</div>
+      <div class="cells bv-es-av" role="radiogroup" aria-labelledby="bv-es-lb">
         <button class="cell bv-opt bv-esopt" type="button" role="radio" data-es="1" onclick="_bvEs(true)"><span class="cell-l"><span class="cell-t">Uno alla volta</span><span class="cell-s">Finito un esercizio, si chiude e si apre il prossimo</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
         <button class="cell bv-opt bv-esopt" type="button" role="radio" data-es="0" onclick="_bvEs(false)"><span class="cell-l"><span class="cell-t">Tutti aperti</span><span class="cell-s">Vedi tutti gli esercizi del giorno insieme</span></span><span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button>
       </div>
     </section>
-    <section class="bv-pg" data-n="3" aria-labelledby="bv-t3">
+    <section class="bv-pg" data-n="4" aria-labelledby="bv-t3">
       <h2 class="bv-t bv-t2" id="bv-t3" tabindex="-1">La tua settimana</h2>
       <p class="bv-s">Quante volte vuoi allenarti ogni settimana?</p>
       <div class="cells" role="radiogroup" aria-labelledby="bv-t3"><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="1" onclick="_bvSett(1)">1 allenamento<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="2" onclick="_bvSett(2)">2 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="3" onclick="_bvSett(3)">3 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="4" onclick="_bvSett(4)">4 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="5" onclick="_bvSett(5)">5 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button></div>
       <div class="hint bv-h">È il tuo obiettivo settimanale: nella Home vedi da quante settimane di fila lo raggiungi.</div>
     </section>
-    <section class="bv-pg" data-n="4" aria-labelledby="bv-t4">
+    <section class="bv-pg" data-n="5" aria-labelledby="bv-t4">
       <h2 class="bv-t bv-t2" id="bv-t4" tabindex="-1">I tuoi dati</h2>
       <p class="bv-s">Puoi usare GymBoard anche senza account.</p>
       <div class="bv-ps">
@@ -795,32 +868,53 @@
     </section>
   </div>
   <div class="bv-bt">
-    <div class="bv-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    <div class="bv-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
     <button class="btn bp btn-lg" type="button" id="bv-avanti" onclick="bvAvanti()">Continua</button>
     <button class="btn-tx bv-ind" type="button" id="bv-ind" onclick="bvVai(_bvN-1)">Indietro</button>
     <div class="bv-nota">Potrai cambiare tutto nelle Impostazioni.</div>
   </div>
 </div>
-<!-- Novita' della v45 (una volta, a chi usava gia' GymBoard): l'account facoltativo -->
+<!-- Novita' della v57 (una volta, a chi usava gia' GymBoard): profili e livelli -->
 <div class="bv nv" id="novita" role="dialog" aria-modal="true" aria-labelledby="nv-t" hidden>
   <div class="bv-sc">
     <section class="bv-pg on">
       <div class="bv-imp">Novità</div>
-      <h1 class="bv-t" id="nv-t" tabindex="-1">I tuoi dati, ora anche online</h1>
-      <p class="bv-s">Con un account gratuito, solo se vuoi.</p>
+      <h1 class="bv-t" id="nv-t" tabindex="-1">Profili e livelli</h1>
+      <p class="bv-s">Per te e per chi si allena con te.</p>
       <div class="bv-ps">
-        <div class="bv-p"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 18.5h10a3.8 3.8 0 0 0 .4-7.6 5.7 5.7 0 0 0-11-1.2 4.4 4.4 0 0 0 .6 8.8z"/></svg></span><div><div class="bv-pt">Su tutti i tuoi dispositivi</div><div class="bv-pd">Scheda, allenamenti, pesate e impostazioni restano uguali su ogni telefono o iPad dove accedi.</div></div></div>
-        <div class="bv-p"><span class="row-ic" style="background:#FF9F0A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 11.2A7.5 7.5 0 0 1 17.6 7l1.9 2"/><path d="M19.5 4.5V9H15"/><path d="M19.4 12.8A7.5 7.5 0 0 1 6.4 17l-1.9-2"/><path d="M4.5 19.5V15H9"/></svg></span><div><div class="bv-pt">Niente più backup a mano</div><div class="bv-pd">Se cambi o perdi il telefono, accedi e ritrovi tutto. Si aggiorna da solo.</div></div></div>
-        <div class="bv-p"><span class="row-ic" style="background:#30D158" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><div><div class="bv-pt">Solo tu puoi leggerli</div><div class="bv-pd">Niente email, solo un nome utente. I dati partono già protetti dalla tua password: nemmeno chi gestisce GymBoard può leggerli.</div></div></div>
-        <div class="bv-p"><span class="row-ic" style="background:#8E8E93" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="2.4"/><path d="M10.8 17.6h2.4"/></svg></span><div><div class="bv-pt">Senza account va bene lo stesso</div><div class="bv-pd">GymBoard funziona come prima, con i dati solo su questo telefono.</div></div></div>
+        <div class="bv-p"><span class="row-ic" style="background:#FF9F0A" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M15.4 14.2c2.6-.3 4.6 1.4 5.1 4.3"/></svg></span><div><div class="bv-pt">Più profili</div><div class="bv-pd">Ognuno con la sua scheda, i suoi allenamenti e le sue impostazioni. Li trovi in Impostazioni › Profili.</div></div></div>
+        <div class="bv-p"><span class="row-ic" style="background:#30D158" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5V14M10 18.5V9.5M15 18.5V12M20 18.5V5.5"/></svg></span><div><div class="bv-pt">Principiante o Avanzato</div><div class="bv-pd">Il tuo profilo è Avanzato: tutto resta come prima. Principiante ha le stesse funzioni per allenarsi, con le impostazioni ridotte all’essenziale.</div></div></div>
+        <div class="bv-p"><span class="row-ic" style="background:#5E5CE6" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5h13l-3.5-3.5M19.5 15.5h-13l3.5 3.5"/></svg></span><div><div class="bv-pt">Passa i dati</div><div class="bv-pd">Copia o sposta schede, allenamenti e pesate da un profilo all’altro.</div></div></div>
+        <div class="bv-p"><span class="row-ic" style="background:#0A84FF" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 18.5h10a3.8 3.8 0 0 0 .4-7.6 5.7 5.7 0 0 0-11-1.2 4.4 4.4 0 0 0 .6 8.8z"/></svg></span><div><div class="bv-pt">Con l’account, ovunque</div><div class="bv-pd">I profili si sincronizzano su tutti i tuoi dispositivi, sempre cifrati.</div></div></div>
       </div>
-      <button class="btn-tx bv-rip" type="button" onclick="syApri('accedi')">Hai già un account? Accedi</button>
     </section>
   </div>
   <div class="bv-bt">
-    <button class="btn bp btn-lg" type="button" onclick="syApri('crea')">Crea un account</button>
-    <button class="btn-tx bv-ind" type="button" onclick="nvChiudi()">Più tardi</button>
-    <div class="bv-nota">Puoi farlo quando vuoi da Impostazioni › Account.</div>
+    <button class="btn bp btn-lg" type="button" onclick="nvChiudi()">Continua</button>
+    <button class="btn-tx bv-ind" type="button" onclick="nvChiudi();pnApri()">Crea un profilo</button>
+  </div>
+</div>
+<!-- Livello Avanzato (v57): spiegazione completa (ⓘ accanto a Livello) e mini tutorial passando ad Avanzato (profili.js, ltApri) -->
+<div class="bv lt" id="livtour" role="dialog" aria-modal="true" aria-label="Livello Avanzato" hidden>
+  <div class="bv-top"><button class="btn-tx bv-salta" type="button" id="lt-salta" onclick="ltChiudi()">Salta</button></div>
+  <div class="bv-sc" id="lt-sc"></div>
+  <div class="bv-bt">
+    <div class="bv-dots" id="lt-dots" aria-hidden="true"></div>
+    <button class="btn bp btn-lg" type="button" id="lt-avanti" onclick="ltAvanti()">Continua</button>
+    <button class="btn-tx bv-ind" type="button" id="lt-ind" onclick="ltIndietro()">Indietro</button>
+  </div>
+</div>
+<!-- Profili (v57): "Chi si allena?" all'apertura, con due o piu' profili -->
+<div class="bv pf-sel" id="profsel" role="dialog" aria-modal="true" aria-labelledby="ps-t" hidden>
+  <div class="bv-sc">
+    <section class="bv-pg on">
+      <h1 class="bv-t" id="ps-t" tabindex="-1">Chi si allena?</h1>
+      <p class="bv-s">Ogni profilo ha la sua scheda, i suoi allenamenti e le sue impostazioni.</p>
+      <div class="pf-grid" id="ps-grid"></div>
+    </section>
+  </div>
+  <div class="bv-bt">
+    <button class="btn-tx bv-ind" type="button" onclick="psModifica()">Modifica profili</button>
   </div>
 </div>
 <!-- Toast -->
@@ -891,18 +985,19 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=56"></script>
-<script src="js/dati.js?v=56"></script>
-<script src="js/home.js?v=56"></script>
-<script src="js/scheda.js?v=56"></script>
-<script src="js/storico.js?v=56"></script>
-<script src="js/progressi.js?v=56"></script>
-<script src="js/allenamento.js?v=56"></script>
-<script src="js/circuiti.js?v=56"></script>
-<script src="js/recupero.js?v=56"></script>
-<script src="js/impostazioni.js?v=56"></script>
-<script src="js/guida.js?v=56"></script>
-<script src="js/account.js?v=56"></script>
-<script src="js/avvio.js?v=56"></script>
+<script src="js/utils.js?v=57"></script>
+<script src="js/dati.js?v=57"></script>
+<script src="js/home.js?v=57"></script>
+<script src="js/scheda.js?v=57"></script>
+<script src="js/storico.js?v=57"></script>
+<script src="js/progressi.js?v=57"></script>
+<script src="js/allenamento.js?v=57"></script>
+<script src="js/circuiti.js?v=57"></script>
+<script src="js/recupero.js?v=57"></script>
+<script src="js/impostazioni.js?v=57"></script>
+<script src="js/guida.js?v=57"></script>
+<script src="js/account.js?v=57"></script>
+<script src="js/profili.js?v=57"></script>
+<script src="js/avvio.js?v=57"></script>
 </body>
 </html>

@@ -263,7 +263,7 @@ def giro(telefono, scuro):
         for pg, js in [('home', "go('home')"), ('scheda', "go('scheda')"), ('storico', "go('storico')"), ('progressi', "go('progressi')"),
                        ('storico-dettaglio', "go('storico');openStoricoDetail('s0')"), ('peso', "go('peso')"),
                        ('impostazioni', "openSettings()")] + [('imp-' + c, "openSettings('%s')" % c) for c in
-                       ['profilo', 'home', 'allenamento', 'scheda', 'notifiche', 'aspetto', 'esercizi', 'account', 'backup']] + [
+                       ['profilo', 'profili', 'home', 'allenamento', 'scheda', 'notifiche', 'aspetto', 'esercizi', 'account', 'backup']] + [
                        ('esercizio', "openEsercizio('g1','e1')"), ('allenamento', "restoreSession()")]:
             E("try{closeMo();closeMo();}catch(e){}"); W(0.3)
             try: E(js)

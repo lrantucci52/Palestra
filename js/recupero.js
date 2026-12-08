@@ -30,7 +30,7 @@ function _presetsHTML(sel){
   }).join('')+'</div>';
 }
 function restBarHTML(){
-  var st=_restState(),minsec=!!(S.settings&&S.settings.restBar==='minsec'),stretta=_restStretta();
+  var st=_restState(),minsec=!!(_imp('restBar')==='minsec'),stretta=_restStretta();
   var k=_restKey(st,minsec,stretta),chev='<span class="rest-c" aria-hidden="true">'+ic('chevdown')+'</span>';
   if(st==='idle'){
     var T=_prossimoRec().sec,lt='Recupero: '+_minSecLbl(T)+'. Tocca per cambiarlo';
@@ -89,7 +89,7 @@ function restTempo(){
 var _esUltimo=null;   // esercizio dell'ultima serie segnata (l'oggetto: resta giusto anche spostando gli esercizi)
 function _esCorrente(){
   if(!_sess)return -1;
-  var L=_sess.esercizi,chiudi=!S.settings||S.settings.esChiudibili!==false;
+  var L=_sess.esercizi,chiudi=_imp('esChiudibili')!==false;
   var ok=function(x){return !!x&&!isCardio(x)&&!_esFinito(x);};
   var u=_esUltimo?L.indexOf(_esUltimo):-1;
   if(u>=0&&ok(L[u])&&!(chiudi&&L[u].chiuso))return u;
@@ -438,7 +438,7 @@ function updateRestBar(){
   try{
     var bar=document.getElementById('rest-bar');
     if(!bar)return;
-    var st=_restState(),minsec=!!(S.settings&&S.settings.restBar==='minsec'),stretta=_restStretta();
+    var st=_restState(),minsec=!!(_imp('restBar')==='minsec'),stretta=_restStretta();
     // passando da ferma a in corso (o viceversa) i tempi veloci aperti si chiudono
     if(bar.dataset.k&&bar.dataset.k.charAt(0)!==(st==='idle'?'f':'c'))_restAperta=false;
     if(bar.dataset.k!==_restKey(st,minsec,stretta))bar=_restRidisegna(bar);
