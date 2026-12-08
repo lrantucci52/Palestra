@@ -45,7 +45,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v45, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
   ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
-  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -213,6 +213,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   vale solo con la stessa chiave (`ck`). "Contiene tutti i dati" (Cancella tutti i dati) solo se `impT` (impronta con le
   impostazioni, del file **consegnato**) e' uguale a quella di adesso.
 - Dati illeggibili e copia `-guasto` non riuscita (memoria piena): `_guastoDaCopiare`, `save()` non scrive sopra.
+- Pesi mostrati con `fmtKg`: fino a due decimali (81,25 resta 81,25, v54). Obiettivo di un esercizio (Scheda, widget,
+  Progressi): raggiunto = il peso piu' alto mai fatto (record), non l'ultimo allenamento.
 - Ordine degli allenamenti: `_perDataDesc` (stesso giorno: l'ultimo salvato prima, con `ora` = ora del salvataggio, dalla v48;
   senza, la posizione nell'elenco). Massimale stimato: `rmStima`
   (1 ripetizione = il peso; oltre 15 nessuna stima), uguale in Carichi e 1RM.
@@ -378,6 +380,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   nascosta), blur voluto (`_pmZitto`). + e − e ,5 non chiudono la tastiera (mousedown fermato). Se dopo ✓ la tastiera
   non si riapre sulle ripetizioni, dopo 900 ms il campo si chiude e resta il pannello. "Tasto ,5" (`serieMezzo`, visibile solo con + e −): mezzo chilo
   in piu' o in meno (`_pmMezzo`: 82 <-> 82,5). Test: `t_rapide`, `t_webkit`.
+  v54: interruttore "Modifica il numero" (`serieScrivi`, visibile solo con + e −): spento di base (`'sostituisci'`: campo vuoto, numero
+  in grigio); acceso `'modifica'` = il numero resta scritto con il cursore in fondo (`_pmRiempi`, anche dopo + − ,5:
+  `_pmRiempiAperti`); cancellato tutto = 0. Test: `t_v54`.
 
 ## Esempi delle opzioni e Guida (v52, `js/guida.js`)
 - Accanto a 21 opzioni delle Impostazioni un pulsante ⓘ (`.inf-b`, `data-a="inf"`, `data-id` = chiave in `INF`) apre il foglio

@@ -76,7 +76,7 @@ function _pesoDiffCls(goal,t){
   if(!goal||!t.diff||!t.base)return '';
   var verso=goal<t.base.kg?t.diff<0:goal>t.base.kg?t.diff>0:false;return verso?' gn':' rd';
 }
-function _fmtDiff(d){return (d>0?'+':d<0?'−':'')+fmtKg(Math.abs(d));}
+function _fmtDiff(d){return (d>0?'+':d<0?'−':'')+fmtKg1(Math.abs(d));}
 // Rispetto all'obiettivo, partendo dalla prima pesata: raggiunto, quanto manca, avanzamento %
 function _pesoGoalStato(sorted,goal){
   var start=sorted[0].kg,latest=sorted[sorted.length-1].kg;
@@ -103,9 +103,9 @@ function renderPesoPage(){
   if(latest){
     h+='<div class="card">'+
       '<div class="stats" style="padding:0 0 2px;margin:0 -16px">'+
-      '<div class="stat"><div class="stat-v">'+fmtKg(latest.kg)+'<span class="stat-u"> kg</span></div><div class="stat-l">Ultima pesata</div></div>'+
+      '<div class="stat"><div class="stat-v">'+fmtKg1(latest.kg)+'<span class="stat-u"> kg</span></div><div class="stat-l">Ultima pesata</div></div>'+
       '<div class="stat"><div class="stat-v'+_pesoDiffCls(goal,t)+'">'+(diff===null?'–':_fmtDiff(diff)+'<span class="stat-u"> kg</span>')+'</div><div class="stat-l">'+t.lbl+'</div></div>'+
-      '<div class="stat"><div class="stat-v">'+(imc!==null?fmtKg(imc):'–')+'</div><div class="stat-l">IMC'+(imc!==null?'<br>'+imcCat.toLowerCase():'')+'</div></div>'+
+      '<div class="stat"><div class="stat-v">'+(imc!==null?fmtKg1(imc):'–')+'</div><div class="stat-l">IMC'+(imc!==null?'<br>'+imcCat.toLowerCase():'')+'</div></div>'+
     '</div>';
     // periodo del confronto: si vede solo quello scelto; toccandolo si apre il menu (la scelta resta salvata)
     h+='<div class="peso-cf"><label class="peso-cf-r"><span class="peso-cf-l">Confronto</span><span class="cell-selw"><select class="cell-sel" id="peso-per-sel" onchange="setPesoPeriodo(+this.value)" aria-label="Periodo del confronto">'+
@@ -116,13 +116,13 @@ function renderPesoPage(){
     else h+='<div class="list-f" style="margin:4px 0 0">Servono almeno due pesate nel periodo per il grafico.</div>';
     if(goal){
       var g=_pesoGoalStato(sorted,goal);
-      h+='<div class="peso-ob"><div class="ob-label"><span>Obiettivo '+fmtKg(goal)+' kg</span><span'+(g.fatto?' class="ob-reached"':'')+'>'+
-        (g.fatto?'raggiunto':'mancano '+fmtKg(g.mancano)+' kg')+'</span></div>'+
+      h+='<div class="peso-ob"><div class="ob-label"><span>Obiettivo '+fmtKg1(goal)+' kg</span><span'+(g.fatto?' class="ob-reached"':'')+'>'+
+        (g.fatto?'raggiunto':'mancano '+fmtKg1(g.mancano)+' kg')+'</span></div>'+
         '<div class="ob-track"><div class="ob-fill" style="width:'+Math.round(g.pct)+'%;background:var(--gn)"></div></div></div>';
     }
     if(imc!==null){
       var pct=Math.min(98,Math.max(2,((imc-15)/25)*100));
-      h+='<div class="imc-bar" role="img" aria-label="IMC '+fmtKg(imc)+'"><div class="imc-dot" style="left:'+pct.toFixed(1)+'%"></div></div>'+
+      h+='<div class="imc-bar" role="img" aria-label="IMC '+fmtKg1(imc)+'"><div class="imc-dot" style="left:'+pct.toFixed(1)+'%"></div></div>'+
         '<div class="imc-scale" aria-hidden="true">'+[15,18.5,25,30,40].map(function(v){return '<span style="left:'+((v-15)/25*100)+'%">'+fmtKg(v)+'</span>';}).join('')+'</div>';
     }
     h+='</div>';
@@ -133,7 +133,7 @@ function renderPesoPage(){
     if(note.length)h+='<div class="list-f">Puoi aggiungere '+note.join(' e ')+' in <button class="link-tx" type="button" data-a="open-settings-profilo">Impostazioni › Profilo</button>.</div>';
   }
   h+='<div class="list-h">Nuova pesata</div><div class="card">'+
-    '<div class="peso-in"><input id="peso-inp" type="text" data-dec class="fi num" placeholder="'+(latest?fmtKg(latest.kg):'Peso')+'" inputmode="decimal" autocomplete="off" aria-label="Peso in kg" onkeydown="if(event.key===\'Enter\')addPeso()"/>'+
+    '<div class="peso-in"><input id="peso-inp" type="text" data-dec class="fi num" placeholder="'+(latest?fmtKg1(latest.kg):'Peso')+'" inputmode="decimal" autocomplete="off" aria-label="Peso in kg" onkeydown="if(event.key===\'Enter\')addPeso()"/>'+
     '<button class="btn bp" type="button" onclick="addPeso()">Salva</button></div>'+
     '<div class="peso-row"><label for="peso-data">Giorno</label><input id="peso-data" type="date" class="fi" value="'+today()+'" max="'+today()+'"/></div></div>'+
     '<div class="list-f">Puoi scegliere anche un giorno passato. Una nuova pesata nello stesso giorno sostituisce quella vecchia.</div>';
@@ -142,7 +142,7 @@ function renderPesoPage(){
     sorted.slice().reverse().forEach(function(p){
       var d=new Date(p.data+'T12:00:00');
       var lbl=d.getDate()+' '+['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'][d.getMonth()]+' '+d.getFullYear();
-      h+='<div class="peso-hist-row"><span class="peso-hist-date">'+lbl+'</span><span class="peso-hist-val">'+fmtKg(p.kg)+' kg</span>'+
+      h+='<div class="peso-hist-row"><span class="peso-hist-date">'+lbl+'</span><span class="peso-hist-val">'+fmtKg1(p.kg)+' kg</span>'+
         '<button class="peso-hist-del" type="button" onclick="delPeso(\''+jsArg(p.data)+'\')" aria-label="Elimina la pesata del '+lbl+'">'+ic('x')+'</button></div>';
     });
     h+='</div>';
@@ -161,7 +161,7 @@ function _drawPesoChart(serie,goal){
     data:{datasets:[{data:serie.map(p=>({x:p.data,y:+p.kg})),borderColor:acc,backgroundColor:'transparent',borderWidth:2,pointBackgroundColor:acc,pointRadius:serie.length>20?0:2.5,pointHoverRadius:5,tension:.3,fill:false}]
       .concat(goal?[{data:serie.map(p=>({x:p.data,y:goal})),borderColor:cs.getPropertyValue('--gn').trim(),borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false,tension:0,label:'Obiettivo'}]:[])},
     options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.dataset.label?c.dataset.label+' ':'')+fmtKg(c.parsed.y)+' kg'}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.dataset.label?c.dataset.label+' ':'')+fmtKg1(c.parsed.y)+' kg'}}},
       scales:{x:{type:'category',ticks:{color:mu,font:{size:11},maxTicksLimit:5,callback:function(v){var l=this.getLabelForValue(v)||'';return l.slice(8)+'/'+l.slice(5,7);}},grid:{display:false},border:{display:false}},
               y:{ticks:{color:mu,font:{size:11},maxTicksLimit:4},grid:{color:sep},border:{display:false}}}
     }
@@ -279,8 +279,8 @@ function _wPeso(){
   if(latest){
     var t=_pesoTratto(sorted,30,'','1 mese'),righe=[];
     if(t.diff!==null)righe.push(t.diff?'<span class="hp-dv'+_pesoDiffCls(goal,t)+'">'+_fmtDiff(t.diff)+' kg</span> '+t.lbl.toLowerCase():'Stabile '+t.lbl.toLowerCase());
-    if(goal){var g=_pesoGoalStato(sorted,goal);righe.push(g.fatto?'<span class="hp-dv gn">Obiettivo raggiunto</span>':'Mancano '+fmtKg(g.mancano)+' kg all’obiettivo');}
-    corpo='<div class="wg-b wg-pb"><div class="wg-pv"><div class="wg-num">'+fmtKg(latest.kg)+'<span class="wg-u">kg</span></div>'+
+    if(goal){var g=_pesoGoalStato(sorted,goal);righe.push(g.fatto?'<span class="hp-dv gn">Obiettivo raggiunto</span>':'Mancano '+fmtKg1(g.mancano)+' kg all’obiettivo');}
+    corpo='<div class="wg-b wg-pb"><div class="wg-pv"><div class="wg-num">'+fmtKg1(latest.kg)+'<span class="wg-u">kg</span></div>'+
       righe.map(function(r){return '<div class="wg-s">'+r+'</div>';}).join('')+'</div>'+_sparkline(t.serie.length>=2?t.serie:sorted.slice(-2),goal)+'</div>';
   } else corpo='<div class="wg-b"><div class="wg-big">Nessuna pesata</div><div class="wg-s">Registra il peso per vederne l’andamento.</div></div>';
   corpo+='<div class="hp-add"><input id="peso-quick" type="text" data-dec class="fi num" placeholder="Peso di oggi" inputmode="decimal" autocomplete="off" aria-label="Peso di oggi in kg" onkeydown="if(event.key===\'Enter\')addPeso(1)"/>'+
@@ -626,10 +626,10 @@ function calcolaBMI(){
   // la fascia del risultato resta evidenziata nella tabella
   var _band=bmi<18.5?0:bmi<25?1:bmi<30?2:3;
   document.querySelectorAll('#bmi-result .cell').forEach(function(c,i){c.classList.toggle('on',i===_band);});
-  if(valEl){valEl.textContent=fmtKg(bmi);valEl.style.color='';}
+  if(valEl){valEl.textContent=fmtKg1(bmi);valEl.style.color='';}
   if(catEl){catEl.textContent=cat;catEl.style.color=col;}
   var piMin=+(18.5*h*h).toFixed(1),piMax=+(24.9*h*h).toFixed(1);
-  if(piEl)piEl.textContent='Per la tua altezza il normopeso va da '+fmtKg(piMin)+' a '+fmtKg(piMax)+' kg.';
+  if(piEl)piEl.textContent='Per la tua altezza il normopeso va da '+fmtKg1(piMin)+' a '+fmtKg1(piMax)+' kg.';
   if(resEl)resEl.style.display='';
 }
 function openBMICalc(){

@@ -16,7 +16,7 @@ function renderProgressi(){
       _pl.innerHTML='<div class="list peso-link"><div class="row has-ic" role="button" tabindex="0" data-pg="peso" aria-label="Peso corporeo: andamento, obiettivo, IMC e pesate">'+
         '<span class="row-ic" style="background:var(--ind-fill)">'+ic('scale')+'</span>'+
         '<span class="row-main"><span class="row-t">Peso corporeo</span><span class="row-s">Andamento, obiettivo e pesate</span></span>'+
-        (_lt?'<span class="row-val">'+fmtKg(_lt.kg)+' kg</span>':'')+'<span class="row-chev">'+ic('chev')+'</span></div></div>';
+        (_lt?'<span class="row-val">'+fmtKg1(_lt.kg)+' kg</span>':'')+'<span class="row-chev">'+ic('chev')+'</span></div></div>';
     }
     // nessun allenamento salvato: un solo messaggio al posto delle cinque sezioni vuote (resta il peso corporeo)
     var _pgP=document.getElementById('pg-progressi');if(_pgP)_pgP.classList.toggle('p-vuoto',!S.sessioni.length);
@@ -161,7 +161,8 @@ function buildChart(esId){
       '<div class="stat"><div class="stat-v">'+(_delta>0?'+':_delta<0?'\u2212':'')+fmtKg(Math.abs(_delta))+'<span class="stat-u"> kg</span></div><div class="stat-l">Dalla prima volta</div></div>'+
       (rmEst||'<div class="stat"><div class="stat-v">'+_nAll+'</div><div class="stat-l">'+(_nAll===1?'Allenamento':'Allenamenti')+'</div></div>')+
       '</div>'+
-      (_obTarget>0?'<div class="card" style="margin-top:12px"><div class="ob-label"><span>Obiettivo '+fmtKg(_obTarget)+' kg</span><span>'+Math.min(100,Math.round(max/_obTarget*100))+'%</span></div><div class="ob-track"><div class="ob-fill" style="width:'+Math.min(100,Math.round(max/_obTarget*100))+'%;background:var(--gn)"></div></div></div>':'');
+      // come nella Scheda: "raggiunto" (in verde) a obiettivo fatto, altrimenti la percentuale
+      (_obTarget>0?(function(){var pc=Math.min(100,Math.round(max/_obTarget*100));return '<div class="card" style="margin-top:12px"><div class="ob-label"><span>Obiettivo '+fmtKg(_obTarget)+' kg</span><span'+(pc>=100?' class="ob-reached">raggiunto':'>'+pc+'%')+'</span></div><div class="ob-track"><div class="ob-fill" style="width:'+pc+'%;background:var(--gn)"></div></div></div>';})():'');
   }catch(err){console.error('buildChart error:',err);}
 }
 var volChart=null;

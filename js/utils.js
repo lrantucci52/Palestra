@@ -207,7 +207,10 @@ function _numIn(el){var v=String(el.value).replace(/[^\d.,]/g,''),i=v.search(/[.
 function _numVal(v){var t=String(v==null?'':v).trim().replace(',','.');return /^\d*\.?\d+$|^\d+\.$/.test(t)?parseFloat(t):NaN;}
 // numero -> testo del campo, con la virgola (62.5 -> "62,5"; vuoto resta vuoto)
 function _kgIn(v){return v===''||v==null?'':String(v).replace('.',',');}
-function fmtKg(v){var n=+v;if(!isFinite(n))return '';return (Math.round(n*10)/10).toString().replace('.',',');}
+// fino a due decimali, come si scrivono (81,25 resta 81,25: dischi da 1,25 kg); 62.50 -> "62,5"
+function fmtKg(v){var n=+v;if(!isFinite(n))return '';return (Math.round(n*100)/100).toString().replace('.',',');}
+// peso corporeo, IMC e numeri calcolati: un decimale, come una bilancia (104,95 -> 105)
+function fmtKg1(v){var n=+v;if(!isFinite(n))return '';return (Math.round(n*10)/10).toString().replace('.',',');}
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 // ── Submit lock globale (anti-double-submit) ──
 var _submitLock=false;
@@ -317,12 +320,6 @@ function esVolume(e){
 function sessVolume(sess){return (sess.esercizi||[]).reduce(function(a,e){return a+esVolume(e);},0);}
 function lastSessForGiorno(gId){
   return _sessByDateDesc().find(s=>s.schedaId===gId)||null;
-}
-// Peso piu' alto dell'ultimo allenamento con pesi di un esercizio della scheda (stesso esercizio: codice, o nome e presa)
-function lastPesoEs(e){
-  var h=esHistory(e.id,e.nome,e.presa||'');
-  for(var i=0;i<h.length;i++){var m=esRecordKg([h[i]]);if(m>0)return m;}
-  return null;
 }
 // ── Programmi: da quali programmi prendere record, "Ultima volta" e grafici (foglio del programma) ──
 // storico: 'proprio' (o assente, programmi di prima) = solo questo programma; 'condiviso' = tutti i programmi,

@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=53"/>
-<link rel="stylesheet" href="css/02-layout.css?v=53"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=53"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=53"/>
-<link rel="stylesheet" href="css/05-timer.css?v=53"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=53"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=53"/>
+<link rel="stylesheet" href="css/01-tema.css?v=54"/>
+<link rel="stylesheet" href="css/02-layout.css?v=54"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=54"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=54"/>
+<link rel="stylesheet" href="css/05-timer.css?v=54"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=54"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=54"/>
 <meta name="theme-color" content="#000000" id="meta-theme-color"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -452,6 +452,8 @@
           <span class="cell-fw"><input class="cell-fi num" id="set-passo" type="text" data-dec inputmode="decimal" placeholder="1" autocomplete="off" aria-label="Passo del peso in kg" onblur="_passoFissa(this)"/><span class="cell-u">kg</span></span></div>
         <div class="cell" id="set-mezzo-row"><div class="cell-l"><div class="cell-t">Tasto <span class="inf-w">,5<button class="inf-b" type="button" data-a="inf" data-id="serieMezzo" aria-label="Esempio: Tasto ,5"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Nel pannello, sotto il peso: aggiunge mezzo chilo (82 diventa 82,5); toccato di nuovo lo toglie</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-mezzo" aria-label="Tasto ,5: mezzo chilo"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <div class="cell" id="set-scrivi-row"><div class="cell-l"><div class="cell-t">Modifica il <span class="inf-w">numero<button class="inf-b" type="button" data-a="inf" data-id="serieScrivi" aria-label="Esempio: Modifica il numero"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Scrivendo nel pannello, il numero resta scritto con il cursore in fondo: aggiungi “,5” o cancelli una cifra. Spento: si scrive da capo</div></div>
+          <label class="sw"><input type="checkbox" id="set-serie-scrivi" aria-label="Modifica il numero scritto nel pannello"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
       <div class="set-h set-h-sm">Esercizi</div>
       <div class="cells">
@@ -889,18 +891,18 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=53"></script>
-<script src="js/dati.js?v=53"></script>
-<script src="js/home.js?v=53"></script>
-<script src="js/scheda.js?v=53"></script>
-<script src="js/storico.js?v=53"></script>
-<script src="js/progressi.js?v=53"></script>
-<script src="js/allenamento.js?v=53"></script>
-<script src="js/circuiti.js?v=53"></script>
-<script src="js/recupero.js?v=53"></script>
-<script src="js/impostazioni.js?v=53"></script>
-<script src="js/guida.js?v=53"></script>
-<script src="js/account.js?v=53"></script>
-<script src="js/avvio.js?v=53"></script>
+<script src="js/utils.js?v=54"></script>
+<script src="js/dati.js?v=54"></script>
+<script src="js/home.js?v=54"></script>
+<script src="js/scheda.js?v=54"></script>
+<script src="js/storico.js?v=54"></script>
+<script src="js/progressi.js?v=54"></script>
+<script src="js/allenamento.js?v=54"></script>
+<script src="js/circuiti.js?v=54"></script>
+<script src="js/recupero.js?v=54"></script>
+<script src="js/impostazioni.js?v=54"></script>
+<script src="js/guida.js?v=54"></script>
+<script src="js/account.js?v=54"></script>
+<script src="js/avvio.js?v=54"></script>
 </body>
 </html>

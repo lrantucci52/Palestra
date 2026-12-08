@@ -73,11 +73,12 @@ function _gpGiorno(inizia,fatti){
 }
 // pannello + e − (foglio dal basso, come in allenamento)
 // scrivi = il peso pronto da scrivere (come all'apertura, con la tastiera): riquadro arancione, numero in grigio
-function _gpPm(kg,mezzo,mezzoOn,scrivi){
+// mod: "Modifica il numero" accesa (il numero resta scritto nel campo, il cursore in fondo)
+function _gpPm(kg,mezzo,mezzoOn,scrivi,mod){
   var riga=function(c,l,s,v){
     var ed=scrivi&&c==='kg';
     return '<div class="pm-row"><div class="pm-l"><span>'+l+'</span><small>'+s+'</small>'+(c==='kg'&&mezzo?'<span class="pm-mezzo" aria-pressed="'+!!mezzoOn+'">,5</span>':'')+'</div>'+
-      '<span class="pm-b">−</span><div class="pm-v'+(ed?' edit':'')+'"><span class="pm-n">'+v+'</span>'+(ed?'<input class="pm-in gp-foc" readonly tabindex="-1" placeholder="'+kg+'">':'')+'</div><span class="pm-b">+</span></div>';};
+      '<span class="pm-b">−</span><div class="pm-v'+(ed?' edit':'')+'"><span class="pm-n">'+v+'</span>'+(ed?'<input class="pm-in gp-foc" readonly tabindex="-1" '+(mod?'value':'placeholder')+'="'+kg+'">':'')+'</div><span class="pm-b">+</span></div>';};
   return '<div class="gp-sh gp-pm"><div class="sh-h"><span class="sh-l">Annulla</span><div class="sh-t">Serie 2</div><span class="sh-r">Fine</span></div>'+
     '<div class="pm-sub">Panca piana · Ultima volta 80 × 8</div>'+riga('kg','Peso','± 1 kg',kg+'<i>kg</i>')+riga('rep','Ripetizioni','± 1','8')+'</div>';
 }
@@ -152,6 +153,11 @@ var INF={
     c:['Nel pannello il peso cambia solo del passo scelto.',
        'Nel pannello, sotto il peso, c’è “,5”: aggiunge mezzo chilo (82 diventa 82,5); toccato di nuovo lo toglie.'],
     n:'Si vede solo con i Pulsanti + e − accesi.'},
+  serieScrivi:{t:'Modifica il numero',campo:'set-serie-scrivi',g:'all-rapido',
+    p:function(v){return _gpPm('82',false,false,true,!!v)+_GP_TAST;},
+    c:['Tocchi il peso: la tastiera parte vuota e scrivi il numero intero (per 82,5: 8, 2, virgola, 5). Finché non scrivi, il numero di prima resta in grigio e, se non scrivi nulla, vale quello.',
+       'Tocchi il peso: 82 resta scritto, con il cursore in fondo. Aggiungi quello che manca (virgola e 5: 82,5) o cancelli una cifra alla volta con ⌫.'],
+    n:'Vale per peso e ripetizioni nel pannello. Si vede con i Pulsanti + e − accesi.'},
   esChiudibili:{t:'Esercizi da aprire e chiudere',campo:'set-es-chiudibili',g:'all-apri',
     p:function(v){return _gpEs('Panca piana',{fatte:1,righe:[_gpRiga(1,'80','8','f'),_gpRiga(2,'','','v',['80','8-10'])]})+
       (v?_gpEs('Croci ai cavi',{chiuso:true,sub:'3 × 12'})+_gpEs('Push down',{chiuso:true,sub:'3 × 12'}):_gpEs('Croci ai cavi',{sub:'3 × 12',righe:[_gpRiga(1,'','','v',['20','12'])]}));},
@@ -476,7 +482,7 @@ var GUIDA=[
     'Per modificarlo o eliminarlo, tocca l’esercizio nella Scheda; per spostarlo, trascina ≡.'],
     dove:['Scheda','pg:scheda']},
   {id:'sc-obiettivo',q:'Cos’è l’obiettivo di un esercizio?',a:[
-    'È un peso da raggiungere, in kg (esercizio › Opzioni avanzate › Obiettivo). Nella Scheda una barra mostra a che punto sei, con il peso più alto dell’ultimo allenamento; nel riepilogo di fine allenamento vedi la percentuale, e in Progressi › Carichi una linea verde.',
+    'È un peso da raggiungere, in kg (esercizio › Opzioni avanzate › Obiettivo). Nella Scheda una barra mostra a che punto sei, con il peso più alto che hai fatto (raggiunto una volta, resta raggiunto); nel riepilogo di fine allenamento vedi la percentuale, e in Progressi › Carichi una linea verde.',
     'Il widget Record e obiettivi della Home li raccoglie tutti.',
     'Non è l’“Obiettivo raggiunto” che compare in allenamento: quello riguarda le ripetizioni.']},
   {id:'sc-avanzate',q:'Cosa sono riscaldamento, dropset, contrazione di picco e ripetizioni diverse per ogni serie?',a:[
@@ -551,7 +557,7 @@ var GUIDA=[
     'In Impostazioni › Allenamento › Serie ci sono tre aiuti, spenti di base:',
     '• Segna la serie da sola: chiusa la tastiera, la serie con peso e ripetizioni scritti si segna.',
     '• Copia dall’ultima volta: un tocco su un riquadro di “Ultima volta” riempie la serie.',
-    '• Pulsanti + e −: toccando peso o ripetizioni si apre un pannello con − e +, già pronto a scrivere con la tastiera; il passo del peso lo scegli tu (di base 1 kg). ✓ sopra la tastiera passa dal peso alle ripetizioni e poi segna la serie, come Fine. Con Tasto ,5 c’è anche il mezzo chilo.',
+    '• Pulsanti + e −: toccando peso o ripetizioni si apre un pannello con − e +, già pronto a scrivere con la tastiera; il passo del peso lo scegli tu (di base 1 kg). ✓ sopra la tastiera passa dal peso alle ripetizioni e poi segna la serie, come Fine. Con Tasto ,5 c’è anche il mezzo chilo. Con Modifica il numero, scrivendo nel pannello il numero resta scritto, con il cursore in fondo: aggiungi ,5 o cancelli una cifra (spento, si scrive da capo).',
     'Il pannello non c’è nei circuiti, negli esercizi a tempo e nel cardio.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-minimo',q:'Cosa vogliono dire “Minimo raggiunto” e “Obiettivo raggiunto”?',a:[
@@ -566,7 +572,7 @@ var GUIDA=[
   {id:'all-aggiungi',q:'Come aggiungo una serie, un riscaldamento, un drop o un esercizio durante l’allenamento?',a:[
     '• Serie o riscaldamento: Aggiungi serie sotto l’esercizio, poi Serie o Serie di riscaldamento.',
     '• Drop: tocca la matita dell’esercizio › Opzioni avanzate › Dropset. Vale per le serie non ancora fatte.',
-    '• Esercizio: Aggiungi esercizio in fondo all’allenamento.',
+    '• Esercizio: Aggiungi esercizio in fondo all’allenamento. Se l’hai già fatto in passato (stesso nome e presa), vedi anche com’è andata l’ultima volta.',
     'Con la matita, accendi “Salva anche nella scheda” per tenere subito le modifiche; altrimenti puoi tenerle a fine allenamento, in “Da tenere nella scheda”.']},
   {id:'all-togli',q:'Come tolgo una serie o un esercizio durante l’allenamento?',a:[
     'Serie: tocca la matita dell’esercizio e abbassa Serie. Si tolgono prima quelle da fare; se serve togliere serie già fatte, GymBoard chiede conferma dicendo quali.',
