@@ -6,7 +6,7 @@
 // ══════════════════════════════════════════
 // ── Impostazioni a categorie (come sull'iPhone): pagina principale con le categorie, ognuna con la sua pagina.
 // I valori restano nei campi mentre si passa da una pagina all'altra: Salva li salva tutti, Annulla li scarta tutti.
-var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',scheda:'Scheda e settimana',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',account:'Account',backup:'Backup',guida:'Guida'};
+var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',scheda:'Scheda e settimana',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',account:'Account',backup:'Backup',guida:'Guida',profili:'Profili'};
 // fermo = senza l'animazione di entrata (la pagina e' gia' al suo posto: gesto dal bordo appena finito)
 function setPnl(id,fermo){
   if(id&&!SET_PNL[id])id='';
@@ -23,14 +23,15 @@ function setPnl(id,fermo){
     else{l.dataset.a='close-mo';l.textContent='Annulla';l.removeAttribute('aria-label');}
   }
   if(t)t.textContent=id?SET_PNL[id]:'Impostazioni';
-  // Account e Guida: niente da salvare (Salva non serve e confonderebbe)
-  var nos=id==='account'||id==='guida';
+  // Account, Guida e Profili: niente da salvare (Salva non serve e confonderebbe)
+  var nos=id==='account'||id==='guida'||id==='profili';
   var sv=mo&&mo.querySelector('.sh-r');if(sv){sv.style.visibility=nos?'hidden':'';sv.disabled=nos;}
   if(!id)_setRiepilogo();
   var ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#mo-settings .set-pnl')&&ae.blur)ae.blur();
   var mb=mo&&mo.querySelector('.mb2');if(mb)mb.scrollTop=0;
   if(id==='backup')_bkPreparaPoi();
   if(id==='account')_syUI();
+  if(id==='profili')_profListaUI();
   if(id==='guida'&&typeof _gdEntra==='function')_gdEntra();
 }
 // Dentro una sezione, il gesto dal bordo sinistro verso destra torna all'elenco, come su iPhone: la sezione segue il dito
@@ -183,6 +184,7 @@ function _setAllinea(){
   });
   setRestBarOpt((document.getElementById('set-rest-bar')||{}).value);
   setNotifOpt((document.getElementById('set-notif-mode')||{}).value);
+  setLivOpt((document.getElementById('set-livello')||{}).value);
   _setPassoVis();_setEsAutoVis();
   _setInizio=_setStato();_setVerAperte=_dataVer;
 }
@@ -191,6 +193,8 @@ function _setRiempi(){
   if(!S.settings)S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
   var nEl=document.getElementById('set-nome');
   if(nEl)nEl.value=S.settings.nome||'';
+  setLivOpt(S.settings.livello);
+  var _pdEl=document.getElementById('set-prof-del');if(_pdEl)_pdEl.hidden=_profAttivo()===PROF_PRINC;
   var rEl=document.getElementById('set-rest-pick');
   if(rEl)rEl.innerHTML=minSecHTML('set-rest',S.settings.restTimer||90,'_setRiepilogo','Recupero');
   setRestBarOpt(S.settings.restBar);
@@ -275,6 +279,8 @@ function saveSettings(){
   var _rest=minSecVal('set-rest');
   if(document.getElementById('set-rest')&&_rest<10){if(typeof setPnl==='function')setPnl('allenamento');return ping('Il recupero predefinito deve essere di almeno 10 secondi','err');}
   S.settings.nome=(nEl&&nEl.value.trim())||'';
+  var _eraBase=_livBase();
+  var _lvS=document.getElementById('set-livello');if(_lvS)S.settings.livello=_lvS.value==='principiante'?'principiante':'avanzato';
   S.settings.restTimer=_rest||S.settings.restTimer||90;
   var _rbS=document.getElementById('set-rest-bar');
   if(_rbS)S.settings.restBar=_rbS.value==='minsec'?'minsec':'pulsanti';
@@ -293,7 +299,7 @@ function saveSettings(){
   var _scS=document.getElementById('set-serie-copia');if(_scS)S.settings.serieCopia=_scS.checked;
   var _spS=document.getElementById('set-serie-pm');if(_spS)S.settings.seriePiuMeno=_spS.checked;
   var _smS=document.getElementById('set-serie-mezzo');if(_smS)S.settings.serieMezzo=_smS.checked;
-  var _swS=document.getElementById('set-serie-scrivi');if(_swS)S.settings.serieScrivi=_swS.checked?'modifica':'sostituisci';
+  var _ssS=document.getElementById('set-serie-scrivi');if(_ssS)S.settings.serieScrivi=_ssS.checked?'modifica':'sostituisci';
   // passo del peso: un numero da piu' di 0 a 100 kg (vuoto = 1 kg; un valore non valido lascia quello di prima)
   var _paS=document.getElementById('set-passo');
   if(_paS){var _pv=String(_paS.value).trim();if(_pv==='')S.settings.seriePasso=1;else{var _pn=_numVal(_pv);if(_pn>0&&_pn<=100)S.settings.seriePasso=Math.round(_pn*1000)/1000;}}
@@ -367,6 +373,8 @@ function saveSettings(){
       return;
     }
     renderAll();_chiudi();
+    // appena passati ad Avanzato: mini tutorial (dice gia' lui che e' salvato: niente messaggio sopra i suoi pulsanti)
+    if(_eraBase&&!_livBase()){setTimeout(function(){ltApri('breve');},350);if(!_removedCount)return;}
     if(_removedCount>0)ping(_removedCount+(_removedCount===1?' esercizio eliminato':' esercizi eliminati')+' dallo storico','yw');
     else ping('Impostazioni salvate');
   };
@@ -487,18 +495,19 @@ function _bkScrivi(b){if(_azzerato)return false;try{localStorage.setItem(BK_KEY,
 // impronta dei dati (allenamenti, pesate, schede, record, elenchi): cambia se cambia qualcosa da salvare
 // tutto=true: anche le impostazioni (serve per dire se l'ultimo backup contiene proprio tutto, Cancella tutti i dati)
 function _bkImpronta(tutto){
-  var t=JSON.stringify([S.programmi,S.sessioni,S.peso,S.pr,S.esDb,S.presaDb].concat(tutto?[S.settings]:[])),h=5381;
+  // tutti i profili (v57): un backup li contiene tutti
+  var t=JSON.stringify(_profTutti().map(function(p){var d=p.dati;return [p.id,d.programmi,d.sessioni,d.peso,d.pr,d.esDb,d.presaDb].concat(tutto?[d.settings]:[]);})),h=5381;
   for(var i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))|0;
   return t.length+'.'+(h>>>0).toString(36);
 }
 // mai fatto un backup: si conta dalla prima registrazione utile (primo allenamento o prima pesata)
 function _bkPrimo(){
   var m='';
-  S.sessioni.concat(S.peso||[]).forEach(function(x){var d=x&&String(x.data||'');if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!m||d<m))m=d;});
+  _profTutti().forEach(function(p){(p.dati.sessioni||[]).concat(p.dati.peso||[]).forEach(function(x){var d=x&&String(x.data||'');if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!m||d<m))m=d;});});
   return m?new Date(m+'T00:00:00').getTime():0;
 }
 function _bkStato(){
-  var b=_bkLeggi(),ha=S.sessioni.length>0||(S.peso||[]).length>0;
+  var b=_bkLeggi(),ha=_profTutti().some(function(p){return (p.dati.sessioni||[]).length>0||(p.dati.peso||[]).length>0;});
   if(_bkImp===null)_bkImp=_bkImpronta();
   var ultimo=+b.ultimo||0,base=ultimo||_bkPrimo(),nuovi=ha&&_bkImp!==b.imp;
   return {ultimo:ultimo,nuovi:nuovi,base:base,dovuto:nuovi&&base>0&&Date.now()>=base+BK_SETTIMANA};
@@ -641,7 +650,7 @@ function _bkNomeFile(){return 'gymboard-backup-'+today()+'.json';}
 var _bkPT=0;
 function _bkPreparaPoi(){clearTimeout(_bkPT);_bkPT=setTimeout(function(){if(!_bkFileValido())_bkPrepara().catch(function(){});},600);}
 function _bkPrepara(){
-  var testo=JSON.stringify(S,null,2),cifra=_bkHaPw()&&_bkCryptoOk();
+  var testo=JSON.stringify(R,null,2),cifra=_bkHaPw()&&_bkCryptoOk();
   var p=cifra?_bkCifra(testo):Promise.resolve(testo);
   var pr={testo:testo,cifra:cifra,ck:cifra?_bkLeggi().ck:'',file:null},imp=_bkImpronta(),impT=_bkImpronta(true);_bkPronto=pr;
   return p.then(function(t){pr.file=new File([t],_bkNomeFile(),{type:'application/json'});pr.file._imp=imp;pr.file._impT=impT;return pr;});
@@ -649,7 +658,7 @@ function _bkPrepara(){
 function _bkFileValido(){
   var p=_bkPronto;
   // stessa password (anche se cambiata da un'altra finestra), stesso giorno, stessi dati
-  return p&&p.file&&p.cifra===(_bkHaPw()&&_bkCryptoOk())&&(!p.cifra||p.ck===_bkLeggi().ck)&&p.file.name===_bkNomeFile()&&p.testo===JSON.stringify(S,null,2)?p.file:null;
+  return p&&p.file&&p.cifra===(_bkHaPw()&&_bkCryptoOk())&&(!p.cifra||p.ck===_bkLeggi().ck)&&p.file.name===_bkNomeFile()&&p.testo===JSON.stringify(R,null,2)?p.file:null;
 }
 function _bkPuoCondividere(f){try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){return false;}}
 // consegna: condivisione dell'iPhone (Salva in File) se c'e', altrimenti download (computer)
@@ -808,7 +817,7 @@ function _azzera(){
     if(sub&&+b.push)fetch(PUSH_SERVER+'/cancel',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=UTF-8'},
       body:JSON.stringify({sub:sub,slot:'backup'})}).catch(function(){});
     // account: si esce da questo dispositivo (i dati nel cloud restano: accedendo di nuovo tornano)
-    [KEY,KEY+'-guasto','gymboard-active','gymboard-theme','gymboard-sync','gymboard-sync-base'].forEach(function(k){localStorage.removeItem(k);});
+    [KEY,KEY+'-guasto','gymboard-active','gymboard-theme','gymboard-sync','gymboard-sync-base',PROF_KEY].forEach(function(k){localStorage.removeItem(k);});
     var tieni={};['ck','cs','cg'].forEach(function(k){if(b[k]!=null)tieni[k]=b[k];});
     if(tieni.ck)_bkScrivi(tieni);else localStorage.removeItem(BK_KEY);
     _azzerato=true;
@@ -878,13 +887,30 @@ function _bkRipristina(data,chiave){
     var pul;
     try{pul=_bkPulisci(JSON.parse(JSON.stringify(data)));}
     catch(e){console.error('backup:',e);ping('Questo backup \u00e8 danneggiato: i dati restano com\u2019erano','err');return;}
+    var _pesiOk=function(x){return x&&_bkDataOk(String(x.data||''))&&+x.kg>0;};
+    // altri profili nel file (v57): ognuno pulito allo stesso modo; uno rovinato si tralascia (e lo si dice)
+    var _obj=function(x){return !!x&&typeof x==='object'&&!Array.isArray(x);},profPul=null,profVia=0;
+    if(Array.isArray(data.profili)){profPul=[];var _visti={};data.profili.forEach(function(p){
+      if(!_obj(p)||typeof p.id!=='string'||!p.id||p.id===PROF_PRINC||_visti[p.id]||!_obj(p.dati)){profVia++;return;}
+      try{
+        var d=JSON.parse(JSON.stringify(p.dati)),q=_bkPulisci(JSON.parse(JSON.stringify(d)));
+        d.programmi=q.programmi;d.programmaAttivoId=q.programmaAttivoId;d.sessioni=q.sessioni;delete d.scheda;
+        d.peso=Array.isArray(d.peso)?d.peso.filter(_pesiOk):[];
+        if(!_obj(d.settings))d.settings={};
+        PROF_LOCALI.forEach(function(k){delete d.settings[k];});
+        if(!_obj(d.pr))d.pr=_prTutti(d);
+        ['esDb','presaDb'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[];});
+        _visti[p.id]=1;profPul.push({id:p.id,dati:d});
+      }catch(e){profVia++;}
+    });}
     var nSess=pul.sessioni.length,nGiorni=pul.programmi.reduce(function(a,p){return a+p.scheda.length;},0);
-    var conta=nGiorni+(nGiorni===1?' giorno e ':' giorni e ')+nSess+(nSess===1?' allenamento':' allenamenti');
+    (profPul||[]).forEach(function(p){nSess+=p.dati.sessioni.length;nGiorni+=p.dati.programmi.reduce(function(a,x){return a+x.scheda.length;},0);});
+    var conta=nGiorni+(nGiorni===1?' giorno e ':' giorni e ')+nSess+(nSess===1?' allenamento':' allenamenti')+
+      (profPul&&profPul.length?' in '+(profPul.length+1)+' profili':'');
     // si sostituisce solo cio' che il file contiene (un backup completo contiene tutto)
     var _has=function(k){return Object.prototype.hasOwnProperty.call(data,k);};
     var _keep=[];
     // pesate e impostazioni rovinate: si tralasciano, e lo si dice (le impostazioni allora restano quelle di adesso)
-    var _pesiOk=function(x){return x&&_bkDataOk(String(x.data||''))&&+x.kg>0;};
     var _pesiVia=!_has('peso')||data.peso==null?0:Array.isArray(data.peso)?data.peso.filter(function(x){return !_pesiOk(x);}).length:1;
     var _setOk=!!data.settings&&typeof data.settings==='object'&&!Array.isArray(data.settings);
     var _setVia=_has('settings')&&data.settings!=null&&!_setOk;
@@ -895,10 +921,13 @@ function _bkRipristina(data,chiave){
     confirmDel(
       'Ripristinare il backup?',
       'Contiene '+conta+', che sostituiscono scheda e storico attuali.'+
-        (pul.scartati||_pesiVia||_setVia?' Alcune parti del file sono rovinate e verranno tralasciate.':'')+
-        (_keep.length?' Restano come sono '+_keep.join(' e ')+'.':' Anche pesate e impostazioni verranno sostituite.'),
+        (pul.scartati||_pesiVia||_setVia||profVia?' Alcune parti del file sono rovinate e verranno tralasciate.':'')+
+        (_keep.length?' Restano come sono '+_keep.join(' e ')+'.':' Anche pesate e impostazioni verranno sostituite.')+
+        (profPul?(R.profili.length?' Anche gli altri profili verranno sostituiti.':''):(R.profili.length?' Gli altri profili restano come sono.':'')),
       function(){
-        var prima=JSON.stringify(S);
+        // si ripristina tutto (tutti i profili): si lavora sul principale, poi si torna al profilo in uso se c'e' ancora
+        var prima=JSON.stringify(R);
+        S=R;S.scheda=getScheda();
         S.programmi=pul.programmi;S.programmaAttivoId=pul.programmaAttivoId;S.scheda=getScheda();
         S.sessioni=pul.sessioni;
         if(_setOk)S.settings=data.settings;
@@ -910,9 +939,10 @@ function _bkRipristina(data,chiave){
         if(Array.isArray(data.esDb))S.esDb=data.esDb;
         if(Array.isArray(data.presaDb))S.presaDb=data.presaDb;
         if(Array.isArray(data.esDbHidden))S.esDbHidden=data.esDbHidden;
+        if(profPul)R.profili=profPul;
         if(!save()){
           // memoria piena: tutto resta com'era (anche in memoria) e lo si dice chiaramente
-          S=JSON.parse(prima);S.scheda=getScheda();renderAll();
+          _profRadice(JSON.parse(prima));renderAll();
           askChoice('Backup non ripristinato','La memoria del telefono \u00e8 piena: i dati restano com\u2019erano.',[{label:'OK',kind:'',fn:null}]);
           return;
         }
@@ -1097,14 +1127,16 @@ function installPWA(){
 // BENVENUTO — solo alla prima apertura (S.settings.benvenuto, messo da load() quando non c'e' nessun dato).
 // Prima di tutto, solo se aperta dal browser (non dall'icona sulla Home): come installarla (passi per iPhone o
 // Android, scelti con un controllo a due voci: all'inizio quello del telefono, dal computer iPhone). Non si salta: "Ho capito"
-// si attiva dopo 6 secondi (BV_ATTESA). Poi pagina 0: come funziona; 1: il recupero (tempo, timer in alto o a tutto schermo);
-// 2: le serie (spunta a mano o da sola, esercizi uno alla volta o tutti aperti); 3: la tua settimana (obiettivo settimanale);
-// 4: i tuoi dati (senza account restano solo qui; con l'account anche online: "Crea un account", facoltativo, anche dopo).
+// si attiva dopo 6 secondi (BV_ATTESA). Poi pagina 0: come funziona; 1: il livello (Principiante o Avanzato, v57: nessuno gia'
+// scelto, si sceglie per forza: senza, "Continua" resta spento e "Salta" porta qui); 2: il recupero (tempo, timer in alto o a
+// tutto schermo); 3: le serie (spunta a mano o da sola; esercizi uno alla volta o tutti aperti, solo in Avanzato);
+// 4: la tua settimana (obiettivo settimanale); 5: i tuoi dati (senza account restano solo qui; con l'account anche online:
+// "Crea un account", facoltativo, anche dopo).
 // Solo domande a cui si risponde senza conoscere l'app: il resto ha gia' valori di base sensati (Impostazioni).
-// "Salta" (in alto, in ogni pagina) chiude subito: tiene le scelte gia' fatte nelle pagine viste, il resto resta di base
+// "Salta" (in alto, in ogni pagina dopo la scelta del livello) chiude subito: tiene le scelte gia' fatte nelle pagine viste, il resto resta di base
 // (i campi partono dai valori di base); "Crea la tua scheda" (ultima pagina) salva e apre il foglio del primo giorno.
 // ══════════════════════════════════════════
-var _bvN=0,_bvG=3,_bvFsOn=false,_bvSpOn=false,_bvUno=true,_bvAtt=null,BV_PAGINE=5,BV_ATTESA=6;
+var _bvN=0,_bvG=3,_bvFsOn=false,_bvSpOn=false,_bvUno=true,_bvLiv='',_bvAtt=null,BV_PAGINE=6,BV_ATTESA=6;
 // app aperta dall'icona della schermata Home (iPhone: navigator.standalone; altri: display-mode)
 function _bvInstallata(){try{return window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;}catch(e){return false;}}
 // sistema del telefono, per i passi dell'installazione: 'ios', 'and' (Android) o '' (computer: si parte da iPhone)
@@ -1121,6 +1153,7 @@ function bvMostra(){
   _bvEs(st.esChiudibili!==false&&st.esChiudiAuto!==false);
   _bvSp(st.autoSpunta===true);
   _bvSett(st.streakMinDays||3);
+  _bvLivScegli('');
   el.hidden=false;document.body.classList.add('bv-on');
   try{_nvVista();}catch(e){}   // l'account lo spiega gia' il benvenuto: niente schermata delle novita'
   if(_bvInstallata())bvVai(0);else _bvInst();
@@ -1150,7 +1183,8 @@ function bvVai(n){
   _bvN=Math.max(0,Math.min(BV_PAGINE-1,n));
   clearTimeout(_bvAtt);_bvAtt=null;
   var el=document.getElementById('benvenuto');el.classList.remove('inst');
-  document.getElementById('bv-avanti').disabled=false;
+  document.getElementById('bv-avanti').disabled=_bvN===1&&!_bvLiv;
+  document.getElementById('bv-salta').style.visibility=_bvN===1&&!_bvLiv?'hidden':'';
   document.querySelectorAll('#benvenuto .bv-pg').forEach(function(p){p.classList.toggle('on',+p.dataset.n===_bvN);});
   document.querySelectorAll('#benvenuto .bv-dots i').forEach(function(d,i){d.classList.toggle('on',i===_bvN);});
   document.getElementById('bv-avanti').textContent=_bvN===BV_PAGINE-1?'Crea la tua scheda':'Continua';
@@ -1178,6 +1212,13 @@ function _bvEs(uno){
   _bvUno=!!uno;
   document.querySelectorAll('#benvenuto .bv-esopt').forEach(function(b){var y=(b.dataset.es==='1')===_bvUno;b.classList.toggle('on',y);b.setAttribute('aria-checked',y?'true':'false');});
 }
+// livello del profilo: nessuno all'inizio; in Principiante la domanda sugli esercizi non c'e' (valgono quelli di base)
+function _bvLivScegli(v){
+  _bvLiv=v==='principiante'||v==='avanzato'?v:'';
+  document.querySelectorAll('#benvenuto .bv-livopt').forEach(function(b){var on=b.dataset.liv===_bvLiv;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');});
+  document.querySelectorAll('#benvenuto .bv-es-av').forEach(function(x){x.hidden=_bvLiv==='principiante';});
+  if(_bvN===1){document.getElementById('bv-avanti').disabled=!_bvLiv;document.getElementById('bv-salta').style.visibility=_bvLiv?'':'hidden';}
+}
 // allenamenti a settimana: elenco con la spunta, come nelle scelte dell'iPhone
 function _bvSett(n){
   _bvG=n>=1&&n<=5?n:3;
@@ -1192,11 +1233,13 @@ function _bvAccUI(){
 }
 // "Crea la tua scheda" e "Salta" salvano allo stesso modo: le scelte non toccate hanno i valori di base
 function bvFine(){
+  if(!_bvLiv){bvVai(1);return;}   // il livello si sceglie sempre
   var st=S.settings;
+  st.livello=_bvLiv;
   var r=minSecVal('bv-rest');if(r>0&&r<=3600){st.restTimer=r;_lastPreset=r;_restSec=r;_restTotal=r;}
   st.fullscreenOnRest=_bvFsOn;
   st.autoSpunta=_bvSpOn;
-  st.esChiudibili=_bvUno;if(_bvUno)st.esChiudiAuto=true;
+  if(_bvLiv==='avanzato'){st.esChiudibili=_bvUno;if(_bvUno)st.esChiudiAuto=true;}
   st.streakMinDays=_bvG;
   delete st.benvenuto;save();
   try{renderAll();}catch(e){}

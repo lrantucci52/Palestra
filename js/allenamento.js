@@ -144,7 +144,7 @@ function startSession(gId,_nuovo){
     });
     _sess={id:uid(),schedaId:gId,data:today(),esercizi:esercizi};   // id fisso: la stessa bozza non si salva due volte
     // esercizi apribili (Impostazioni › Allenamento): all'inizio e' aperto solo il primo (o tutto il suo superset)
-    if(S.settings.esChiudibili!==false&&esercizi.length){esercizi.forEach(function(x){x.chiuso=true;});_apriGruppo(0);}
+    if(_imp('esChiudibili')!==false&&esercizi.length){esercizi.forEach(function(x){x.chiuso=true;});_apriGruppo(0);}
     var _sn=document.getElementById('session-note');if(_sn)_sn.value='';
     closeMo();
     var _pgs=document.getElementById('pg-session');_pgs.classList.add('on');
@@ -235,7 +235,7 @@ function exerciseHTML(e,ei){
   var _ssP=e.supersetGroup?_sess.esercizi.find(function(x,xi){return xi!==ei&&x.supersetGroup===e.supersetGroup;}):null;
   var html=_ssP?'<div class="ss-tag">'+ic('link')+'Superset con '+esc(_ssP.nome)+'</div>':'';
   // esercizio apribile/chiudibile (Impostazioni › Allenamento): chiuso resta l'intestazione con lo stato delle serie
-  var chiudi=!S.settings||S.settings.esChiudibili!==false,ch=chiudi&&!!e.chiuso;
+  var chiudi=_imp('esChiudibili')!==false,ch=chiudi&&!!e.chiuso;
   html+='<div class="ex-card'+(ch?' chiuso':'')+'" id="sess-es-'+ei+'">';
   // Intestazione
   // record: calcolato all'avvio secondo lo storico del programma (allenamenti ripresi da versioni vecchie: quello salvato)
@@ -357,13 +357,13 @@ function _recuperoDopo(ei,si){
 function _avviaRecuperoDopo(ei,si){
   var sec=_recuperoDopo(ei,si);if(sec==null)return false;
   var e=_sess.esercizi[ei],gr=e.supersetGroup?_gruppoEs(ei):[ei];
-  if(S.settings&&S.settings.autoTimerLastEx===false&&gr.every(function(i){return _esFinito(_sess.esercizi[i]);})){_fermaTimer();return false;}
+  if(_imp('autoTimerLastEx')===false&&gr.every(function(i){return _esFinito(_sess.esercizi[i]);})){_fermaTimer();return false;}
   startExTimer(ei,sec,'lav');return true;
 }
 function _apriGruppo(ei){_gruppoEs(ei).forEach(function(i){_sess.esercizi[i].chiuso=false;});}
 // Impostazioni › Allenamento › "Un esercizio aperto alla volta" (acceso di base, con gli esercizi da aprire e chiudere):
 // aprendone uno si chiudono tutti gli altri; un superset o un circuito conta come un esercizio solo (si apre tutto insieme)
-function _unoAllaVolta(){return !!S.settings&&S.settings.esChiudibili!==false&&S.settings.esUnoAllaVolta!==false;}
+function _unoAllaVolta(){return _imp('esChiudibili')!==false&&_imp('esUnoAllaVolta')!==false;}
 function _apriSolo(ei){
   if(!_unoAllaVolta()){_apriGruppo(ei);return;}
   var g=_gruppoEs(ei);
@@ -374,7 +374,7 @@ function _apriSolo(ei){
 function _apriProssimo(ei){
   var L=_sess.esercizi;
   if(L.some(function(x){return !x.chiuso&&!_esFinito(x);}))return -1;
-  var primo=S.settings.esApriDopo==='primo',t=-1;
+  var primo=_imp('esApriDopo')==='primo',t=-1;
   for(var i=primo?0:ei+1;i<L.length;i++){if(!_esFinito(L[i])){t=i;break;}}
   if(t>=0)_apriSolo(t);
   return t;
@@ -382,7 +382,7 @@ function _apriProssimo(ei){
 // Impostazioni › Allenamento › "Chiudi gli esercizi completati": l'esercizio appena finito si chiude da solo
 // dopo un attimo (si vede la spunta); non se nel frattempo si sta scrivendo o se e' stato riaperto/cambiato.
 function _autoChiudi(e){
-  if(!S.settings||S.settings.esChiudibili===false||S.settings.esChiudiAuto===false)return;
+  if(_imp('esChiudibili')===false||_imp('esChiudiAuto')===false)return;
   if(!_esFinito(e)||e.chiuso)return;
   // circuito: si chiude quando sono finiti tutti i suoi esercizi
   var tutti=function(){var i=_sess.esercizi.indexOf(e);return i<0?[]:e.circuito?_gruppoEs(i):[i];};
@@ -576,12 +576,12 @@ function _kgSugTocco(){
 // il mezzo chilo resta passando da un peso all'altro con + e − (82,5 -> 83,5).
 // Non nei circuiti, negli esercizi a tempo e nel cardio. Il pannello parte dai numeri gia' scritti, altrimenti da quelli
 // dell'ultima volta (o dalle ripetizioni previste): sono un punto di partenza, si scrivono solo con "Fine".
-function _copiaOn(){return !!(S.settings&&S.settings.serieCopia===true);}
-function _pmOn(ei){var e=_sess&&_sess.esercizi[ei];return !!(S.settings&&S.settings.seriePiuMeno===true&&e&&!e.circuito&&e.modo!=='tempo'&&!isCardio(e));}
-function _mezzoOn(){return !!(S.settings&&S.settings.serieMezzo===true);}
+function _copiaOn(){return !!(_imp('serieCopia')===true);}
+function _pmOn(ei){var e=_sess&&_sess.esercizi[ei];return !!(_imp('seriePiuMeno')===true&&e&&!e.circuito&&e.modo!=='tempo'&&!isCardio(e));}
+function _mezzoOn(){return !!(_imp('serieMezzo')===true);}
 // Impostazioni › Allenamento › Serie › "Modifica il numero" (interruttore): 'modifica' = il numero resta scritto, con il cursore in
 // fondo (si aggiunge ",5" o si cancella una cifra); altrimenti (di base) la tastiera parte vuota e si scrive da capo
-function _pmMod(){return !!(S.settings&&S.settings.serieScrivi==='modifica');}
+function _pmMod(){return !!(_imp('serieScrivi')==='modifica');}
 function _pmTesto(c){return c==='kg'?(_pm.kg>0?_pmKgTxt(_pm.kg):''):(_pm.rep>0?String(_pm.rep):'');}
 // campo in scrittura con il numero attuale e il cursore in fondo (solo con "Modifica il numero")
 function _pmRiempi(inp,c){
@@ -590,7 +590,7 @@ function _pmRiempi(inp,c){
   try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
   _pmEco(c);
 }
-function _pmPasso(){var p=S.settings&&+S.settings.seriePasso;return p>0&&p<=100?p:1;}
+function _pmPasso(){var p=+_imp('seriePasso');return p>0&&p<=100?p:1;}
 // attributi di un campo con il pannello al posto della tastiera
 function _pmAttr(ei,t){return _pmOn(ei)?' readonly data-pm="'+t+'" aria-haspopup="dialog"':'';}
 function _ultCopia(ei,li){
@@ -1369,7 +1369,7 @@ function quickSaveSession(){
   // recupero in corso: si riprende da dove era (se l'allenamento si riapre prima della fine)
   var _at=_activeExTimerKey!==null?_exTimers[_activeExTimerKey]:null;
   var rest=_restRunning&&_restEndTime>Date.now()?{ei:_activeExTimerKey,end:_restEndTime,tot:_restTotal,tipo:_at?_at.tipo:''}:null;
-  try{localStorage.setItem('gymboard-active',JSON.stringify({sess:_sess,sessSec:_sessSec,sessStartTime:_sessStartTime,savedAt:Date.now(),rest:rest}));_bozzaAvvisata=false;}
+  try{localStorage.setItem('gymboard-active',JSON.stringify({sess:_sess,sessSec:_sessSec,sessStartTime:_sessStartTime,savedAt:Date.now(),rest:rest,prof:_profAttivo()}));_bozzaAvvisata=false;}
   catch(e){
     if(!_bozzaAvvisata&&document.visibilityState==='visible'){_bozzaAvvisata=true;
       ping('Memoria piena: se chiudi GymBoard questo allenamento non si riprende. Finiscilo e salvalo','err');}
@@ -1398,6 +1398,10 @@ function _checkRecovery(){
     if(!raw)return;
     var rec=JSON.parse(raw);
     if(!rec||!rec.sess||!Array.isArray(rec.sess.esercizi))return;
+    // bozza di un altro profilo (v57; es. cambiato da un'altra finestra): si torna a quel profilo, dove era iniziata
+    if(typeof rec.prof==='string'&&rec.prof!==_profAttivo()&&(rec.prof===PROF_PRINC||_profDati(rec.prof))){
+      _profStatoScrivi(Object.assign(_profStato(),{id:rec.prof}));load();_dataVer++;renderAll();
+    }
     var minAgo=Math.max(0,Math.round((Date.now()-(+rec.savedAt||0))/60000)),vecchio=minAgo>=REC_VECCHIO;
     var g=giornoAnyById(rec.sess.schedaId);
     var nomeG=(g&&g.nome)||'Allenamento';

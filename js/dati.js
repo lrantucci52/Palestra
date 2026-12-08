@@ -6,11 +6,87 @@
 // ══════════════════════════════════════════
 const KEY='gymboard-v1';
 let S={scheda:[],sessioni:[],settings:{restTimer:90,nome:''},pr:{},peso:[]};
+// ── Profili (v57) ──
+// In KEY c'e' tutto (R): i dati del profilo principale, come prima, piu' R.profili = [{id, dati}] con gli altri profili
+// (ognuno con programmi, allenamenti, pesate, record e impostazioni suoi, stessa forma del principale). S = i dati del
+// profilo in uso (R stesso o R.profili[i].dati): il resto dell'app lavora solo su S, come prima; save() scrive R.
+// Il profilo in uso e' del dispositivo (PROF_KEY: {id, chiedi}), non si sincronizza e non va nei backup.
+// Le impostazioni del dispositivo (PROF_LOCALI: notifiche, suono, promemoria del backup, benvenuto) stanno sul principale:
+// negli altri profili S.settings le legge e le scrive li' (proprieta' non enumerabili: non si salvano due volte).
+var PROF_KEY='gymboard-profilo',PROF_PRINC='principale';
+var PROF_LOCALI=['benvenuto','notifMode','ntfyTopic','timerVolume','backupNotifica','backupGiorno'];
+var R=S;
 var _loadMigrated=false;   // true se load() ha convertito dati da salvare
+function _profStato(){try{var o=JSON.parse(localStorage.getItem(PROF_KEY)||'null');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
+function _profStatoScrivi(o){if(typeof _azzerato!=='undefined'&&_azzerato)return false;try{localStorage.setItem(PROF_KEY,JSON.stringify(o));return true;}catch(e){return false;}}
+function _profAttivo(){var id=_profStato().id;return typeof id==='string'&&id?id:PROF_PRINC;}
+// tutti i profili, il principale per primo: [{id, dati}]
+function _profTutti(r){r=r||R;return [{id:PROF_PRINC,dati:r}].concat(Array.isArray(r&&r.profili)?r.profili:[]);}
+function _profDati(id,r){var p=_profTutti(r).filter(function(x){return x.id===id;})[0];return p?p.dati:null;}
+function _profLocali(o){
+  if(!o||o===R||!o.settings)return;
+  PROF_LOCALI.forEach(function(k){
+    delete o.settings[k];
+    Object.defineProperty(o.settings,k,{configurable:true,enumerable:false,
+      get:function(){return R.settings?R.settings[k]:undefined;},
+      set:function(v){if(!R.settings)R.settings={};R.settings[k]=v;}});
+  });
+}
+// R gia' letto (da KEY, da una sincronizzazione o da un ripristino): si sceglie il profilo in uso e si mettono a posto i dati
+function _profRadice(r,nuovo){
+  R=r&&typeof r==='object'&&!Array.isArray(r)?r:{};
+  var ok=function(p){return !!p&&typeof p==='object'&&typeof p.id==='string'&&p.id&&p.id!==PROF_PRINC&&!!p.dati&&typeof p.dati==='object'&&!Array.isArray(p.dati);};
+  if(R.profili!==undefined&&!(Array.isArray(R.profili)&&R.profili.every(ok)))_loadMigrated=true;
+  R.profili=(Array.isArray(R.profili)?R.profili:[]).filter(ok);
+  var id=_profAttivo(),d=id===PROF_PRINC?null:_profDati(id);
+  _profNorm(R,nuovo);   // anche quando non e' in uso: ha le impostazioni del dispositivo
+  // un profilo rovinato non rende illeggibile tutto il resto: si usa il principale
+  if(d){try{_profNorm(d,false);}catch(e){console.error('profilo:',e);d=null;}}
+  if(id!==PROF_PRINC&&!d)_profStatoScrivi(Object.assign(_profStato(),{id:PROF_PRINC}));   // profilo non piu' presente
+  S=d||R;
+}
 function load(){
   try{
     const d=localStorage.getItem(KEY);
-    if(d){S=JSON.parse(d);}
+    var r=d?JSON.parse(d):{};
+    if(!r||typeof r!=='object'||Array.isArray(r))throw new Error('dati');
+    _profRadice(r,!d);
+  }catch(err){
+    // dati salvati illeggibili: prima di ripartire se ne tiene una copia a parte (il prossimo salvataggio li
+    // sovrascriverebbe), cosi' restano recuperabili
+    // Se la copia non si puo' fare (memoria piena) l'originale NON si sovrascrive: nessun salvataggio finche' la copia
+    // non riesce (si riprova a ogni salvataggio) o finche' non si sceglie Cancella tutti i dati.
+    _guastoDaCopiare=!_copiaGuasto();
+    S={programmi:[{id:'p1',nome:'Programma 1',scheda:[]}],programmaAttivoId:'p1',sessioni:[],peso:[],pr:{},esDb:[],presaDb:[],
+      settings:{restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false,streakMinDays:3,timerVolume:1},profili:[]};
+    R=S;S.scheda=getScheda();
+    setTimeout(function(){if(typeof ping==='function')ping(_guastoDaCopiare?'I dati salvati non si leggono e la memoria \u00e8 piena: restano com\u2019erano, niente verr\u00e0 salvato sopra':
+      'I dati salvati non si leggono: ne \u00e8 stata tenuta una copia a parte','err');},800);
+  }
+}
+// i dati del profilo in uso sostituiti da n (es. com'erano prima di un salvataggio non riuscito)
+function _profSostituisci(n){
+  var id=_profAttivo(),p=id===PROF_PRINC?null:(R.profili||[]).filter(function(x){return x.id===id;})[0];
+  if(p)p.dati=n;
+  else{var altri=R.profili;R=n;if(!Array.isArray(R.profili))R.profili=altri||[];}
+  S=n;_profLocali(S);S.scheda=getScheda();
+}
+// record di tutti gli esercizi di o (un profilo), dagli allenamenti: il peso piu' alto fatto nelle serie di lavoro
+function _prTutti(o){
+  var pr={};
+  (o&&Array.isArray(o.sessioni)?o.sessioni:[]).forEach(function(s){(s&&s.esercizi||[]).forEach(function(e){if(!e||!e.esercizioId)return;
+    (Array.isArray(e.serie)?e.serie:[]).forEach(function(z){if(z&&z.completata&&!z.warmup&&+z.peso>0&&(!pr[e.esercizioId]||+z.peso>pr[e.esercizioId].peso))pr[e.esercizioId]={peso:+z.peso,data:s.data||''};});});});
+  return pr;
+}
+// Livello del profilo (v57): 'principiante' = meno opzioni a vista; assente o altro = 'avanzato' (tutto, come prima)
+function _livBase(o){o=o||S;return !!(o&&o.settings&&o.settings.livello==='principiante');}
+// impostazioni nascoste in Principiante: valgono quelle di base (il valore scelto in Avanzato resta salvato e torna)
+var IMP_AV=['autoTimerLastEx','restBar','serieCopia','seriePiuMeno','seriePasso','serieMezzo','serieScrivi',
+  'esChiudibili','esUnoAllaVolta','esChiudiAuto','esApriDopo','cardioParametri'];
+function _imp(k){if(!S.settings)return undefined;return _livBase()&&IMP_AV.indexOf(k)>=0?undefined:S.settings[k];}
+// i dati di un profilo come li vuole il resto dell'app (nuovo = prima apertura, nessun dato salvato)
+function _profNorm(S,nuovo){
+    if(!S||typeof S!=='object'||Array.isArray(S))throw new Error('profilo');
     // ── Multi-programma migration ──
     if(!S.programmi||!S.programmi.length){
       _loadMigrated=true;
@@ -20,15 +96,16 @@ function load(){
     }
     if(!S.programmaAttivoId||!S.programmi.find(p=>p.id===S.programmaAttivoId))
       S.programmaAttivoId=S.programmi[0].id;
-    S.scheda=getScheda();
+    S.scheda=getScheda(S);
     if(!S.sessioni) S.sessioni=[];
     S.sessioni.forEach(function(s){if(!s.id){s.id=uid();_loadMigrated=true;}});
-    if(!S.settings) S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
+    if(!S.settings||typeof S.settings!=='object'||Array.isArray(S.settings)) S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
+    _profLocali(S);
     if(typeof S.settings.autoTimerLastEx==='undefined')S.settings.autoTimerLastEx=true;
     if(typeof S.settings.fullscreenOnRest==='undefined')S.settings.fullscreenOnRest=false;
     if(typeof S.settings.streakMinDays==='undefined')S.settings.streakMinDays=3;
     // prima apertura in assoluto (nessun dato salvato): da mostrare la schermata di benvenuto (tolto quando la si chiude)
-    if(!d)S.settings.benvenuto=true;
+    if(nuovo)S.settings.benvenuto=true;
     // numeri usati nei calcoli: un valore non valido (es. backup modificato a mano) torna a quello di base
     var _rt=Math.round(+S.settings.restTimer);S.settings.restTimer=_rt>0&&_rt<=3600?_rt:90;
     var _tv=+S.settings.timerVolume;S.settings.timerVolume=S.settings.timerVolume!=null&&_tv>=0&&_tv<=1?_tv:1.0;
@@ -37,18 +114,6 @@ function load(){
     if(!S.esDb) S.esDb=[];
     if(!S.presaDb) S.presaDb=[];
     if(!S.settings.altezza) S.settings.altezza=0;
-  }catch(err){
-    // dati salvati illeggibili: prima di ripartire se ne tiene una copia a parte (il prossimo salvataggio li
-    // sovrascriverebbe), cosi' restano recuperabili
-    // Se la copia non si puo' fare (memoria piena) l'originale NON si sovrascrive: nessun salvataggio finche' la copia
-    // non riesce (si riprova a ogni salvataggio) o finche' non si sceglie Cancella tutti i dati.
-    _guastoDaCopiare=!_copiaGuasto();
-    S={programmi:[{id:'p1',nome:'Programma 1',scheda:[]}],programmaAttivoId:'p1',sessioni:[],peso:[],pr:{},esDb:[],presaDb:[],
-      settings:{restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false,streakMinDays:3,timerVolume:1}};
-    S.scheda=getScheda();
-    setTimeout(function(){if(typeof ping==='function')ping(_guastoDaCopiare?'I dati salvati non si leggono e la memoria \u00e8 piena: restano com\u2019erano, niente verr\u00e0 salvato sopra':
-      'I dati salvati non si leggono: ne \u00e8 stata tenuta una copia a parte','err');},800);
-  }
 }
 // Copia dei dati illeggibili in KEY-guasto (una sola volta: una copia gia' fatta non si sovrascrive). true = al sicuro.
 var _guastoDaCopiare=false;
@@ -65,9 +130,9 @@ function save(){
     _guastoDaCopiare=false;
   }
   try{
-    if(!S.schemaVersion)S.schemaVersion=3;
+    if(!R.schemaVersion)R.schemaVersion=3;
     _dataVer++;
-    var _data=JSON.stringify(S);
+    var _data=JSON.stringify(R);
     localStorage.setItem(KEY,_data);
     if(typeof _bkDopoSalva==='function')_bkDopoSalva();   // backup: ci sono dati nuovi da salvare?
     if(typeof _syDopoSalva==='function')_syDopoSalva();   // account: si sincronizza poco dopo

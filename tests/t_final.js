@@ -23,7 +23,9 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   // schermata di benvenuto (prima apertura): si chiude con Salta
   ok(await E(()=>!document.getElementById('benvenuto').hidden),'primo avvio: schermata di benvenuto');
   await E(()=>bvVai(0));await W(200);await pg.click('#bv-salta');await W(450);
-  ok(await E(()=>document.getElementById('benvenuto').hidden&&S.settings.restTimer===90),'Salta: chiusa, valori di base');
+  ok(await E(()=>!document.getElementById('benvenuto').hidden&&_bvN===1),'Salta senza livello: prima si sceglie il livello');
+  await pg.click('.bv-livopt[data-liv="avanzato"]');await pg.click('#bv-salta');await W(450);
+  ok(await E(()=>document.getElementById('benvenuto').hidden&&S.settings.restTimer===90&&S.settings.livello==='avanzato'),'Salta: chiusa, valori di base, livello Avanzato');
   // da qui: una scheda di tre giorni, come se l'avesse creata l'utente
   await E(s=>{getScheda().push(...s);migrateEsDb();save();renderAll();},require('./scheda_prova').SCHEDA);   // (esercizi anche nell'elenco salvato, come creandoli)await W(300);
   ok(await E(()=>document.querySelector('#home-widgets .wg').dataset.w==='prossimo'&&document.querySelector('.wg-prossimo .wg-un-t').textContent===getScheda()[0].nome&&!!document.querySelector('.wg-prossimo .wg-go')),'Home: per primo "Prossimo allenamento", con il primo giorno e il grande Inizia');

@@ -203,6 +203,7 @@ function jsArg(v){return esc(String(v==null?'':v).replace(/\\/g,'\\\\').replace(
 // un campo numerico perde la virgola a seconda della lingua del sistema: "80,5" diventava 805. Si accettano virgola e
 // punto; nel campo solo cifre e un separatore, al massimo due decimali (data-dec: lo fa da sola avvio.js a ogni tasto).
 function _numIn(el){var v=String(el.value).replace(/[^\d.,]/g,''),i=v.search(/[.,]/);if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/[.,]/g,'').slice(0,2);v=v.slice(0,8);if(v!==el.value)el.value=v;return v;}
+function _intIn(el){var v=String(el.value).replace(/(\d)[.,]\d+/g,'$1').replace(/[.,]/g,'');if(v!==el.value)el.value=v;return v;}
 // testo -> numero (NaN se vuoto o non valido)
 function _numVal(v){var t=String(v==null?'':v).trim().replace(',','.');return /^\d*\.?\d+$|^\d+\.$/.test(t)?parseFloat(t):NaN;}
 // numero -> testo del campo, con la virgola (62.5 -> "62,5"; vuoto resta vuoto)
@@ -265,10 +266,11 @@ function cardioRiassunto(min,par){
   (par||[]).forEach(function(p){if(p&&p.nome&&String(p.valore==null?'':p.valore).trim()!=='')t.push(fmtParam(p,p.valore));});
   return t.join(' \u00B7 ');
 }
-function getScheda(){
-  if(!S.programmi||!S.programmi.length)return S.scheda||[];
-  var _p=S.programmi.find(p=>p.id===S.programmaAttivoId);
-  return (_p&&_p.scheda)||S.scheda||[];
+function getScheda(o){
+  o=o||S;
+  if(!o.programmi||!o.programmi.length)return o.scheda||[];
+  var _p=o.programmi.find(p=>p.id===o.programmaAttivoId);
+  return (_p&&_p.scheda)||o.scheda||[];
 }
 function setScheda(val){
   if(S.programmi&&S.programmi.length){
@@ -618,6 +620,7 @@ function _statsAdatta(){
   });
 }
 function renderAll(){
+  if(typeof _livApplica==='function')_livApplica();
   if(curPage==='home')renderHome();
   else if(curPage==='scheda')renderScheda();
   else if(curPage==='storico')renderStorico();

@@ -19,7 +19,7 @@ function _cardioTesto(e){
   return cardioRiassunto(min,(e.parametri||[]).map(function(p){return {nome:p.nome,unita:p.unita,valore:(p.valore!==''&&p.valore!=null)?p.valore:p.previsto};}));
 }
 function cardioHTML(e,ei){
-  var chiudi=S.settings.esChiudibili!==false,ch=chiudi&&!!e.chiuso,fatto=!!e.completata,conPar=S.settings.cardioParametri!==false;
+  var chiudi=_imp('esChiudibili')!==false,ch=chiudi&&!!e.chiuso,fatto=!!e.completata,conPar=_imp('cardioParametri')!==false;
   var piano=cardioRiassunto(e.minutiPrevisti,(e.parametri||[]).map(function(p){return {nome:p.nome,unita:p.unita,valore:p.previsto};}));
   var stato=fatto?'<span class="ex-st ok">'+ic('check')+'Fatto</span>':'<span class="ex-st todo">Da fare</span>';
   var h='<div class="ex-card cardio'+(ch?' chiuso':'')+'" id="sess-es-'+ei+'">'+
@@ -78,7 +78,7 @@ function _giroFatto(r,g){
   return true;
 }
 function circuitoHTML(r){
-  var L=_sess.esercizi,c=r.c,chiudi=S.settings.esChiudibili!==false,ch=chiudi&&!!L[r.a].chiuso,giri=_circGiri(r),nx=_circProssima(r),tot=0,fatte=0;
+  var L=_sess.esercizi,c=r.c,chiudi=_imp('esChiudibili')!==false,ch=chiudi&&!!L[r.a].chiuso,giri=_circGiri(r),nx=_circProssima(r),tot=0,fatte=0;
   for(var i=r.a;i<r.b;i++){tot+=L[i].serie.length;fatte+=L[i].serie.filter(function(s){return s.completata;}).length;}
   var stato=!nx?'<span class="ex-st ok">'+ic('check')+'Completato</span>':fatte?'<span class="ex-st part">Giro '+(nx.g+1)+' di '+giri+'</span>':'<span class="ex-st todo">Da fare</span>';
   var h='<div class="ex-card circ'+(ch?' chiuso':'')+'" id="sess-circ-'+r.a+'">'+
@@ -146,7 +146,7 @@ function _circDopo(ei,si){
     else if(pe!=null){sec=+pe;tipo='circ:dopo';}
     else{sec=c.pausaEs;tipo='circ:es';}
   }
-  else{if(S.settings&&S.settings.autoTimerLastEx===false){_fermaTimer();return;}sec=c.pausaGiro||_lastPreset;tipo=+c.pausaGiro?'circ:giro':'';}
+  else{if(_imp('autoTimerLastEx')===false){_fermaTimer();return;}sec=c.pausaGiro||_lastPreset;tipo=+c.pausaGiro?'circ:giro':'';}
   if(+sec>0)startExTimer(ei,+sec,tipo);else _fermaTimer();
   if(nx){var row=document.getElementById('set-row-'+nx.ei+'-'+nx.si);if(row){var b=row.getBoundingClientRect();if(b.top<160||b.bottom>window.innerHeight-20)row.scrollIntoView({block:'center',behavior:'smooth'});}}
 }
@@ -162,7 +162,7 @@ function _circPausa(r,nx){
     });
   }
   if(!altre){
-    if(S.settings&&S.settings.autoTimerLastEx===false)return null;
+    if(_imp('autoTimerLastEx')===false)return null;
     return +c.pausaGiro?{sec:+c.pausaGiro,tipo:'circ:giro'}:{sec:_lastPreset,tipo:''};
   }
   if(!giro)return {sec:+c.pausaGiro||0,tipo:'circ:giro'};

@@ -262,7 +262,8 @@
 .pm-in{display:none;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:none;border-radius:10px;background:var(--fill2);
   color:var(--or);text-align:center;font-family:var(--font-num);font-size:30px;font-weight:600;-webkit-appearance:none;appearance:none;}
 .pm-in::placeholder{color:var(--or);opacity:.45;}
-.pm-in:focus{outline:none;box-shadow:0 0 0 2px var(--or);}
+.pm-in:focus{outline:none;}
+.pm-in:focus,.pm-v.fz .pm-in{box-shadow:0 0 0 2px var(--or);}   /* anello anche con la classe del campo attivo (come il cursore) */
 .pm-v.edit .pm-in{display:block;}
 /* testo e cursore disegnati dall'app (pm-eco, _pmEco): quelli di Safari possono restare indietro quando il pannello si sposta */
 .pm-v .pm-in{color:transparent;caret-color:transparent;-webkit-text-fill-color:transparent;}

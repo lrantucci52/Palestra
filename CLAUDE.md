@@ -20,7 +20,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   **0 kg e 0 ripetizioni** (`_zeroSeVuota`).
 - Testi: apostrofo tipografico (’) e virgolette “ ”, mai quelli dritti; contrasto almeno **4,5:1** in chiaro e in scuro (eccezioni volute:
   giorni futuri del calendario, rosso di Elimina nello scuro = rosso Apple). Durate scritte con `fmtDur` ("45 s", "1:30", "2 min").
-- Impostazioni (categorie: Profilo; Home, Allenamento, Scheda e settimana, Suono e notifiche, Aspetto; Esercizi e prese,
+- Impostazioni (categorie: Profilo; Profili (v57); Home, Allenamento, Scheda e settimana, Suono e notifiche, Aspetto; Esercizi e prese,
   Account, Backup, Guida; dalla v50 "Scheda e settimana" e' separata da Allenamento, che era troppo lunga): nell'elenco delle categorie **solo i nomi**, nessun valore accanto (farebbe pensare che dentro ci sia
   solo quello).
 - Nuove opzioni: spesso l'utente le vuole **attivabili nelle Impostazioni**; le cose che cambiano la scheda
@@ -31,7 +31,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
   scrivono in chat.
 - Si lavora sul ramo di sviluppo indicato dalla sessione; il push su quel ramo pubblica l'app.
-- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (20 punti),
+- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (21 punti),
   e aggiornare il numero d'esempio in `README.md`. Sull'iPhone l'aggiornamento arriva alla seconda apertura;
   la versione in uso si legge in fondo alle Impostazioni.
 - Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero.
@@ -42,10 +42,10 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
 - Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
   pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_sync` (account e sincronizzazione: server con D1 finto
-  `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v45, ultima pagina del
+  `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v57, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
   ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
-  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -123,7 +123,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   annullata da una piu' avanti (es. in `07`). Misurare, non supporre.
   Gli interruttori (`.sw`) sono disegnati solo dal CSS (con `!important`): non colorarli da JS.
 - **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine di
-  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, guida, account, avvio).
+  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, guida, account, profili, avvio).
   Allenamento diviso in tre: `allenamento.js` (sessione, serie, fine, aggiunte, salvataggio), `circuiti.js` (cardio e
   circuiti in allenamento), `recupero.js` (timer, notifiche, schermo intero, suono, schermo acceso). Un file nuovo va
   aggiunto in `Palestra.html`, in `JS_FILES` di `sw.js` e in `tests/lint.sh`.
@@ -138,7 +138,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   senza menu/ricerca vuoti. Test: `t_primo`. I test che servono giorni ed esercizi usano `tests/scheda_prova.js`
   (la vecchia scheda d'esempio, solo per i test: `semina(pg)` prima di `goto`).
 - Dati illeggibili all'apertura: copia in `gymboard-v1-guasto` (non sovrascritta) prima di ripartire vuoti.
-- `gymboard-v1`: tutto (`S`): `programmi[]` (ognuno con `scheda` = giorni con `esercizi`), `programmaAttivoId`,
+- `gymboard-v1`: tutto (`R`; il profilo in uso e' `S`, vedi Profili): `programmi[]` (ognuno con `scheda` = giorni con `esercizi`), `programmaAttivoId`,
   `sessioni[]`, `peso[]`, `pr`, `esDb`, `presaDb`, `settings`. Scheda attiva: `getScheda()`, giorno: `giornoById()`.
 - `gymboard-active`: allenamento in corso (ripresa dopo chiusura), `gymboard-theme`, `gymboard-push`.
 - `gymboard-sync` (account: nome, chiavi `a`/`k`, versione `ver`, `ultimo`, `mod`, `err`) e `gymboard-sync-base`
@@ -160,7 +160,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `_bvOs`: iPhone = Safari, Condividi, Aggiungi alla schermata Home, con l'avviso che i dati di Safari non passano all'app;
   Android = menu del browser, Aggiungi a schermata Home/Installa app; scelta a due voci iPhone/Android `_bvOsScegli`, all'inizio
   quella del telefono, dal computer iPhone), senza Salta: "Ho capito" dopo 6 s (`BV_ATTESA`).
-  Poi cinque pagine (`BV_PAGINE`): come funziona (4 punti), Il recupero (tempo con le rotelle; timer in alto / a tutto
+  Poi sei pagine (`BV_PAGINE`): come funziona (4 punti), il livello (v57: Principiante/Avanzato, nessuno scelto di base,
+  senza scelta niente Continua ne' Salta; Salta da prima porta li'; "Cosa aggiunge Avanzato?"), Il recupero (tempo con le rotelle; timer in alto / a tutto
   schermo = `fullscreenOnRest`), Le serie (le segni tu / si segnano da sole = `autoSpunta`; esercizi uno alla volta / tutti
   aperti = `esChiudibili`+`esChiudiAuto`), La tua settimana (obiettivo settimanale = `streakMinDays`), I tuoi dati
   (senza account restano solo sul telefono; con l'account anche online; "Crea un account" facoltativo, anche dopo da
@@ -170,6 +171,30 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   (`body.bv-on .mo`), a ripristino riuscito il benvenuto si chiude (`_bvChiudi`) e `benvenuto` si toglie.
 - `gymboard-backup` (solo sul telefono, non nei backup): `ultimo` (ora dell'ultimo backup), `imp` (impronta dei dati
   in quel momento: se cambia ci sono "dati nuovi"), `push`/`pushEp` (ora del promemoria programmato sul server).
+
+## Profili e livelli (v57, `js/profili.js`)
+- Memoria: `gymboard-v1` = `R`; il primo profilo (`PROF_PRINC`) sono i dati di sempre, in cima a `R` (telefoni non aggiornati
+  e backup vecchi restano compatibili); gli altri in `R.profili=[{id,dati}]`. `S` = dati del profilo in uso (`R` o
+  `R.profili[i].dati`): il resto dell'app usa `S` come prima; `save()` scrive `R`. Profilo in uso: per dispositivo, in
+  `gymboard-profilo` (`PROF_KEY`: `{id, chiedi}`); `_profRadice` in dati.js (profilo mancante o rovinato = il primo).
+  Impostazioni del telefono (`PROF_LOCALI` = `SY_LOCALI`: benvenuto, notifiche, ntfy, volume, promemoria backup) stanno in
+  `R.settings`; gli altri profili le raggiungono con accessori non enumerabili (`_profLocali`). Il tema e' gia' del telefono.
+- Sincronizzazione: `profili` uniti per `id`, dentro ognuno `_syUnisci` come sempre. Backup = tutto `R`; ripristino di un
+  backup senza `profili` cambia solo il primo profilo. Bozza dell'allenamento con `prof`: riprendendola si torna a quel profilo.
+- Mai con un allenamento in corso o da riprendere (`_profOccupato`): cambio, nuovo profilo, Elimina, Passa i dati.
+- Livello (`settings.livello`: `'principiante'`, altrimenti Avanzato = com'era): Principiante ha tutto per allenarsi (scheda,
+  foglio esercizio con le opzioni avanzate, superset, drop, circuiti, piu' programmi); nasconde solo `.solo-av` (app,
+  `body.liv-base`: widget `av:true`, Volume e 1RM, `#np-fonti`) e `.set-av` (Impostazioni, secondo il livello nei campi:
+  `#mo-settings.set-base`). Le impostazioni nascoste valgono quelle di base con `_imp(k)` (`IMP_AV`), i valori restano salvati.
+  Un'opzione nuova solo per Avanzato: `set-av` sulla riga, chiave in `IMP_AV`, letta con `_imp`. Guida: `av:true` = domanda
+  solo per Avanzato, `b` = risposta per Principiante (`_gdA`).
+- Impostazioni › Profili (`_profListaUI`, senza Salva): elenco (tocco = `profScegli`/`_profUsa`), Aggiungi profilo
+  (`mo-prof-nuovo`: nome e livello obbligatori, scheda vuota o copiata con codici nuovi), Passa i dati (`mo-prof-passa`,
+  `_ppEsegui`: programmi copiati con codici nuovi e allenamenti spostati sulla copia; allenamenti e pesate copiati o spostati;
+  stesso allenamento una volta, pesata dello stesso giorno = di chi riceve; record ricalcolati; Annulla), Chiedi all'apertura.
+  Elimina profilo in Impostazioni › Profilo (non il primo; Annulla). "Chi si allena?" (`#profsel`, `psMostra`) all'apertura con
+  due o piu' profili, e dalla foto della Home. ⓘ accanto a Livello = spiegazione di Avanzato in 5 pagine (`ltApri('tutto')`,
+  `#livtour`); passando ad Avanzato con Salva, mini tutorial di 2 pagine saltabile (`ltApri('breve')`).
 
 ## Home a widget (`js/home.js`)
 - Elenco in `HOME_WIDGET` (id, nome, titolo, icona; `off:true` = spento finche' non lo si aggiunge); ogni widget ha
@@ -213,6 +238,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   vale solo con la stessa chiave (`ck`). "Contiene tutti i dati" (Cancella tutti i dati) solo se `impT` (impronta con le
   impostazioni, del file **consegnato**) e' uguale a quella di adesso.
 - Dati illeggibili e copia `-guasto` non riuscita (memoria piena): `_guastoDaCopiare`, `save()` non scrive sopra.
+- Ripetizioni solo intere (v56): in allenamento, pannello e Storico campi numerici (`_digits`); nella scheda (ripetizioni
+  previste, riscaldamento, per serie, circuito) `data-int` (`_intIn`, avvio.js: virgola e punto non entrano, "8,5" incollato = 8).
 - Pesi mostrati con `fmtKg`: fino a due decimali (81,25 resta 81,25, v54). Obiettivo di un esercizio (Scheda, widget,
   Progressi): raggiunto = il peso piu' alto mai fatto (record), non l'ultimo allenamento.
 - Ordine degli allenamenti: `_perDataDesc` (stesso giorno: l'ultimo salvato prima, con `ora` = ora del salvataggio, dalla v48;
@@ -324,8 +351,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   Annulla = non si entra, nulla cambia. Ripristino di un backup con l'account (`_syDopoRipristino`): niente si cancella,
   vincono i dati ripristinati.
 - Schermata delle novita' (`#novita`, `nvMostra`/`nvChiudi`, stile del benvenuto): una volta, a chi usava gia' GymBoard;
-  non ai nuovi (il benvenuto la segna vista), non con un account, non con una bozza da riprendere (allora la volta dopo).
-  "Crea un account" / "Accedi" / "Piu' tardi"; vista = `gymboard-novita` (`NV_VER`). Per una novita' futura: nuovo testo
+  non ai nuovi (il benvenuto la segna vista), non con una bozza da riprendere o con "Chi si allena?" aperto (allora la volta dopo).
+  v57: "Profili e livelli", anche con l'account; "Continua" / "Crea un profilo"; vista = `gymboard-novita` (`NV_VER` 57). Per una novita' futura: nuovo testo
   e `NV_VER` piu' alto.
 - Con l'account il backup resta tutto (l'utente puo' tornare al vecchio modo): creando l'account o accedendo il
   promemoria del backup si spegne (`_syBkSpegni`, riaccendibile), la riga della Home non compare (`_bkHome`), in
@@ -388,6 +415,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   vero restava dove il campo era prima che il pannello salisse sopra la tastiera. Pulsante grande `#pm-av` (`_pmAvVedi`,
   `_pmAvanti`): con un numero in scrittura "Avanti: ripetizioni" (la tastiera resta, tocco nel pannello) poi "Segna la serie".
   Schermi bassi con la tastiera: niente "± 1 kg" (css/07). Test: `t_webkit_iphone.py` (CUR, pulsante Avanti).
+  `tests/webkit/t_webkit_allenamento.py`: un allenamento intero col pannello come su iPhone (SE e 15), fino a Salva, Storico e record.
 
 ## Esempi delle opzioni e Guida (v52, `js/guida.js`)
 - Accanto a 21 opzioni delle Impostazioni un pulsante ⓘ (`.inf-b`, `data-a="inf"`, `data-id` = chiave in `INF`) apre il foglio

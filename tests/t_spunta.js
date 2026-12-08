@@ -72,12 +72,12 @@ await E(()=>{document.getElementById('set-auto-spunta').checked=true;saveSetting
 ok(await E(()=>S.settings.autoSpunta===true&&JSON.parse(localStorage.getItem('gymboard-v1')).settings.autoSpunta===true),'Impostazioni: acceso e salvato');
 await E(()=>closeMo());
 // benvenuto: domanda nella pagina "Le serie", di base "Le segni tu"
-await E(()=>{S.settings.benvenuto=true;delete S.settings.autoSpunta;bvMostra();bvVai(2);});await W(500);
+await E(()=>{S.settings.benvenuto=true;delete S.settings.autoSpunta;bvMostra();_bvLivScegli('avanzato');bvVai(3);});await W(500);
 ok(await E(()=>document.querySelector('#benvenuto .bv-spopt[data-sp="0"]').classList.contains('on')),'benvenuto: di base "Le segni tu"');
 await pg.click('#benvenuto .bv-spopt[data-sp="1"]');await E(()=>bvFine());await W(400);
 ok(await E(()=>S.settings.autoSpunta===true),'benvenuto: "Si segnano da sole" accende l\'impostazione');
 await pg.setViewportSize({width:320,height:640});
-await E(()=>{S.settings.benvenuto=true;bvMostra();bvVai(2);});await W(500);
+await E(()=>{S.settings.benvenuto=true;bvMostra();_bvLivScegli('avanzato');bvVai(3);});await W(500);
 ok(await E(()=>{var el=document.querySelector('#benvenuto .bv-spopt[data-sp="1"]'),r=el.getBoundingClientRect();return r.right<=320&&r.bottom<=innerHeight&&el.scrollWidth<=el.clientWidth+1;}),'benvenuto a 320 px: la scelta sta nello schermo, senza scorrere');
 await pg.screenshot({path:__dirname+'/out/spunta-bv-320.png'});
 await E(()=>bvFine());await pg.setViewportSize({width:390,height:844});

@@ -99,6 +99,7 @@ document.addEventListener('click',function(e){
     else if(a==='set-back'){setPnl('');}
     else if(a==='inf'){infApri(id,btn);}
     else if(a==='open-settings-profilo'){openSettings('profilo');}
+    else if(a==='home-avatar'){if(_profTutti().length>1&&!_sess&&!_profBozza())psMostra(true);else openSettings('profilo');}
     else if(a==='home-vai'){homeVai(id);}
     else if(a==='home-widget'){openHomeWidget();}
     else if(a==='home-fine'){homeEdit(false);}
@@ -149,11 +150,15 @@ try{_initTheme();}catch(e){console.error('theme init:',e);}
 try{_initPWA();}catch(e){console.error('pwa init:',e);}
 try{_pushRefresh();}catch(e){console.error('push init:',e);}
 try{bvMostra();}catch(e){console.error('benvenuto:',e);}
+try{psMostra();}catch(e){console.error('profili:',e);}
 try{nvMostra();}catch(e){console.error('novita:',e);}
 try{_initAutoSpunta();}catch(e){console.error('spunta automatica:',e);}
 try{_initPiuMeno();}catch(e){console.error('pulsanti + e -:',e);}
 // campi dei pesi (data-dec): solo cifre e una virgola, prima dei loro oninput (fase di cattura)
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-dec'))_numIn(t);},true);
+// ripetizioni previste nella scheda (data-int: "8-10", "12"): solo numeri interi, la virgola e il punto non si scrivono
+// (incollato "8,5" diventa 8)
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-int'))_intIn(t);},true);
 // niente zoom (iPhone): pizzico con due dita (gesture* di Safari) e doppio tocco veloce fermati in tutta l'app;
 // il doppio tocco lo ferma gia' il CSS (touch-action: manipulation), questo e' per Safari che a volte lo ignora
 ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});
@@ -269,6 +274,10 @@ document.addEventListener('visibilitychange',function(){
 // GymBoard aperta in due finestre (o schede): quando l'altra salva, qui si rileggono i dati,
 // cosi' il prossimo salvataggio di questa finestra non cancella quello che l'altra ha appena scritto
 window.addEventListener('storage',function(e){
+  // l'altra finestra ha cambiato profilo: anche qui (con un allenamento in corso non si puo': la bozza lo impedisce)
+  // (i fogli aperti si chiudono: mostrano i dati dell'altro profilo, e salvandoli finirebbero in questo)
+  if(e.key===PROF_KEY){var _pc=S===R?PROF_PRINC:(R.profili.filter(function(p){return p.dati===S;})[0]||{}).id;if(_pc===_profAttivo())return;
+    if(!_sess){try{for(var i=0;i<4&&document.querySelector('.mo.open');i++)closeMo();if(typeof psChiudi==='function')psChiudi();load();_dataVer++;renderAll();}catch(x){}}return;}
   if(e.key!==KEY)return;
   // l'altra finestra ha cancellato tutti i dati (Impostazioni › Backup): si riparte da capo anche qui,
   // altrimenti il prossimo salvataggio di questa finestra rimetterebbe i dati vecchi
