@@ -322,7 +322,7 @@ function _ciRigaHTML(x){
       '<div class="ci-r2">'+
         '<input class="cell-fi num ci-s" type="text" inputmode="numeric" placeholder="1" value="'+(ns>1?ns:'')+'" aria-label="Serie a ogni giro" maxlength="2"/>'+
         '<span class="ci-x" aria-hidden="true">×</span>'+
-        '<input class="cell-fi num ci-v" type="text" inputmode="'+(tempo?'numeric':'text')+'" placeholder="'+(tempo?'40':'12')+'" value="'+esc(tempo?(x.sec||''):(x.rep||''))+'" aria-label="'+(tempo?'Secondi':'Ripetizioni')+'" maxlength="7"/>'+
+        '<input class="cell-fi num ci-v" type="text" data-int inputmode="'+(tempo?'numeric':'text')+'" placeholder="'+(tempo?'40':'12')+'" value="'+esc(tempo?(x.sec||''):(x.rep||''))+'" aria-label="'+(tempo?'Secondi':'Ripetizioni')+'" maxlength="7"/>'+
         '<span class="ci-um"><select class="ci-u" onchange="ciModo(this)" aria-label="Ripetizioni o secondi">'+
           '<option value="rip"'+(tempo?'':' selected')+'>rip.</option><option value="tempo"'+(tempo?' selected':'')+'>s</option></select>'+
           '<span class="ci-um-c" aria-hidden="true">'+ic('chevdown')+'</span></span>'+
@@ -1311,7 +1311,7 @@ function renderRepInputs(){
     lbl.textContent='Serie '+(i+1);
     lbl.style.cssText='font-size:.78rem;color:var(--mu2);width:56px;flex-shrink:0';
     var inp=document.createElement('input');
-    inp.className='fi';inp.placeholder='8-10';
+    inp.className='fi';inp.placeholder='8-10';inp.setAttribute('data-int','');
     inp.dataset.si=i;inp.style.flex='1';
     inp.value=existing[i]!==undefined?existing[i]:unifVal;
     row.appendChild(lbl);row.appendChild(inp);

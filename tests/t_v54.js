@@ -90,6 +90,16 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>document.getElementById('set-scrivi-row').style.display==='none'),T+'con + e − spenti la riga sparisce');
  await E(()=>{var c=document.getElementById('set-serie-pm');c.checked=true;_setPassoVis();document.getElementById('set-serie-scrivi').checked=false;saveSettings();});await W(300);
  ok(await E(()=>S.settings.serieScrivi==='sostituisci'),T+'Salva: la scelta si salva');
+ // ── v56: ripetizioni solo intere (scheda, riscaldamento, per serie, circuito) ──
+ await E(()=>{_pmChiudi&&_pmChiudi();closeMo();openEsercizio('g1','e1');});await W(400);
+ const metti=(sel,v)=>E(([sel,v])=>{var i=document.querySelector(sel);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));return i.value;},[sel,v]);
+ const batti=(sel,t)=>E(([sel,t])=>{var i=document.querySelector(sel);i.value='';for(const ch of t){i.value+=ch;i.dispatchEvent(new Event('input',{bubbles:true}));}return i.value;},[sel,t]);
+ ok(await metti('#es-rep','8,5')==='8',T+'ripetizioni previste: "8,5" incollato diventa 8');
+ ok(await batti('#es-rep','8-1,0')==='8-10',T+'ripetizioni previste: la virgola scritta non entra ("8-10")');
+ ok(await metti('#es-warmup-rep','12.5')==='12',T+'riscaldamento: "12.5" diventa 12');
+ ok(await E(()=>{var t=document.getElementById('es-rep-uniform-toggle');t.checked=false;toggleRepMode(t);return !!document.querySelector('input[data-si][data-int]');}),T+'ripetizioni per serie: campi solo interi');
+ ok(await metti('input[data-si][data-int]','9,5')==='9',T+'ripetizioni per serie: "9,5" diventa 9');
+ await E(()=>closeMo());
  ok(errs.length===0,T+'nessun errore JS '+errs.join(' | '));
  await ctx.close();}
  await b.close();

@@ -213,6 +213,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   vale solo con la stessa chiave (`ck`). "Contiene tutti i dati" (Cancella tutti i dati) solo se `impT` (impronta con le
   impostazioni, del file **consegnato**) e' uguale a quella di adesso.
 - Dati illeggibili e copia `-guasto` non riuscita (memoria piena): `_guastoDaCopiare`, `save()` non scrive sopra.
+- Ripetizioni solo intere (v56): in allenamento, pannello e Storico campi numerici (`_digits`); nella scheda (ripetizioni
+  previste, riscaldamento, per serie, circuito) `data-int` (`_intIn`, avvio.js: virgola e punto non entrano, "8,5" incollato = 8).
 - Pesi mostrati con `fmtKg`: fino a due decimali (81,25 resta 81,25, v54). Obiettivo di un esercizio (Scheda, widget,
   Progressi): raggiunto = il peso piu' alto mai fatto (record), non l'ultimo allenamento.
 - Ordine degli allenamenti: `_perDataDesc` (stesso giorno: l'ultimo salvato prima, con `ora` = ora del salvataggio, dalla v48;
