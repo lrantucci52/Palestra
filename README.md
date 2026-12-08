@@ -22,13 +22,18 @@ js/                    funzioni, caricate in quest'ordine
   utils.js             conferme, icone, date, navigazione, messaggi
   dati.js              dati: lettura, salvataggio, annulla
   home.js              Home a widget (scelti e ordinati), pagina Peso corporeo, calcolatori 1RM e IMC
-  scheda.js            giorni, esercizi, programmi, riordino di giorni ed esercizi
+  scheda.js            giorni, cardio e circuiti della scheda, programmi, riordino di giorni ed esercizi
+  scheda-esercizio.js  foglio di modifica dell'esercizio (opzioni avanzate, presa, ripetizioni per serie)
   storico.js           elenco e dettaglio degli allenamenti, vista delle sole note
   progressi.js         grafici e calendario
-  allenamento.js       sessione, serie, fine allenamento, esercizi aggiunti, salvataggio automatico
+  allenamento.js       sessione, serie, riscaldamento e drop, esercizi aggiunti, riordino in allenamento
+  serie-rapide.js      inserimento rapido delle serie (copia, pannello + e −) e spunta automatica
+  fine-allenamento.js  fine allenamento, salvataggio automatico, ripresa di un allenamento interrotto
   circuiti.js          cardio e circuiti durante l'allenamento
   recupero.js          timer di recupero, notifiche (GymBoard o ntfy), schermo intero, suono
-  impostazioni.js      preferenze, attivazione notifiche, backup, tema, installazione
+  impostazioni.js      preferenze, attivazione notifiche, elenchi esercizi e prese, tema, installazione
+  backup.js            backup (anche cifrato), promemoria, CSV, Cancella tutti i dati, ripristino
+  benvenuto.js         schermata di benvenuto della prima apertura
   guida.js             esempi delle opzioni (ⓘ nelle Impostazioni) e Guida con domande e risposte
   account.js           account e sincronizzazione tra dispositivi (cifratura, unione dei dati)
   profili.js           profili (più persone o modi di allenarsi) e livelli Principiante/Avanzato
@@ -44,19 +49,20 @@ CLAUDE.md              come si lavora al progetto: regole, controlli, trappole n
 ```
 
 I file `js/` condividono le stesse variabili globali: tutti definiscono solo funzioni e
-variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già caricato.
+variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già caricato
+(lo controlla `tests/t_struttura.js`, insieme agli elenchi dei file e ai numeri di versione).
 
 ## Pubblicare una modifica
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '57';` (diventa '58')
-   - `Palestra.html`: tutti i `?v=57` dei file css e js (diventano `?v=58`)
+   - `sw.js`: `var V = '58';` (diventa '59')
+   - `Palestra.html`: tutti i `?v=58` dei file css e js (diventano `?v=59`)
 3. Fai girare i controlli: `tests/esegui.sh` (servono node con playwright e python3). Tutto deve passare.
 4. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.
 
-Se aggiungi o rinomini un file in `css/` o `js/`, aggiornalo anche negli elenchi `CSS_FILES` / `JS_FILES`
+Se aggiungi o rinomini un file in `css/` o `js/`, aggiornalo nella pagina e negli elenchi `CSS_FILES` / `JS_FILES`
 di `sw.js`, altrimenti quel file non sarà disponibile offline.
 
 ## Notifiche di fine recupero

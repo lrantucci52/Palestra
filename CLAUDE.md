@@ -31,16 +31,16 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
   scrivono in chat.
 - Si lavora sul ramo di sviluppo indicato dalla sessione; il push su quel ramo pubblica l'app.
-- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (21 punti),
-  e aggiornare il numero d'esempio in `README.md`. Sull'iPhone l'aggiornamento arriva alla seconda apertura;
+- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (26 punti: 7 css + 19 js),
+  e aggiornare il numero d'esempio in `README.md` (`tests/t_struttura.js`, dentro `lint.sh`, controlla tutti e tre). Sull'iPhone l'aggiornamento arriva alla seconda apertura;
   la versione in uso si legge in fondo alle Impostazioni.
 - Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero.
 
 ## Controlli (cartella `tests/`)
 - `tests/esegui.sh` = giro completo (circa 17 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min). Finisce con
   "FINE: TUTTO VERDE" (uscita 0) o "FINE: NON SUPERATE: ..." (uscita 1; anche una prova senza la riga del risultato).
-  `tests/lint.sh` = solo ESLint + html-validate. Servono node con **playwright** (e Chromium) e python3.
-- Un test per area: `t_final` (giro generale), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
+  `tests/lint.sh` = solo ESLint + html-validate + `t_struttura` (pochi secondi: lanciarlo dopo ogni modifica). Servono node con **playwright** (e Chromium) e python3.
+- Un test per area: `t_final` (giro generale), `t_struttura` (senza browser: elenchi dei file, versioni, regole della struttura; anche `node tests/t_struttura.js <altra copia>`), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
   pillola dell'ultimo peso), `t_backup`, `t_bkcifrato`, `t_worker` (server delle notifiche, in locale), `t_sync` (account e sincronizzazione: server con D1 finto
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v57, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
@@ -92,6 +92,31 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     320x568 x2 e iPhone 15 393x852 x3, chiaro/scuro; `raggiungibili()` = ogni comando si porta in vista e si tocca;
     `foto()` con barre e tastiera disegnate. Prova: `t_webkit_iphone.py` (zoom, pannello + e −).
 
+## Mappa del codice (v58; righe circa)
+In ordine di caricamento. Prima di cambiare qualcosa: leggere il file intero dell'area e cercare (grep) la funzione in tutti i
+file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di `Palestra.html`.
+| File | Contiene | Test principali |
+|---|---|---|
+| `utils.js` (650) | conferme, icone, date, `fmtKg`/`fmtDur`, navigazione, fogli (`openMo`, `_moSegna`), rotelle, righe di numeri | quasi tutti |
+| `dati.js` (250) | memoria, `load`/`save`/`salvaSicuro`, profili in memoria (`_profRadice`), Annulla | `t_dati`, `t_primo`, `t_azzera` |
+| `home.js` (700) | Home a widget, Peso corporeo, 1RM e IMC | `t_home`, `t_widget`, `t_peso` |
+| `scheda.js` (650) | Scheda: giorni, cardio e circuiti nella scheda, programmi, riordino trascinando | `t_giorni`, `t_circuito`, `t_storico` |
+| `scheda-esercizio.js` (750) | foglio dell'esercizio (`openEsercizio`, `saveEsercizio`), opzioni avanzate, presa, ripetizioni per serie | `t_giorni`, `t_corpo`, `t_dati`, `t_v54` |
+| `storico.js` (300) | Storico, dettaglio, Modifica, Note | `t_storico`, `t_modifica` |
+| `progressi.js` (420) | grafici, calendario, frequenza | `t_final`, `t_revisione` |
+| `allenamento.js` (970) | sessione, serie, apertura esercizi, riscaldamento/drop/nota, esercizio aggiunto, riordino in sessione | `t_final`, `t_apertura`, `t_unoalla`, `t_aggiunte`, `t_superset` |
+| `serie-rapide.js` (450) | Copia dall'ultima volta, pannello + e −, spunta automatica | `t_rapide`, `t_v54`, `t_spunta`, `t_audit`, WebKit |
+| `fine-allenamento.js` (240) | fine allenamento e salvataggio, bozza automatica, ripresa (`_checkRecovery`) | `t_report`, `t_esterno`, `t_azzera` |
+| `circuiti.js` (210) | cardio e circuiti in allenamento | `t_circuito` |
+| `recupero.js` (800) | timer, barra del recupero, notifiche, schermo intero, suono | `t_recupero`, `t_push`, `t_audio` |
+| `impostazioni.js` (640) | Impostazioni (categorie, Salva), notifiche, elenchi esercizi e prese, tema, installazione | `t_indietro`, `t_revisione`, `t_controllo49` |
+| `backup.js` (490) | backup, promemoria, backup cifrato, CSV, Cancella tutti i dati, ripristino (`_bkRipristina`) | `t_backup`, `t_bkcifrato`, `t_azzera` |
+| `benvenuto.js` (130) | schermata di benvenuto | `t_benvenuto`, `t_primo` |
+| `guida.js` (840) | esempi ⓘ e Guida | `t_guida` |
+| `account.js` (760) | account, cifratura, sincronizzazione, Unisci i dati, novita' | `t_sync`, `t_novita`, `t_webkit_sync.py` |
+| `profili.js` (410) | profili e livelli | `t_profili` |
+| `avvio.js` (370) | eventi globali e avvio (sempre ultimo) | tutti |
+
 ## Trappole tecniche note (iPhone e codice)
 - **Sfondo fermo (v52)**: iOS passa al documento un trascinamento su un foglio, velo o barra che non scorre, e
   `overflow:hidden` sul body non basta nell'app installata (bug WebKit 259568): `SOPRA` + controllo al primo `touchmove`
@@ -122,12 +147,16 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - **CSS**: i file `css/01…07` si caricano in ordine e **i successivi vincono**; una regola nuova puo' essere
   annullata da una piu' avanti (es. in `07`). Misurare, non supporre.
   Gli interruttori (`.sw`) sono disegnati solo dal CSS (con `!important`): non colorarli da JS.
-- **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine di
-  `Palestra.html` (utils, dati, home, scheda, storico, progressi, allenamento, circuiti, recupero, impostazioni, guida, account, profili, avvio).
-  Allenamento diviso in tre: `allenamento.js` (sessione, serie, fine, aggiunte, salvataggio), `circuiti.js` (cardio e
-  circuiti in allenamento), `recupero.js` (timer, notifiche, schermo intero, suono, schermo acceso). Un file nuovo va
-  aggiunto in `Palestra.html`, in `JS_FILES` di `sw.js` e in `tests/lint.sh`.
-  ESLint va fatto sui file uniti (lo fa `lint.sh`). Testi dai dati sempre con `esc()` / `jsArg()`.
+- **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine dei `<script>` di
+  `Palestra.html` (vedi "Mappa del codice" sotto). Un file nuovo va aggiunto in `Palestra.html` e in `JS_FILES` di `sw.js`
+  (stesso ordine); `lint.sh` legge l'elenco dalla pagina. ESLint va fatto sui file uniti (lo fa `lint.sh`).
+  Testi dai dati sempre con `esc()` / `jsArg()`.
+- **Regole della struttura** (controllate da `tests/t_struttura.js`, che fallisce se non sono rispettate): fuori da `avvio.js`
+  solo dichiarazioni (funzioni e variabili; l'avvio e i collegamenti degli eventi stanno in `avvio.js`, ultimo; eccezione
+  voluta: il `blur` di `window` in `serie-rapide.js`); nessun nome dichiarato due volte in cima ai file; il valore iniziale di
+  una variabile usa solo cose gia' caricate. Grazie a queste regole una funzione intera si puo' spostare in un altro file
+  senza cambiare nulla. v58: il riordino ha diviso tre file in otto cosi', provato con lo stesso testo di tutte le 860
+  istruzioni e le 681 funzioni identiche nell'app caricata.
 - **Modifiche con sostituzioni di testo**: controllare sempre il diff; una sostituzione troppo ampia ha gia'
   cancellato due funzioni una volta (ESLint `no-undef` l'ha scoperto subito).
 - Su `file://` il service worker non si registra (solo https o localhost): per provarlo serve http.
@@ -152,9 +181,9 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   (`successivo`|`primo`: esercizio da aprire dopo uno finito), `backupNotifica` (spento di base), `backupGiorno` (0-6, di base 1),
   `cardioParametri` (cardio con minuti e parametri, attivo di base), `autoSpunta` (spento di base: serie, riscaldamento e drop
   si segnano da soli con peso e ripetizioni scritti, alla chiusura della tastiera; a corpo libero bastano le ripetizioni;
-  `_autoSegna`/`_autoControlla`/`_autoAppena` in allenamento.js; anche come domanda nel benvenuto), `serieCopia`, `seriePiuMeno`,
+  `_autoSegna`/`_autoControlla`/`_autoAppena` in serie-rapide.js; anche come domanda nel benvenuto), `serieCopia`, `seriePiuMeno`,
   `seriePasso` (di base 1), `serieMezzo` (inserimento rapido, v50, tutti spenti di base: vedi sotto), `benvenuto` (`true` solo alla prima apertura, quando
-  non c'e' nessun dato salvato: mostra la schermata di benvenuto `#benvenuto`, `bvMostra`/`bvFine` in `impostazioni.js`;
+  non c'e' nessun dato salvato: mostra la schermata di benvenuto `#benvenuto`, `bvMostra`/`bvFine` in `benvenuto.js`;
   si toglie con "Crea la tua scheda" o "Salta", che salvano allo stesso modo: i campi partono dai valori di base).
   Prima, solo se aperta dal browser (non dall'icona della Home, `_bvInstallata`): pagina "Installa" (passi secondo il telefono,
   `_bvOs`: iPhone = Safari, Condividi, Aggiungi alla schermata Home, con l'avviso che i dati di Safari non passano all'app;
@@ -392,7 +421,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   cambia ("Record di Panca: da 800 a 80 kg"); Annulla rimette allenamento e record solo se l'allenamento non e' cambiato nel
   frattempo (altrimenti lo dice e restituisce `false`: `doUndo` allora non dice "Operazione annullata").
 
-## Inserimento rapido delle serie (v50, `js/allenamento.js`; Impostazioni › Allenamento › Serie, tutto spento di base)
+## Inserimento rapido delle serie (v50, `js/serie-rapide.js`; Impostazioni › Allenamento › Serie, tutto spento di base)
 - "Copia dall'ultima volta" (`serieCopia`): i riquadri di "Ultima volta" sono pulsanti (`data-a="ult-copia"`, `_ultCopia`):
   il riquadro N scrive peso e ripetizioni nella serie N (solo quella; gia' fatta o mancante = avviso), non la segna; "Annulla".
 - "Pulsanti + e −" (`seriePiuMeno`): i campi di serie, riscaldamento e drop da fare hanno `readonly data-pm` (`_pmAttr`) e il
