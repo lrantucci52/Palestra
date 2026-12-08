@@ -18,7 +18,7 @@
 // dell'ultima sincronizzazione riuscita), mod (ora dell'ultima modifica locale), err}; 'gymboard-sync-base' = base.
 var SY_KEY='gymboard-sync',SY_BASE='gymboard-sync-base',SY_GIRI=600000,SY_ATTESA=4000,SY_OGNI=5*60*1000;
 // impostazioni che valgono solo per questo dispositivo (notifiche, suono, promemoria del backup, benvenuto)
-var SY_LOCALI=['benvenuto','notifMode','ntfyTopic','timerVolume','backupNotifica','backupGiorno'];
+var SY_LOCALI=PROF_LOCALI;
 var _syT=0,_syInCorso=false,_syAncora=false,_syApplico=false,_syModo='',_syUltimaProva=0;
 function _syLeggi(){try{var s=JSON.parse(localStorage.getItem(SY_KEY)||'null');return s&&typeof s==='object'?s:{};}catch(e){return {};}}
 function _syScrivi(s){if(_azzerato)return false;try{localStorage.setItem(SY_KEY,JSON.stringify(s));return true;}catch(e){return false;}}
@@ -66,9 +66,11 @@ async function _syDecifra(busta,k){
 }
 
 // ── Dati: fotografia da sincronizzare, confronto, unione ──
+// tutti i profili (R): il principale in cima, come prima dei profili, e gli altri in o.profili
 function _sySnap(){
-  var o=JSON.parse(JSON.stringify(S));delete o.scheda;   // scheda = copia del programma attivo
-  if(o.settings)SY_LOCALI.forEach(function(k){delete o.settings[k];});
+  var o=JSON.parse(JSON.stringify(R));
+  _profTutti(o).forEach(function(p){var d=p.dati;delete d.scheda;   // scheda = copia del programma attivo
+    if(d.settings)SY_LOCALI.forEach(function(k){delete d.settings[k];});});
   return o;
 }
 // testo con le chiavi in ordine: due oggetti uguali danno lo stesso testo
@@ -150,7 +152,7 @@ function _syUnisci(b,l,r,loc,modo){
   b=b||{};l=l||{};r=r||{};
   var nb=!b||!Object.keys(b).length;
   if(nb)loc=modo==='ripristino';
-  var o=_syMappa(b,l,r,loc,['sessioni','peso','programmi','settings','pr','esDb','presaDb','programmaAttivoId']);
+  var o=_syMappa(b,l,r,loc,['sessioni','peso','programmi','settings','pr','esDb','presaDb','programmaAttivoId','profili']);
   var id=function(x){return x&&typeof x==='object'?x.id:null;};
   o.sessioni=_syElenco(b.sessioni,l.sessioni,r.sessioni,id,loc,nb?null:function(vb,vl,vr){return _sy3Prof(vb,vl,vr,loc);});
   o.peso=_syElenco(b.peso,l.peso,r.peso,function(x){return x&&x.data;},loc)
@@ -187,11 +189,22 @@ function _syUnisci(b,l,r,loc,modo){
   var nome=function(x){return typeof x==='string'?x.trim().toLowerCase():null;};
   o.esDb=_syElenco(b.esDb,l.esDb,r.esDb,nome,loc);
   o.presaDb=_syElenco(b.presaDb,l.presaDb,r.presaDb,nome,loc);
+  // altri profili (v57): per codice; lo stesso profilo cambiato da tutti e due si unisce con le stesse regole, dentro
+  // (un dispositivo ancora alla v56 non li conosce: li rimanda com'erano, e qui restano)
+  if(Array.isArray(b.profili)||Array.isArray(l.profili)||Array.isArray(r.profili)){
+    var pid=function(x){return obj(x)&&obj(x.dati)?x.id:null;};
+    o.profili=_syElenco(b.profili,l.profili,r.profili,pid,loc,function(pb,pl,pr){
+      if(!pl||!pr)return _sy3(pb,pl,pr,loc);
+      if(_syCanon(pl)===_syCanon(pr))return pl;
+      return {id:pl.id,dati:_syUnisci(pb&&pb.dati,pl.dati,pr.dati,loc,modo)};
+    });
+  }
   return o;
 }
 // ci sono dati veri su questo dispositivo? (allenamenti, pesate o almeno un giorno nella scheda)
 function _syHaDati(o){
-  return !!(o&&((o.sessioni||[]).length||(o.peso||[]).length||(o.programmi||[]).some(function(p){return p&&p.scheda&&p.scheda.length;})));
+  var ha=function(o){return !!(o&&((o.sessioni||[]).length||(o.peso||[]).length||(o.programmi||[]).some(function(p){return p&&p.scheda&&p.scheda.length;})));};
+  return !!o&&_profTutti(o).some(function(p){return ha(p.dati);});
 }
 
 // ── Base (ultima versione comune): compressa, sul telefono ──
@@ -213,12 +226,15 @@ async function _syBaseScrivi(o,ancora){
 
 // ── Applicare i dati uniti: le impostazioni del solo dispositivo restano quelle di qui ──
 function _syApplica(o){
-  var n=JSON.parse(JSON.stringify(o)),qui=S.settings||{},prima=S;
+  var n=JSON.parse(JSON.stringify(o)),qui=R.settings||{},prima=JSON.stringify(R);
   n.settings=n.settings&&typeof n.settings==='object'?n.settings:{};
   SY_LOCALI.forEach(function(k){if(Object.prototype.hasOwnProperty.call(qui,k))n.settings[k]=qui[k];else delete n.settings[k];});
-  S=n;S.scheda=getScheda();
+  var id=_profAttivo(),via=id!==PROF_PRINC&&!_profDati(id,n);
+  if(via&&_sess)return false;   // mai sotto un allenamento in corso (_syOccupato lo esclude gia')
+  _profRadice(n);
   _syApplico=true;var ok=save();_syApplico=false;
-  if(!ok){S=prima;return false;}
+  if(!ok){if(via)_profStatoScrivi(Object.assign(_profStato(),{id:id}));_profRadice(JSON.parse(prima));return false;}
+  if(via)try{ping('Il profilo in uso \u00e8 stato eliminato su un altro dispositivo','yw');}catch(e){}
   try{load();migrateEsDb();}catch(e){}
   // recupero predefinito arrivato da un altro dispositivo: vale subito (mai durante un allenamento, _syOccupato)
   try{_lastPreset=S.settings.restTimer||90;if(_restState()==='idle'){_restSec=_lastPreset;_restTotal=_lastPreset;}}catch(e){}
@@ -455,10 +471,10 @@ async function syConferma(){
 // quella dell'account: la prima sincronizzazione manda le differenze (anche cio' che si e' scelto di togliere).
 async function _syDopoAccesso(u,a,modo,unito){
   if(modo==='scelte'){
-    var prima=JSON.stringify(S);
+    var prima=JSON.stringify(R);
     if(!_syApplica(unito)){ping('Memoria piena: dati non uniti','err');return;}
     if(!_syScrivi({u:u,a:a.ch.a,k:a.ch.k,ver:-1,mod:Date.now()})){
-      try{S=JSON.parse(prima);S.scheda=getScheda();save();renderAll();}catch(e){}
+      try{_profRadice(JSON.parse(prima));save();renderAll();}catch(e){}
       ping('Memoria del telefono piena','err');return;}
     await _syBaseScrivi(a.busta.S);
   }else if(!_syInizia(u,a.ch,modo)){ping('Memoria del telefono piena','err');return;}
@@ -604,6 +620,11 @@ function _syUnisciScelte(l,r,sc){
   var att=nuovoId[l.programmaAttivoId]||l.programmaAttivoId,has=function(id){return progs.some(function(p){return p.id===id;});};
   o.programmaAttivoId=has(att)?att:has(r.programmaAttivoId)?r.programmaAttivoId:progs[0].id;
   delete o.scheda;
+  // altri profili (v57): tutti e due i lati; lo stesso profilo (stesso codice) si unisce senza togliere nulla
+  var pid=function(x){return _unObj(x)&&_unObj(x.dati)?x.id:null;};
+  if(Array.isArray(l.profili)||Array.isArray(r.profili))
+    o.profili=_syElenco(null,clone(l.profili||[]),clone(r.profili||[]),pid,false,function(b,x,y){
+      return x&&y?{id:y.id,dati:_syUnisci(null,x.dati,y.dati,false,'accesso')}:(y||x);});
   _unCopie=nuovoId;
   return o;
 }
@@ -647,6 +668,10 @@ function unApri(u,a,loc){
         '<option value="entrambi">Tutti e due</option><option value="qui">Solo di qui</option><option value="account">Solo dell’account</option></select></span>':
         '<span class="cell-v">Si tengono tutti</span>')+'</label>';
   });
+  // altri profili (v57): si tengono tutti (le righe sopra sono del profilo principale)
+  var np=function(x){return Array.isArray(x&&x.profili)?x.profili.length:0;},pq=np(loc),pa=np(a.busta.S);
+  if(pq||pa)h+='<div class="cell cell-in un-r"><span class="cell-l"><span class="cell-t">Altri profili</span><span class="cell-s">Qui '+pq+' · Account '+pa+
+    '</span></span><span class="cell-v">Si tengono tutti</span></div>';
   if(c.imp)h+='<label class="cell cell-in un-r"><span class="cell-l"><span class="cell-t">Impostazioni</span><span class="cell-s">Non si possono unire: scegli quali tenere</span></span>'+
     '<span class="cell-selw"><select class="cell-sel" id="un-imp" onchange="_unAggiorna()" aria-label="Impostazioni: quali tenere">'+
     '<option value="account">Dell’account</option><option value="qui">Di qui</option></select></span></label>';
@@ -692,19 +717,21 @@ function unConferma(){
     {label:'Togli e unisci',kind:'destructive',fn:function(){_unCtx=c;vai();}},
     {label:'Annulla',kind:'cancel',fn:function(){_unCtx=c;openMo('mo-unisci');}}]);
 }
-// ── Novita' della v45: una volta, a chi usava gia' GymBoard (non ai nuovi: lo spiega il benvenuto, ultima pagina) ──
-// Si mostra all'apertura se non e' gia' stata vista su questo dispositivo ('gymboard-novita'), senza account,
-// senza un allenamento da riprendere (allora alla prossima apertura) e non aperta dalla notifica del backup.
-// "Crea un account" / "Accedi" aprono il foglio dell'account sopra; "Piu' tardi" chiude. Vista = non torna.
-var NV_KEY='gymboard-novita',NV_VER=45;
+// ── Novita' (v57: profili e livelli): una volta, a chi usava gia' GymBoard (non ai nuovi: c'e' il benvenuto) ──
+// Si mostra all'apertura se non e' gia' stata vista su questo dispositivo ('gymboard-novita' < NV_VER), senza un
+// allenamento da riprendere (allora alla prossima apertura) e non aperta dalla notifica del backup.
+// "Continua" chiude; "Crea un profilo" chiude e apre il foglio del nuovo profilo. Vista = non torna.
+// (v45-v56: la stessa schermata presentava l'account facoltativo.) Per una novita' futura: nuovo testo e NV_VER piu' alto.
+var NV_KEY='gymboard-novita',NV_VER=57;
 function _nvVista(){try{localStorage.setItem(NV_KEY,String(NV_VER));}catch(e){}}
 function nvMostra(){
   var el=document.getElementById('novita');if(!el)return;
   var v=0;try{v=+localStorage.getItem(NV_KEY)||0;}catch(e){return;}
   if(v>=NV_VER)return;
-  if(S.settings&&S.settings.benvenuto===true||_syAttivo()){_nvVista();return;}
+  if(S.settings&&S.settings.benvenuto===true){_nvVista();return;}
   try{if(localStorage.getItem('gymboard-active'))return;}catch(e){return;}
   if(location.hash==='#backup')return;
+  if(_psAperta())return;   // prima si sceglie chi si allena: la volta dopo
   el.hidden=false;document.body.classList.add('bv-on');
   requestAnimationFrame(function(){el.classList.add('on');var t=document.getElementById('nv-t');if(t)t.focus({preventScroll:true});});
 }

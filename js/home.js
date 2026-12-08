@@ -183,11 +183,11 @@ var HOME_WIDGET=[
   {id:'settimana',nome:'Allenamenti della settimana',tit:'Allenamenti',desc:'Da fare e già fatti: un tocco e si parte',ic:'play',off:true},
   {id:'peso',nome:'Peso corporeo',tit:'Peso corporeo',desc:'Andamento e pesata di oggi',ic:'scale'},
   {id:'ultimo',nome:'Ultimo allenamento',tit:'Ultimo allenamento',desc:'Durata, volume, serie e record',ic:'timer'},
-  {id:'esercizio',nome:'Esercizio in evidenza',tit:'Esercizio',desc:'Andamento del peso di un esercizio a scelta',ic:'up',off:true},
-  {id:'volume',nome:'Volume settimanale',tit:'Volume settimanale',desc:'Chili sollevati nelle ultime 8 settimane',ic:'chart',off:true},
+  {id:'esercizio',nome:'Esercizio in evidenza',tit:'Esercizio',desc:'Andamento del peso di un esercizio a scelta',ic:'up',off:true,av:true},
+  {id:'volume',nome:'Volume settimanale',tit:'Volume settimanale',desc:'Chili sollevati nelle ultime 8 settimane',ic:'chart',off:true,av:true},
   {id:'record',nome:'Record e obiettivi',tit:'Record e obiettivi',desc:'Pesi migliori e obiettivi degli esercizi',ic:'trofeo',off:true},
   {id:'riepilogo',nome:'Riepilogo',tit:'Riepilogo',desc:'Settimane di fila con l\u2019obiettivo, settimana e mese',ic:'chart'},
-  {id:'strumenti',nome:'Strumenti',tit:'Strumenti',desc:'Calcolatori del massimale e dell’IMC',ic:'bolt'}
+  {id:'strumenti',nome:'Strumenti',tit:'Strumenti',desc:'Calcolatori del massimale e dell’IMC',ic:'bolt',av:true}
 ];
 function _wDef(id){return HOME_WIDGET.find(function(x){return x.id===id;});}
 // Ordine e visibilita' scelti (S.settings.homeWidgets = [{id,on}]); un widget nuovo dell'app si aggiunge in fondo
@@ -449,7 +449,7 @@ function renderHome(){
     var el=document.getElementById('home-widgets');if(!el)return;
     var html='';
     homeWidgets().forEach(function(w){
-      if(!w.on)return;
+      if(!w.on||_livBase()&&_wDef(w.id).av)return;   // widget di Avanzato: in Principiante non si vedono (restano scelti)
       try{html+=_W_DISEGNA[w.id]();}catch(e){console.error('widget '+w.id+':',e);}
     });
     el.innerHTML=html||'<div class="wg-vuota"><div class="wg-big">Nessun widget</div><div class="wg-s">Scegli cosa vedere nella Home con Modifica.</div></div>';
@@ -479,7 +479,8 @@ function homeVai(dove){
 function _hwListaHTML(subito){
   return homeWidgets().map(function(w){
     var d=_wDef(w.id);
-    return '<div class="cell hw-row wg-'+w.id+'" data-id="'+w.id+'"><span class="hw-ic" aria-hidden="true">'+ic(d.ic)+'</span>'+
+    // widget di Avanzato: la riga resta (ordine e scelta non si perdono) ma in Principiante non si vede
+    return '<div class="cell hw-row wg-'+w.id+(d.av?(subito?' solo-av':' set-av'):'')+'" data-id="'+w.id+'"><span class="hw-ic" aria-hidden="true">'+ic(d.ic)+'</span>'+
       '<div class="cell-l"><div class="cell-t">'+d.nome+'</div><div class="cell-s">'+d.desc+'</div></div>'+
       '<label class="sw"><input type="checkbox"'+(w.on?' checked':'')+(subito?' onchange="homeWAccendi(\''+w.id+'\',this.checked)"':'')+' aria-label="Mostra '+esc(d.nome)+' nella Home"/><span class="sw-track"></span><span class="sw-thumb"></span></label>'+
       '<span class="grip hw-grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>';

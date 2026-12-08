@@ -76,12 +76,12 @@ try:
     ok(isinstance(r, list) and r[0] == 44 and r[1] == 44 and r[2] == 1 and r[4] == 1000 and r[5] == -1,
        'WebKit: chiavi (PBKDF2 600.000 + HKDF), busta compressa e cifrata, decifrata uguale (%s)' % r)
     t0 = time.time(); EA("_syDeriva('prova123','c2FsZXNhbGVzYWxlc2FsZQ==',600000)"); print('  info derivazione della chiave in WebKit: %.2f s' % (time.time() - t0))
-    # chi ha gia' dei dati e aggiorna: schermata delle novita' (una volta), "Piu' tardi" la chiude
+    # chi ha gia' dei dati e aggiorna: schermata delle novita' (una volta), "Continua" la chiude
     ok(E("return !document.getElementById('novita').hidden&&document.body.classList.contains('bv-on')"), 'utente con dati: schermata delle novità')
     ok(E(FUORI)[1] == [], 'novità: niente fuori schermo a 320 px (%s)' % E(FUORI))
     d.save_screenshot('/home/user/Palestra/tests/out/wk-novita.png')
-    tocca('Più tardi'); W(0.6)
-    ok(E("return document.getElementById('novita').hidden&&!document.body.classList.contains('bv-on')&&localStorage.getItem('gymboard-novita')==='45'"), 'novità: "Più tardi" la chiude per sempre')
+    tocca('Continua'); W(0.6)
+    ok(E("return document.getElementById('novita').hidden&&!document.body.classList.contains('bv-on')&&localStorage.getItem('gymboard-novita')==='57'"), 'novità: "Continua" la chiude per sempre')
     E("openSettings('account')"); W(0.6)
     tocca('Crea un account', '#acc-off'); W(0.5)
     scrivi(Q('#acc-u'), 'Prova.WK'); scrivi(Q('#acc-p1'), 'password1'); scrivi(Q('#acc-p2'), 'password1')
@@ -104,7 +104,7 @@ try:
     # terzo dispositivo con dati suoi: accesso = foglio "Unisci i dati"
     seme3 = json.dumps({'settings': {'restTimer': 60, 'nome': 'Altro'}, 'scheda': [{'id': 'g7', 'nome': 'Gambe', 'colore': '#10b981', 'esercizi': [{'id': 'e7', 'nome': 'Squat', 'serie': 3, 'rep': '5'}]}],
                         'sessioni': [{'id': 's7', 'schedaId': 'g7', 'data': '2026-11-25', 'durata': 50, 'esercizi': [{'esercizioId': 'e7', 'nome': 'Squat', 'serie': [{'peso': 100, 'rep': '5', 'completata': True}]}]}]})
-    E("localStorage.clear();localStorage.setItem('gymboard-v1',arguments[0]);localStorage.setItem('gymboard-novita','45')", seme3); d.refresh(); W(1.8)
+    E("localStorage.clear();localStorage.setItem('gymboard-v1',arguments[0]);localStorage.setItem('gymboard-novita','57')", seme3); d.refresh(); W(1.8)
     E("openSettings('account')"); W(0.6)
     tocca('Accedi', '#acc-off'); W(0.5)
     scrivi(Q('#acc-u'), 'prova.wk'); scrivi(Q('#acc-p1'), 'password1'); tap(Q('#acc-ok')); W(6)
