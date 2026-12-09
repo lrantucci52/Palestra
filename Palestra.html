@@ -9,13 +9,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=59"/>
-<link rel="stylesheet" href="css/02-layout.css?v=59"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=59"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=59"/>
-<link rel="stylesheet" href="css/05-timer.css?v=59"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=59"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=59"/>
+<link rel="stylesheet" href="css/01-tema.css?v=60"/>
+<link rel="stylesheet" href="css/02-layout.css?v=60"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=60"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=60"/>
+<link rel="stylesheet" href="css/05-timer.css?v=60"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=60"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=60"/>
 <meta name="theme-color" content="#000000" id="meta-theme-color"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -196,6 +196,8 @@
     <div class="cells es-corpo-c">
       <div class="cell"><div class="cell-l"><div class="cell-t">A corpo libero</div><div class="cell-s">Il peso diventa facoltativo: scrivi solo quello che aggiungi (zavorra, manubrio)</div></div>
         <label class="sw"><input type="checkbox" id="es-corpo" aria-label="Esercizio a corpo libero"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      <div class="cell" id="es-passo-row" style="display:none"><div class="cell-l"><label class="cell-t" for="es-passo">Passo del peso</label><div class="cell-s">Con + e −. Vuoto: come nelle Impostazioni</div></div>
+        <span class="cell-fw"><input class="cell-fi num" id="es-passo" type="text" data-dec inputmode="decimal" placeholder="1 kg" autocomplete="off" aria-label="Passo del peso in kg per questo esercizio" onblur="_esPassoFissa(this)"/><span class="cell-u">kg</span></span></div>
     </div>
     <div class="fl"><label class="flb" for="es-recupero">Recupero</label>
       <select class="fsel" id="es-recupero"><option value="0">Come nelle impostazioni</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">1 min</option><option value="90">1:30</option><option value="120">2 min</option><option value="180">3 min</option><option value="240">4 min</option></select>
@@ -471,6 +473,8 @@
           <label class="sw"><input type="checkbox" id="set-serie-pm" aria-label="Pulsanti + e −" onchange="_setPassoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell set-av" id="set-passo-row"><div class="cell-l"><label class="cell-t" for="set-passo">Passo del peso</label><div class="cell-s">Di quanto cambia il peso a ogni tocco di + o −</div></div>
           <span class="cell-fw"><input class="cell-fi num" id="set-passo" type="text" data-dec inputmode="decimal" placeholder="1" autocomplete="off" aria-label="Passo del peso in kg" onblur="_passoFissa(this)"/><span class="cell-u">kg</span></span></div>
+        <div class="cell set-av" id="set-passoes-row"><div class="cell-l"><div class="cell-t">Passo per ogni <span class="inf-w">esercizio<button class="inf-b" type="button" data-a="inf" data-id="seriePassoEs" aria-label="Esempio: Passo per ogni esercizio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Nella scheda ogni esercizio ha il suo “Passo del peso”; dove resta vuoto vale quello qui sopra</div></div>
+          <label class="sw"><input type="checkbox" id="set-passo-es" aria-label="Passo per ogni esercizio"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell set-av" id="set-segna-row"><div class="cell-l"><div class="cell-t">Tasto Segna la <span class="inf-w">serie<button class="inf-b" type="button" data-a="inf" data-id="serieSegna" aria-label="Esempio: Tasto Segna la serie"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Nel pannello, mentre scrivi il peso, accanto ad Avanti: segna subito la serie con i numeri che vedi, anche quelli in grigio</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-segna" aria-label="Tasto Segna la serie nel pannello"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell set-av" id="set-mezzo-row"><div class="cell-l"><div class="cell-t">Tasto <span class="inf-w">,5<button class="inf-b" type="button" data-a="inf" data-id="serieMezzo" aria-label="Esempio: Tasto ,5"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Nel pannello, sotto il peso: aggiunge mezzo chilo (82 diventa 82,5); toccato di nuovo lo toglie</div></div>
@@ -988,24 +992,24 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=59"></script>
-<script src="js/dati.js?v=59"></script>
-<script src="js/home.js?v=59"></script>
-<script src="js/scheda.js?v=59"></script>
-<script src="js/scheda-esercizio.js?v=59"></script>
-<script src="js/storico.js?v=59"></script>
-<script src="js/progressi.js?v=59"></script>
-<script src="js/allenamento.js?v=59"></script>
-<script src="js/serie-rapide.js?v=59"></script>
-<script src="js/fine-allenamento.js?v=59"></script>
-<script src="js/circuiti.js?v=59"></script>
-<script src="js/recupero.js?v=59"></script>
-<script src="js/impostazioni.js?v=59"></script>
-<script src="js/backup.js?v=59"></script>
-<script src="js/benvenuto.js?v=59"></script>
-<script src="js/guida.js?v=59"></script>
-<script src="js/account.js?v=59"></script>
-<script src="js/profili.js?v=59"></script>
-<script src="js/avvio.js?v=59"></script>
+<script src="js/utils.js?v=60"></script>
+<script src="js/dati.js?v=60"></script>
+<script src="js/home.js?v=60"></script>
+<script src="js/scheda.js?v=60"></script>
+<script src="js/scheda-esercizio.js?v=60"></script>
+<script src="js/storico.js?v=60"></script>
+<script src="js/progressi.js?v=60"></script>
+<script src="js/allenamento.js?v=60"></script>
+<script src="js/serie-rapide.js?v=60"></script>
+<script src="js/fine-allenamento.js?v=60"></script>
+<script src="js/circuiti.js?v=60"></script>
+<script src="js/recupero.js?v=60"></script>
+<script src="js/impostazioni.js?v=60"></script>
+<script src="js/backup.js?v=60"></script>
+<script src="js/benvenuto.js?v=60"></script>
+<script src="js/guida.js?v=60"></script>
+<script src="js/account.js?v=60"></script>
+<script src="js/profili.js?v=60"></script>
+<script src="js/avvio.js?v=60"></script>
 </body>
 </html>

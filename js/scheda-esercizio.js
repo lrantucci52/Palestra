@@ -38,6 +38,7 @@ function openEsercizio(gId,esId){
   }
   var obEl=document.getElementById('es-obiettivo');if(obEl)obEl.value=_kgIn((es&&es.obiettivo)||'');
   var _clEl=document.getElementById('es-corpo');if(_clEl)_clEl.checked=!!(es&&es.corpoLibero);
+  _esPassoMostra(es&&es.passo);
   var noEl=document.getElementById('es-note');if(noEl)noEl.value=(es&&es.note)||'';
   var _ssSel=document.getElementById('es-superset');
   if(_ssSel&&g){
@@ -143,6 +144,15 @@ function _setRecSel(v){
 // "A corpo libero": il peso e' facoltativo (solo quello aggiunto); niente avviso "Manca il peso"
 var _togliFatteOk=false;   // l'utente ha confermato di togliere serie gia' fatte
 function _esCorpo(){var c=document.getElementById('es-corpo');return !!(c&&c.checked);}
+// Passo del peso di questo esercizio (solo con Impostazioni › Allenamento › Serie › Passo per esercizio): campo vuoto = 0 =
+// quello delle Impostazioni (scritto in grigio). Nascosto, il campo tiene il valore salvato: salvando non si perde.
+function _esPassoMostra(v){
+  var r=document.getElementById('es-passo-row'),i=document.getElementById('es-passo');
+  if(i){i.value=+v>0?_kgIn(+v):'';i.placeholder=_pmKgTxt(_passoBase())+' kg';}
+  if(r)r.style.display=_passoEsOn()?'':'none';
+}
+function _esPasso(){var i=document.getElementById('es-passo'),n=_numVal((i&&i.value)||'');return n>0&&n<=100?Math.round(n*1000)/1000:0;}
+function _esPassoFissa(el){var v=String(el.value).trim();if(v!==''&&!_esPasso())el.value='';}
 function saveEsercizio(){
   var _sbtn=document.querySelector('[data-a="save-esercizio"]');
   if(!_lockSubmit(_sbtn))return;
@@ -157,7 +167,7 @@ function saveEsercizio(){
     var _fRecEl=document.getElementById('es-recupero');var _fRec=+((_fRecEl&&_fRecEl.value)||0);
     var _fPresaEl=document.getElementById('es-presa');var _fPresa=(_fPresaEl&&_fPresaEl.value.trim())||'';
     var _fObEl=document.getElementById('es-obiettivo');var _fOb=_numVal((_fObEl&&_fObEl.value)||'')||0;
-    var _fCl=_esCorpo();
+    var _fCl=_esCorpo(),_fPasso=_esPasso();
     var _fNoEl=document.getElementById('es-note');var _fNota=(_fNoEl&&_fNoEl.value.trim())||'';
     var _fRepModeEl=document.getElementById('es-rep-mode');var _fRepMode=(_fRepModeEl&&_fRepModeEl.value)||'uniform';
     var _fRepEl=document.getElementById('es-rep');var _fRep=(_fRepEl&&_fRepEl.value)||'8-10';
@@ -218,7 +228,7 @@ function saveEsercizio(){
     // scheda; nello storico di questo programma prende anche il suo codice (record e grafici restano uniti)
     var _fU=_ultimaDi('',_fNome,_fPresa),_fLp=_fU.lastPerf,_fId=(_fU.histP[0]&&_fU.histP[0].ex.esercizioId)||uid();
     var _fNewEx={
-      esercizioId:_fId,nome:_fNome,presa:_fPresa,recupero:_fRec,obiettivo:_fOb,nota:_fNota,corpoLibero:_fCl,
+      esercizioId:_fId,nome:_fNome,presa:_fPresa,recupero:_fRec,obiettivo:_fOb,nota:_fNota,corpoLibero:_fCl,passo:_fPasso,
       supersetGroup:_fSsGroup,contrPeak:_fCp,contrPeakSec:_fCpSec,contrPeakConfig:_fCpConf,
       contrSerie:'all',lastContrPeak:!!(_fU.lastEs&&_fU.lastEs.contrPeak),lastContrPeakSec:(_fU.lastEs&&_fU.lastEs.contrPeakSec)||0,
       warmupEnabled:_fWu,warmupCount:_fWuCount,warmupRep:_fWuRep,warmupRecupero:_fWuRec,warmupPreRest:_fWuPre,
@@ -243,7 +253,7 @@ function saveEsercizio(){
         // stesso codice dell'esercizio fatto adesso: questo allenamento resta nel suo storico (record, "Ultima volta")
         // (se il giorno ha gia' lo stesso esercizio, la copia nella scheda prende un codice suo: mai due con lo stesso)
         var _fPid=esPiatti(_fGiorno).some(function(x){return x.id===_fNewEx.esercizioId;})?uid():_fNewEx.esercizioId;
-        var _fNewPlanEs={id:_fPid,nome:_fNome,presa:_fPresa,serie:_fSerie,rep:_fRep,repMode:_fRepMode,corpoLibero:_fCl,
+        var _fNewPlanEs={id:_fPid,nome:_fNome,presa:_fPresa,serie:_fSerie,rep:_fRep,repMode:_fRepMode,corpoLibero:_fCl,passo:_fPasso,
           recupero:_fRec,note:_fNota,obiettivo:_fOb,contrPeak:_fCp,contrPeakSec:_fCpSec,
           contrPeakConfig:_fCpConf,warmupEnabled:_fWu,warmupCount:_fWuCount,warmupRep:_fWuRep,
           warmupRecupero:_fWuRec,warmupPreRest:_fWuPre,dropset:_fDs,dropsetConfig:_fDsConf};
@@ -292,7 +302,7 @@ function saveEsercizio(){
     var _sRecEl=document.getElementById('es-recupero');var _sRec=+((_sRecEl&&_sRecEl.value)||0);
     var _sPresaEl=document.getElementById('es-presa');var _sPresa=(_sPresaEl&&_sPresaEl.value.trim())||'';
     var _sObEl=document.getElementById('es-obiettivo');var _sOb=_numVal((_sObEl&&_sObEl.value)||'')||0;
-    var _sCl=_esCorpo();
+    var _sCl=_esCorpo(),_sPasso=_esPasso();
     var _sNoEl=document.getElementById('es-note');var _sNota=(_sNoEl&&_sNoEl.value.trim())||'';
     var _sRepModeEl=document.getElementById('es-rep-mode');var _sRepMode=(_sRepModeEl&&_sRepModeEl.value)||'uniform';
     var _sRepEl=document.getElementById('es-rep');var _sRep=(_sRepEl&&_sRepEl.value)||'8-10';
@@ -345,7 +355,7 @@ function saveEsercizio(){
     // Aggiorna esercizio in sessione
     var _sEs=_sess.esercizi[_sEi];
     var _sNomePrima=_sEs.nome,_sPresaPrima=_sEs.presa||'';
-    _sEs.nome=_sNome;_sEs.recupero=_sRec;_sEs.presa=_sPresa;_sEs.obiettivo=_sOb;_sEs.nota=_sNota;_sEs.corpoLibero=_sCl;
+    _sEs.nome=_sNome;_sEs.recupero=_sRec;_sEs.presa=_sPresa;_sEs.obiettivo=_sOb;_sEs.nota=_sNota;_sEs.corpoLibero=_sCl;_sEs.passo=_sPasso;
     _sEs.supersetGroup=_sSsGroup;
     _sEs.contrPeak=_sCp;_sEs.contrPeakSec=_sCpSec;_sEs.contrPeakConfig=_sCpConf;
     _sEs.warmupEnabled=_sWu;_sEs.warmupCount=_sWuCount;_sEs.warmupRep=_sWuRep;
@@ -393,7 +403,7 @@ function saveEsercizio(){
           var _pVecchio=_ex.supersetGroup||'',_pGr=_pPart&&_pPart!==_ex?[_ex.id,_pPart.id].sort().join('_ss_'):'';
           _ex.supersetGroup=_pGr;if(_pPart&&_pGr)_pPart.supersetGroup=_pGr;
           if(_pVecchio&&_pVecchio!==_pGr)_sGiorno.esercizi.forEach(function(x){if(x!==_ex&&x.supersetGroup===_pVecchio)x.supersetGroup='';});
-          _ex.serie=_sSerie;_ex.rep=_sRep;_ex.repMode=_sRepMode;_ex.recupero=_sRec;_ex.presa=_sPresa;_ex.note=_sNota;_ex.obiettivo=_sOb;_ex.corpoLibero=_sCl;
+          _ex.serie=_sSerie;_ex.rep=_sRep;_ex.repMode=_sRepMode;_ex.recupero=_sRec;_ex.presa=_sPresa;_ex.note=_sNota;_ex.obiettivo=_sOb;_ex.corpoLibero=_sCl;_ex.passo=_sPasso;
           _ex.contrPeak=_sCp;_ex.contrPeakSec=_sCpSec;_ex.contrPeakConfig=_sCpConf;
           _ex.warmupEnabled=_sWu;_ex.warmupCount=_sWuCount;_ex.warmupRep=_sWuRep;_ex.warmupRecupero=_sWuRec;_ex.warmupPreRest=_sWuPre;
           _ex.dropset=_sDs;_ex.dropsetConfig=_sDsConf;
@@ -475,7 +485,7 @@ function saveEsercizio(){
       for(var _dj=0;_dj<_nSds;_dj++)_dropsetConfig.push({enabled:true,count:2});
     }
   }
-  const obj={id:id,nome:nome,presa:_presaVal,serie:+(sEl&&sEl.value)||4,rep:_repFinal,repMode:_repModeVal,corpoLibero:_esCorpo(),
+  const obj={id:id,nome:nome,presa:_presaVal,serie:+(sEl&&sEl.value)||4,rep:_repFinal,repMode:_repModeVal,corpoLibero:_esCorpo(),passo:_esPasso(),
     note:(noEl&&noEl.value.trim())||'',recupero:recVal,supersetGroup:_ssGroup,obiettivo:_obVal,
     contrPeak:!!(_cpSave&&_cpSave.checked),contrPeakConfig:_contrPeakConfig,
     contrPeakSec:(function(){var _f=_contrPeakConfig.find(function(c){return c.enabled;})||_contrPeakConfig[0];return (_f&&_f.secs)||2;})(),

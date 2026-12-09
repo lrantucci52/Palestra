@@ -81,7 +81,7 @@ function _prTutti(o){
 // Livello del profilo (v57): 'principiante' = meno opzioni a vista; assente o altro = 'avanzato' (tutto, come prima)
 function _livBase(o){o=o||S;return !!(o&&o.settings&&o.settings.livello==='principiante');}
 // impostazioni nascoste in Principiante: valgono quelle di base (il valore scelto in Avanzato resta salvato e torna)
-var IMP_AV=['autoTimerLastEx','restBar','serieCopia','seriePiuMeno','seriePasso','serieSegna','serieMezzo','serieScrivi',
+var IMP_AV=['autoTimerLastEx','restBar','serieCopia','seriePiuMeno','seriePasso','seriePassoEs','serieSegna','serieMezzo','serieScrivi',
   'esChiudibili','esUnoAllaVolta','esChiudiAuto','esApriDopo','cardioParametri'];
 function _imp(k){if(!S.settings)return undefined;return _livBase()&&IMP_AV.indexOf(k)>=0?undefined:S.settings[k];}
 // i dati di un profilo come li vuole il resto dell'app (nuovo = prima apertura, nessun dato salvato)

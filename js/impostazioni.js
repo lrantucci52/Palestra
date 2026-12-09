@@ -131,9 +131,9 @@ function setFotoRimuovi(){_tempFoto='';_setFotoUI();}
 // "Un esercizio aperto alla volta" e "Chiudi gli esercizi completati" hanno senso solo con gli esercizi apribili:
 // compaiono sotto, come sull'iPhone
 // "Passo del peso" e "Tasto ,5": solo con i pulsanti + e −
-function _setPassoVis(){var c=document.getElementById('set-serie-pm');['set-passo-row','set-segna-row','set-mezzo-row','set-scrivi-row'].forEach(function(id){var r=document.getElementById(id);if(c&&r)r.style.display=c.checked?'':'none';});}
+function _setPassoVis(){var c=document.getElementById('set-serie-pm');['set-passo-row','set-passoes-row','set-segna-row','set-mezzo-row','set-scrivi-row'].forEach(function(id){var r=document.getElementById(id);if(c&&r)r.style.display=c.checked?'':'none';});}
 // lasciando il campo, un passo non valido (0, oltre 100) torna quello salvato
-function _passoFissa(el){var v=String(el.value).trim();if(v==='')return;var n=_numVal(v);if(!(n>0&&n<=100))el.value=_pmKgTxt(_pmPasso());}
+function _passoFissa(el){var v=String(el.value).trim();if(v==='')return;var n=_numVal(v);if(!(n>0&&n<=100))el.value=_pmKgTxt(_passoBase());}
 function _setEsAutoVis(){
   var c=document.getElementById('set-es-chiudibili'),r=document.getElementById('set-es-auto-row'),u=document.getElementById('set-es-uno-row');
   if(c&&r)r.style.display=c.checked?'':'none';
@@ -212,10 +212,11 @@ function _setRiempi(){
   var _asEl=document.getElementById('set-auto-spunta');if(_asEl)_asEl.checked=S.settings.autoSpunta===true;
   var _scEl=document.getElementById('set-serie-copia');if(_scEl)_scEl.checked=S.settings.serieCopia===true;
   var _spEl=document.getElementById('set-serie-pm');if(_spEl)_spEl.checked=S.settings.seriePiuMeno===true;
+  var _peEl=document.getElementById('set-passo-es');if(_peEl)_peEl.checked=S.settings.seriePassoEs===true;
   var _sgEl=document.getElementById('set-serie-segna');if(_sgEl)_sgEl.checked=S.settings.serieSegna===true;
   var _smEl=document.getElementById('set-serie-mezzo');if(_smEl)_smEl.checked=S.settings.serieMezzo===true;
   var _swEl=document.getElementById('set-serie-scrivi');if(_swEl)_swEl.checked=S.settings.serieScrivi==='modifica';
-  var _paEl=document.getElementById('set-passo');if(_paEl)_paEl.value=_pmKgTxt(_pmPasso());
+  var _paEl=document.getElementById('set-passo');if(_paEl)_paEl.value=_pmKgTxt(_passoBase());
   _setPassoVis();
   var _ecEl=document.getElementById('set-es-chiudibili');
   if(_ecEl)_ecEl.checked=S.settings.esChiudibili!==false;
@@ -299,6 +300,7 @@ function saveSettings(){
   var _asS=document.getElementById('set-auto-spunta');if(_asS)S.settings.autoSpunta=_asS.checked;
   var _scS=document.getElementById('set-serie-copia');if(_scS)S.settings.serieCopia=_scS.checked;
   var _spS=document.getElementById('set-serie-pm');if(_spS)S.settings.seriePiuMeno=_spS.checked;
+  var _peS=document.getElementById('set-passo-es');if(_peS)S.settings.seriePassoEs=_peS.checked;
   var _sgS=document.getElementById('set-serie-segna');if(_sgS)S.settings.serieSegna=_sgS.checked;
   var _smS=document.getElementById('set-serie-mezzo');if(_smS)S.settings.serieMezzo=_smS.checked;
   var _ssS=document.getElementById('set-serie-scrivi');if(_ssS)S.settings.serieScrivi=_ssS.checked?'modifica':'sostituisci';

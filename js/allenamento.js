@@ -115,7 +115,7 @@ function startSession(gId,_nuovo){
         lastSerie:lastSerie,lastData:_lastPerf?_lastPerf.data:'',lastPesi:_lastPesi,serie:series,
         lastProg:_hist===_altri&&_lastPerf?_progDi(_lastPerf.schedaId):'',
         recordKg:Math.max(esRecordKg(_histP),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0),
-        canIncrease:_hist===_histP?_canIncrease(e,_lastPerf):'',nota:e.note||'',recupero:e.recupero||0,corpoLibero:!!e.corpoLibero,
+        canIncrease:_hist===_histP?_canIncrease(e,_lastPerf):'',nota:e.note||'',recupero:e.recupero||0,corpoLibero:!!e.corpoLibero,passo:+e.passo||0,
         obiettivo:+e.obiettivo||0,   // obiettivo di peso della scheda: riepilogo finale e foglio dell'esercizio
         supersetGroup:e.supersetGroup||'',
         contrPeak:e.contrPeak||false,
@@ -679,6 +679,7 @@ function openSessEditEs(ei){
   var obEl=document.getElementById('es-obiettivo'); if(obEl)obEl.value=_kgIn(e.obiettivo||'');
   var noEl=document.getElementById('es-note'); if(noEl)noEl.value=e.nota||'';
   var clEl=document.getElementById('es-corpo'); if(clEl)clEl.checked=!!e.corpoLibero;
+  _esPassoMostra(e.passo);
   // rep mode
   var repModeEl=document.getElementById('es-rep-mode');
   var repMode=(e.target&&e.target.repMode)||'uniform';

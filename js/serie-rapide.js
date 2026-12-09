@@ -27,7 +27,15 @@ function _pmRiempi(inp,c){
   try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
   _pmEco(c);
 }
-function _pmPasso(){var p=+_imp('seriePasso');return p>0&&p<=100?p:1;}
+// passo del peso delle Impostazioni (di base 1 kg)
+function _passoBase(){var p=+_imp('seriePasso');return p>0&&p<=100?p:1;}
+// "Passo per esercizio" (seriePassoEs, con i Pulsanti + e −): ogni esercizio della scheda puo' avere il suo passo (campo
+// "Passo del peso" nel foglio dell'esercizio, copiato nell'allenamento come `passo`); senza, vale quello delle Impostazioni
+function _passoEsOn(){return !!(_imp('seriePiuMeno')===true&&_imp('seriePassoEs')===true);}
+function _pmPasso(){
+  var e=_pm&&_sess&&_sess.esercizi[_pm.ei],q=e&&_passoEsOn()?+e.passo:0;
+  return q>0&&q<=100?q:_passoBase();
+}
 // attributi di un campo con il pannello al posto della tastiera
 function _pmAttr(ei,t){return _pmOn(ei)?' readonly data-pm="'+t+'" aria-haspopup="dialog"':'';}
 function _ultCopia(ei,li){
@@ -349,7 +357,7 @@ function _applicaAggiunte(){
     var p=_esInScheda(g,e),w=e.warmupSerie||[];
     if(a.tipo==='es'){
       if(p)return;
-      g.esercizi.push({id:e.esercizioId||uid(),nome:e.nome,presa:e.presa||'',serie:e.serie.length,corpoLibero:!!e.corpoLibero,
+      g.esercizi.push({id:e.esercizioId||uid(),nome:e.nome,presa:e.presa||'',serie:e.serie.length,corpoLibero:!!e.corpoLibero,passo:+e.passo||0,
         rep:(e.target&&e.target.rep)||'',repMode:(e.target&&e.target.repMode)||'uniform',recupero:e.recupero||0,note:'',obiettivo:e.obiettivo||0,
         contrPeak:!!e.contrPeak,contrPeakSec:e.contrPeakSec||2,contrPeakConfig:e.contrPeakConfig||null,
         warmupEnabled:w.length>0,warmupCount:w.length,warmupRep:(w[0]&&+w[0].rep>0?String(w[0].rep):'10'),warmupRecupero:e.warmupRecupero||45,warmupPreRest:e.warmupPreRest||90,
