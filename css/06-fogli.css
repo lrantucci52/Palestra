@@ -283,6 +283,12 @@
 .pm-av[hidden]{display:none;}
 .pm-av:active{opacity:.7;}
 .pm-av:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+/* con "Tasto Segna la serie": due pulsanti affiancati, Ripetizioni (grigio) e Segna la serie */
+.pm-avs{display:flex;gap:8px;}
+.pm-avs[hidden]{display:none;}
+.pm-avs .pm-av{flex:1 1 0;min-width:0;padding:0 8px;white-space:nowrap;}
+.pm-av.pm-av2{display:flex;align-items:center;justify-content:center;gap:2px;background:var(--fill2);color:var(--tx);}
+.pm-av2 svg.i{width:15px;height:15px;stroke-width:2.6;margin-right:-4px;color:var(--tx2);}
 .pm-v.edit .pm-n{visibility:hidden;}
 .pm .tp-hint{margin-top:8px;}
 #set-passo-row .cell-fw{flex:0 0 76px;}

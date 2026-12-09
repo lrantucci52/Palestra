@@ -148,11 +148,19 @@ function _pmEco(c){
   var k=s[1];k.style.animation='none';void k.offsetWidth;k.style.animation='';
 }
 // pulsante grande sotto i numeri, con la tastiera aperta: dal peso alle ripetizioni (la tastiera resta), poi segna la serie
+// Con "Tasto Segna la serie" (serieSegna), scrivendo il peso accanto ad Avanti c'e' anche "Segna la serie": segna subito con i
+// numeri che si vedono (scritti o in grigio), come Fine
+function _pmSegnaOn(){return !!(_imp('serieSegna')===true);}
 function _pmAvVedi(){
-  var b=document.getElementById('pm-av');if(!b)return;
+  var b=document.getElementById('pm-av'),sg=document.getElementById('pm-sg');if(!b)return;
   var k=document.getElementById('pm-kg'),r=document.getElementById('pm-rep');
   var c=k&&k.classList.contains('edit')?'kg':r&&r.classList.contains('edit')?'rep':'';
-  b.hidden=!c;if(c)b.textContent=c==='kg'?'Avanti: ripetizioni':'Segna la serie';
+  var due=c==='kg'&&_pmSegnaOn();
+  b.hidden=!c;b.classList.toggle('pm-av2',due);
+  if(c)b.innerHTML=due?'Ripetizioni'+ic('chev'):c==='kg'?'Avanti: ripetizioni':'Segna la serie';
+  b.setAttribute('aria-label',due?'Avanti: ripetizioni':b.textContent);
+  if(sg)sg.hidden=!due;
+  var w=document.getElementById('pm-avs');if(w)w.hidden=!c;
 }
 function _pmAvanti(){
   if(!_pm)return;
@@ -236,7 +244,8 @@ function _pmEl(){
     '<div class="sh-h"><button class="sh-l" type="button" data-pm-x="no">Annulla</button><div class="sh-t" id="pm-t"></div><button class="sh-r" id="pm-ok" type="button" data-pm-x="ok">Fine</button></div>'+
     '<div class="pm-sub" id="pm-sub"></div>'+
     riga('kg','Peso','','decimal')+riga('rep','Ripetizioni','± 1','numeric')+
-    '<button type="button" class="pm-av" id="pm-av" data-pm-av="1" hidden></button>'+
+    '<div class="pm-avs" id="pm-avs" hidden><button type="button" class="pm-av" id="pm-av" data-pm-av="1" hidden></button>'+
+    '<button type="button" class="pm-av" id="pm-sg" data-pm-x="ok" hidden>Segna la serie</button></div>'+
     '<div class="tp-hint">Tocca un numero per scriverlo. Fine segna la serie come fatta</div></div>';
   document.body.appendChild(el);
   el.addEventListener('click',function(ev){
