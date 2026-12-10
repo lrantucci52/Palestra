@@ -572,3 +572,8 @@ body.liv-base .solo-av{display:none!important;}
 .st-play.run{background:var(--or-fill);color:var(--or-tx);}
 .st-play:active{opacity:.7;}
 .st-play:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
+/* v62: secondi (rotelle) o ripetizioni (campo), scelti con il menu s / rip. */
+.st-r2{flex-wrap:wrap;row-gap:6px;}
+.st-r2 .st-rp{display:none;flex:0 0 52px;width:52px;min-height:30px;}
+.st-r2.st-rip .st-rp{display:block;}
+.st-r2.st-rip .ms-btn{display:none;}

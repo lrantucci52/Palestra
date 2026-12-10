@@ -80,6 +80,22 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok((await st()).length===2&&(await st())[0].nome==='Stretching',T+'Annulla: rimesso al suo posto');
  ok(await E(()=>!S.esDb.some(n=>/stretching|defaticamento/i.test(n))),T+'non finisce nell’elenco degli esercizi');
 
+ // ── 3b. v62: ripetizioni al posto dei secondi ──
+ await E(()=>openStretch('g1',getScheda()[0].esercizi.find(e=>e.nome==='Defaticamento').id));await W(300);
+ ok(await E(()=>{var r=document.querySelectorAll('#st-list .st-r2')[2];return r.querySelector('.st-u').value==='tempo'&&getComputedStyle(r.querySelector('.st-rp')).display==='none'&&getComputedStyle(r.querySelector('.ms-btn')).display!=='none';}),T+'di base a tempo: rotelle, niente campo delle ripetizioni');
+ await E(()=>{var u=document.querySelectorAll('#st-list .st-u')[2];u.value='rip';u.dispatchEvent(new Event('change'));});
+ ok(await E(()=>{var r=document.querySelectorAll('#st-list .st-r2')[2];return getComputedStyle(r.querySelector('.ms-btn')).display==='none'&&document.activeElement===r.querySelector('.st-rp')&&r.querySelector('.st-rp').getAttribute('inputmode')==='numeric';}),T+'"rip.": campo delle ripetizioni (tastiera numerica), rotelle nascoste');
+ await E(()=>{var u=document.querySelectorAll('#st-list .st-u')[1];u.value='rip';u.dispatchEvent(new Event('change'));document.querySelectorAll('#st-list .st-l')[2].value='2';});
+ ok(await fuori('#mo-stretch .st-m *'),T+'righe con le ripetizioni: niente fuori schermo');
+ await pg.screenshot({path:__dirname+'/out/stretch-rip-'+theme+'-'+w+'.png'});
+ await E(()=>{document.querySelectorAll('#st-list .st-rp')[2].value='12';saveStretch();});await W(300);
+ s=await st();
+ ok(s[1].voci[2].modo==='rip'&&s[1].voci[2].rep===12&&s[1].voci[2].lati===2&&s[1].voci[2].sec===undefined&&s[1].voci[1].modo==='rip'&&s[1].voci[1].rep===0&&s[0+1].voci[0].sec===1&&!s[1].voci[0].modo,T+'salvato: 12 ripetizioni per lato; senza numero = 0; gli altri a tempo');
+ ok(await E(()=>{var t=stVoceTxt(getScheda()[0].esercizi.find(e=>e.nome==='Defaticamento').voci[2]);return t==='12 rip. per lato';}),T+'testo: "12 rip. per lato"');
+ await E(()=>openStretch('g1',getScheda()[0].esercizi.find(e=>e.nome==='Defaticamento').id));await W(300);
+ ok(await E(()=>{var r=document.querySelectorAll('#st-list .st-r2')[2];return r.classList.contains('st-rip')&&r.querySelector('.st-rp').value==='12'&&r.querySelector('.st-u').value==='rip';}),T+'riaperto: a ripetizioni con 12');
+ await E(()=>{var u=document.querySelectorAll('#st-list .st-u')[1];u.value='tempo';u.dispatchEvent(new Event('change'));saveStretch();});await W(300);
+ ok((await st())[1].voci[1].sec===30&&!(await st())[1].voci[1].modo,T+'tornato a "s": di nuovo a tempo (30 s)');
  // ── 4. Home: prossimo allenamento ──
  await E(()=>{go('home');});await W(250);
  ok(await E(()=>{var t=document.querySelector('.wg-pl');return !!t&&/Defaticamento10 min · 3 esercizi/.test(t.textContent.replace(/\s/g,' '))&&/StretchingStretching/.test(t.textContent);}),T+'Home: righe dello stretching nel prossimo allenamento');
@@ -105,7 +121,9 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(i=>/Lato 2 di 2/.test(document.getElementById('st-sub-'+i+'-0').textContent)&&!!_tempo,ei1),T+'allo zero riparte per il secondo lato');
  await W(1200);
  ok(await E(i=>!_tempo&&!_sess.esercizi[i].voci[0].fatto&&!!document.querySelector('#sess-es-'+i+' .st-v .set-chk.pronto'),ei1),T+'finito: non si spunta da solo, la spunta lampeggia');
- ok(await E(i=>!document.querySelector('[data-a="st-tempo"][data-ei="'+i+'"][data-vi="2"]'),ei1),T+'senza tempo: niente ▶');
+ ok(await E(i=>!document.querySelector('[data-a="st-tempo"][data-ei="'+i+'"][data-vi="2"]')&&/12 rip\. per lato/.test(document.getElementById('st-sub-'+i+'-2').textContent),ei1),T+'a ripetizioni: "12 rip. per lato", niente ▶');
+ await E(i=>stTempo(i,2),ei1);
+ ok(await E(()=>!_tempo),T+'a ripetizioni: nessun conto alla rovescia');
  // fermare il tempo
  await E(i=>{_sess.esercizi[i].voci[0].sec=30;stTempo(i,0);},ei1);await W(200);
  await E(i=>stTempo(i,0),ei1);await W(100);

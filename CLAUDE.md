@@ -367,7 +367,7 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 ## Stretching (v61, `js/stretching.js`)
 - Richiesto come il cardio: a Rantu basta fatto/non fatto, chi vuole aggiunge i dettagli. Uguale per Principiante e Avanzato,
   nessuna impostazione. Nella scheda `{tipo:'stretching', nome (vuoto = "Stretching", ST_NOME), minuti (0 = nessuna),
-  voci:[{id,nome,sec,lati}], note}`; voci dall'elenco per zona `ST_ELENCO` (lati 2 = "per lato") o "Altro (scrivi tu)";
+  voci:[{id,nome,sec,lati}], note}` (v62: voce a ripetizioni = `modo:'rip', rep`, menu "Tempo / Rip." `stModo`, niente ▶); voci dall'elenco per zona `ST_ELENCO` (lati 2 = "per lato") o "Altro (scrivi tu)";
   tempo con le rotelle (`_stTempoHTML`: 0 = "Senza tempo", `data-zero` in `_tpOk`). Foglio `mo-stretch` ("Aggiungi" del giorno).
 - Icona verde acqua davanti al nome (`_stIc`, `.st-ic`, come quella del circuito; niente pillola: il nome dice gia'
   "Stretching"). In allenamento (`_stretchSess`, `stretchHTML`): senza voci solo "Segna come fatto"; con le voci spunte
