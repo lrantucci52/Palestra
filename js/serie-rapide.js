@@ -14,7 +14,7 @@
 // Non nei circuiti, negli esercizi a tempo e nel cardio. Il pannello parte dai numeri gia' scritti, altrimenti da quelli
 // dell'ultima volta (o dalle ripetizioni previste): sono un punto di partenza, si scrivono solo con "Fine".
 function _copiaOn(){return !!(_imp('serieCopia')===true);}
-function _pmOn(ei){var e=_sess&&_sess.esercizi[ei];return !!(_imp('seriePiuMeno')===true&&e&&!e.circuito&&e.modo!=='tempo'&&!isCardio(e));}
+function _pmOn(ei){var e=_sess&&_sess.esercizi[ei];return !!(_imp('seriePiuMeno')===true&&e&&!e.circuito&&e.modo!=='tempo'&&!isCardio(e)&&!isStretch(e));}
 function _mezzoOn(){return !!(_imp('serieMezzo')===true);}
 // Impostazioni › Allenamento › Serie › "Modifica il numero" (interruttore): 'modifica' = il numero resta scritto, con il cursore in
 // fondo (si aggiunge ",5" o si cancella una cifra); altrimenti (di base) la tastiera parte vuota e si scrive da capo
@@ -336,7 +336,7 @@ function _aggiunte(){
   var rec=function(v){v=+v||0;return v?fmtDur(v):'predefinito';};
   var rip=function(r){return String(r||'').split(',').map(function(x){return x.trim();}).join(', ')||'–';};
   _sess.esercizi.forEach(function(e,ei){
-    if(isCardio(e)||e.circuito)return;   // cardio e circuiti si cambiano nella scheda
+    if(isCardio(e)||isStretch(e)||e.circuito)return;   // cardio, stretching e circuiti si cambiano nella scheda
     var p=_esInScheda(g,e),ns=e.serie.length,nw=(e.warmupSerie||[]).length;
     if(!p){out.push({tipo:'es',ei:ei,txt:e.nome,sub:'Esercizio nuovo, '+ns+' serie'+(nw?' e '+nw+' di riscaldamento':'')});return;}
     var ps=+p.serie||0,pw=p.warmupEnabled?(+p.warmupCount||0):0;
@@ -438,7 +438,7 @@ function _autoControlla(){
   if(!_autoOn()||!_sess)return;
   ids.forEach(function(id){
     var m=/^(set|wu|drop)-row-(\d+)-(\d+)(?:-(\d+))?$/.exec(id);if(!m)return;
-    var ei=+m[2],a=+m[3],e=_sess&&_sess.esercizi[ei];if(!e||isCardio(e)||e.modo==='tempo')return;
+    var ei=+m[2],a=+m[3],e=_sess&&_sess.esercizi[ei];if(!e||isCardio(e)||isStretch(e)||e.modo==='tempo')return;
     var cl=!!e.corpoLibero;
     if(m[1]==='set'){if(_autoPronta(e.serie[a],cl)){_autoFatte['s:'+ei+':'+a]=Date.now();toggleSet(ei,a);}}
     else if(m[1]==='wu'){if(_autoPronta(e.warmupSerie&&e.warmupSerie[a],cl)){_autoFatte['w:'+ei+':'+a]=Date.now();toggleWarmupSet(ei,a);}}

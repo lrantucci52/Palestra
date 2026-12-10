@@ -17,7 +17,7 @@ await E(()=>go('scheda'));await W(200);
 
 // ── 1. "Aggiungi esercizio": esercizio, cardio o circuito ──
 await pg.tap('#scheda-list .add-row');await W(300);
-ok(await E(()=>[...document.querySelectorAll('#choice-acts button')].map(b=>b.textContent).join(',')==='Esercizio,Cardio,Circuito,Annulla'),T+'Aggiungi: scelta tra Esercizio, Cardio, Circuito');
+ok(await E(()=>[...document.querySelectorAll('#choice-acts button')].map(b=>b.textContent).join(',')==='Esercizio,Cardio,Stretching,Circuito,Annulla'),T+'Aggiungi: scelta tra Esercizio, Cardio, Stretching, Circuito');
 await E(()=>[...document.querySelectorAll('#choice-acts button')][1].click());await W(300);
 ok(await E(()=>document.getElementById('mo-cardio').classList.contains('open')&&document.getElementById('cd-mo-title').textContent==='Nuovo cardio'),T+'Cardio: si apre il foglio');
 // parametri: dall'elenco e uno proprio; al terzo il menu sparisce

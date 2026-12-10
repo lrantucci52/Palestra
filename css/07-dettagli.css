@@ -539,3 +539,36 @@ body.liv-base .solo-av{display:none!important;}
 #livtour{z-index:1300;}
 .lv-h{display:flex;align-items:center;gap:2px;}
 .bv-lt{display:block;margin:10px auto 0;}
+
+/* ══ Stretching (stretching.js) ══ */
+/* icona verde acqua davanti al nome (come la flessibilita' sull'iPhone), come quella del circuito */
+.st-ic{display:inline-flex;color:#40C8E0;margin-right:7px;vertical-align:-3px;flex-shrink:0;}
+[data-theme="light"] .st-ic{color:#108596;}
+.st-ic svg.i{width:19px;height:19px;stroke-width:2.2;}
+.row-t.st-t,.det-ex-t.st-t,.cell-t.st-t{display:flex;align-items:center;}
+/* Scheda: nomi degli esercizi di stretching, a capo se lunghi */
+.ex-row .st-nomi{white-space:normal;}
+/* Foglio Stretching: righe come quelle del circuito */
+.st-m{align-items:center;gap:10px;padding-top:10px;padding-bottom:10px;}
+.st-m .ms-btn{font-size:15px;min-height:30px;padding:0 10px;}
+.st-m .hw-grip{margin-left:-2px;}
+#mo-stretch #st-list:empty{display:none;}
+/* Allenamento */
+.ex-card.stretch .ex-sub span:last-child{white-space:normal;}
+.ex-card.stretch .ex-head{margin-bottom:12px;}
+.ex-card.stretch.chiuso .ex-head{margin-bottom:0;}
+.st-vl{margin:2px 0 6px;}
+[data-theme="light"] .st-vl{background:#F2F2F7;}
+.st-v{gap:10px;min-height:58px;padding-top:8px;padding-bottom:8px;padding-right:10px;}
+.st-v .cell-t{font-size:16px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere;}
+.st-v.fatto .cell-t{color:var(--mu);font-weight:500;}
+.st-v .cell-s{font-variant-numeric:tabular-nums;}
+.st-v .set-chk{position:relative;flex-shrink:0;width:40px;height:40px;}
+.st-v .set-chk::after{content:'';position:absolute;inset:-4px;border-radius:50%;}
+.st-play{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:60px;height:36px;padding:0 12px;border:none;border-radius:18px;
+  background:var(--or-soft);color:var(--or);font:inherit;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.st-play svg.i{width:15px;height:15px;}
+.st-play.run{background:var(--or-fill);color:var(--or-tx);}
+.st-play:active{opacity:.7;}
+.st-play:focus-visible{outline:2px solid var(--or);outline-offset:2px;}

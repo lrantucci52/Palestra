@@ -460,7 +460,7 @@ var GUIDA=[
     dove:['Impostazioni › Backup','set:backup']},
   {id:'pp-scheda',q:'Come creo la mia scheda?',a:[
     'Nella Scheda tocca + e scegli Nuovo giorno (la prima volta c’è il pulsante Aggiungi il primo giorno): scrivi il nome, scegli un colore e tocca Salva.',
-    'Nel giorno tocca Aggiungi esercizio e scegli Esercizio, Cardio o Circuito. Per un esercizio bastano nome, serie e ripetizioni; il resto è facoltativo.',
+    'Nel giorno tocca Aggiungi esercizio e scegli Esercizio, Cardio, Stretching o Circuito. Per un esercizio bastano nome, serie e ripetizioni; il resto è facoltativo.',
     'Ripeti per ogni giorno. L’ordine di giorni ed esercizi si cambia trascinando ≡.'],
     dove:['Scheda','pg:scheda']},
   {id:'pp-programmi',q:'Cos’è un programma e quando me ne serve più di uno?',a:[
@@ -489,7 +489,7 @@ var GUIDA=[
     'Tema, notifiche, volume e promemoria del backup sono del telefono: valgono per tutti i profili.'],
     dove:['Impostazioni › Profili','set:profili']},
   {id:'pf-livello',q:'Che differenza c’è tra Principiante e Avanzato?',a:[
-    'Con tutti e due ti alleni allo stesso modo: scheda, superset, dropset, contrazione di picco, ripetizioni diverse per ogni serie, cardio, circuiti e più programmi ci sono sempre.',
+    'Con tutti e due ti alleni allo stesso modo: scheda, superset, dropset, contrazione di picco, ripetizioni diverse per ogni serie, cardio, stretching, circuiti e più programmi ci sono sempre.',
     'Avanzato aggiunge ciò che migliora l’esperienza: inserimento rapido delle serie (copia dall’ultima volta, pulsanti + e −), le opzioni per adattare l’allenamento (come si aprono gli esercizi, recupero con le rotelle), Volume e 1RM in Progressi, i widget Esercizio in evidenza, Volume e Strumenti, la scelta dei programmi da cui prendere i record e l’elenco Esercizi e prese.',
     'Si cambia quando vuoi in Impostazioni › Profilo › Livello: ⓘ accanto a Livello spiega pagina per pagina cosa aggiunge Avanzato. Passando a Principiante non si perde niente: le scelte di Avanzato restano salvate e tornano quando ripassi ad Avanzato.'],
     dove:['Impostazioni › Profilo','set:profilo']},
@@ -546,6 +546,11 @@ var GUIDA=[
     'Nel giorno tocca Aggiungi esercizio e scegli Cardio o Circuito.',
     '• Cardio: nome, durata in minuti e fino a 3 parametri con i valori da fare (per esempio velocità e pendenza).',
     '• Circuito: esercizi da fare uno dopo l’altro per un certo numero di giri. Per ognuno scegli ripetizioni o secondi e le serie a ogni giro; poi la pausa tra gli esercizi (uguale per tutti, diversa per ognuno o nessuna) e quella a fine giro. L’ordine si cambia trascinando ≡.'],
+    dove:['Scheda','pg:scheda']},
+  {id:'sc-stretch',q:'Come aggiungo lo stretching?',a:[
+    'Nel giorno tocca Aggiungi esercizio e scegli Stretching. È tutto facoltativo: se ti basta segnarlo come fatto, tocca subito Salva.',
+    'Se vuoi più dettagli puoi dargli un nome, una durata in minuti e gli esercizi di stretching: scegli il muscolo dall’elenco (quadricipiti, femorali, spalle…) o scrivi tu il nome, poi il tempo con le rotelle e se va fatto una volta o per lato.',
+    'Come gli esercizi, si sposta trascinando ≡: per esempio in cima al giorno per farlo prima, o in fondo per farlo dopo.'],
     dove:['Scheda','pg:scheda']},
   {id:'sc-nome',q:'Cosa succede allo storico se cambio il nome o la presa di un esercizio?',a:[
     'Se l’esercizio ha già allenamenti salvati, GymBoard chiede:',
@@ -642,6 +647,10 @@ var GUIDA=[
     b:['• Cardio: in grigio ci sono minuti e parametri della scheda. Se li hai fatti così tocca Segna come fatto; se no scrivi solo i valori diversi.',
     '• Circuito: diviso per giri. Fai una serie di ogni esercizio, nell’ordine: segnandola parte da sola la pausa tra gli esercizi e, a fine giro, quella di fine giro. Negli esercizi a tempo, ▶ fa partire il conto alla rovescia: allo zero suona e i secondi vanno nel campo; la serie la segni tu.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
+  {id:'all-stretch',q:'Come funziona lo stretching durante l’allenamento?',a:[
+    'Senza esercizi di stretching c’è solo Segna come fatto.',
+    'Con gli esercizi, spunta ognuno quando l’hai fatto, oppure tocca Segna tutto come fatto. ▶ fa partire il conto alla rovescia del suo tempo: con “per lato” allo zero suona e riparte per l’altro lato; alla fine suona e la spunta lampeggia, la segni tu.',
+    'Dopo lo stretching non parte il recupero. Lo ritrovi nello Storico e nel riepilogo di fine allenamento.']},
   {id:'all-mini',q:'Posso tornare alla Home senza interrompere l’allenamento?',a:[
     'Sì: tocca la freccia in alto a sinistra o trascina l’allenamento verso il basso. Si riduce a una capsula sopra la barra in basso, con il tempo che scorre; recupero e notifiche continuano.',
     'Tocca la capsula per riaprirlo.']},
@@ -841,7 +850,7 @@ var GUIDA=[
     '• Serve internet; con ntfy, lo stesso canale in GymBoard e nell’app ntfy.'],
     dove:['Impostazioni › Suono e notifiche','set:notifiche']},
   {id:'pb-annulla',q:'Ho toccato qualcosa per sbaglio: posso annullare?',a:[
-    'Dopo le azioni più importanti compare in basso, per qualche secondo, Annulla: giorno, esercizio, cardio, circuito o programma eliminati; allenamento eliminato o corretto nello Storico; serie copiata dall’ultima volta.',
+    'Dopo le azioni più importanti compare in basso, per qualche secondo, Annulla: giorno, esercizio, cardio, stretching, circuito o programma eliminati; allenamento eliminato o corretto nello Storico; serie copiata dall’ultima volta.',
     'Una serie segnata per sbaglio si corregge togliendo la spunta. Nelle Impostazioni e nei fogli, Annulla in alto chiude senza salvare.']}
 ]}
 ];

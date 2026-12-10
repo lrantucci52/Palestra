@@ -46,15 +46,21 @@ document.addEventListener('click',function(e){
     else if(a==='add-es'){aggiungiEs(btn.dataset.gid||'');}
     else if(a==='add-scheda'){aggiungiScheda();}
     else if(a==='toggle-cardio'){toggleCardio(+btn.dataset.ei);}
+    else if(a==='toggle-stretch'){toggleStretch(+btn.dataset.ei);}
+    else if(a==='st-voce'){stVoce(+btn.dataset.ei,+btn.dataset.vi);}
+    else if(a==='st-tempo'){stTempo(+btn.dataset.ei,+btn.dataset.vi);}
     else if(a==='ult-copia'){_ultCopia(+btn.dataset.ei,+btn.dataset.li);}
     else if(a==='ci-giro'){ciGiro(id);}
     else if(a==='ci-tempo'){ciTempo(+btn.dataset.ei,+btn.dataset.si);}
     else if(a==='ci-add-giro'){ciAggiungiGiro(+btn.dataset.ei);}
     else if(a==='open-cardio'){openCardio(btn.dataset.gid||'',id);}
+    else if(a==='open-stretch'){openStretch(btn.dataset.gid||'',id);}
     else if(a==='open-circuito'){openCircuito(btn.dataset.gid||'',id);}
     else if(a==='save-cardio'){saveCardio();}
+    else if(a==='save-stretch'){saveStretch();}
     else if(a==='save-circuito'){saveCircuito();}
     else if(a==='del-cardio'){delCardio();}
+    else if(a==='del-stretch'){delStretch();}
     else if(a==='del-circuito'){delCircuito();}
     else if(a==='save-esercizio'){saveEsercizio();}
     else if(a==='del-esercizio'){delEsercizio(id);}

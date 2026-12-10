@@ -330,7 +330,7 @@ function psModifica(){psChiudi();openSettings('profili');}
 // Sopra le Impostazioni e il benvenuto (z-index in css/07), senza cambiare nulla: solo da leggere.
 var _LTC={ser:'#FF9F0A',mis:'#5E5CE6',num:'#30D158',pro:'#0A84FF',ok:'#8E8E93'};
 var LT_TUTTO=[
-  {k:'Livello Avanzato',t:'Cosa aggiunge Avanzato',s:'Con Principiante ti alleni già con tutto: scheda, superset, dropset, contrazione di picco, ripetizioni diverse per ogni serie, cardio, circuiti e più programmi. Avanzato aggiunge strumenti per andare più veloce e adattare l’app a te.',
+  {k:'Livello Avanzato',t:'Cosa aggiunge Avanzato',s:'Con Principiante ti alleni già con tutto: scheda, superset, dropset, contrazione di picco, ripetizioni diverse per ogni serie, cardio, stretching, circuiti e più programmi. Avanzato aggiunge strumenti per andare più veloce e adattare l’app a te.',
     p:[['bolt','ser','Serie più veloci','Copia dall’ultima volta e pulsanti + e − per scrivere peso e ripetizioni con meno tocchi.'],
       ['gear','mis','Allenamento su misura','Decidi come si aprono gli esercizi e come si cambia il recupero.'],
       ['chart','num','Più numeri','Volume e massimale stimato in Progressi, tre widget in più nella Home.'],

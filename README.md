@@ -30,6 +30,7 @@ js/                    funzioni, caricate in quest'ordine
   serie-rapide.js      inserimento rapido delle serie (copia, pannello + e −) e spunta automatica
   fine-allenamento.js  fine allenamento, salvataggio automatico, ripresa di un allenamento interrotto
   circuiti.js          cardio e circuiti durante l'allenamento
+  stretching.js        stretching: foglio nella scheda e scheda durante l'allenamento (spunte, conto alla rovescia)
   recupero.js          timer di recupero, notifiche (GymBoard o ntfy), schermo intero, suono
   impostazioni.js      preferenze, attivazione notifiche, elenchi esercizi e prese, tema, installazione
   backup.js            backup (anche cifrato), promemoria, CSV, Cancella tutti i dati, ripristino
@@ -56,8 +57,8 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '60';` (diventa '61')
-   - `Palestra.html`: tutti i `?v=60` dei file css e js (diventano `?v=61`)
+   - `sw.js`: `var V = '61';` (diventa '62')
+   - `Palestra.html`: tutti i `?v=61` dei file css e js (diventano `?v=62`)
 3. Fai girare i controlli: `tests/esegui.sh` (servono node con playwright e python3). Tutto deve passare.
 4. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.

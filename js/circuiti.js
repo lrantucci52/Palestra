@@ -186,7 +186,7 @@ function _circPausaCambia(ei,tipo,sec){
 function ciTempo(ei,si){
   var e=_sess&&_sess.esercizi[ei],s=e&&e.serie[si];if(!s||s.completata)return;
   if(_tempo&&_tempo.ei===ei&&_tempo.si===si)return _tempoFine(true);
-  if(_tempo)_tempoFine(true);
+  if(_tempo){if(_tempo.st)_stTempoStop();else _tempoFine(true);}   // stretching: stretching.js
   _fermaTimer();
   var tot=Math.max(1,+e.secPrevisti||+s.sec||30);
   _tempo={ei:ei,si:si,tot:tot,start:Date.now(),end:Date.now()+tot*1000,iv:0};

@@ -79,9 +79,10 @@ function renderStorico(){
       }
       const totSerie=sess.esercizi?sess.esercizi.reduce(function(a,e){return a+(e.serie?e.serie.filter(function(s){return s.completata;}).length:0);},0):0;
       const nCd=(sess.esercizi||[]).filter(function(e){return isCardio(e)&&e.completata;}).length;
+      const nSt=(sess.esercizi||[]).filter(function(e){return isStretch(e)&&_stFatto(e);}).length;
       const totVol=Math.round(sessVolume(sess));
       var dd=new Date(sess.data+'T12:00:00');
-      var info=[esc(sess.durata||0)+' min'];if(totSerie||!nCd)info.push(totSerie+' serie');if(nCd)info.push('cardio');
+      var info=[esc(sess.durata||0)+' min'];if(totSerie||(!nCd&&!nSt))info.push(totSerie+' serie');if(nCd)info.push('cardio');if(nSt)info.push('stretching');
       if(totVol>0)info.push(totVol>=1000?fmtKg((totVol/1000).toFixed(1))+' t':totVol+' kg');
       html+='<div class="row" role="button" tabindex="0" data-a="open-storico-detail" data-id="'+esc(sess.id)+'">'+
         '<span class="date-tile" aria-hidden="true"><span class="dt-d">'+dd.getDate()+'</span><span class="dt-w">'+WD[dd.getDay()]+'</span></span>'+
@@ -148,6 +149,13 @@ function openStoricoDetail(sessId){
           '<div class="det-cd">'+esc(_cardioTesto(e)||'Fatto')+'</div>'+_sdNotaEs(e)+'</div>';
         return;
       }
+      if(isStretch(e)){
+        if(!_stFatto(e))return _sdSoloNota(e);
+        any=true;
+        html+='<div class="det-ex"><div class="det-ex-h"><div class="det-ex-t st-t">'+_stIc()+esc(e.nome)+'</div></div>'+
+          '<div class="det-cd">'+esc(_stTesto(e)||'Fatto')+'</div>'+_sdNotaEs(e)+'</div>';
+        return;
+      }
       const serie=(e.serie||[]).filter(function(s){return s.completata;});
       if(!serie.length&&!(e.warmupSerie||[]).some(function(w){return w.completata;}))return _sdSoloNota(e);
       any=true;
@@ -178,7 +186,7 @@ function openStoricoDetail(sessId){
 }
 // ── Modifica di un allenamento salvato: peso e ripetizioni (o secondi) delle serie fatte, durata, nota ──
 // Stesso allenamento (stesso codice): record, grafici, "Ultima volta" e Storico si aggiornano; con l'account si
-// sincronizza come ogni modifica. Si correggono solo le serie fatte (quelle che il dettaglio mostra); il cardio no.
+// sincronizza come ogni modifica. Si correggono solo le serie fatte (quelle che il dettaglio mostra); cardio e stretching no.
 function _sdInput(ei,t,i,di,campo,val,lbl,kg){
   var d=' data-ei="'+ei+'" data-t="'+t+'" data-i="'+i+'"'+(di!=null?' data-di="'+di+'"':'')+' data-c="'+campo+'"';
   // zero = campo vuoto con "0" in grigio (salvando, un campo vuoto vale 0)
@@ -192,7 +200,7 @@ function sdModifica(){
     '<input class="det-in" id="sd-dur" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="'+esc(+sess.durata||0)+'" oninput="_digits(this)" aria-label="Durata in minuti">'+
     '<span class="sd-u">min</span></label></div>';
   (sess.esercizi||[]).forEach(function(e,ei){
-    if(isCardio(e))return;
+    if(isCardio(e)||isStretch(e))return;
     var wu=[],tempo=e.modo==='tempo',nome=e.nome||'Esercizio';
     (e.warmupSerie||[]).forEach(function(w,wi){if(w.completata)wu.push(wi);});
     var sv=[];(e.serie||[]).forEach(function(x,si){if(x.completata)sv.push(si);});

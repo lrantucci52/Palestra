@@ -58,6 +58,7 @@ var _IC={
   trofeo:'<path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.2H5.2v1.3a3 3 0 0 0 2.6 3M16.5 6.2h2.3v1.3a3 3 0 0 1-2.6 3M12 14v3.6M8.6 20.2h6.8"/>',
   ciclo:'<path d="M4.6 11.2A7.5 7.5 0 0 1 17.6 7l1.9 2"/><path d="M19.5 4.5V9H15"/><path d="M19.4 12.8A7.5 7.5 0 0 1 6.4 17l-1.9-2"/><path d="M4.5 19.5V15H9"/>',
   cuore:'<path d="M12 19.6s-7.6-4.6-7.6-10A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.6 2.5c0 5.4-7.6 10-7.6 10z"/>',
+  stretch:'<circle cx="12" cy="5.4" r="1.9"/><path d="M5.8 3.4 9.4 9.6h5.2l3.6-6.2M12 9.6v5M12 14.6l-3.6 6M12 14.6l3.6 6"/>',
   trash:'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2c.1.7.6 1.3 1.4 1.3h5.8c.8 0 1.3-.6 1.4-1.3L17.2 7"/>'
 };
 // Foto profilo: solo immagini salvate dall'app (data URL JPEG/PNG/WebP, dimensione limitata)
@@ -189,8 +190,8 @@ function _tpOk(){
   ['tp-m','tp-s'].forEach(function(id){_tpFissa(document.getElementById(id));});   // numero scritto e non ancora confermato
   var m=_tpVal(document.getElementById('tp-m')),s=_tpVal(document.getElementById('tp-s')),sec=m*60+s,b=_tp;
   b.dataset.sec=sec;
-  // data-fisso: pulsante con un testo suo (es. "Invia una notifica di prova"), che non diventa il tempo scelto
-  if(b.dataset.fisso!=='1'){var bv=b.querySelector('.ms-v');(bv||b).textContent=fmtDur(sec);b.setAttribute('aria-label',(b.dataset.lbl||'Tempo')+': '+_minSecLbl(sec));}
+  // data-zero: testo al posto di "0 s" (es. "Senza tempo"); data-fisso: pulsante con un testo suo (es. "Invia una notifica di prova"), che non diventa il tempo scelto
+  if(b.dataset.fisso!=='1'){var bv=b.querySelector('.ms-v');(bv||b).textContent=!sec&&b.dataset.zero?b.dataset.zero:fmtDur(sec);b.setAttribute('aria-label',(b.dataset.lbl||'Tempo')+': '+_minSecLbl(sec));}
   _tpChiudi();
   var f=b.dataset.onch;if(f&&typeof window[f]==='function')window[f]();
 }

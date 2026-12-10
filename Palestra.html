@@ -9,13 +9,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=60"/>
-<link rel="stylesheet" href="css/02-layout.css?v=60"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=60"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=60"/>
-<link rel="stylesheet" href="css/05-timer.css?v=60"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=60"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=60"/>
+<link rel="stylesheet" href="css/01-tema.css?v=61"/>
+<link rel="stylesheet" href="css/02-layout.css?v=61"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=61"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=61"/>
+<link rel="stylesheet" href="css/05-timer.css?v=61"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=61"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=61"/>
 <meta name="theme-color" content="#000000" id="meta-theme-color"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -288,6 +288,26 @@
       <input type="text" class="fi" id="cd-note" placeholder="Facoltativa" maxlength="120"/></div>
     <input type="hidden" id="cd-id"/><input type="hidden" id="cd-gid"/>
     <button class="btn-del" id="cd-del" type="button" data-a="del-cardio" style="display:none">Elimina cardio</button>
+  </div>
+</div>
+<!-- Stretching nella scheda: nome, durata ed esercizi facoltativi (tempo, una volta o per lato) -->
+<div class="mo" id="mo-stretch" role="dialog" aria-modal="true" aria-labelledby="st-mo-title">
+  <div class="mb2">
+    <div class="sh-h"><button class="sh-l" data-a="close-mo">Annulla</button><div class="sh-t" id="st-mo-title">Nuovo stretching</div><button class="sh-r" data-a="save-stretch">Salva</button></div>
+    <div class="fl"><label class="flb" for="st-nome">Nome</label>
+      <input type="text" class="fi" id="st-nome" placeholder="Stretching" autocomplete="off" maxlength="60"/></div>
+    <div class="cells">
+      <label class="cell cell-in"><span class="cell-t">Durata</span>
+        <span class="cell-fw"><input class="cell-fi num" id="st-min" type="text" data-int placeholder="Facoltativa" maxlength="3" inputmode="numeric"/><span class="cell-u">min</span></span></label>
+    </div>
+    <div class="set-h set-h-sm">Esercizi di stretching</div>
+    <div class="cells hw-list" id="st-list"></div>
+    <div class="cells" id="st-add"></div>
+    <div class="hint set-f">Facoltativi. Senza esercizi, durante l’allenamento basta segnarlo come fatto; con gli esercizi li spunti uno alla volta e per ognuno puoi far partire il tempo. Trascina ≡ per cambiare l’ordine.</div>
+    <div class="fl"><label class="flb" for="st-note">Nota</label>
+      <input type="text" class="fi" id="st-note" placeholder="Facoltativa" maxlength="120"/></div>
+    <input type="hidden" id="st-id"/><input type="hidden" id="st-gid"/>
+    <button class="btn-del" id="st-del" type="button" data-a="del-stretch" style="display:none">Elimina stretching</button>
   </div>
 </div>
 <!-- Circuito nella scheda: giri, pause, esercizi in ordine (a ripetizioni o a tempo) -->
@@ -992,24 +1012,25 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=60"></script>
-<script src="js/dati.js?v=60"></script>
-<script src="js/home.js?v=60"></script>
-<script src="js/scheda.js?v=60"></script>
-<script src="js/scheda-esercizio.js?v=60"></script>
-<script src="js/storico.js?v=60"></script>
-<script src="js/progressi.js?v=60"></script>
-<script src="js/allenamento.js?v=60"></script>
-<script src="js/serie-rapide.js?v=60"></script>
-<script src="js/fine-allenamento.js?v=60"></script>
-<script src="js/circuiti.js?v=60"></script>
-<script src="js/recupero.js?v=60"></script>
-<script src="js/impostazioni.js?v=60"></script>
-<script src="js/backup.js?v=60"></script>
-<script src="js/benvenuto.js?v=60"></script>
-<script src="js/guida.js?v=60"></script>
-<script src="js/account.js?v=60"></script>
-<script src="js/profili.js?v=60"></script>
-<script src="js/avvio.js?v=60"></script>
+<script src="js/utils.js?v=61"></script>
+<script src="js/dati.js?v=61"></script>
+<script src="js/home.js?v=61"></script>
+<script src="js/scheda.js?v=61"></script>
+<script src="js/scheda-esercizio.js?v=61"></script>
+<script src="js/storico.js?v=61"></script>
+<script src="js/progressi.js?v=61"></script>
+<script src="js/allenamento.js?v=61"></script>
+<script src="js/serie-rapide.js?v=61"></script>
+<script src="js/fine-allenamento.js?v=61"></script>
+<script src="js/circuiti.js?v=61"></script>
+<script src="js/stretching.js?v=61"></script>
+<script src="js/recupero.js?v=61"></script>
+<script src="js/impostazioni.js?v=61"></script>
+<script src="js/backup.js?v=61"></script>
+<script src="js/benvenuto.js?v=61"></script>
+<script src="js/guida.js?v=61"></script>
+<script src="js/account.js?v=61"></script>
+<script src="js/profili.js?v=61"></script>
+<script src="js/avvio.js?v=61"></script>
 </body>
 </html>
