@@ -31,7 +31,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
   scrivono in chat.
 - Si lavora sul ramo di sviluppo indicato dalla sessione; il push su quel ramo pubblica l'app.
-- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (26 punti: 7 css + 19 js),
+- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (27 punti: 7 css + 20 js),
   e aggiornare il numero d'esempio in `README.md` (`tests/t_struttura.js`, dentro `lint.sh`, controlla tutti e tre). Sull'iPhone l'aggiornamento arriva alla seconda apertura;
   la versione in uso si legge in fondo alle Impostazioni.
 - Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero.
@@ -45,7 +45,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v57, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
   ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
-  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_segna` (v59: Tasto Segna la serie nel pannello), `t_passo` (v60: passo del peso per esercizio), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_segna` (v59: Tasto Segna la serie nel pannello), `t_passo` (v60: passo del peso per esercizio), `t_stretch` (v61: stretching nella scheda, in allenamento, riepilogo, Storico, CSV), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -94,7 +94,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     320x568 x2 e iPhone 15 393x852 x3, chiaro/scuro; `raggiungibili()` = ogni comando si porta in vista e si tocca;
     `foto()` con barre e tastiera disegnate. Prova: `t_webkit_iphone.py` (zoom, pannello + e −).
 
-## Mappa del codice (v58; righe circa)
+## Mappa del codice (v58, stretching v61; righe circa)
 In ordine di caricamento. Prima di cambiare qualcosa: leggere il file intero dell'area e cercare (grep) la funzione in tutti i
 file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di `Palestra.html`.
 | File | Contiene | Test principali |
@@ -110,6 +110,7 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 | `serie-rapide.js` (450) | Copia dall'ultima volta, pannello + e −, spunta automatica | `t_rapide`, `t_v54`, `t_spunta`, `t_audit`, WebKit |
 | `fine-allenamento.js` (240) | fine allenamento e salvataggio, bozza automatica, ripresa (`_checkRecovery`) | `t_report`, `t_esterno`, `t_azzera` |
 | `circuiti.js` (210) | cardio e circuiti in allenamento | `t_circuito` |
+| `stretching.js` (220) | stretching: riga e foglio nella Scheda, scheda in allenamento, spunte e conto alla rovescia (v61) | `t_stretch` |
 | `recupero.js` (800) | timer, barra del recupero, notifiche, schermo intero, suono | `t_recupero`, `t_push`, `t_audio` |
 | `impostazioni.js` (640) | Impostazioni (categorie, Salva), notifiche, elenchi esercizi e prese, tema, installazione | `t_indietro`, `t_revisione`, `t_controllo49` |
 | `backup.js` (490) | backup, promemoria, backup cifrato, CSV, Cancella tutti i dati, ripristino (`_bkRipristina`) | `t_backup`, `t_bkcifrato`, `t_azzera` |
@@ -344,6 +345,7 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   `esercizi:[{id,nome,modo:'rip'|'tempo',rep|sec,serie,pausa}]`, `serie` = serie a ogni giro, di base 1;
   `pausaUguale` (di base vero: una sola `pausaEs`; falso: `pausa` dopo ogni esercizio, in allenamento `pausaDopo`).
   Per "tutti gli esercizi del giorno" usare sempre `esPiatti(g)` (non `g.esercizi`). Fogli `mo-cardio`, `mo-circuito`.
+- Stretching: vedi la sezione sua (stesso posto nella scheda: una riga come il cardio, `isStretch`).
 - In allenamento il circuito diventa esercizi normali uno dopo l'altro con `circuito` (id, giri, pause), `serieGiro`,
   `modo`; si disegna come un blocco per giri (`circuitoHTML`), ordine e pause in `_circProssima`/`_circDopo`,
   esercizi a tempo con `ciTempo` (conto alla rovescia, non segna la serie da solo). Il cardio: `cardioHTML`,
@@ -361,6 +363,18 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   (`_initSetBordo`, 28 px dal bordo: la sezione segue il dito e sotto rientra l'elenco, classi `sw-cur`/`sw-sotto`; oltre
   un terzo o con uno scatto torna, con `setPnl('',true)` = senza rifare l'animazione di entrata). Test: `t_indietro`. Il "+" della Scheda chiede
   "Nuovo giorno" o "Nuovo programma" (`aggiungiScheda`).
+
+## Stretching (v61, `js/stretching.js`)
+- Richiesto come il cardio: a Rantu basta fatto/non fatto, chi vuole aggiunge i dettagli. Uguale per Principiante e Avanzato,
+  nessuna impostazione. Nella scheda `{tipo:'stretching', nome (vuoto = "Stretching", ST_NOME), minuti (0 = nessuna),
+  voci:[{id,nome,sec,lati}], note}`; voci dall'elenco per zona `ST_ELENCO` (lati 2 = "per lato") o "Altro (scrivi tu)";
+  tempo con le rotelle (`_stTempoHTML`: 0 = "Senza tempo", `data-zero` in `_tpOk`). Foglio `mo-stretch` ("Aggiungi" del giorno).
+- Icona verde acqua davanti al nome (`_stIc`, `.st-ic`, come quella del circuito; niente pillola: il nome dice gia'
+  "Stretching"). In allenamento (`_stretchSess`, `stretchHTML`): senza voci solo "Segna come fatto"; con le voci spunte
+  (`stVoce`), fatto = tutte spuntate, "Segna tutto come fatto" (`toggleStretch`) le spunta o le toglie tutte; ▶ (`stTempo`)
+  usa lo stesso `_tempo` dei circuiti con `st:true` (per lato: due tempi, bip a meta'); alla fine la spunta lampeggia, non
+  si segna da sola. Niente recupero dopo (`_prossimoRec`), niente "Da tenere nella scheda", non in Progressi ne' in `esDb`.
+- Fatto anche a meta' (`_stFatto`) conta nel riepilogo, nello Storico ("stretching") e nel CSV (`_stTesto`: "2 di 3 esercizi").
 
 ## Account e sincronizzazione (`js/account.js`, v45)
 - Facoltativi: Impostazioni › Account (Crea un account / Accedi; poi Sincronizza adesso, Cambia password, Esci,

@@ -40,8 +40,8 @@ function renderScheda(){
           '<span class="row-play" aria-hidden="true">'+ic('play')+'</span><span class="row-main"><span class="row-t">Inizia allenamento</span>'+
           (segna?'<span class="row-s">'+stato+'</span>':'')+'</span></div>':'');
       es.forEach(function(e,idx){
-        // circuito e cardio: una riga ciascuno (si spostano come gli altri esercizi)
-        if(e.tipo==='circuito'||isCardio(e)){html+=_rigaSpeciale(g,e);return;}
+        // circuito, cardio e stretching: una riga ciascuno (si spostano come gli altri esercizi)
+        if(e.tipo==='circuito'||isCardio(e)||isStretch(e)){html+=_rigaSpeciale(g,e);return;}
         var info=[esc(e.serie)+' \u00D7 '+esc(e.repMode==='per_serie'?String(e.rep).split(',').join(', '):e.rep)];
         if(e.recupero)info.push('recupero '+esc(fmtDur(e.recupero)));
         // superset: etichetta con l'altro esercizio; se sono uno sotto l'altro, una linea a sinistra li unisce
@@ -167,9 +167,10 @@ function _circInfo(c){
   return n+(n===1?' giro':' giri')+' · '+(c.pausaUguale===false?'pause diverse tra gli esercizi':+c.pausaEs?pausaTxt(c.pausaEs)+' tra gli esercizi':'senza pause tra gli esercizi')+' · '+(+c.pausaGiro?pausaTxt(c.pausaGiro)+' a fine giro':'nessuna pausa a fine giro');
 }
 function _membroObiettivo(m){var n=+m.serie>1?(+m.serie)+' \u00D7 ':'';return n+(m.modo==='tempo'?(+m.sec||0)+' s':(String(m.rep||'').trim()||'\u2013')+' rip.');}
-// Riga di un circuito (con i suoi esercizi in breve) o di un cardio (con durata e parametri)
+// Riga di un circuito (con i suoi esercizi in breve), di un cardio (con durata e parametri) o di uno stretching (stretching.js)
 function _rigaSpeciale(g,e){
   var grip='<span class="grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span>';
+  if(isStretch(e))return _rigaStretch(g,e,grip);
   if(isCardio(e)){
     var r=cardioRiassunto(e.minuti,e.parametri);
     return '<div class="row ex-row ex-cardio" role="button" tabindex="0" data-a="open-cardio" data-gid="'+esc(g.id)+'" data-id="'+esc(e.id)+'">'+
@@ -193,17 +194,18 @@ function aggiungiScheda(){
     {label:'Nuovo programma',kind:'',fn:function(){setTimeout(function(){openEditProgramma('');},50);}},
     {label:'Annulla',kind:'cancel',fn:null}]);
 }
-// "Aggiungi esercizio": esercizio con i pesi, cardio o circuito
+// "Aggiungi esercizio": esercizio con i pesi, cardio, stretching o circuito
 function aggiungiEs(gId){
   var g=giornoById(gId);if(!g)return;
   askChoice('Aggiungi a '+g.nome,'',[
     {label:'Esercizio',kind:'',fn:function(){openEsercizio(gId,'');}},
     {label:'Cardio',kind:'',fn:function(){openCardio(gId,'');}},
+    {label:'Stretching',kind:'',fn:function(){openStretch(gId,'');}},
     {label:'Circuito',kind:'',fn:function(){openCircuito(gId,'');}},
     {label:'Annulla',kind:'cancel',fn:null}]);
 }
 function _trovaEs(gId,id){var g=giornoById(gId);return g&&id?(g.esercizi||[]).find(function(e){return e.id===id;})||null:null;}
-// Toglie un cardio o un circuito dal giorno, con Annulla
+// Toglie un cardio, uno stretching o un circuito dal giorno, con Annulla
 function _togliConAnnulla(gId,id,nome){
   var g=giornoById(gId);if(!g)return;
   var i=g.esercizi.findIndex(function(e){return e.id===id;});if(i<0)return;

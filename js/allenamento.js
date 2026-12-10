@@ -140,6 +140,7 @@ function startSession(gId,_nuovo){
           _unEs({id:m.id,nome:m.nome,presa:m.presa||'',serie:c.giri*n,serieGiro:n,pausaDopo:c.pausaUguale?c.pausaEs:Math.max(0,+m.pausa||0),rep:m.modo==='tempo'?'':(m.rep||''),repMode:'uniform',recupero:0,note:m.note||'',modo:m.modo,sec:m.sec},c);
         });
       } else if(isCardio(e))esercizi.push(_cardioSess(e));
+      else if(isStretch(e))esercizi.push(_stretchSess(e));
       else _unEs(e,null);
     });
     _sess={id:uid(),schedaId:gId,data:today(),esercizi:esercizi};   // id fisso: la stessa bozza non si salva due volte
@@ -327,7 +328,7 @@ function ciInfo(btn){
 // ══ APERTURA DEGLI ESERCIZI, PAGINA DELL'ALLENAMENTO ══
 // Esercizio finito: tutte le serie fatte, e anche i loro drop (un drop ancora da fare non va nascosto)
 function _esFinito(e){
-  if(isCardio(e))return !!e.completata;
+  if(isCardio(e)||isStretch(e))return !!e.completata;
   return !!e&&e.serie.length>0&&e.serie.every(function(s){return s.completata&&(s.drops||[]).every(function(d){return d.completata;});});
 }
 // Esercizi dello stesso superset (sempre aperti insieme); un esercizio da solo e' un gruppo di uno
@@ -432,11 +433,11 @@ function renderSessionPage(){
       '<button class="btn-tx strong" data-a="end-session">Fine</button>'+
     '</div>'+restBarHTML()+'</div>';
     var esHTML='<div class="s-body">';
-    // circuito: un blocco con tutti i suoi esercizi; cardio: la sua scheda; gli altri come sempre
+    // circuito: un blocco con tutti i suoi esercizi; cardio e stretching: la loro scheda; gli altri come sempre
     for(var ei=0;ei<_sess.esercizi.length;){
       var e=_sess.esercizi[ei],r=e.circuito?_circRange(ei):null;
       if(r){esHTML+=circuitoHTML(r);ei=r.b;continue;}
-      esHTML+=isCardio(e)?cardioHTML(e,ei):exerciseHTML(e,ei);ei++;
+      esHTML+=isCardio(e)?cardioHTML(e,ei):isStretch(e)?stretchHTML(e,ei):exerciseHTML(e,ei);ei++;
     }
     esHTML+='<div class="s-actions">'+
       '<button class="btn bg2 btn-lg" onclick="openFlyExercise()">'+ic('plus')+'Aggiungi esercizio</button>'+

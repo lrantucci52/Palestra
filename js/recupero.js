@@ -85,12 +85,12 @@ function restTempo(){
   var bar=document.getElementById('rest-bar');if(bar)_restRidisegna(bar);
 }
 // Esercizio "in corso": quello dell'ultima serie segnata se non e' finito (e, con gli esercizi che si aprono e chiudono,
-// se e' aperto); altrimenti il primo aperto da finire, poi il primo da finire. Il cardio no (dopo non parte un recupero).
+// se e' aperto); altrimenti il primo aperto da finire, poi il primo da finire. Cardio e stretching no (dopo non parte un recupero).
 var _esUltimo=null;   // esercizio dell'ultima serie segnata (l'oggetto: resta giusto anche spostando gli esercizi)
 function _esCorrente(){
   if(!_sess)return -1;
   var L=_sess.esercizi,chiudi=_imp('esChiudibili')!==false;
-  var ok=function(x){return !!x&&!isCardio(x)&&!_esFinito(x);};
+  var ok=function(x){return !!x&&!isCardio(x)&&!isStretch(x)&&!_esFinito(x);};
   var u=_esUltimo?L.indexOf(_esUltimo):-1;
   if(u>=0&&ok(L[u])&&!(chiudi&&L[u].chiuso))return u;
   var i;

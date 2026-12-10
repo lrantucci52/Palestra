@@ -241,11 +241,11 @@ function migrateEsDb(){
     };
     (S.programmi||[]).forEach(function(p){
       (p.scheda||[]).forEach(function(g){
-        esPiatti(g).forEach(function(e){_add(e.nome);});
+        esPiatti(g).forEach(function(e){if(!isStretch(e))_add(e.nome);});   // lo stretching non e' un esercizio con i pesi
       });
     });
     (S.sessioni||[]).forEach(function(s){
-      (s.esercizi||[]).forEach(function(e){_add(e.nome);});
+      (s.esercizi||[]).forEach(function(e){if(!isStretch(e))_add(e.nome);});
     });
     if(_changed)save();
   }catch(err){console.error('migrateEsDb:',err);}

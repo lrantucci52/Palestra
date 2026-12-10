@@ -27,14 +27,14 @@ function renderProgressi(){
     var _uniqueEs=[];
     _sp.forEach(function(sess){
       if(sess.esercizi)sess.esercizi.forEach(function(e){
-        if(isCardio(e))return;   // il cardio non ha carichi
+        if(isCardio(e)||isStretch(e))return;   // cardio e stretching non hanno carichi
         var k=esKey(e.nome,e.presa||'');
         if(k&&!_seenNm[k]){_seenNm[k]=true;_uniqueEs.push({key:k,nome:esLabel(e.nome,e.presa||'')});}
       });
     });
     getScheda().forEach(function(g){
       esPiatti(g).forEach(function(e){
-        if(isCardio(e))return;
+        if(isCardio(e)||isStretch(e))return;
         var k=esKey(e.nome,e.presa||'');
         if(k&&!_seenNm[k]){_seenNm[k]=true;_uniqueEs.push({key:k,nome:esLabel(e.nome,e.presa||'')});}
       });

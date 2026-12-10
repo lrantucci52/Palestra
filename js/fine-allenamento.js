@@ -12,7 +12,7 @@ function endSession(){
   if(_sessStartTime)_sessSec=Math.max(0,Math.floor((Date.now()-_sessStartTime)/1000));
   _sess.durata=Math.round(_sessSec/60)||1;
   const totSerie=_sess.esercizi.reduce(function(a,e){return a+e.serie.filter(function(s){return s.completata;}).length;},0);
-  const nCardio=_sess.esercizi.filter(function(e){return isCardio(e)&&e.completata;}).length;
+  const nCardio=_sess.esercizi.filter(function(e){return (isCardio(e)&&e.completata)||(isStretch(e)&&_stFatto(e));}).length;   // cardio e stretching fatti
   const totEs=_sess.esercizi.filter(function(e){return e.serie.some(function(s){return s.completata;});}).length+nCardio;
   var totVol=sessVolume(_sess); // drop compresi, come in Storico e Progressi
   var esRiep='';_newPRs=[];
@@ -26,6 +26,10 @@ function endSession(){
   _sess.esercizi.forEach(function(e){
     if(isCardio(e)){
       if(e.completata)esRiep+='<div class="cell"><div class="cell-l"><div class="cell-t">'+esc(e.nome)+'<span class="pill cd">'+ic('cuore')+'Cardio</span></div><div class="cell-s">'+esc(_cardioTesto(e)||'Fatto')+'</div></div></div>';
+      return;
+    }
+    if(isStretch(e)){
+      if(_stFatto(e))esRiep+='<div class="cell"><div class="cell-l"><div class="cell-t st-t">'+_stIc()+esc(e.nome)+'</div><div class="cell-s">'+esc(_stTesto(e)||'Fatto')+'</div></div></div>';
       return;
     }
     var cs=e.serie.filter(function(s){return s.completata&&s.peso>0&&!s.warmup;});

@@ -111,14 +111,15 @@ function _bkInit(){
 }
 function exportCSV(){
   try{
-    // una riga per ogni serie, con il suo tipo: riscaldamento, lavoro, drop (dopo la sua serie), cardio
+    // una riga per ogni serie, con il suo tipo: riscaldamento, lavoro, drop (dopo la sua serie), cardio, stretching
     var rows=[['Data','Giorno','Esercizio','Tipo','Serie','Peso(kg)','Rep','Completata']];
     _perDataDesc(S.sessioni).slice().reverse().forEach(function(sess){
       var gNome=(giornoAnyById(sess.schedaId)||{}).nome||'';
       (sess.esercizi||[]).forEach(function(e){
         var riga=function(tipo,n,x){rows.push([sess.data,gNome,e.nome,tipo,n,x.peso||'',e.modo==='tempo'&&tipo!=='drop'?(x.sec?x.sec+' s':''):(x.rep||''),x.completata?'si':'no']);};
-        // cardio: una riga con minuti e parametri (al posto delle ripetizioni)
+        // cardio e stretching: una riga con quanto fatto (al posto delle ripetizioni)
         if(isCardio(e)){rows.push([sess.data,gNome,e.nome,'cardio','','',_cardioTesto(e),e.completata?'si':'no']);return;}
+        if(isStretch(e)){rows.push([sess.data,gNome,e.nome,'stretching','','',_stTesto(e)||(e.completata?'Fatto':''),e.completata?'si':'no']);return;}
         (e.warmupSerie||[]).forEach(function(w,wi){riga('riscaldamento','W'+(wi+1),w);});
         var n=0;
         (e.serie||[]).forEach(function(s){
@@ -396,7 +397,7 @@ function _bkPulisci(data){
   progs.forEach(function(p){if(!p.id)p.id=uid();if(!p.nome)p.nome='Programma';p.scheda=giorni(p.scheda);});
   var attivo=progs.some(function(p){return p.id===data.programmaAttivoId;})?data.programmaAttivoId:progs[0].id;
   var sess=tieni(arr(data.sessioni),function(x){return obj(x)&&_bkDataOk(String(x.data||''));}).map(function(x){
-    x.esercizi=tieni(arr(x.esercizi),obj);x.esercizi.forEach(function(e){if(!isCardio(e))e.serie=tieni(arr(e.serie),obj);});
+    x.esercizi=tieni(arr(x.esercizi),obj);x.esercizi.forEach(function(e){if(isStretch(e))e.voci=tieni(arr(e.voci),obj);if(!isCardio(e))e.serie=tieni(arr(e.serie),obj);});
     return x.id?x:Object.assign({},x,{id:uid()});
   });
   return {programmi:progs,programmaAttivoId:attivo,sessioni:sess,scartati:sc};
