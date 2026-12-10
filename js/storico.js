@@ -135,7 +135,7 @@ function openStoricoDetail(sessId){
     var _volTxt=_vol>=1000?fmtKg(Math.round(_vol/100)/10)+'<span class="stat-u"> t</span>':Math.round(_vol)+'<span class="stat-u"> kg</span>';
     let html=_sdData(sess)+
       '<div class="sum-stats">'+
-      '<div class="stat"><div class="stat-v">'+esc(sess.durata||0)+'</div><div class="stat-l">Minuti</div></div>'+
+      '<div class="stat"><div class="stat-v">'+esc(sess.durata||0)+'</div><div class="stat-l">'+(+sess.durata===1?'Minuto':'Minuti')+'</div></div>'+
       '<div class="stat"><div class="stat-v">'+totSerie+'</div><div class="stat-l">Serie</div></div>'+
       '<div class="stat"><div class="stat-v">'+(_vol>0?_volTxt:'\u2013')+'</div><div class="stat-l">Volume</div></div></div>';
     var any=false;
