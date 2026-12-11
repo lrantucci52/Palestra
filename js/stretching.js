@@ -6,7 +6,8 @@
 // ══════════════════════════════════════════
 // Nella scheda: {tipo:'stretching', nome, minuti, voci:[{id,nome,sec,lati}], note}. Tutto facoltativo tranne il tipo:
 // senza nome si chiama "Stretching", senza voci in allenamento c'e' solo "Segna come fatto" (come il cardio).
-// Voci = esercizi di stretching: nome (dall'elenco per muscolo o scritto), tempo (0 = nessuno), lati 2 = "per lato".
+// Voci = esercizi di stretching: nome (dall'elenco per muscolo o scritto), tempo in secondi (0 = nessuno) oppure, con
+// modo 'rip' (v62), ripetizioni (rep, 0 = nessuna); lati 2 = "per lato".
 // In allenamento: {tipo:'stretching', minutiPrevisti, voci:[{...,fatto}], completata}. Con le voci lo stretching e' fatto
 // quando sono spuntate tutte; "Segna come fatto" le spunta tutte (e, gia' fatto, le toglie tutte).
 function isStretch(e){return !!e&&e.tipo==='stretching';}
@@ -20,8 +21,12 @@ var ST_SEC=30;   // tempo di partenza di un esercizio nuovo
 // Icona verde acqua davanti al nome (come quella del circuito): il nome dice gia' "Stretching" quasi sempre
 function _stIc(){return '<span class="st-ic" aria-hidden="true">'+ic('stretch')+'</span>';}
 function _stVoci(e){return Array.isArray(e&&e.voci)?e.voci.filter(function(v){return v&&typeof v==='object';}):[];}
-// "30 s per lato", "1 min", "" (senza tempo)
-function stVoceTxt(v){var s=Math.max(0,Math.round(+v.sec||0)),l=+v.lati===2;return s?fmtDur(s)+(l?' per lato':''):(l?'Per lato':'');}
+// "30 s per lato", "1 min", "10 rip. per lato", "" (senza tempo ne' ripetizioni)
+function _stRip(v){return v.modo==='rip';}
+function stVoceTxt(v){
+  var l=+v.lati===2,r=_stRip(v),n=Math.max(0,Math.round(r?+v.rep||0:+v.sec||0));
+  return n?(r?n+' rip.':fmtDur(n))+(l?' per lato':''):(l?'Per lato':'');
+}
 // "10 min · 4 esercizi"
 function stRiassunto(min,voci){
   var t=[],n=(voci||[]).length;if(+min>0)t.push((+min)+' min');
@@ -64,12 +69,17 @@ function openStretch(gId,id){
   openMo('mo-stretch');_moSegna('mo-stretch');
 }
 function _stRigaHTML(v){
-  var id=v.id||uid(),l=+v.lati===2;
+  var id=v.id||uid(),l=+v.lati===2,r=_stRip(v);
   return '<div class="cell hw-row st-m" data-id="'+esc(id)+'">'+
     '<button class="cd-x" type="button" onclick="stTogli(this)" aria-label="Togli l’esercizio"><span aria-hidden="true"></span></button>'+
     '<div class="ci-c">'+
       '<input class="cell-fi ci-n st-n" type="text" placeholder="Nome dell’esercizio" value="'+esc(v.nome||'')+'" aria-label="Nome dell’esercizio di stretching" autocomplete="off" maxlength="60"/>'+
-      '<div class="ci-r2">'+_stTempoHTML('stt-'+id,v.sec==null?ST_SEC:+v.sec||0,'Tempo di '+(v.nome||'questo esercizio'))+
+      '<div class="ci-r2 st-r2'+(r?' st-rip':'')+'">'+
+        '<span class="ci-um"><select class="ci-u st-u" onchange="stModo(this)" aria-label="A tempo o a ripetizioni">'+
+          '<option value="tempo"'+(r?'':' selected')+'>Tempo</option><option value="rip"'+(r?' selected':'')+'>Rip.</option></select>'+
+          '<span class="ci-um-c" aria-hidden="true">'+ic('chevdown')+'</span></span>'+_stTempoHTML('stt-'+id,v.sec==null?ST_SEC:+v.sec||0,'Tempo di '+(v.nome||'questo esercizio'))+
+        '<input class="cell-fi num ci-v st-rp" type="text" data-int inputmode="numeric" placeholder="10" value="'+(r&&+v.rep>0?+v.rep:'')+'" aria-label="Ripetizioni di '+esc(v.nome||'questo esercizio')+'" maxlength="3"/>'+
+
         '<span class="ci-um st-um"><select class="ci-u st-l" aria-label="Una volta o per lato">'+
           '<option value="1"'+(l?'':' selected')+'>una volta</option><option value="2"'+(l?' selected':'')+'>per lato</option></select>'+
           '<span class="ci-um-c" aria-hidden="true">'+ic('chevdown')+'</span></span>'+
@@ -102,6 +112,11 @@ function stAggiungi(sel){
   _stAddDisegna();
   if(mio){var n=l.lastElementChild.querySelector('.st-n');if(n)n.focus();}
 }
+// Tempo / Rip.: si mostra il tempo (rotelle) o il campo delle ripetizioni; il valore dell'altro resta finche' non si salva
+function stModo(sel){
+  var r=sel.closest('.st-r2');if(!r)return;var rip=sel.value==='rip';r.classList.toggle('st-rip',rip);
+  if(rip){var i=r.querySelector('.st-rp');if(i)i.focus();}
+}
 function stTogli(b){var r=b.closest('.st-m');if(r)r.remove();_stAddDisegna();}
 function saveStretch(){
   var gId=document.getElementById('st-gid').value,id=document.getElementById('st-id').value,g=giornoById(gId);if(!g)return;
@@ -111,7 +126,10 @@ function saveStretch(){
   document.querySelectorAll('#st-list .st-m').forEach(function(r){
     var nome=r.querySelector('.st-n').value.trim();
     if(!nome){errore='Scrivi il nome di ogni esercizio';return;}
-    voci.push({id:r.dataset.id,nome:nome,sec:minSecVal('stt-'+r.dataset.id),lati:r.querySelector('.st-l').value==='2'?2:1});
+    var v={id:r.dataset.id,nome:nome,lati:r.querySelector('.st-l').value==='2'?2:1};
+    if(r.querySelector('.st-u').value==='rip'){v.modo='rip';v.rep=Math.min(999,Math.max(0,parseInt(r.querySelector('.st-rp').value,10)||0));}
+    else v.sec=minSecVal('stt-'+r.dataset.id);
+    voci.push(v);
   });
   if(errore){var vuoto=[...document.querySelectorAll('#st-list .st-n')].find(function(n){return !n.value.trim();});if(vuoto)vuoto.focus();return ping(errore,'err');}
   var obj={id:id||uid(),tipo:'stretching',nome:document.getElementById('st-nome').value.trim()||ST_NOME,minuti:min,voci:voci,
@@ -126,7 +144,8 @@ function delStretch(){var gId=document.getElementById('st-gid').value,id=documen
 // ── Allenamento ──
 function _stretchSess(e){
   return {esercizioId:e.id,nome:e.nome||ST_NOME,presa:'',tipo:'stretching',minutiPrevisti:+e.minuti||0,
-    voci:_stVoci(e).map(function(v){return {id:String(v.id||uid()),nome:String(v.nome||''),sec:Math.max(0,Math.round(+v.sec||0)),lati:+v.lati===2?2:1,fatto:false};}),
+    voci:_stVoci(e).map(function(v){var o={id:String(v.id||uid()),nome:String(v.nome||''),sec:_stRip(v)?0:Math.max(0,Math.round(+v.sec||0)),lati:+v.lati===2?2:1,fatto:false};
+      if(_stRip(v)){o.modo='rip';o.rep=Math.max(0,Math.round(+v.rep||0));}return o;}),
     completata:false,serie:[],nota:e.note||''};
 }
 function stretchHTML(e,ei){
@@ -143,7 +162,7 @@ function stretchHTML(e,ei){
       var sub=run&&_tempo.lati===2?'Lato '+_tempo.lato+' di 2':x;
       return '<div class="cell st-v'+(v.fatto?' fatto':'')+'"><div class="cell-l"><div class="cell-t">'+esc(v.nome)+'</div>'+
         (sub?'<div class="cell-s" id="st-sub-'+ei+'-'+vi+'">'+esc(sub)+'</div>':'')+'</div>'+
-        (+v.sec>0&&!v.fatto?'<button class="st-play'+(run?' run':'')+'" type="button" id="ci-play-'+ei+'-'+vi+'" data-a="st-tempo" data-ei="'+ei+'" data-vi="'+vi+'" aria-label="'+(run?'Ferma il tempo':'Avvia '+esc(x||fmtDur(v.sec)))+'">'+
+        (+v.sec>0&&!_stRip(v)&&!v.fatto?'<button class="st-play'+(run?' run':'')+'" type="button" id="ci-play-'+ei+'-'+vi+'" data-a="st-tempo" data-ei="'+ei+'" data-vi="'+vi+'" aria-label="'+(run?'Ferma il tempo':'Avvia '+esc(x||fmtDur(v.sec)))+'">'+
           (run?fmtMinSec(Math.max(0,Math.ceil((_tempo.end-Date.now())/1000))):ic('play'))+'</button>':'')+
         '<button class="set-chk'+(v.fatto?' on':'')+'" type="button" data-a="st-voce" data-ei="'+ei+'" data-vi="'+vi+'" aria-pressed="'+!!v.fatto+'" aria-label="'+esc(v.nome)+(v.fatto?': fatto':': segna come fatto')+'">'+ic('check')+'</button></div>';
     }).join('')+'</div>';
@@ -176,7 +195,7 @@ function stVoce(ei,vi){
 // Conto alla rovescia di un esercizio (lo stesso _tempo degli esercizi a tempo dei circuiti: uno solo alla volta).
 // Per lato: allo zero un bip e riparte per l'altro lato. Alla fine bip e la spunta lampeggia: si segna con la spunta.
 function stTempo(ei,vi){
-  var e=_sess&&_sess.esercizi[ei],v=_stVoci(e)[vi];if(!v||v.fatto||!(+v.sec>0))return;
+  var e=_sess&&_sess.esercizi[ei],v=_stVoci(e)[vi];if(!v||v.fatto||_stRip(v)||!(+v.sec>0))return;
   if(_tempo&&_tempo.st&&_tempo.ei===ei&&_tempo.si===vi){_stTempoStop();_stRidisegna(e);return;}
   if(_tempo){if(_tempo.st)_stTempoStop();else _tempoFine(true);}
   _fermaTimer();

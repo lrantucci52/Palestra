@@ -549,7 +549,7 @@ var GUIDA=[
     dove:['Scheda','pg:scheda']},
   {id:'sc-stretch',q:'Come aggiungo lo stretching?',a:[
     'Nel giorno tocca Aggiungi esercizio e scegli Stretching. È tutto facoltativo: se ti basta segnarlo come fatto, tocca subito Salva.',
-    'Se vuoi più dettagli puoi dargli un nome, una durata in minuti e gli esercizi di stretching: scegli il muscolo dall’elenco (quadricipiti, femorali, spalle…) o scrivi tu il nome, poi il tempo con le rotelle e se va fatto una volta o per lato.',
+    'Se vuoi più dettagli puoi dargli un nome, una durata in minuti e gli esercizi di stretching: scegli il muscolo dall’elenco (quadricipiti, femorali, spalle…) o scrivi tu il nome; poi il tempo con le rotelle oppure, scegliendo “Rip.” nel menu, le ripetizioni; infine se va fatto una volta o per lato.',
     'Come gli esercizi, si sposta trascinando ≡: per esempio in cima al giorno per farlo prima, o in fondo per farlo dopo.'],
     dove:['Scheda','pg:scheda']},
   {id:'sc-nome',q:'Cosa succede allo storico se cambio il nome o la presa di un esercizio?',a:[
@@ -649,7 +649,7 @@ var GUIDA=[
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-stretch',q:'Come funziona lo stretching durante l’allenamento?',a:[
     'Senza esercizi di stretching c’è solo Segna come fatto.',
-    'Con gli esercizi, spunta ognuno quando l’hai fatto, oppure tocca Segna tutto come fatto. ▶ fa partire il conto alla rovescia del suo tempo: con “per lato” allo zero suona e riparte per l’altro lato; alla fine suona e la spunta lampeggia, la segni tu.',
+    'Con gli esercizi, spunta ognuno quando l’hai fatto, oppure tocca Segna tutto come fatto. Negli esercizi a tempo ▶ fa partire il conto alla rovescia: con “per lato” allo zero suona e riparte per l’altro lato; alla fine suona e la spunta lampeggia, la segni tu.',
     'Dopo lo stretching non parte il recupero. Lo ritrovi nello Storico e nel riepilogo di fine allenamento.']},
   {id:'all-mini',q:'Posso tornare alla Home senza interrompere l’allenamento?',a:[
     'Sì: tocca la freccia in alto a sinistra o trascina l’allenamento verso il basso. Si riduce a una capsula sopra la barra in basso, con il tempo che scorre; recupero e notifiche continuano.',
