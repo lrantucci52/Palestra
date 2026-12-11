@@ -38,9 +38,12 @@ function endSession(){
     var storedPR=S.pr&&S.pr[e.esercizioId]?S.pr[e.esercizioId].peso:null;
     var _hist=esHistory(e.esercizioId,e.nome,e.presa),_histMax=esRecordKg(_hist);
     var isPR=curMax>0&&curMax>_histMax&&(storedPR===null||curMax>storedPR);
-    var prevMax=_prevMax(_hist);
+    // rispetto all'ultima volta con lo stesso schema (serie × ripetizioni previste, come "Ultima volta"), anche in un
+    // altro giorno; se non c'e', l'ultima volta comunque
+    var _ug=_stessoSchema(esHistory(e.esercizioId,e.nome,e.presa,true),e.target),prevMax=_prevMax(_ug.length?_ug:_hist);
+    if(_ug.length&&prevMax===null)prevMax=_prevMax(_hist);
     // nuovo = batte un peso gia' fatto (come la pillola "Record" qui sotto); la prima volta il record si salva ma non si annuncia
-    if(isPR)_newPRs.push({id:e.esercizioId,nome:e.nome,peso:curMax,nuovo:prevMax!==null});
+    if(isPR)_newPRs.push({id:e.esercizioId,nome:e.nome,peso:curMax,nuovo:_prevMax(_hist)!==null});
     var tr;
     if(prevMax===null)tr='<span class="trend eq">Prima volta</span>';
     else{var df=+(curMax-prevMax).toFixed(2);
@@ -116,7 +119,7 @@ function saveSession(){
   if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
   var _nPR=typeof _newPRs!=='undefined'?_newPRs.filter(function(p){return p.nuovo!==false;}).length:0;
   var _prMsg=_nPR?(_nPR===1?', 1 nuovo record':', '+_nPR+' nuovi record'):'';
-  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
+  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;delete e.lastSchema;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
   S.sessioni.push(rec);
   if(!save()){
     S.sessioni.length=_prima.n;S.programmi=JSON.parse(_prima.programmi);S.pr=JSON.parse(_prima.pr);S.scheda=getScheda();

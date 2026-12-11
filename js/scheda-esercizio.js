@@ -226,7 +226,7 @@ function saveEsercizio(){
     }
     // gia' fatto in passato (stesso nome e presa): "Ultima volta", numeri in grigio e record come per gli esercizi della
     // scheda; nello storico di questo programma prende anche il suo codice (record e grafici restano uniti)
-    var _fU=_ultimaDi('',_fNome,_fPresa),_fLp=_fU.lastPerf,_fId=(_fU.histP[0]&&_fU.histP[0].ex.esercizioId)||uid();
+    var _fU=_ultimaDi('',_fNome,_fPresa,{serie:_fSerie,rep:_fRep,repMode:_fRepMode}),_fLp=_fU.lastPerf,_fId=(_fU.histP[0]&&_fU.histP[0].ex.esercizioId)||uid();
     var _fNewEx={
       esercizioId:_fId,nome:_fNome,presa:_fPresa,recupero:_fRec,obiettivo:_fOb,nota:_fNota,corpoLibero:_fCl,passo:_fPasso,
       supersetGroup:_fSsGroup,contrPeak:_fCp,contrPeakSec:_fCpSec,contrPeakConfig:_fCpConf,
@@ -235,7 +235,7 @@ function saveEsercizio(){
       warmupSerie:_fWuSeries,lastWarmupSerie:_fU.lastWu,
       dropset:_fDs,dropsetConfig:_fDsConf,dropsetCount:_fDs&&_fDsConf.length?(_fDsConf[0].count||2):2,
       target:{serie:_fSerie,rep:_fRep,repMode:_fRepMode},serie:_fSeries,
-      lastSerie:_fLp?_fLp.serie:[],lastData:_fLp?_fLp.data:'',lastPesi:_fU.lastPesi,
+      lastSerie:_fLp?_fLp.serie:[],lastData:_fLp?_fLp.data:'',lastPesi:_fU.lastPesi,lastSchema:_fU.schemaDiverso,
       lastProg:_fU.hist===_fU.altri&&_fLp?_progDi(_fLp.schedaId):'',
       recordKg:Math.max(esRecordKg(_fU.histP),(S.pr&&S.pr[_fId]&&+S.pr[_fId].peso)||0)
     };
@@ -371,7 +371,9 @@ function saveEsercizio(){
     _sEs.warmupSerie=_sWuArr;
     _sEs.dropset=_sDs;_sEs.dropsetConfig=_sDsConf;
     _sEs.dropsetCount=_sDs&&_sDsConf.length?(_sDsConf[0].count||2):2;
+    var _sSchemaPrima=_schemaKey(_sEs.target);
     _sEs.target={serie:_sSerie,rep:_sRep,repMode:_sRepMode};
+    if(_schemaKey(_sEs.target)!==_sSchemaPrima)_ultimaRifai(_sEs);   // ultima volta con lo stesso schema (v63)
     // Adatta serie array se cambia il numero
     if(_sSerie>_lav.length){
       for(var _si=_lav.length;_si<_sSerie;_si++)_sEs.serie.push({rep:'',peso:'',completata:false,warmup:false,drops:[]});

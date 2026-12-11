@@ -356,9 +356,11 @@ function _sessProgressi(){
 // Programma "tutti" (condiviso) o "scelti": lo stesso esercizio (nome e presa) fatto in quei programmi.
 // "Solo questo" (anche i programmi di prima, senza scelta): solo i suoi allenamenti, con l'esercizio della scheda
 // (stesso codice) o, se non c'e', con lo stesso nome e presa.
-function esHistory(esId,nome,presa){
+// unione = true: anche in "Solo questo" lo stesso esercizio (codice, o nome e presa) di tutti i giorni del programma
+// (per l'ultima volta con lo stesso schema, vedi _ultimaDi)
+function esHistory(esId,nome,presa,unione){
   var prog=_progAttivo(),fonti=_progFonti(prog);
-  var shared=!fonti||prog.storico==='scelti';
+  var shared=!fonti||prog.storico==='scelti'||!!unione;
   var own=prog?fonti:null,mg=own?_progMappaGiorni():null;
   var key=esKey(nome,presa||''),byId=[],byName=[];
   _sessByDateDesc().forEach(function(sess){
@@ -372,6 +374,30 @@ function esHistory(esId,nome,presa){
     if(ex)byName.push({sess:sess,ex:ex});
   });
   return shared?byName:(byId.length?byId:byName);
+}
+// ── Schema di un esercizio: serie × ripetizioni previste (target) ──
+// "Ultima volta" si confronta con l'ultima volta fatto con lo stesso schema, in qualsiasi giorno; schemi diversi
+// (4 × 8 e 3 × 12) restano storie separate. Chiave: "4|8", "3|10,8,6"; ripetizioni per serie tutte uguali = come
+// uniformi; spazi e trattini lunghi non contano ("8 – 10" = "8-10"). '' = schema sconosciuto.
+function _schemaRip(t){
+  var n=parseInt(t&&t.serie,10);if(!(n>0))return null;
+  var r=t.repMode==='per_serie'?String(t.rep==null?'':t.rep).split(','):[String(t.rep==null?'':t.rep)];
+  r=r.map(function(x){return x.replace(/\s+/g,'').replace(/[\u2013\u2014]/g,'-').toLowerCase();});
+  if(t.repMode==='per_serie'){while(r.length<n)r.push(r[r.length-1]);r=r.slice(0,n);}
+  if(r.every(function(x){return x===r[0];}))r=[r[0]];
+  return {n:n,r:r};
+}
+function _schemaKey(t){var x=_schemaRip(t);return x?x.n+'|'+x.r.join(','):'';}
+// "4 × 8", "3 × 10, 8, 6", "4 serie" (ripetizioni non scritte)
+function _schemaTesto(t){
+  var x=_schemaRip(t);if(!x)return '';
+  var r=x.r.map(function(v){return v.replace(/-/g,'\u2013');}).join(', ');
+  return r?x.n+' \u00D7 '+r:x.n+' serie';
+}
+// Dallo storico, solo le volte con lo stesso schema (con serie)
+function _stessoSchema(hist,t){
+  var k=_schemaKey(t);if(!k)return [];
+  return hist.filter(function(h){return (h.ex.serie||[]).length&&_schemaKey(h.ex.target)===k;});
 }
 // Lo stesso esercizio (nome e presa) in tutti i programmi, dal piu' recente: per "Ultima volta" in un programma
 // in cui non e' mai stato fatto (vedi startSession)
