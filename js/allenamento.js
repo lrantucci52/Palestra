@@ -60,15 +60,33 @@ function _canIncrease(e,lastPerf){
 }
 // "Ultima volta" di un esercizio all'inizio dell'allenamento (o aggiunto durante): storico di questo programma (record,
 // "Obiettivo raggiunto"); per "Ultima volta" e i numeri in grigio, se qui l'esercizio non e' mai stato fatto, quello degli
-// altri programmi (stesso nome e presa): solo la prima volta
-function _ultimaDi(id,nome,presa){
+// altri programmi (stesso nome e presa): solo la prima volta.
+// schema (target: serie × ripetizioni previste, v63): l'ultima volta e' quella con lo stesso schema, anche in un altro
+// giorno (stesso esercizio: codice, o nome e presa); se non c'e', la piu' recente comunque, con il suo schema
+// (schemaDiverso: "con 4 × 8") e senza "Obiettivo/Minimo raggiunto" (le ripetizioni previste erano altre).
+function _ultimaDi(id,nome,presa,schema){
   var histP=esHistory(id,nome,presa),altri=histP.length?null:esHistoryAltri(nome,presa),hist=altri&&altri.length?altri:histP;
-  var lastEs=hist.length?hist[0].ex:null,lastPesi=[];
+  var tutti=hist===histP&&histP.length?esHistory(id,nome,presa,true):hist;
+  var uguali=_stessoSchema(tutti,schema),rif=uguali.length?uguali:(_schemaKey(schema)?tutti:hist);
+  var lastH=null;rif.some(function(h){if(h.ex.serie&&h.ex.serie.length){lastH=h;return true;}return false;});
+  var lastEs=lastH?lastH.ex:(rif.length?rif[0].ex:null),lastPesi=[];
   // pesi dell'ultima volta utile, serie di lavoro nella loro posizione (una serie non fatta resta vuota): per la pillola
   // sul campo kg vuoto
-  hist.some(function(h){var w=_pesiLavoro(h.ex.serie);if(!w.some(function(x){return x;}))return false;lastPesi=w;return true;});
-  return {histP:histP,hist:hist,altri:altri,lastPerf:lastEsPerf(hist),lastEs:lastEs,lastPesi:lastPesi,
+  rif.some(function(h){var w=_pesiLavoro(h.ex.serie);if(!w.some(function(x){return x;}))return false;lastPesi=w;return true;});
+  var diverso=!uguali.length&&lastH&&_schemaKey(schema)?_schemaTesto(lastH.ex.target):'';
+  return {histP:histP,hist:hist,altri:altri,lastEs:lastEs,lastPesi:lastPesi,stesso:!!uguali.length,schemaDiverso:diverso,
+    lastPerf:lastH?{serie:lastH.ex.serie,data:lastH.sess.data,schedaId:lastH.sess.schedaId}:null,
     lastWu:lastEs&&lastEs.warmupSerie?lastEs.warmupSerie.filter(function(w){return w.completata&&(+w.peso>0||+w.rep>0);}):[]};
+}
+// Schema cambiato durante l'allenamento (matita): "Ultima volta", numeri in grigio e "Obiettivo raggiunto" secondo il
+// nuovo schema (record e codice dell'esercizio non cambiano)
+function _ultimaRifai(es){
+  if(!es||isCardio(es)||isStretch(es)||es.circuito)return;
+  var t=es.target||{},u=_ultimaDi(es.esercizioId,es.nome,es.presa,t),lp=u.lastPerf;
+  es.lastSerie=lp?lp.serie:[];es.lastData=lp?lp.data:'';es.lastPesi=u.lastPesi;es.lastSchema=u.schemaDiverso;
+  es.lastProg=u.hist===u.altri&&lp?_progDi(lp.schedaId):'';
+  es.lastWarmupSerie=u.lastWu;es.lastContrPeak=!!(u.lastEs&&u.lastEs.contrPeak);es.lastContrPeakSec=(u.lastEs&&u.lastEs.contrPeakSec)||0;
+  es.canIncrease=u.hist===u.histP&&!u.schemaDiverso?_canIncrease({serie:t.serie,rep:t.rep,repMode:t.repMode},lp):'';
 }
 function startSession(gId,_nuovo){
   try{
@@ -94,7 +112,7 @@ function startSession(gId,_nuovo){
     var _unEs=function(e,circ){
       // storico di questo programma (record, "Obiettivo raggiunto"); per "Ultima volta" e i numeri in grigio, se qui
       // l'esercizio non e' mai stato fatto, quello degli altri programmi (stesso nome e presa): solo la prima volta
-      const u=_ultimaDi(e.id,e.nome,e.presa),_histP=u.histP,_hist=u.hist,_altri=u.altri,_lastPerf=u.lastPerf;
+      const u=_ultimaDi(e.id,e.nome,e.presa,{serie:e.serie,rep:e.rep,repMode:e.repMode||'uniform'}),_histP=u.histP,_hist=u.hist,_altri=u.altri,_lastPerf=u.lastPerf;
       const lastSerie=_lastPerf?_lastPerf.serie:[];
       const series=[];
       for(var i=0;i<(e.serie||4);i++){
@@ -112,10 +130,10 @@ function startSession(gId,_nuovo){
       esercizi.push({
         esercizioId:e.id,nome:e.nome,presa:e.presa||'',
         target:{serie:e.serie,rep:e.rep,repMode:e.repMode||'uniform'},
-        lastSerie:lastSerie,lastData:_lastPerf?_lastPerf.data:'',lastPesi:_lastPesi,serie:series,
+        lastSerie:lastSerie,lastData:_lastPerf?_lastPerf.data:'',lastPesi:_lastPesi,lastSchema:u.schemaDiverso,serie:series,
         lastProg:_hist===_altri&&_lastPerf?_progDi(_lastPerf.schedaId):'',
         recordKg:Math.max(esRecordKg(_histP),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0),
-        canIncrease:_hist===_histP?_canIncrease(e,_lastPerf):'',nota:e.note||'',recupero:e.recupero||0,corpoLibero:!!e.corpoLibero,passo:+e.passo||0,
+        canIncrease:_hist===_histP&&!u.schemaDiverso?_canIncrease(e,_lastPerf):'',nota:e.note||'',recupero:e.recupero||0,corpoLibero:!!e.corpoLibero,passo:+e.passo||0,
         obiettivo:+e.obiettivo||0,   // obiettivo di peso della scheda: riepilogo finale e foglio dell'esercizio
         supersetGroup:e.supersetGroup||'',
         contrPeak:e.contrPeak||false,
@@ -268,7 +286,7 @@ function exerciseHTML(e,ei){
       '<div class="ci-s" id="ci-s-'+ei+'" hidden>L\u2019ultima volta tutte le serie almeno al minimo delle ripetizioni</div></div>':'';
   if(_last.length){
     html+='<div class="ultima"><div class="ultima-h">Ultima volta'+(e.lastData?'<span> \u00B7 '+relDate(e.lastData)+'</span>':'')+
-      (e.lastProg?'<span> \u00B7 '+esc(e.lastProg)+'</span>':'')+'</div>'+
+      (e.lastProg?'<span> \u00B7 '+esc(e.lastProg)+'</span>':'')+(e.lastSchema?'<span> \u00B7 con '+esc(e.lastSchema)+'</span>':'')+'</div>'+
       '<div class="ultima-v">'+_lastI.map(function(li){var s=e.lastSerie[li];
         var t=e.corpoLibero&&!(s.peso>0)?esc(s.rep||'\u2013')+'<i> rip.</i>':(s.peso>0?_kgTesto(s.peso,e.corpoLibero):'\u2013')+'<i> \u00D7 </i>'+esc(s.rep||'\u2013');
         return _cp?'<button type="button" class="ultima-c" data-a="ult-copia" data-ei="'+ei+'" data-li="'+li+'" aria-label="Copia nella serie '+(li+1)+': '+(s.peso>0?esc(_kgTesto(s.peso,e.corpoLibero))+' kg per ':'')+esc(s.rep||'0')+' ripetizioni">'+t+'</button>':'<span class="ultima-c">'+t+'</span>';}).join('')+'</div>'+

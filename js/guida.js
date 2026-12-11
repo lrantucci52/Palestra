@@ -601,8 +601,10 @@ var GUIDA=[
     'Toccala e il peso si scrive nel campo (solo il peso: la serie non si segna). Per qualche secondo diventa Annulla.']},
   {id:'all-ultima',q:'Cos’è “Ultima volta” sopra le serie?',a:[
     'Sono le serie dell’ultima volta che hai fatto l’esercizio, un riquadro per serie (peso × ripetizioni), con quanto tempo fa. “Prima volta con questo esercizio” vuol dire che non c’è ancora nulla.',
+    'Conta l’ultima volta con le stesse serie e ripetizioni previste (per esempio 4 × 8), anche in un altro giorno della scheda: è quella da migliorare. Schemi diversi restano separati; se con questo schema non l’hai mai fatto, vedi l’ultima volta comunque, con lo schema di allora (“con 5 × 5”).',
     'Con “Copia dall’ultima volta” acceso, toccare un riquadro scrive quel peso e quelle ripetizioni nella serie nella stessa posizione, se non è già fatta. La serie non si segna e compare Annulla.'],
     b:['Sono le serie dell’ultima volta che hai fatto l’esercizio, un riquadro per serie (peso × ripetizioni), con quanto tempo fa. “Prima volta con questo esercizio” vuol dire che non c’è ancora nulla.',
+    'Conta l’ultima volta con le stesse serie e ripetizioni previste (per esempio 4 × 8), anche in un altro giorno della scheda: è quella da migliorare. Schemi diversi restano separati; se con questo schema non l’hai mai fatto, vedi l’ultima volta comunque, con lo schema di allora (“con 5 × 5”).',
     'Con il livello Avanzato si può accendere “Copia dall’ultima volta”: un tocco su un riquadro scrive peso e ripetizioni nella serie.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-rapido',q:'Come scrivo le serie più in fretta?',a:[
