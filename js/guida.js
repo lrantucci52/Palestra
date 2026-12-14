@@ -670,7 +670,7 @@ var GUIDA=[
     'Accendi quelle da tenere nel giorno per le prossime volte; quelle spente valgono solo per questo allenamento. Quello che hai aggiunto con “Tieni nella scheda” è già acceso. Con due o più voci, “Tieni tutte” le accende (o le spegne) tutte insieme.']},
   {id:'all-record',q:'Come si contano i record e il “+2,5 kg” nel riepilogo?',a:[
     'Il record di un esercizio è il peso più alto di una serie fatta, riscaldamento e drop esclusi.',
-    'Nel riepilogo, per ogni esercizio, vedi il peso più alto di oggi e la differenza con l’ultima volta: “+2,5 kg”, “−5 kg” o “Come l’ultima volta”; la prima volta, “Prima volta”. La pillola Record compare quando superi il tuo peso migliore.',
+    'Nel riepilogo, per ogni esercizio, vedi il peso più alto di oggi e la differenza con l’ultima volta con le stesse serie e ripetizioni previste: “+2,5 kg”, “−5 kg” o “Come l’ultima volta”; la prima volta, “Prima volta”; se con queste serie e ripetizioni non l’avevi mai fatto, “Nuovo schema” (i pesi di uno schema diverso non si confrontano). La pillola Record compare quando superi il tuo peso migliore.',
     'La prima volta che fai un esercizio il record si salva, ma non si annuncia.']}
 ]},
 {g:'Recupero',d:[

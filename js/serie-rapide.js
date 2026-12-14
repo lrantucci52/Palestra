@@ -342,7 +342,7 @@ function _aggiunte(){
     if(e.agg){   // aggiunto durante l'allenamento: una voce sola, con quello che e' adesso
       var sub=isCardio(e)?'Cardio aggiunto':isStretch(e)?'Stretching aggiunto':'Esercizio aggiunto';
       var det=isCardio(e)?cardioRiassunto(e.minutiPrevisti,(e.parametri||[]).map(function(p){return {nome:p.nome,unita:p.unita,valore:p.previsto};})):
-        isStretch(e)?stRiassunto(e.minutiPrevisti,_stVoci(e)):_aggSerieTxt(e);
+        isStretch(e)?stRiassunto(e.minutiPrevisti,_stVoci(e)):_aggSerieTxt(e)+_aggSsTxt(g,e);
       out.push({tipo:'es',ei:ei,txt:e.nome,sub:sub+(det?', '+det:''),on:!!e.agg.tieni});return;
     }
     if(isCardio(e)||isStretch(e)||e.circuito)return;   // cardio, stretching e circuiti della scheda si cambiano nella scheda
@@ -359,6 +359,12 @@ function _aggiunte(){
 }
 // "4 serie e 2 di riscaldamento"
 function _aggSerieTxt(e){var nw=(e.warmupSerie||[]).length;return e.serie.length+' serie'+(nw?' e '+nw+' di riscaldamento':'');}
+// ", in superset con Panca": solo se il superset restera' nella scheda con un esercizio della scheda (_aggSuperset)
+function _aggSsTxt(g,e){
+  if(!e.supersetGroup)return '';
+  var n=_sess.esercizi.filter(function(x){return x!==e&&!x.agg&&!x.tipo&&!x.circuito&&x.supersetGroup===e.supersetGroup&&_aggSocioLibero(g,x);}).map(function(x){return x.nome;});
+  return n.length?', in superset con '+n.join(' e '):'';
+}
 // Interruttore del riepilogo toccato: la scelta si ricorda (anche con "Tieni tutte")
 function _aggCambia(i){
   var a=_aggCorrenti[i],cb=document.getElementById('agg-'+i);if(!a||!cb||!_sess)return;
@@ -378,7 +384,7 @@ function _aggTutteUI(){
 }
 // Porta nella scheda le voci attivate nel riepilogo; restituisce quante
 function _applicaAggiunte(){
-  var g=_sess&&giornoById(_sess.schedaId),n=0;if(!g)return 0;
+  var g=_sess&&giornoById(_sess.schedaId),n=0,tenuti=[];if(!g)return 0;
   _aggCorrenti.forEach(function(a,i){
     var cb=document.getElementById('agg-'+i);if(!cb||!cb.checked)return;
     var e=_sess.esercizi[a.ei];if(!e)return;
@@ -386,7 +392,7 @@ function _applicaAggiunte(){
       // aggiunto: in fondo al giorno, con lo stesso codice (lo storico resta collegato) se il giorno non lo ha gia'
       var id=e.esercizioId&&!esPiatti(g).some(function(x){return x.id===e.esercizioId;})?e.esercizioId:uid();
       if(e.agg.piano){var o=JSON.parse(JSON.stringify(e.agg.piano));o.id=id;g.esercizi.push(o);n++;return;}   // cardio, stretching
-      g.esercizi.push(_aggInScheda(e,id,e.agg));n++;return;
+      var es=_aggInScheda(e,id,e.agg);g.esercizi.push(es);tenuti.push({e:e,o:es});n++;return;
     }
     var p=_esInScheda(g,e),w=e.warmupSerie||[];
     if(a.tipo==='es'){
@@ -406,7 +412,32 @@ function _applicaAggiunte(){
     }
     n++;
   });
+  _aggSuperset(g,tenuti);
   return n;
+}
+// Superset scelto aggiungendo l'esercizio: resta nella scheda se c'e' anche il compagno, aggiunto e tenuto oppure della
+// scheda e li' non gia' in un altro superset (un superset della scheda non si rompe mai da qui)
+function _aggSuperset(g,tenuti){
+  tenuti.forEach(function(t){
+    var gr=t.e.supersetGroup;if(!gr||t.o.supersetGroup)return;
+    var soci=[];
+    _sess.esercizi.forEach(function(x){
+      if(x===t.e||x.supersetGroup!==gr||x.tipo||x.circuito)return;
+      var tt=tenuti.find(function(y){return y.e===x;});
+      if(tt){if(!tt.o.supersetGroup)soci.push(tt.o);}
+      else if(!x.agg){var p=_aggSocioLibero(g,x);if(p&&soci.indexOf(p)<0)soci.push(p);}
+    });
+    if(!soci.length)return;
+    var ng='ss_'+uid();
+    [t.o].concat(soci).forEach(function(o){o.supersetGroup=ng;});
+  });
+}
+// L'esercizio della scheda che corrisponde a x, se non e' gia' in un superset della scheda (null altrimenti)
+function _aggSocioLibero(g,x){
+  var p=_esInScheda(g,x);if(!p||g.esercizi.indexOf(p)<0)return null;
+  var gr=p.supersetGroup;
+  if(gr&&g.esercizi.some(function(z){return z!==p&&z.supersetGroup===gr;}))return null;
+  return p;
 }
 // Esercizio con i pesi dell'allenamento -> esercizio della scheda (com'e' adesso: serie, riscaldamento, drop, ...)
 function _aggInScheda(e,id,agg){

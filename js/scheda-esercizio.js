@@ -240,6 +240,8 @@ function saveEsercizio(){
       target:{serie:_fSerie,rep:_fRep,repMode:_fRepMode},serie:_fSeries,
       lastSerie:_fLp?_fLp.serie:[],lastData:_fLp?_fLp.data:'',lastPesi:_fU.lastPesi,lastSchema:_fU.schemaDiverso,
       lastProg:_fU.hist===_fU.altri&&_fLp?_progDi(_fLp.schedaId):'',
+      // "Obiettivo/Minimo raggiunto" come per gli esercizi della scheda (stesso schema, storico di questo programma)
+      canIncrease:_fU.hist===_fU.histP&&!_fU.schemaDiverso?_canIncrease({serie:_fSerie,rep:_fRep,repMode:_fRepMode},_fLp):'',
       recordKg:Math.max(esRecordKg(_fU.histP),(S.pr&&S.pr[_fId]&&+S.pr[_fId].peso)||0)
     };
     _sess.esercizi.push(_fNewEx);

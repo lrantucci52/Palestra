@@ -68,11 +68,21 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>{_sess.esercizi.forEach(e=>e.chiuso=false);renderSessionPage();document.querySelector('#sess-es-1 .ultima-h').scrollIntoView({block:'center'});});await W(300);
  ok(await fuori()===0,T+'niente fuori schermo');
  await pg.screenshot({path:__dirname+'/out/schema-'+theme+'-'+w+'.png'});
+ // riepilogo: Military 3 × 8 mai fatto cosi' = "Nuovo schema" (i kg di un 5 × 5 non si confrontano); Stacco senza schema = confronto
+ await E(()=>{['Military','Stacco'].forEach(n=>{var i=_sess.esercizi.findIndex(x=>x.nome===n);updSet(i,0,'peso','40');updSet(i,0,'rep','8');toggleSet(i,0);});restSkip();endSession();});await W(400);
+ const trend=n=>E(n=>{var c=[...document.querySelectorAll('#session-end-summary .cell')].find(x=>x.querySelector('.cell-t')&&x.querySelector('.cell-t').textContent===n);return c&&c.querySelector('.trend')?c.querySelector('.trend').textContent:'';},n);
+ ok(await trend('Military')==='Nuovo schema',T+'riepilogo: Military “Nuovo schema”, non “−10 kg” rispetto al 5 × 5');
+ ok(await trend('Stacco')==='−100 kg',T+'riepilogo: Stacco (schema di prima sconosciuto) confrontato come prima');
+ await E(()=>closeMo());await W(250);
  await chiudi();
  // esercizio aggiunto durante l'allenamento: stesso schema da qualsiasi giorno
  await E(()=>startSession('g3'));await W(300);
  ok(await E(()=>{var u=_ultimaDi('','Panca','',{serie:4,rep:'8'});return u.lastPerf&&u.lastPerf.serie[0].peso===80&&!u.schemaDiverso;}),T+'Panca aggiunta (4 × 8): ultima = quella del lunedì (80)');
  ok(await E(()=>{var u=_ultimaDi('','Panca','',{serie:3,rep:'12'});return u.lastPerf&&u.schemaDiverso==='4 × 8';}),T+'Panca aggiunta (3 × 12, mai fatta): ultima comunque, “con 4 × 8”');
+ ok(await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Panca';document.getElementById('es-serie').value='4';document.getElementById('es-rep').value='8';saveEsercizio();
+   openFlyExercise();document.getElementById('es-nome').value='Panca';document.getElementById('es-serie').value='3';document.getElementById('es-rep').value='12';saveEsercizio();
+   var n=_sess.esercizi.length,a=_sess.esercizi[n-2],c=_sess.esercizi[n-1],u=_ultimaDi('','Panca','',{serie:4,rep:'8'});
+   return a.canIncrease===_canIncrease({serie:4,rep:'8',repMode:'uniform'},u.lastPerf)&&c.canIncrease===''&&c.lastSchema==='4 × 8';}),T+'Panca aggiunta: “Obiettivo raggiunto” come quella della scheda (4 × 8), niente con uno schema diverso');
  await chiudi();
  ok(errs.length===0,T+'nessun errore'+(errs.length?': '+errs.join(' | '):''));
  await ctx.close();}

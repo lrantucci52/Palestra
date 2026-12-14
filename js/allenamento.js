@@ -716,7 +716,7 @@ function togliAggiunto(ei){
       quickSaveSession();renderSessionPage();if(sc2)sc2.scrollTop=sy2;
     });
   };
-  if(fatto)confirmDel('Togliere '+e.nome+'?','Quello che hai gi\u00e0 segnato in questo esercizio andr\u00e0 perso.',togli,'Togli');
+  if(fatto)confirmDel('Togliere \u201C'+e.nome+'\u201D?','Quello che hai gi\u00e0 segnato in questo esercizio andr\u00e0 perso.',togli,'Togli');
   else togli();
 }
 // Riga "Tieni nella scheda" del foglio esercizio: per un esercizio aggiunto (si decide nel riepilogo finale) oppure

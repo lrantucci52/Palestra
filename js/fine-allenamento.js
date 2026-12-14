@@ -39,13 +39,18 @@ function endSession(){
     var _hist=esHistory(e.esercizioId,e.nome,e.presa),_histMax=esRecordKg(_hist);
     var isPR=curMax>0&&curMax>_histMax&&(storedPR===null||curMax>storedPR);
     // rispetto all'ultima volta con lo stesso schema (serie × ripetizioni previste, come "Ultima volta"), anche in un
-    // altro giorno; se non c'e', l'ultima volta comunque
-    var _ug=_stessoSchema(esHistory(e.esercizioId,e.nome,e.presa,true),e.target),prevMax=_prevMax(_ug.length?_ug:_hist);
-    if(_ug.length&&prevMax===null)prevMax=_prevMax(_hist);
+    // altro giorno; se non c'e', l'ultima volta comunque (come "Ultima volta": in tutti i giorni del programma)
+    var _un=esHistory(e.esercizioId,e.nome,e.presa,true),_ug=_stessoSchema(_un,e.target);
+    var prevMax=_prevMax(_ug.length?_ug:_schemaKey(e.target)?_un:_hist);
+    if(prevMax===null)prevMax=_prevMax(_un.length?_un:_hist);
+    // mai fatto con questo schema e l'ultima volta con un altro (noto): i kg non si confrontano (schemi mai mischiati)
+    var _ul=!_ug.length&&_schemaKey(e.target)?_un.find(function(h){return (h.ex.serie||[]).length;}):null;
+    var _nuovoSchema=!!(_ul&&_schemaKey(_ul.ex.target));
     // nuovo = batte un peso gia' fatto (come la pillola "Record" qui sotto); la prima volta il record si salva ma non si annuncia
     if(isPR)_newPRs.push({id:e.esercizioId,nome:e.nome,peso:curMax,nuovo:_prevMax(_hist)!==null});
     var tr;
     if(prevMax===null)tr='<span class="trend eq">Prima volta</span>';
+    else if(_nuovoSchema)tr='<span class="trend eq">Nuovo schema</span>';
     else{var df=+(curMax-prevMax).toFixed(2);
       tr=df>0?'<span class="trend up">+'+fmtKg(df)+' kg</span>':df<0?'<span class="trend dn">−'+fmtKg(-df)+' kg</span>':'<span class="trend eq">Come l’ultima volta</span>';}
     var sub=_kgTesto(curMax,e.corpoLibero)+' kg il peso massimo';   // a corpo libero "+10 kg" (il peso aggiunto)

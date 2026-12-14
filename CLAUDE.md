@@ -286,7 +286,7 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   (o data dell'ultimo, se aggiornato), pulsante rosso attivo dopo `AZ_ATTESA` (5 s). Toglie dati, bozza, copia guasta,
   tema, stato del backup e promemoria sul server; restano `gymboard-push` e la chiave del backup (`ck`/`cs`/`cg`), cosi'
   i backup protetti si riaprono. Poi `_azzerato` (nessun `save()` riesce piu') e si ricarica: benvenuto come la prima volta.
-- Avvisi `confirmDel`: pulsante rosso per Elimina, Svuota, Ripristina, Esci, Conferma; gli altri (es. "Salva comunque") normali.
+- Avvisi `confirmDel`: pulsante rosso per Elimina, Svuota, Ripristina, Esci, Conferma, Togli; gli altri (es. "Salva comunque") normali.
   In grassetto solo "Annulla" (o l'unico pulsante, es. OK), come su iPhone.
 - Fogli con modifiche non salvate (Impostazioni, esercizio, giorno, cardio, circuito): chiusi col dito o toccando fuori chiedono
   "Ignora modifiche" / "Continua a modificare" (`_moChiudiFuori`, `_moChiediIgnora`; la domanda sta sopra il foglio aperto,
@@ -339,7 +339,8 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 - Stesso schema (v63, `_ultimaDi` con il `target` della scheda): "Ultima volta", numeri in grigio, pillola del peso,
   "Obiettivo/Minimo raggiunto" e "Rispetto all'ultima volta" del riepilogo vengono dall'ultima volta con le stesse serie ×
   ripetizioni previste (`_schemaKey`: "4|8", per serie "3|10,8,6", tutte uguali = uniformi), anche da un altro giorno
-  (`esHistory(...,true)`: stesso codice o nome e presa, nei programmi scelti). Nessuna con lo stesso schema = la piu'
+  (`esHistory(...,true)`: stesso codice o nome e presa, nei programmi scelti). Riepilogo: mai fatto con questo schema e l'ultima
+  volta con un altro schema noto = "Nuovo schema" al posto di ±kg (i kg di schemi diversi non si confrontano). Nessuna con lo stesso schema = la piu'
   recente comunque, con "· con 5 × 5" nella testata (`lastSchema`) e senza Obiettivo raggiunto. Allenamenti senza `target`
   = schema sconosciuto. Schema cambiato con la matita: `_ultimaRifai`. Record e grafici: tutti gli schemi insieme.
 - `_canIncrease`: 'max' = "Obiettivo raggiunto" (valuta un aumento), 'min' = "Minimo raggiunto", '' = niente;
@@ -355,6 +356,9 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   voce in "Da tenere nella scheda"; la matita su un aggiunto mostra la stessa riga (`_esPianoRiga`) e la cambia; su un esercizio
   della scheda resta "Salva anche nella scheda" (scrive subito). La scheda cambia solo salvando l'allenamento (`_applicaAggiunte`,
   `_aggInScheda`: com'e' alla fine, stesso codice se il giorno non lo ha gia').
+  Superset scelto aggiungendo (`_aggSuperset`): resta nella scheda solo con un compagno aggiunto e tenuto o della scheda e li'
+  libero (`_aggSocioLibero`: un superset della scheda non si rompe mai); nel riepilogo ", in superset con …" (`_aggSsTxt`).
+  Un esercizio aggiunto gia' fatto ha "Obiettivo/Minimo raggiunto" come quelli della scheda (`canIncrease` in saveEsercizio, v63).
 - Riepilogo (`_aggiunte`/`_aggiunteHTML`): un aggiunto = una voce ("Esercizio/Cardio/Stretching aggiunto, …"), accesa se `agg.tieni`;
   le altre voci spente, scelte ricordate in `_sess.aggOn` (chiave tipo:codice:nome, `_aggCambia`, anche dopo Indietro e nella
   bozza). Con due o piu' voci, prima riga "Tieni tutte" (`#tieni-tutte`, `aggTutte`, accesa = tutte accese). `agg` e `aggOn`

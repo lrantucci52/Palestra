@@ -98,7 +98,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>_sess.esercizi[5]&&_sess.esercizi[5].nome==='Sbagliato'&&_sess.esercizi[1].supersetGroup===_sess.esercizi[5].supersetGroup),T+'Annulla: rimesso al suo posto, di nuovo in superset');
  await E(()=>{updSet(5,0,'peso','20');updSet(5,0,'rep','10');toggleSet(5,0);restSkip();});await W(200);
  await E(()=>togliAggiunto(5));await W(300);
- ok(await E(()=>document.getElementById('mo-confirm').classList.contains('open')&&/Togliere Sbagliato/.test(document.getElementById('confirm-title').textContent)),T+'con una serie fatta: chiede prima');
+ ok(await E(()=>document.getElementById('mo-confirm').classList.contains('open')&&document.getElementById('confirm-title').textContent==='Togliere “Sbagliato”?'&&document.getElementById('confirm-ok').classList.contains('destructive')),T+'con una serie fatta: chiede prima (“Togli” in rosso)');
  await E(()=>document.querySelector('#mo-confirm .btn-cancel, #mo-confirm [data-a="close-mo"], #confirm-no')?.click());await W(250);
  if(await E(()=>document.getElementById('mo-confirm').classList.contains('open')))await E(()=>closeMo());
  ok(await E(()=>_sess.esercizi.length===6),T+'Annulla della domanda: resta');
@@ -165,7 +165,26 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  // una sola voce: niente “Tieni tutte”
  await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Pullover';saveEsercizio();endSession();});await W(400);
  ok(await E(()=>_aggCorrenti.length===1&&!document.getElementById('tieni-tutte')),T+'una voce sola: niente “Tieni tutte”');
- await E(()=>closeMo());
+ await E(()=>closeMo());await W(250);
+ // ── 9. Matita su un aggiunto con una serie fatta: Togli › Annulla › Salva resta in allenamento ──
+ await E(()=>{var i=_sess.esercizi.findIndex(x=>x.nome==='Pullover'),e=_sess.esercizi[i];updSet(i,0,'peso','20');updSet(i,0,'rep','10');toggleSet(i,0);restSkip();openSessEditEs(i);});await W(350);
+ await E(()=>document.getElementById('es-del-btn').click());await W(300);
+ await E(()=>document.getElementById('confirm-cancel').click());await W(300);
+ ok(await E(()=>document.getElementById('mo-esercizio').classList.contains('open')&&+document.getElementById('es-sess-ei').value===_sess.esercizi.findIndex(x=>x.nome==='Pullover')),T+'Togli › Annulla: il foglio torna, sempre in allenamento');
+ const nG=await E(()=>giornoById('g1').esercizi.length);
+ await E(()=>{document.getElementById('es-serie').value='5';onSerieChange();saveEsercizio();});await W(350);
+ ok(await E(n=>_sess.esercizi.find(x=>x.nome==='Pullover').serie.length===5&&giornoById('g1').esercizi.length===n,nG),T+'poi Salva: cambia l’allenamento, non la scheda');
+ // ── 10. Superset scelto aggiungendo: resta nella scheda solo senza rompere un superset della scheda ──
+ await E(()=>{var g=giornoById('g1');g.esercizi.find(x=>x.nome==='Panca').supersetGroup='ssP';g.esercizi.find(x=>x.nome==='Croci').supersetGroup='ssP';save();});
+ await E(()=>{_chiudiSessione();startSession('g1');});await W(400);
+ const iP=await E(()=>_sess.esercizi.findIndex(x=>x.nome==='Panca')),iD=await E(()=>_sess.esercizi.findIndex(x=>x.nome==='Dip'));
+ await E(i=>{openFlyExercise();document.getElementById('es-nome').value='Alzate';document.getElementById('es-superset').value=String(i);document.getElementById('es-save-to-plan').checked=true;saveEsercizio();},iP);await W(300);
+ await E(i=>{openFlyExercise();document.getElementById('es-nome').value='Curl';document.getElementById('es-superset').value=String(i);document.getElementById('es-save-to-plan').checked=true;saveEsercizio();},iD);await W(300);
+ await E(()=>endSession());await W(400);
+ const v4=await voci();
+ ok(v4.includes('Alzate|Esercizio aggiunto, 4 serie|true')&&v4.includes('Curl|Esercizio aggiunto, 4 serie, in superset con Dip|true'),T+'riepilogo: “in superset con Dip” solo dove resta '+JSON.stringify(v4));
+ await E(()=>saveSession());await W(400);
+ ok(await E(()=>{var es=giornoById('g1').esercizi,f=n=>es.find(x=>x.nome===n);return f('Panca').supersetGroup==='ssP'&&f('Croci').supersetGroup==='ssP'&&!f('Alzate').supersetGroup&&f('Curl').supersetGroup&&f('Curl').supersetGroup===f('Dip').supersetGroup;}),T+'scheda: Panca e Croci intatti, Alzate da solo, Curl in superset con Dip');
  ok(errs.length===0,T+'nessun errore JS '+errs.join(' | '));
  await ctx.close();}
 console.log(`\nRISULTATO: ${pass} superati, ${fail} falliti`);await b.close();})().catch(e=>{console.log('INTERROTTO',e.message);process.exit(1);});

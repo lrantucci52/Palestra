@@ -11,7 +11,7 @@ function confirmDel(title,msg,cb,btnLabel){
   var _okBtn=document.getElementById('confirm-ok');
   if(_okBtn){
     _okBtn.textContent=btnLabel||'Elimina';
-    _okBtn.classList.toggle('destructive',!btnLabel||/^(Elimina|Conferma|Svuota|Ripristina|Esci)$/.test(btnLabel));   // in rosso: azioni che tolgono o sostituiscono dati
+    _okBtn.classList.toggle('destructive',!btnLabel||/^(Elimina|Conferma|Svuota|Ripristina|Esci|Togli)$/.test(btnLabel));   // in rosso: azioni che tolgono o sostituiscono dati
   }
   document.getElementById('confirm-ok').onclick=function(){closeMo();cb();};
   document.getElementById('confirm-cancel').onclick=function(){
