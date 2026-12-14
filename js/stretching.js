@@ -63,6 +63,7 @@ function openStretch(gId,id){
   document.getElementById('st-min').value=(e&&+e.minuti)||'';
   document.getElementById('st-note').value=(e&&e.note)||'';
   document.getElementById('st-id').value=id||'';document.getElementById('st-gid').value=gId;
+  document.getElementById('st-sess').value='';document.getElementById('st-tieni-wrap').hidden=true;   // in allenamento: _flyAltro
   document.getElementById('st-del').style.display=e?'':'none';
   var l=document.getElementById('st-list');l.innerHTML=_stVoci(e).map(_stRigaHTML).join('');
   _stAddDisegna();
@@ -119,7 +120,9 @@ function stModo(sel){
 }
 function stTogli(b){var r=b.closest('.st-m');if(r)r.remove();_stAddDisegna();}
 function saveStretch(){
-  var gId=document.getElementById('st-gid').value,id=document.getElementById('st-id').value,g=giornoById(gId);if(!g)return;
+  var gId=document.getElementById('st-gid').value,id=document.getElementById('st-id').value,g=giornoById(gId);
+  var inSess=document.getElementById('st-sess').value==='1'&&_sess;   // aggiunto durante l'allenamento
+  if(!g&&!inSess)return;
   var mEl=document.getElementById('st-min'),mv=mEl.value.trim(),min=mv===''?0:Math.round(+mv);
   if(!(min>=0&&min<=600)){mEl.classList.add('err');mEl.focus();setTimeout(function(){mEl.classList.remove('err');},1600);return ping('Durata: fino a 600 minuti','err');}
   var voci=[],errore='';
@@ -134,6 +137,7 @@ function saveStretch(){
   if(errore){var vuoto=[...document.querySelectorAll('#st-list .st-n')].find(function(n){return !n.value.trim();});if(vuoto)vuoto.focus();return ping(errore,'err');}
   var obj={id:id||uid(),tipo:'stretching',nome:document.getElementById('st-nome').value.trim()||ST_NOME,minuti:min,voci:voci,
     note:document.getElementById('st-note').value.trim()};
+  if(inSess)return _flySalva('st',obj);
   var i=g.esercizi.findIndex(function(e){return e.id===id;});
   if(i>=0)g.esercizi[i]=obj;else g.esercizi.push(obj);
   if(!salvaSicuro())return;
@@ -168,7 +172,7 @@ function stretchHTML(e,ei){
     }).join('')+'</div>';
   }
   h+='<button class="cd-fatto'+(fatto?' on':'')+'" type="button" data-a="toggle-stretch" data-ei="'+ei+'" aria-pressed="'+fatto+'">'+ic('check')+(fatto?'Fatto':vv.length?'Segna tutto come fatto':'Segna come fatto')+'</button>'+
-    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea></div>';
+    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>'+_togliAggHTML(e,ei)+'</div>';
   return h;
 }
 function _stRidisegna(e){

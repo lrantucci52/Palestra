@@ -141,7 +141,8 @@ input[type=number]{-moz-appearance:textfield;}
   font-size:15px;font-weight:500;letter-spacing:-.01em;z-index:2000;opacity:0;pointer-events:none;
   box-shadow:0 8px 30px rgba(0,0,0,.35);transition:opacity .2s,transform .25s cubic-bezier(.32,.72,0,1);text-align:center;}
 [data-theme="light"] .notif{background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.14);}
-.notif.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;}
+/* il messaggio non ferma i tocchi: copriva "Aggiungi esercizio" e altri pulsanti in basso per quasi 3 s (v63) */
+.notif.show{opacity:1;transform:translate(-50%,0);}
 .notif.err{color:var(--rd);}
 
 /* ── Stato vuoto ── */

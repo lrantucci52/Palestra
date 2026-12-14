@@ -577,3 +577,5 @@ body.liv-base .solo-av{display:none!important;}
 .st-r2 .st-rp{display:none;flex:0 0 52px;width:52px;min-height:30px;}
 .st-r2.st-rip .st-rp{display:block;}
 .st-r2.st-rip .ms-btn{display:none;}
+/* "Togli dall'allenamento" in fondo a cardio e stretching aggiunti */
+.ex-card .btn-tx-del{margin:4px auto 0;}

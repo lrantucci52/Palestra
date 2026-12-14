@@ -52,7 +52,11 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>{var e=_sess.esercizi[_sess.esercizi.length-1];return e.esercizioId!=='e2'&&!(e.lastSerie||[]).length&&/Prima volta/.test(document.getElementById('sess-es-'+(_sess.esercizi.length-1)).textContent);}),T+'esercizio mai fatto: "Prima volta", codice nuovo');
  // aggiunto e salvato anche nella scheda, in un giorno che ha gia' lo stesso esercizio: mai due con lo stesso codice
  await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Panca';document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(300);
- ok(await E(()=>{var g=giornoById('g1'),ids=g.esercizi.map(x=>x.id);return ids.length===2&&new Set(ids).size===2;}),T+'Panca aggiunta e salvata nella scheda dove c’e’ gia’: due esercizi, codici diversi');
+ // v63: la scheda cambia solo salvando l'allenamento con la voce accesa ("Tieni nella scheda" = accesa di base)
+ ok(await E(()=>giornoById('g1').esercizi.length===1),T+'Panca aggiunta con “Tieni nella scheda”: la scheda non cambia subito');
+ ok(await E(()=>{var pr=JSON.stringify(S.programmi);endSession();var a=_aggCorrenti.find(x=>x.txt==='Panca'),i=_aggCorrenti.indexOf(a),on=document.getElementById('agg-'+i).checked;
+   _aggCorrenti.forEach((x,k)=>{document.getElementById('agg-'+k).checked=x===a;});_applicaAggiunte();var g=giornoById('g1'),ids=g.esercizi.map(x=>x.id);
+   var r=on&&ids.length===2&&new Set(ids).size===2;S.programmi=JSON.parse(pr);S.scheda=getScheda();closeMo();return r;}),T+'Panca aggiunta e tenuta nella scheda dove c’e’ gia’: accesa nel riepilogo, due esercizi, codici diversi');
  // ── fine allenamento: differenza con due decimali ──
  await E(()=>{var i=_sess.esercizi.findIndex(x=>x.esercizioId==='e2');updSet(i,0,'peso','42,5');updSet(i,0,'rep','8');toggleSet(i,0);endSession();});await W(300);
  ok(await E(()=>/\+1,25 kg/.test(document.getElementById('session-end-summary').textContent)),T+'riepilogo: +1,25 kg (non +1,3)');
