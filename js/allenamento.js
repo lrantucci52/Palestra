@@ -660,7 +660,7 @@ function _flyAltro(t){
   if(!_sess)return;
   var gId=_sess.schedaId||'';
   if(t==='cd')openCardio(gId,'');else openStretch(gId,'');
-  document.getElementById(t+'-mo-title').textContent=t==='cd'?'Aggiungi cardio':'Aggiungi stretching';
+  // titolo come nella Scheda ("Nuovo cardio", "Nuovo stretching"): "Aggiungi stretching" a 320 px non ci sta
   document.getElementById(t+'-sess').value='1';
   document.getElementById(t+'-tieni').checked=false;
   document.getElementById(t+'-tieni-wrap').hidden=false;

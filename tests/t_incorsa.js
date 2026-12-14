@@ -50,7 +50,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
 
  // ── 3. Cardio ──
  await pg.click('#pg-session .s-actions .bg2');await W(300);await scegli('Cardio');
- ok(await E(()=>document.getElementById('mo-cardio').classList.contains('open')&&document.getElementById('cd-mo-title').textContent==='Aggiungi cardio'&&!document.getElementById('cd-tieni-wrap').hidden&&!document.getElementById('cd-tieni').checked&&document.getElementById('cd-del').style.display==='none'),T+'Cardio: foglio “Aggiungi cardio” con “Tieni nella scheda” spento');
+ ok(await E(()=>document.getElementById('mo-cardio').classList.contains('open')&&document.getElementById('cd-mo-title').textContent==='Nuovo cardio'&&!document.getElementById('cd-tieni-wrap').hidden&&!document.getElementById('cd-tieni').checked&&document.getElementById('cd-del').style.display==='none'),T+'Cardio: foglio “Nuovo cardio” con “Tieni nella scheda” spento');
  await pg.tap('#cd-nome');await pg.keyboard.type('Cyclette');await E(()=>{document.getElementById('cd-min').value='15';});
  await E(()=>document.activeElement.blur());await W(100);
  await pg.tap('#cd-tieni-wrap .sw');await W(120);
@@ -61,7 +61,8 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>giornoById('g1').esercizi.length===2),T+'scheda ancora uguale');
  // ── 4. Stretching (tieni spento), con un esercizio dall'elenco ──
  await pg.click('#pg-session .s-actions .bg2');await W(300);await scegli('Stretching');
- ok(await E(()=>document.getElementById('st-mo-title').textContent==='Aggiungi stretching'&&!document.getElementById('st-tieni-wrap').hidden),T+'Stretching: foglio “Aggiungi stretching”');
+ ok(await E(()=>document.getElementById('st-mo-title').textContent==='Nuovo stretching'&&!document.getElementById('st-tieni-wrap').hidden),T+'Stretching: foglio “Nuovo stretching”');
+ ok(await E(()=>['st-mo-title','cd-mo-title','es-mo-title'].every(id=>{var h=document.getElementById(id);return h.scrollWidth<=h.clientWidth+1;})),T+'titoli dei fogli interi (anche a 320 px)');
  await E(()=>{var s=document.querySelector('#st-add select');s.value='Femorali';s.dispatchEvent(new Event('change'));});await W(150);
  if(w===390)await foto('3-stretching');
  await pg.tap('#mo-stretch [data-a="save-stretch"]');await W(400);await fin();

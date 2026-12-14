@@ -40,11 +40,11 @@ def giro(telefono, scuro):
         t.ok(E("var e=_sess.esercizi[1];return e&&e.nome==='Dip'&&e.agg&&e.agg.tieni===true&&e.target.rep==='10'"), 'Dip aggiunto con “Tieni nella scheda”')
         # ── Cardio ──
         agg(); t.tocca_testo('Cardio', '#choice-acts', 0.8)
-        t.ok(E("return document.getElementById('cd-mo-title').textContent") == 'Aggiungi cardio', 'foglio “Aggiungi cardio”')
+        t.ok(E("return document.getElementById('cd-mo-title').textContent") == 'Nuovo cardio', 'foglio “Nuovo cardio”')
         t.tocca('#cd-nome', 0.6); t.scrivi(Q('#cd-nome'), 'Cyclette')
         t.tocca('#cd-min', 0.6); t.scrivi(Q('#cd-min'), '15'); t.chiudi_tastiera()
         t.tocca('#cd-tieni-wrap .sw', 0.5)
-        t.raggiungibili('foglio Aggiungi cardio')
+        t.raggiungibili('foglio Nuovo cardio')
         t.tocca('#mo-cardio [data-a=save-cardio]', 0.9)
         t.ok(E("var e=_sess.esercizi[2];return e&&isCardio(e)&&e.minutiPrevisti===15&&e.agg.tieni===true"), 'Cyclette aggiunta, 15 min, “Tieni” acceso')
         # ── Stretching senza esercizi, “Tieni” spento ──

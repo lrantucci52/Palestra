@@ -349,7 +349,7 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 - Rantu (2026-12-14): stretching e cardio anche in corsa, ripetizioni di partenza un numero solo, il riepilogo deve rispettare
   la scelta fatta aggiungendo, "abilita tutti". "Aggiungi esercizio" in fondo all'allenamento (`aggiungiInSess`) = scelta
   Esercizio / Cardio / Stretching (il circuito no: si prepara nella Scheda). Cardio e stretching usano i fogli della Scheda
-  (`_flyAltro`: titolo "Aggiungi …", `cd-sess`/`st-sess` = '1', riga `cd-tieni`/`st-tieni`; Salva -> `_flySalva`).
+  (`_flyAltro`: titolo "Nuovo …" come nella Scheda, `cd-sess`/`st-sess` = '1', riga `cd-tieni`/`st-tieni`; Salva -> `_flySalva`).
 - L'aggiunto porta `agg:{tieni, nota, warmupRep}` (esercizio) o `agg:{tieni, piano}` (cardio/stretching: `piano` = l'oggetto
   della scheda). "Tieni nella scheda" **non** scrive subito nella scheda (prima della v63 si'): e' la scelta di partenza della sua
   voce in "Da tenere nella scheda"; la matita su un aggiunto mostra la stessa riga (`_esPianoRiga`) e la cambia; su un esercizio
