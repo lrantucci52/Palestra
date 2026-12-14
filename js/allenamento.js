@@ -458,7 +458,7 @@ function renderSessionPage(){
       esHTML+=isCardio(e)?cardioHTML(e,ei):isStretch(e)?stretchHTML(e,ei):exerciseHTML(e,ei);ei++;
     }
     esHTML+='<div class="s-actions">'+
-      '<button class="btn bg2 btn-lg" onclick="openFlyExercise()">'+ic('plus')+'Aggiungi esercizio</button>'+
+      '<button class="btn bg2 btn-lg" onclick="aggiungiInSess()">'+ic('plus')+'Aggiungi esercizio</button>'+
       '<button class="btn bp btn-lg" data-a="end-session">Termina allenamento</button></div>';
     esHTML+='</div>';
     var content=document.getElementById('session-content');
@@ -644,6 +644,90 @@ function toggleDrop(ei,si,di){
 }
 function updEsNote(ei,val){if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].nota=val;}
 // ══ AGGIUNGI ESERCIZIO AL VOLO ══
+// "Aggiungi esercizio" in fondo all'allenamento: come nella Scheda, un esercizio con i pesi, un cardio o uno stretching
+// (il circuito no: si prepara nella Scheda). Quello che si aggiunge vale per questo allenamento; "Tieni nella scheda"
+// (agg.tieni) e' la scelta di partenza della sua voce in "Da tenere nella scheda", nel riepilogo finale.
+function aggiungiInSess(){
+  if(!_sess)return;
+  askChoice('Aggiungi all\u2019allenamento','',[
+    {label:'Esercizio',kind:'',fn:function(){openFlyExercise();}},
+    {label:'Cardio',kind:'',fn:function(){_flyAltro('cd');}},
+    {label:'Stretching',kind:'',fn:function(){_flyAltro('st');}},
+    {label:'Annulla',kind:'cancel',fn:null}]);
+}
+// Cardio o stretching: lo stesso foglio della Scheda, con "Tieni nella scheda" (spento) al posto di Elimina
+function _flyAltro(t){
+  if(!_sess)return;
+  var gId=_sess.schedaId||'';
+  if(t==='cd')openCardio(gId,'');else openStretch(gId,'');
+  document.getElementById(t+'-mo-title').textContent=t==='cd'?'Aggiungi cardio':'Aggiungi stretching';
+  document.getElementById(t+'-sess').value='1';
+  document.getElementById(t+'-tieni').checked=false;
+  document.getElementById(t+'-tieni-wrap').hidden=false;
+  _moSegna(t==='cd'?'mo-cardio':'mo-stretch');
+}
+// Salva del foglio cardio o stretching aperto da _flyAltro: obj e' quello che andrebbe nella scheda (si tiene per il
+// riepilogo finale); in allenamento diventa come quelli della scheda
+function _flySalva(t,obj){
+  if(!_sess)return;
+  var e=t==='cd'?_cardioSess(obj):_stretchSess(obj),cb=document.getElementById(t+'-tieni');
+  e.agg={tieni:!!(cb&&cb.checked),piano:obj};
+  _sess.esercizi.push(e);
+  if(_imp('esChiudibili')!==false){e.chiuso=false;if(_unoAllaVolta())_apriSolo(_sess.esercizi.length-1);}
+  quickSaveSession();
+  closeMo();renderSessionPage();
+  var sc=document.getElementById('pg-session');if(sc)setTimeout(function(){sc.scrollTop=sc.scrollHeight;},80);
+  ping(e.nome+' aggiunto');
+}
+// Indici degli esercizi cambiati (tolto o rimesso): timer di recupero, schermo intero e conto alla rovescia li seguono.
+// ord[nuovo] = vecchio indice (-1 = esercizio rimesso)
+function _sessRimappa(ord){
+  var nt={};ord.forEach(function(o,n){if(o>=0&&_exTimers[o])nt[n]=_exTimers[o];});_exTimers=nt;
+  if(_activeExTimerKey!==null){var na=ord.indexOf(_activeExTimerKey);_activeExTimerKey=na<0?null:na;}
+  if(_fsMode==='ex'&&_fsEi>=0){var nf=ord.indexOf(_fsEi);_fsEi=nf<0?-1:nf;}
+  if(_tempo){var ntp=ord.indexOf(_tempo.ei);if(ntp<0){clearInterval(_tempo.iv);_tempo=null;}else _tempo.ei=ntp;}
+}
+// In fondo a cardio e stretching aggiunti (quelli con i pesi lo hanno nel foglio della matita)
+function _togliAggHTML(e,ei){return e.agg?'<button class="btn-tx-del" type="button" data-a="togli-agg" data-ei="'+ei+'">Togli dall\u2019allenamento</button>':'';}
+// "Togli dall'allenamento": solo per quello aggiunto durante l'allenamento (gli altri si lasciano senza serie segnate).
+// Con qualcosa gia' segnato si chiede prima; poi "Annulla" lo rimette dov'era.
+function togliAggiunto(ei){
+  var e=_sess&&_sess.esercizi[ei];if(!e||!e.agg)return;
+  var fatto=isCardio(e)?!!e.completata:isStretch(e)?_stFatto(e):e.serie.some(function(x){return x.completata;})||(e.warmupSerie||[]).some(function(x){return x.completata;});
+  var togli=function(){
+    var i=_sess?_sess.esercizi.indexOf(e):-1;if(i<0)return;
+    if(_activeExTimerKey===i)_fermaTimer();
+    var gr=e.supersetGroup||'',soci=gr?_sess.esercizi.filter(function(x){return x!==e&&x.supersetGroup===gr;}):[];
+    _sess.esercizi.splice(i,1);
+    var ord=_sess.esercizi.map(function(_,n){return n<i?n:n+1;});_sessRimappa(ord);
+    if(soci.length===1)soci[0].supersetGroup='';   // il compagno rimasto da solo non e' piu' in superset
+    if(_esUltimo===e)_esUltimo=null;
+    closeMo();
+    var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
+    quickSaveSession();renderSessionPage();if(sc)sc.scrollTop=sy;
+    showUndo('\u201C'+e.nome+'\u201D tolto dall\u2019allenamento',function(){
+      if(!_sess||_sess.esercizi.indexOf(e)>=0)return false;
+      var j=Math.min(i,_sess.esercizi.length);
+      _sess.esercizi.splice(j,0,e);
+      _sessRimappa(_sess.esercizi.map(function(_,n){return n<j?n:n===j?-1:n-1;}));
+      if(soci.length===1&&_sess.esercizi.indexOf(soci[0])>=0&&!soci[0].supersetGroup)soci[0].supersetGroup=gr;
+      else if(soci.length!==1&&!soci.some(function(x){return _sess.esercizi.indexOf(x)>=0&&x.supersetGroup===gr;}))e.supersetGroup='';
+      var sc2=document.getElementById('pg-session'),sy2=sc2?sc2.scrollTop:0;
+      quickSaveSession();renderSessionPage();if(sc2)sc2.scrollTop=sy2;
+    });
+  };
+  if(fatto)confirmDel('Togliere '+e.nome+'?','Quello che hai gi\u00e0 segnato in questo esercizio andr\u00e0 perso.',togli,'Togli');
+  else togli();
+}
+// Riga "Tieni nella scheda" del foglio esercizio: per un esercizio aggiunto (si decide nel riepilogo finale) oppure
+// "Salva anche nella scheda" per uno della scheda (la modifica si scrive subito)
+function _esPianoRiga(aggiunto,on){
+  var t=document.getElementById('es-plan-t'),s=document.getElementById('es-plan-s'),cb=document.getElementById('es-save-to-plan');
+  if(t)t.textContent=aggiunto?'Tieni nella scheda':'Salva anche nella scheda';
+  if(s)s.textContent=aggiunto?'A fine allenamento puoi ancora cambiare idea':'Se lo lasci spento, la modifica vale solo per questo allenamento';
+  if(cb){cb.checked=!!on;cb.setAttribute('aria-label',aggiunto?'Tieni nella scheda':'Salva anche nella scheda');}
+  var w=document.getElementById('es-save-plan-wrap');if(w)w.style.display='';
+}
 function openFlyExercise(){
   if(!_sess)return;
   // Apre il modale esercizio in modalità "nuovo esercizio per sessione attiva"
@@ -658,16 +742,13 @@ function openFlyExercise(){
   // Nascondi pulsante Elimina
   var delBtn=document.getElementById('es-del-btn');
   if(delBtn)delBtn.style.display='none';
-  // Mostra "Salva nel piano"
-  var planWrap=document.getElementById('es-save-plan-wrap');
-  if(planWrap)planWrap.style.display='';
-  var planCb=document.getElementById('es-save-to-plan');
-  if(planCb)planCb.checked=false;
-  // Popola superset con esercizi della sessione corrente (per indice)
+  _esPianoRiga(true,false);
+  // Popola superset con esercizi della sessione corrente (per indice): cardio, stretching e circuiti no
   var ssSel=document.getElementById('es-superset');
   if(ssSel&&_sess.esercizi){
     ssSel.innerHTML='<option value="">Nessuno</option>';
     _sess.esercizi.forEach(function(x,xi){
+      if(x.tipo||x.circuito)return;
       var o=document.createElement('option');
       o.value=String(xi);
       o.textContent=x.nome;
@@ -675,9 +756,9 @@ function openFlyExercise(){
     });
   }
   // Opzioni avanzate chiuse, come per un esercizio nuovo nella Scheda (si aprono con "Opzioni avanzate")
-  // Valori di base: 4 serie, 8-10 ripetizioni, recupero come nelle impostazioni
+  // Valori di base: 4 serie, 10 ripetizioni, recupero come nelle impostazioni
   var sEl=document.getElementById('es-serie'); if(sEl)sEl.value='4';
-  var rEl=document.getElementById('es-rep'); if(rEl)rEl.value='8-10';
+  var rEl=document.getElementById('es-rep'); if(rEl)rEl.value=ES_REP;
   _setRecSel(0);
   _moSegna('mo-esercizio');   // impronta dei campi con i valori di partenza dell'aggiunta
 }
@@ -702,7 +783,7 @@ function openSessEditEs(ei){
   // rep mode
   var repModeEl=document.getElementById('es-rep-mode');
   var repMode=(e.target&&e.target.repMode)||'uniform';
-  var repVal=(e.target&&e.target.rep)||'8-10';
+  var repVal=(e.target&&e.target.rep)||ES_REP;
   if(repModeEl)repModeEl.value=repMode;
   var rutTog=document.getElementById('es-rep-uniform-toggle');
   var unifWrap=document.getElementById('es-rep-uniform-wrap');
@@ -787,11 +868,11 @@ function openSessEditEs(ei){
   var titEl=document.getElementById('es-mo-title'); if(titEl)titEl.textContent='Modifica esercizio';
   // Imposta campo sessione
   var sessEiEl=document.getElementById('es-sess-ei'); if(sessEiEl)sessEiEl.value=String(ei);
-  // Nascondi pulsante elimina (gestito diversamente in sessione)
-  var delBtn=document.getElementById('es-del-btn'); if(delBtn)delBtn.style.display='none';
-  // Mostra toggle "Salva anche nel piano"
-  var planWrap=document.getElementById('es-save-plan-wrap'); if(planWrap)planWrap.style.display='';
-  var planCb=document.getElementById('es-save-to-plan'); if(planCb)planCb.checked=false;
+  // Elimina: solo per un esercizio aggiunto durante l'allenamento ("Togli dall'allenamento"); gli altri restano
+  var delBtn=document.getElementById('es-del-btn');
+  if(delBtn){delBtn.style.display=e.agg?'':'none';delBtn.textContent='Togli dall\u2019allenamento';}
+  // aggiunto: "Tieni nella scheda" con la scelta fatta aggiungendolo; della scheda: "Salva anche nella scheda" (spento)
+  _esPianoRiga(!!e.agg,!!(e.agg&&e.agg.tieni));
   // Mostra advanced section
   var advSec=document.getElementById('es-adv-section'); if(advSec)advSec.style.display='';
   var advArrow=document.getElementById('es-adv-arrow'); if(advArrow)advArrow.textContent='▲';

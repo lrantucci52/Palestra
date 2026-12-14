@@ -63,6 +63,7 @@ function endSession(){
       (totVol>0?'<div class="stat"><div class="stat-v">'+_volTxt.replace(/ (kg|t)$/,'<span class="stat-u"> $1</span>')+'</div><div class="stat-l">Volume</div></div>':'')+
     '</div>'+
     (esRiep?'<div class="set-h">Rispetto all’ultima volta</div><div class="cells">'+esRiep+'</div>':'')+_aggiunteHTML();
+  _aggTutteUI();
   // nessuna serie fatta: prima di salvare si chiede conferma
   // anche le sole serie di riscaldamento contano: l'allenamento non e' vuoto
   var nWu=_sess.esercizi.reduce(function(a,e){return a+(e.warmupSerie||[]).filter(function(w){return w.completata;}).length;},0);
@@ -92,14 +93,19 @@ function _chiudiSessione(){
   _activeExTimerKey=null;_restTotal=_lastPreset;_restFinito=false;_restAperta=false;_restBase=0;_esUltimo=null;
   _sess=null;_sessSec=0;_sessStartTime=0;_renderMini();
 }
-// Riepilogo: le modifiche dell'allenamento, ognuna con l'interruttore per tenerla nella scheda (spento di base)
+// Riepilogo: le modifiche dell'allenamento, ognuna con l'interruttore per tenerla nella scheda (spento di base; acceso
+// per un esercizio aggiunto con "Tieni nella scheda"); con due o piu' voci, in cima, "Tieni tutte" (accesa = tutte accese)
 function _aggiunteHTML(){
   _aggCorrenti=_aggiunte();if(!_aggCorrenti.length)return '';
-  var g=giornoById(_sess.schedaId);
-  return '<div class="set-h">Da tenere nella scheda</div><div class="cells">'+_aggCorrenti.map(function(a,i){
+  var g=giornoById(_sess.schedaId),n=_aggCorrenti.length;
+  return '<div class="set-h" id="agg-h">Da tenere nella scheda</div>'+
+    '<div class="cells" role="group" aria-labelledby="agg-h">'+
+    (n>1?'<div class="cell"><div class="cell-l"><div class="cell-t">Tieni tutte</div></div>'+
+      '<label class="sw"><input type="checkbox" id="tieni-tutte" onchange="aggTutte(this.checked)" aria-label="Tieni tutte nella scheda"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>':'')+
+    _aggCorrenti.map(function(a,i){
     return '<div class="cell"><div class="cell-l"><div class="cell-t">'+esc(a.txt)+'</div><div class="cell-s">'+esc(a.sub)+'</div></div>'+
-      '<label class="sw"><input type="checkbox" id="agg-'+i+'" aria-label="Tieni nella scheda: '+esc(a.txt)+', '+esc(a.sub)+'"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>';
-  }).join('')+'</div><div class="hint">Durante l\u2019allenamento hai cambiato queste cose rispetto alla scheda. Attiva quelle da tenere in '+esc((g&&g.nome)||'questo giorno')+' per le prossime volte.</div>';
+      '<label class="sw"><input type="checkbox" id="agg-'+i+'"'+(a.on?' checked':'')+' onchange="_aggCambia('+i+')" aria-label="Tieni nella scheda: '+esc(a.txt)+', '+esc(a.sub)+'"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>';
+  }).join('')+'</div><div class="hint">Durante l’allenamento hai cambiato queste cose rispetto alla scheda. Attiva quelle da tenere in '+esc((g&&g.nome)||'questo giorno')+' per le prossime volte.</div>';
 }
 function saveSession(){
   if(!_sess)return;
@@ -119,7 +125,7 @@ function saveSession(){
   if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
   var _nPR=typeof _newPRs!=='undefined'?_newPRs.filter(function(p){return p.nuovo!==false;}).length:0;
   var _prMsg=_nPR?(_nPR===1?', 1 nuovo record':', '+_nPR+' nuovi record'):'';
-  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;delete e.lastSchema;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
+  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;delete e.lastSchema;delete e.agg;});delete rec.aggOn;   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
   S.sessioni.push(rec);
   if(!save()){
     S.sessioni.length=_prima.n;S.programmi=JSON.parse(_prima.programmi);S.pr=JSON.parse(_prima.pr);S.scheda=getScheda();

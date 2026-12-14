@@ -63,7 +63,8 @@ document.addEventListener('click',function(e){
     else if(a==='del-stretch'){delStretch();}
     else if(a==='del-circuito'){delCircuito();}
     else if(a==='save-esercizio'){saveEsercizio();}
-    else if(a==='del-esercizio'){delEsercizio(id);}
+    else if(a==='del-esercizio'){var _sei=document.getElementById('es-sess-ei');if(_sess&&_sei&&_sei.value!==''&&+_sei.value>=0)togliAggiunto(+_sei.value);else delEsercizio(id);}
+    else if(a==='togli-agg'){togliAggiunto(+btn.dataset.ei);}
     else if(a==='start-session'){startSession(id);}
     else if(a==='toggle-set'){if(!_autoAppena('s:'+btn.dataset.ei+':'+btn.dataset.si))toggleSet(+btn.dataset.ei,+btn.dataset.si);}
     else if(a==='toggle-drop'){if(!_autoAppena('d:'+btn.dataset.ei+':'+btn.dataset.si+':'+btn.dataset.di))toggleDrop(+btn.dataset.ei,+btn.dataset.si,+btn.dataset.di);}
