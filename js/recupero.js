@@ -237,10 +237,12 @@ function stopExTimer(ei){
   }
   _updateRestFullscreen();
 }
+// −15 e +15: togliendo si arriva al minimo a 5 s, e con meno di 5 s il tempo resta quello (mai di piu', v64: prima 7 s − 15 = 10 s)
+function _recPiu(sec,delta){return delta<0?Math.min(sec,Math.max(5,sec+delta)):sec+delta;}
 function adjustExTimer(ei,delta){
   if(!_exTimers[ei])_exTimers[ei]={sec:_recEs(ei),total:_recEs(ei),running:false,interval:null,endTime:0,tipo:'lav'};
   var t=_exTimers[ei];
-  t.sec=Math.max(10,t.sec+delta);
+  t.sec=_recPiu(t.sec,delta);
   if(t.running)t.endTime=Date.now()+(t.sec*1000);
   // La barra in alto segue il recupero in corso: si aggiorna solo se e' questo (o se non ce n'e' un altro)
   if(_activeExTimerKey===null||_activeExTimerKey===ei){
@@ -358,13 +360,22 @@ function _ntfyRetry(){
   if(q.kind==='stop'?Date.now()-_ntfy.failedAt>180000:!live){_ntfy.failed=false;return;}
   _ntfyPublish(q.topic,q.at,q.prio,q.msg,q.kind);
 }
+// Testo con il nome dell'esercizio per la notifica di GymBoard: resta sul telefono, lo legge sw.js quando arriva l'avviso
+// ('gb-avviso' e non 'gymboard-...': quelle cache le cancella l'aggiornamento)
+function _avvisoTesto(at,testo){
+  if(!window.caches)return;
+  caches.open('gb-avviso').then(function(c){return testo?c.put('./avviso',new Response(JSON.stringify({at:at,testo:testo}))):c.delete('./avviso');}).catch(function(){});
+}
 function _ntfySchedule(endMs){
   var topic=_notifTarget();if(!topic)return;
   if(_ntfy.pending&&_ntfy.topic!==topic)_ntfyCancel(); // canale cambiato: l'avviso sul vecchio non deve suonare
   var push=topic.indexOf('push:')===0;
   if(push)_ntfy.sub=_pushSub(); // annullamenti e nuovi tentativi usano la stessa iscrizione
   var nome=(_activeExTimerKey!==null&&_sess&&_sess.esercizi[_activeExTimerKey])?_sess.esercizi[_activeExTimerKey].nome:'';
-  var msg=nome?'Recupero finito. Prossima serie: '+nome+'.':'Recupero finito. Tocca alla prossima serie.';
+  var msg='Recupero finito. Tocca alla prossima serie.',mio=nome?'Recupero finito. Prossima serie: '+nome+'.':'';
+  // server di GymBoard: riceve solo il testo generico, il nome dell'esercizio resta sul telefono (lo aggiunge sw.js);
+  // ntfy non ha una parte sul telefono che lo aggiunga: il nome sta nel messaggio (detto nella Guida)
+  if(push)_avvisoTesto(Math.round(endMs),mio);else msg=mio||msg;
   // GymBoard: ora esatta (al millesimo); ntfy: secondi interi, 5 s prima (invia a scatti di 10 s)
   _ntfy.at=_ntfyPublish(topic,push?endMs/1000:Math.ceil(endMs/1000)-NTFY_EARLY,5,msg,'loud');
   _ntfy.pending=true;_ntfy.quiet=false;_ntfy.end=endMs;_ntfy.topic=topic;_ntfy.lastEnd=endMs;_ntfy.lastQuiet=false;
@@ -545,7 +556,7 @@ function restAdjust(delta){
     adjustExTimer(_activeExTimerKey,delta);return;
   }
   if(_restState()==='idle')return;   // barra ferma: −15 e +15 non ci sono
-  _restSec=Math.max(5,_restSec+delta);
+  _restSec=_recPiu(_restSec,delta);
   _restTotal=Math.max(_restTotal,_restSec);
   _restEndTime=Date.now()+(_restSec*1000);
   if(_restRunning)_restStartInterval(); // riparte dalla nuova ora di fine

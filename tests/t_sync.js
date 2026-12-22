@@ -15,8 +15,8 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
 (async()=>{
   const mjs=path.join(__dirname,'out','worker-sync.mjs');fs.copyFileSync(path.join(__dirname,'..','server','worker.js'),mjs);
   const W=await import('file://'+mjs+'?'+Date.now());
-  const DB=require('./d1_finto')();const env={DB};
-  const call=async(op,body,e)=>{const r=await W.default.fetch(new Request(SRV+'/sync/'+op,{method:'POST',headers:{Origin:'https://lrantucci52.github.io'},body:JSON.stringify(body)}),e||env);return {s:r.status,j:await r.json()};};
+  const DB=require('./d1_finto')();const env={DB,VAPID_JWK:'{"d":"prova"}'};
+  const call=async(op,body,e,ip)=>{const r=await W.default.fetch(new Request(SRV+'/sync/'+op,{method:'POST',headers:Object.assign({Origin:'https://lrantucci52.github.io'},ip?{'CF-Connecting-IP':ip}:{}),body:JSON.stringify(body)}),e||env);return {s:r.status,j:await r.json()};};
   const k32=n=>Buffer.alloc(32,n).toString('base64');
   // ══ 1. SERVER ══
   let r=await call('crea',{u:'Prova',a:k32(1),sale:'c2FsZXNhbGVzYWxlc2FsZQ==',giri:600000,dati:'BUSTA-1'});
@@ -42,26 +42,65 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   ok(r.s===200&&r.j.ver===10,'server: password cambiata (nuova chiave, nuovo sale, busta cifrata di nuovo)');
   ok((await call('leggi',{u:'prova',a:k32(1),ver:-1})).s===401&&(await call('leggi',{u:'prova',a:k32(7),ver:-1})).j.dati==='CIFRATA-NUOVA','server: vecchia chiave rifiutata, nuova accettata');
   r=await call('storia',{u:'prova',a:k32(7)});ok(r.j.versioni.length===0,'server: le versioni con la vecchia cifratura si tolgono (non si aprirebbero piu\')');
-  // blocco dopo 10 errori di fila
-  for(let i=0;i<10;i++)await call('leggi',{u:'prova',a:k32(8),ver:-1});
-  r=await call('leggi',{u:'prova',a:k32(7),ver:-1});ok(r.s===429,'server: dopo 10 accessi sbagliati di fila: pausa di 15 minuti (anche con la chiave giusta)');
-  DB._db.exec("UPDATE utenti SET blocco=0");
-  r=await call('leggi',{u:'prova',a:k32(7),ver:-1});ok(r.s===200,'server: finita la pausa si entra');
+  // v64: dopo 10 errori di fila la pausa vale solo per la rete che ha sbagliato, non per il proprietario dell'account
+  const CASA='93.40.1.2',LADRO='185.7.7.7',libera=()=>DB._db.exec('DELETE FROM tentativi;UPDATE utenti SET errori=0,blocco=0');
+  libera();
+  for(let i=0;i<10;i++)await call('leggi',{u:'prova',a:k32(8),ver:-1},null,LADRO);
+  r=await call('leggi',{u:'prova',a:k32(7),ver:-1},null,LADRO);ok(r.s===429&&r.j.error==='troppi_tentativi'&&r.j.riprova>14*60000,'server: dopo 10 accessi sbagliati di fila: 15 minuti di pausa per quella rete (anche con la chiave giusta)');
+  r=await call('leggi',{u:'prova',a:k32(7),ver:-1},null,CASA);ok(r.s===200,'server: il proprietario, da un\'altra rete, entra lo stesso (prima restava fuori anche lui)');
+  DB._db.exec('UPDATE tentativi SET quando=quando-15*60*1000-1');
+  r=await call('leggi',{u:'prova',a:k32(7),ver:-1},null,LADRO);ok(r.s===200,'server: finita la pausa si entra');
+  // IPv6: conta il collegamento (/64), non il singolo indirizzo
+  libera();for(let i=0;i<10;i++)await call('leggi',{u:'prova',a:k32(8),ver:-1},null,'2a01:e0a:12:34::'+(i+1).toString(16));
+  ok((await call('leggi',{u:'prova',a:k32(7),ver:-1},null,'2a01:e0a:12:34:ffff::9')).s===429&&(await call('leggi',{u:'prova',a:k32(7),ver:-1},null,'2a01:e0a:12:35::1')).s===200,'server: IPv6: dieci indirizzi dello stesso collegamento contano come uno');
   // v58: tentativi tutti insieme (stesso istante): se ne confrontano al massimo 10, poi pausa
+  libera();
   let tutti=await Promise.all(Array.from({length:40},()=>call('leggi',{u:'prova',a:k32(8),ver:-1})));
   ok(tutti.filter(x=>x.s===401).length===10&&tutti.filter(x=>x.s===429).length===30,'server: 40 tentativi sbagliati nello stesso istante: 10 confrontati, 30 respinti ('+tutti.filter(x=>x.s===401).length+' confrontati)');
   ok((await call('leggi',{u:'prova',a:k32(7),ver:-1})).s===429,'server: e poi pausa anche con la chiave giusta');
-  DB._db.exec("UPDATE utenti SET blocco=0,errori=0");
+  libera();
   for(let i=0;i<9;i++)await call('leggi',{u:'prova',a:k32(8),ver:-1});
-  ok((await call('leggi',{u:'prova',a:k32(7),ver:-1})).s===200&&(await call('leggi',{u:'prova',a:k32(7),ver:-1})).s===200&&DB._db.prepare("SELECT errori FROM utenti WHERE u='prova'").get().errori===0,'server: 9 sbagliati e poi la chiave giusta: si entra e il conto torna a zero');
-  // v58: al massimo 50 account (nessuno puo' riempire il database gratuito)
+  ok((await call('leggi',{u:'prova',a:k32(7),ver:-1})).s===200&&(await call('leggi',{u:'prova',a:k32(7),ver:-1})).s===200&&DB._db.prepare("SELECT errori FROM utenti WHERE u='prova'").get().errori===0&&DB._db.prepare('SELECT COUNT(*) n FROM tentativi').get().n===0,'server: 9 sbagliati e poi la chiave giusta: si entra e il conto riparte da zero');
+  // da tante reti insieme: limite dell'account (300)
+  libera();let sbagliati=0,pausa=0;
+  for(let i=0;i<310;i++){const x=await call('leggi',{u:'prova',a:k32(8),ver:-1},null,'10.1.'+(i>>8)+'.'+(i&255));if(x.s===401)sbagliati++;else if(x.s===429)pausa++;}
+  ok(sbagliati===300&&pausa===10,'server: attacco da 310 reti diverse: dopo 300 errori pausa per l\'account ('+sbagliati+'/'+pausa+')');
+  libera();
+  // nome inesistente: stesse risposte di uno esistente (401, poi pausa); il sale finto non si puo' ricalcolare da fuori
+  const seq=async u=>{const o=[];for(let i=0;i<12;i++)o.push((await call('leggi',{u,a:k32(8),ver:-1})).s);return o.join();};
+  ok(await seq('prova')===await seq('nessuno'),'server: con la chiave sbagliata un nome esistente e uno inesistente rispondono uguale');
+  libera();
+  const vecchio=require('crypto').createHash('sha256').update('gymboard-sale|nessuno').digest().subarray(0,16).toString('base64');
+  ok(f1.j.sale!==vecchio&&Buffer.from(f1.j.sale,'base64').length===16&&f1.j.giri===600000,'server: sale finto con la chiave del server: fuori non si puo\' ricalcolare');
+  ok(!/93\.40|185\.7|2a01/.test(JSON.stringify(DB._db.prepare('SELECT * FROM tentativi').all())+'')&&(await call('leggi',{u:'prova',a:k32(8),ver:-1},null,CASA)).s===401&&!JSON.stringify(DB._db.prepare('SELECT * FROM tentativi').all()).includes(CASA),'server: della rete si tiene solo un\'impronta, mai l\'indirizzo');
+  DB._db.exec('UPDATE tentativi SET quando=quando-25*3600*1000');for(let i=0;i<50;i++)await call('sale',{u:'nessuno'});
+  ok(DB._db.prepare('SELECT COUNT(*) n FROM tentativi').get().n===0,'server: le impronte vecchie di un giorno si cancellano');
+  // richieste a raffica dalla stessa rete: oltre 120 al minuto 429 (v64)
+  const giro=Math.floor(Date.now()/60000);let raffica=[];
+  for(let i=0;i<130;i++)raffica.push((await call('sale',{u:'nessuno'},null,'203.0.113.5')).s);
+  if(Math.floor(Date.now()/60000)===giro)ok(raffica.filter(s=>s===200).length===120&&raffica.slice(120).every(s=>s===429)&&(await call('sale',{u:'nessuno'},null,CASA)).s===200,'server: 130 richieste in un minuto dalla stessa rete: le ultime 10 respinte, le altre reti no');
+  // codice di invito facoltativo
+  const inv={DB,INVITO:' ferro-26 '},nuovo=(u,x,ip)=>call('crea',Object.assign({u,a:k32(3),sale:'c2FsZXNhbGVzYWxlc2FsZQ==',giri:600000,dati:'X'},x),inv,ip);
+  ok((r=await nuovo('invitato',{},CASA)).s===403&&r.j.error==='invito'&&(await nuovo('prova',{},CASA)).j.error==='invito','server con INVITO: senza codice non si crea e non si scopre se il nome esiste');
+  ok((await nuovo('invitato',{invito:'sbagliato'},CASA)).j.error==='invito'&&(await nuovo('invitato',{invito:'ferro-26'},CASA)).s===200,'server con INVITO: codice sbagliato no, giusto si\'');
+  ok((await call('leggi',{u:'prova',a:k32(7),ver:-1},inv,CASA)).s===200,'server con INVITO: gli account di prima entrano senza codice');
+  let prove=[];for(let i=0;i<11;i++)prove.push((await nuovo('altro',{invito:'x'+i},LADRO)).s);
+  ok(prove.slice(0,10).every(s=>s===403)&&prove[10]===429,'server con INVITO: anche il codice si puo\' sbagliare solo 10 volte');
+  // al massimo 5 account nuovi al giorno dalla stessa rete; un nome gia' preso non conta
+  DB._db.exec("DELETE FROM utenti WHERE u='invitato'");libera();
+  const crea=(u,ip)=>call('crea',{u,a:k32(3),sale:'c2FsZXNhbGVzYWxlc2FsZQ==',giri:600000,dati:'X'},null,ip);
+  for(let i=0;i<8;i++)await crea('prova',CASA);
+  const cr=[];for(let i=0;i<6;i++)cr.push((await crea('serie'+i,CASA)).s);
+  ok(cr.join()==='200,200,200,200,200,429'&&(await crea('serie9',LADRO)).s===200,'server: 5 account nuovi al giorno per rete ('+cr.join()+'), da un\'altra rete si puo\'');
+  DB._db.exec("DELETE FROM utenti WHERE u LIKE 'serie%'");libera();
+  // al massimo 40 account (v64: 40 x 6 buste x 1,9 MB stanno nei 500 MB gratuiti)
   const nAcc=DB._db.prepare('SELECT COUNT(*) AS n FROM utenti').get().n;
-  for(let i=nAcc;i<50;i++)DB._db.prepare("INSERT INTO utenti (u,h,sale,giri,ver,dati,quando,creato) VALUES (?,'h','s',600000,1,'d',0,0)").run('riempi'+i);
-  r=await call('crea',{u:'cinquantuno',a:k32(3),sale:'c2FsZXNhbGVzYWxlc2FsZQ==',giri:600000,dati:'X'});ok(r.s===403&&r.j.error==='pieno','server: 51\u00b0 account rifiutato ("pieno")');
-  r=await call('crea',{u:'prova',a:k32(3),sale:'c2FsZXNhbGVzYWxlc2FsZQ==',giri:600000,dati:'X'});ok(r.s===409,'server: con il database pieno un nome gi\u00e0 usato resta "nome gi\u00e0 usato"');
+  for(let i=nAcc;i<40;i++)DB._db.prepare("INSERT INTO utenti (u,h,sale,giri,ver,dati,quando,creato) VALUES (?,'h','s',600000,1,'d',0,0)").run('riempi'+i);
+  r=await crea('cinquantuno');ok(r.s===403&&r.j.error==='pieno','server: 41\u00b0 account rifiutato ("pieno")');
+  r=await crea('prova');ok(r.s===409,'server: con il database pieno un nome gi\u00e0 usato resta "nome gi\u00e0 usato"');
   ok((await call('leggi',{u:'prova',a:k32(7),ver:-1})).s===200,'server: gli account esistenti funzionano come prima');
   DB._db.exec("DELETE FROM utenti WHERE u LIKE 'riempi%'");
-  r=await call('crea',{u:'cinquantuno',a:k32(3),sale:'c2FsZXNhbGVzYWxlc2FsZQ==',giri:600000,dati:'X'});ok(r.s===200,'server: con posto libero si crea');
+  r=await crea('cinquantuno');ok(r.s===200,'server: con posto libero si crea');
   DB._db.exec("DELETE FROM utenti WHERE u='cinquantuno'");
   r=await call('elimina',{u:'prova',a:k32(7)});
   ok(r.s===200&&DB._db.prepare('SELECT count(*) n FROM utenti').get().n===0&&DB._db.prepare('SELECT count(*) n FROM storia').get().n===0,'server: elimina: account e storia cancellati');
@@ -140,7 +179,10 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   await A.fill('#acc-u','Ra');await A.fill('#acc-p1','abc');await A.click('#acc-ok');await A.waitForTimeout(200);
   ok(/da 3 a 32/.test(await errF(A)),'Crea: nome troppo corto: avviso');
   await A.fill('#acc-u','Rantu.prova');await A.fill('#acc-p1','abc');await A.fill('#acc-p2','abc');await A.click('#acc-ok');await A.waitForTimeout(200);
-  ok(/almeno 8/.test(await errF(A)),'Crea: password corta: avviso');
+  ok(/almeno 10/.test(await errF(A)),'Crea: password corta: avviso');
+  for(const [pw,re] of [['Password123!',/troppo facile/],['1234567890',/solo numeri/],['qwertyuiop1',/troppo facile/],['aaaaaaaaaab',/troppo facile/],['rantu.prova1',/nome utente/]]){
+    await A.fill('#acc-p1',pw);await A.fill('#acc-p2',pw);await A.click('#acc-ok');await A.waitForTimeout(80);
+    ok(re.test(await errF(A)),'Crea: password facile rifiutata ('+pw+')');}
   await A.fill('#acc-p1','segreta123');await A.fill('#acc-p2','segreta124');await A.click('#acc-ok');await A.waitForTimeout(200);
   ok(/non coincidono/.test(await errF(A)),'Crea: password diverse: avviso');
   await A.fill('#acc-p2','segreta123');await A.click('#acc-ok');await A.waitForTimeout(3000);
@@ -213,11 +255,22 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   // password cambiata su A: B deve accedere di nuovo, senza perdere cio' che non aveva ancora mandato
   await EA(()=>openSettings('account'));await A.waitForTimeout(300);
   await A.click('text=Cambia password');await A.waitForTimeout(300);
-  await A.fill('#acc-p1','nuovapass9');await A.fill('#acc-p2','nuovapass9');await A.click('#acc-ok');await A.waitForTimeout(4000);
-  ok(await EA(()=>!document.getElementById('mo-acc').classList.contains('open')),'password cambiata su A');
+  // v64: serve la password attuale
+  await A.fill('#acc-p1','nuovapass9');await A.fill('#acc-p2','nuovapass9');await A.click('#acc-ok');await A.waitForTimeout(200);
+  ok(/password attuale/.test(await errF(A)),'Cambia password: senza quella attuale non si va avanti');
+  ok(await EA(()=>{const c=document.createElement('i');c.style.color='var(--rd)';document.body.appendChild(c);const r=getComputedStyle(c).color;c.remove();return getComputedStyle(document.getElementById('acc-err-f')).color===r;}),'gli errori dei fogli con la password sono in rosso (prima grigi, come le spiegazioni)');
+  await A.screenshot({path:__dirname+'/out/sync-password.png'});
+  await A.fill('#acc-p0','segreta124');await A.click('#acc-ok');await A.waitForTimeout(2000);
+  ok(/Password attuale sbagliata/.test(await errF(A))&&DB._db.prepare('SELECT errori FROM utenti').get().errori===0,'Cambia password: quella attuale sbagliata: avviso, nulla cambia');
+  await A.fill('#acc-p0','segreta123');await A.click('#acc-ok');await A.waitForTimeout(4500);
+  ok(await EA(()=>!document.getElementById('mo-acc').classList.contains('open')&&['acc-p0','acc-p1','acc-p2'].every(i=>!document.getElementById(i).value)),'password cambiata su A (nessuna password resta nel foglio)');
   await EA(()=>closeMo());
   await EB(()=>{S.sessioni.push({id:'s5',schedaId:'g1',data:'2026-12-01',durata:900,esercizi:[]});save();});
   ok(await sinc(B)==='accesso','B: la vecchia password non vale piu\'');
+  // v64: da qui B non riprova da solo (ogni prova conterebbe come accesso sbagliato)
+  DB._db.exec('DELETE FROM tentativi');
+  const auto=await EB(async()=>{const o=[];for(let i=0;i<5;i++)o.push(await _sySinc());return o.join();});
+  ok(auto==='accesso,accesso,accesso,accesso,accesso'&&DB._db.prepare('SELECT COUNT(*) n FROM tentativi').get().n===0,'B: nessun tentativo automatico con la password vecchia');
   await EB(()=>openSettings('account'));await B.waitForTimeout(300);
   ok(await EB(()=>!document.getElementById('acc-rientra').hidden&&/accedi di nuovo/.test(document.getElementById('acc-err').textContent)),'B: "Accedi di nuovo" in Account');
   await B.click('#acc-rientra');await B.waitForTimeout(300);
@@ -322,9 +375,25 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   // Elimina account
   await EA(()=>openSettings('account'));await A.waitForTimeout(300);
   await A.click('text=Elimina account');await A.waitForTimeout(300);
-  await A.click('#mo-choice button:has-text("Elimina account")');await A.waitForTimeout(1500);
+  ok(await EA(()=>document.getElementById('mo-acc').classList.contains('open')&&document.getElementById('acc-title').textContent==='Elimina account'&&document.getElementById('acc-u-wrap').style.display==='none'&&document.getElementById('acc-p2-wrap').style.display==='none'&&/per sempre/.test(document.getElementById('acc-hint').textContent)),'Elimina account: chiede la password e spiega cosa succede');
+  await A.screenshot({path:__dirname+'/out/sync-elimina.png'});
+  await A.fill('#acc-p1','sbagliatissima');await A.click('#acc-ok');await A.waitForTimeout(1800);
+  ok(/Password attuale sbagliata/.test(await errF(A))&&DB._db.prepare("SELECT count(*) n FROM utenti").get().n===1,'Elimina account: password sbagliata, l\'account resta');
+  await A.fill('#acc-p1','nuovapass9');await A.click('#acc-ok');await A.waitForTimeout(2500);
   ok(DB._db.prepare("SELECT count(*) n FROM utenti").get().n===0&&await EA(()=>!localStorage.getItem('gymboard-sync')&&S.sessioni.length>0),'Elimina account: cancellato dal cloud, i dati restano sul dispositivo');
   ok(await sinc(B)==='accesso','B: account non piu\' esistente: chiede di accedere');
+  // v64: server con codice di invito: il campo compare solo quando serve
+  env.INVITO='ferro-26';DB._db.exec('DELETE FROM tentativi');
+  await EA(()=>{openSettings('account');syApri('crea');});await A.waitForTimeout(400);
+  ok(await EA(()=>document.getElementById('acc-inv-wrap').style.display==='none'),'codice di invito: il campo all\'inizio non c\'e\'');
+  await A.fill('#acc-u','rantu.due');await A.fill('#acc-p1','nuovapass9');await A.fill('#acc-p2','nuovapass9');await A.click('#acc-ok');await A.waitForTimeout(2500);
+  ok(await EA(()=>document.getElementById('acc-inv-wrap').style.display===''&&/serve un codice di invito/.test(document.getElementById('acc-err-f').textContent)),'il server lo chiede: il campo compare con la spiegazione');
+  await A.screenshot({path:__dirname+'/out/sync-invito.png'});
+  await A.fill('#acc-inv','ferro-25');await A.click('#acc-ok');await A.waitForTimeout(2000);
+  ok(/Codice di invito sbagliato/.test(await errF(A)),'codice sbagliato: avviso');
+  await A.fill('#acc-inv','ferro-26');await A.click('#acc-ok');await A.waitForTimeout(2500);
+  ok(await EA(()=>_syLeggi().u==='rantu.due'&&!document.getElementById('mo-acc').classList.contains('open')),'codice giusto: account creato');
+  delete env.INVITO;
   ok(!errs.length,'nessun errore nella pagina'+(errs.length?': '+errs.slice(0,3).join(' / '):''));
   out.push('  info righe D1 lette/scritte in tutta la prova app: '+DB._conta.letture+'/'+DB._conta.scritture);
   await b.close();

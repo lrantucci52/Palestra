@@ -8,6 +8,7 @@ module.exports=function(){
     bind:(...a)=>stmt(sql,a),
     _run(){const p=db.prepare(sql);conta.richieste++;
       if(/^\s*(SELECT)/i.test(sql)){const rows=p.all(...(args||[]));conta.letture+=rows.length;return {results:rows,meta:{changes:0}};}
+      if(/\bRETURNING\b/i.test(sql)){const rows=p.all(...(args||[]));conta.scritture+=rows.length;return {results:rows,meta:{changes:rows.length}};}
       const r=p.run(...(args||[]));conta.scritture+=Number(r.changes)||0;return {results:[],meta:{changes:Number(r.changes)||0}};},
     first:async function(){const r=this._run();return r.results[0]||null;},
     all:async function(){return this._run();},

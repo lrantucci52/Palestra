@@ -39,8 +39,16 @@ if(readme.indexOf("var V = '"+V+"';")<0||readme.indexOf('?v='+V+'`')<0)no('READM
 // 2b. lista dei posti ammessi (CSP, v58): ogni indirizzo esterno scritto nel codice deve esserci (altrimenti il telefono lo blocca)
 const csp=(html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)||[])[1];
 if(!csp)no('Palestra.html: manca la lista dei posti ammessi (meta Content-Security-Policy)');
-else for(const f of fs.readdirSync(path.join(R,'js')))for(const m of fs.readFileSync(path.join(R,'js',f),'utf8').matchAll(/https:\/\/([a-z0-9.-]+)/gi))
+else for(const f of fs.readdirSync(path.join(R,'js')).filter(f=>f.endsWith('.js')))for(const m of fs.readFileSync(path.join(R,'js',f),'utf8').matchAll(/https:\/\/([a-z0-9.-]+)/gi))
   if(csp.indexOf('https://'+m[1])<0)no('js/'+f+': https://'+m[1]+' non e\' nella lista dei posti ammessi (CSP) di Palestra.html');
+// 2c. nessuno script da altri siti (v64): Chart.js e' nel repository, identico all'originale, e nell'elenco di sw.js
+for(const m of html.matchAll(/<(?:script|link)[^>]*(?:src|href)="(https?:[^"]*)"/g))no('Palestra.html carica un file da un altro sito: '+m[1]);
+if(csp&&/script-src[^;]*https?:/.test(csp))no('CSP: script-src ammette un altro sito');
+const lib='js/lib/chart-4.5.1.umd.min.js',sha='jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ';
+if(html.indexOf('<script defer src="'+lib+'"></script>')<0)no('Palestra.html: manca '+lib);
+if(sw.indexOf("'./"+lib+"'")<0)no('sw.js: '+lib+' non e\' in APP_FILES (niente grafici offline)');
+const impronta=fs.existsSync(path.join(R,lib))?require('crypto').createHash('sha384').update(fs.readFileSync(path.join(R,lib))).digest('base64'):'';
+if(impronta!==sha)no(lib+': diverso dall\'originale (impronta '+(impronta||'nessun file')+')');
 // 3. regole del codice
 const decl=new Map();   // nome -> {file, i (posizione del file), riga, fn}
 const sorgenti=jsPag.map((f,i)=>{const src=fs.readFileSync(path.join(R,'js',f+'.js'),'utf8');return {f:f+'.js',i,src,ast:espree.parse(src,{ecmaVersion:2022,loc:true,range:true})};});

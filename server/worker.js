@@ -7,11 +7,13 @@
 // - POST /status restituisce l'esito dell'ultimo invio (per la prova dalle Impostazioni);
 // - promemoria del backup (slot "backup", facoltativo): alle 9 del giorno scelto (ora del telefono, calcolata da GymBoard);
 //   testo fisso scritto qui, un tocco apre GymBoard nella sezione Backup.
-// Il server conosce solo l'indirizzo anonimo di notifica del telefono e l'ora: nessun dato degli allenamenti.
+// Il server conosce solo l'indirizzo anonimo di notifica del telefono e l'ora. Dalla v64 dell'app nemmeno il nome
+// dell'esercizio passa di qui: il testo che arriva e' sempre lo stesso, il nome lo aggiunge il telefono (sw.js).
 // Account e sincronizzazione (POST /sync/...): facoltativi, vedi sotto; i dati arrivano gia' cifrati dal telefono.
 //
 // Segreti (non nel codice): VAPID_JWK (chiave privata di firma, JSON) e VAPID_PUBLIC (chiave pubblica, base64url).
 // Database (solo per gli account): D1 collegato con il nome DB. Le tabelle si creano da sole alla prima richiesta.
+// Facoltativo: variabile INVITO = codice da scrivere per creare un account (senza: chiunque abbia l'app puo' crearlo).
 
 const ALLOWED_ORIGINS = ['https://lrantucci52.github.io'];
 // Le notifiche vanno solo ai servizi push dei browser (niente indirizzi arbitrari)
@@ -42,6 +44,7 @@ export default {
       'Vary': 'Origin'
     };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (troppe(provenienza(req))) return json({ error: 'troppi_tentativi', riprova: 60000 }, 429, cors);
     const path = new URL(req.url).pathname;
     if (req.method === 'POST' && path.startsWith('/sync/')) return sync(path.slice(6), req, env, cors);
     if (req.method !== 'POST' || !['/schedule', '/cancel', '/status'].includes(path)) {
@@ -71,6 +74,38 @@ export default {
   }
 };
 
+// ── Limiti per provenienza (v64) ──
+// Provenienza = indirizzo di rete di chi chiama; per IPv6 le prime 4 parti (/64: un solo collegamento ne ha miliardi).
+export function provenienza(req) {
+  const ip = String(req.headers.get('CF-Connecting-IP') || '').toLowerCase();
+  if (!ip.includes(':')) return ip;
+  const [a, b] = ip.split('::'), prima = a ? a.split(':') : [], dopo = b ? b.split(':') : [];
+  while (b !== undefined && prima.length + dopo.length < 8) prima.push('0');
+  return prima.concat(dopo).slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+// Freno semplice in memoria: oltre RICHIESTE_MINUTO dalla stessa provenienza si risponde 429 (l'app ne fa poche al
+// minuto). Ogni copia del server conta per conto suo: ferma chi insiste, la protezione vera degli account e' piu' sotto.
+const RICHIESTE_MINUTO = 120;
+let conteggi = new Map(), minuto = 0;
+function troppe(chi) {
+  if (!chi) return false;   // provenienza sconosciuta (fuori da Cloudflare)
+  const m = Math.floor(Date.now() / 60000);
+  if (m !== minuto || conteggi.size > 5000) { minuto = m; conteggi = new Map(); }
+  const n = (conteggi.get(chi) || 0) + 1;
+  conteggi.set(chi, n);
+  return n > RICHIESTE_MINUTO;
+}
+// Impronta con una chiave che conosce solo il server (ricavata da VAPID_JWK: nessun segreto in piu' da configurare).
+let chiaveImpronte = null;
+async function improntaSegreta(testo, env) {
+  if (!chiaveImpronte) {
+    const enc = new TextEncoder();
+    const seme = await crypto.subtle.digest('SHA-256', enc.encode('gymboard-impronte|' + (env.VAPID_JWK || '')));
+    chiaveImpronte = await crypto.subtle.importKey('raw', seme, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  }
+  return new Uint8Array(await crypto.subtle.sign('HMAC', chiaveImpronte, new TextEncoder().encode(testo)));
+}
+
 // ══ ACCOUNT E SINCRONIZZAZIONE (facoltativi; servono il database D1 collegato come "DB") ══
 // Il server conserva per ogni account una "busta chiusa": i dati di GymBoard cifrati sul telefono (AES-GCM) con una
 // chiave che il server non riceve mai. Dalla password il telefono ricava due chiavi: una per i dati (resta sul telefono)
@@ -81,10 +116,27 @@ export default {
 // Si tengono anche le ultime SYNC_STORIA versioni precedenti (per rimediare a un errore che si propaga ovunque).
 const SYNC_MAX = 1900000;            // busta cifrata (base64): D1 accetta righe fino a 2 MB
 const SYNC_STORIA = 5;               // versioni precedenti tenute per account
-const SYNC_ERRORI = 10, SYNC_BLOCCO_MS = 15 * 60 * 1000;   // dopo 10 accessi sbagliati di fila: 15 minuti di pausa
+// Accessi sbagliati (v64): dopo 10 di fila DALLA STESSA PROVENIENZA, 15 minuti di pausa solo per lei. Prima la pausa
+// valeva per l'account intero: chi conosceva un nome utente poteva tenerne fuori il proprietario. Resta un limite per
+// l'account, molto piu' alto, contro chi prova da tante reti insieme.
+const SYNC_ERRORI = 10, SYNC_BLOCCO_MS = 15 * 60 * 1000;
+const SYNC_ERRORI_ACCOUNT = 300;
+const SYNC_NUOVI_GIORNO = 5, GIORNO_MS = 24 * 60 * 60 * 1000;   // account creati al giorno dalla stessa provenienza
 const SYNC_GIRI_MIN = 100000, SYNC_GIRI_MAX = 5000000;
-const SYNC_ACCOUNT_MAX = 50;         // account al massimo (uso personale): nessuno puo' riempire il database gratuito
-let syncPronto = false;
+// account al massimo (uso personale): 40 x (1 busta + 5 vecchie) x 1,9 MB = 456 MB, sotto i 500 MB del database gratuito
+const SYNC_ACCOUNT_MAX = 40;
+let syncPronto = false, pulizia = 0;
+
+// Conta un tentativo per 'chi' (impronta della provenienza): 0 = si puo' andare avanti, altrimenti i millisecondi da
+// aspettare. Un'unica istruzione, PRIMA del controllo: mille richieste nello stesso istante non passano il limite.
+// Il conto riparte se dall'ultimo tentativo contato e' passata la finestra.
+async function tentativo(db, chi, max, finestra, now) {
+  const r = await db.prepare('INSERT INTO tentativi (chi, n, quando) VALUES (?, 1, ?) ON CONFLICT (chi) DO UPDATE SET n = CASE WHEN quando <= ? THEN 1 ELSE n + 1 END, quando = excluded.quando WHERE n < ? OR quando <= ? RETURNING n')
+    .bind(chi, now, now - finestra, max, now - finestra).first();
+  if (r) return 0;
+  const x = await db.prepare('SELECT quando FROM tentativi WHERE chi = ?').bind(chi).first();
+  return x ? Math.max(1000, x.quando + finestra - now) : 1000;
+}
 
 async function sync(op, req, env, cors) {
   if (!env.DB) return json({ error: 'non_configurato' }, 503, cors);
@@ -96,20 +148,24 @@ async function sync(op, req, env, cors) {
   if (!syncPronto) {
     await env.DB.batch([
       env.DB.prepare('CREATE TABLE IF NOT EXISTS utenti (u TEXT PRIMARY KEY, h TEXT NOT NULL, sale TEXT NOT NULL, giri INTEGER NOT NULL, ver INTEGER NOT NULL, dati TEXT NOT NULL, quando INTEGER NOT NULL, creato INTEGER NOT NULL, errori INTEGER NOT NULL DEFAULT 0, blocco INTEGER NOT NULL DEFAULT 0)'),
-      env.DB.prepare('CREATE TABLE IF NOT EXISTS storia (u TEXT NOT NULL, ver INTEGER NOT NULL, dati TEXT NOT NULL, quando INTEGER NOT NULL, PRIMARY KEY (u, ver))')
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS storia (u TEXT NOT NULL, ver INTEGER NOT NULL, dati TEXT NOT NULL, quando INTEGER NOT NULL, PRIMARY KEY (u, ver))'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS tentativi (chi TEXT PRIMARY KEY, n INTEGER NOT NULL, quando INTEGER NOT NULL)')
     ]);
     syncPronto = true;
   }
   const db = env.DB, now = Date.now();
   const r = (o, s) => json(o, s, cors);
+  // chi sta provando: impronta di provenienza + scopo (mai l'indirizzo in chiaro); si tiene al massimo un giorno
+  const ip = provenienza(req);
+  const chi = async scopo => b64Encode((await improntaSegreta('chi|' + ip + '|' + scopo, env)).subarray(0, 16));
+  if (++pulizia % 50 === 1) await db.prepare('DELETE FROM tentativi WHERE quando < ?').bind(now - GIORNO_MS).run();
 
   // sale e giri per ricavare le chiavi dalla password; per un nome inesistente se ne inventa uno fisso, cosi' la
-  // risposta non dice quali nomi esistono
+  // risposta non dice quali nomi esistono (v64: ricavato con la chiave del server, fuori non si puo' ricalcolare)
   if (op === 'sale') {
     const row = await db.prepare('SELECT sale, giri FROM utenti WHERE u = ?').bind(u).first();
     if (row) return r({ sale: row.sale, giri: row.giri });
-    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gymboard-sale|' + u)));
-    return r({ sale: b64Encode(h.subarray(0, 16)), giri: 600000 });
+    return r({ sale: b64Encode((await improntaSegreta('sale|' + u, env)).subarray(0, 16)), giri: 600000 });
   }
 
   const a = chiaveOk(d.a);
@@ -119,14 +175,25 @@ async function sync(op, req, env, cors) {
   const datiOk = typeof dati === 'string' && dati.length > 0 && dati.length <= SYNC_MAX;
 
   if (op === 'crea') {
+    // codice di invito (se configurato), prima di tutto il resto: senza, non si scopre nemmeno se un nome esiste
+    if (env.INVITO) {
+      const at = await tentativo(db, await chi('invito'), SYNC_ERRORI, SYNC_BLOCCO_MS, now);
+      if (at) return r({ error: 'troppi_tentativi', riprova: at }, 429);
+      const enc = new TextEncoder(), dato = typeof d.invito === 'string' ? d.invito.trim() : '';
+      if (!uguali(await impronta(enc.encode(String(env.INVITO).trim())), await impronta(enc.encode(dato)))) return r({ error: 'invito' }, 403);
+      await db.prepare('DELETE FROM tentativi WHERE chi = ?').bind(await chi('invito')).run();
+    }
     const sale = typeof d.sale === 'string' && d.sale.length >= 16 && d.sale.length <= 64 ? d.sale : '';
     const giri = Math.round(Number(d.giri));
     if (!sale || !(giri >= SYNC_GIRI_MIN && giri <= SYNC_GIRI_MAX)) return r({ error: 'bad_kdf' }, 400);
     if (!datiOk) return r({ error: dati && dati.length > SYNC_MAX ? 'troppo_grande' : 'bad_data' }, dati && dati.length > SYNC_MAX ? 413 : 400);
+    const nuovi = await chi('crea'), at = await tentativo(db, nuovi, SYNC_NUOVI_GIORNO, GIORNO_MS, now);
+    if (at) return r({ error: 'troppi_account', riprova: at }, 429);
     // inserito solo se c'e' ancora posto (controllo e inserimento in un'unica istruzione: niente scappatoie in parallelo)
     const res = await db.prepare('INSERT OR IGNORE INTO utenti (u, h, sale, giri, ver, dati, quando, creato) SELECT ?, ?, ?, ?, 1, ?, ?, ? WHERE (SELECT COUNT(*) FROM utenti) < ?')
       .bind(u, h, sale, giri, dati, now, now, SYNC_ACCOUNT_MAX).run();
     if (!res.meta || !res.meta.changes) {
+      await db.prepare('UPDATE tentativi SET n = n - 1 WHERE chi = ?').bind(nuovi).run();   // non creato: non conta
       const c = await db.prepare('SELECT u FROM utenti WHERE u = ?').bind(u).first();
       return c ? r({ error: 'nome_preso' }, 409) : r({ error: 'pieno' }, 403);
     }
@@ -134,21 +201,21 @@ async function sync(op, req, env, cors) {
   }
 
   // tutte le altre operazioni: account esistente e chiave giusta.
-  // Ogni richiesta prenota un tentativo PRIMA del confronto (un'unica istruzione): anche con mille richieste nello
-  // stesso istante se ne confrontano al massimo SYNC_ERRORI; con la chiave giusta il conto torna a zero.
+  // Ogni richiesta prenota un tentativo PRIMA del confronto (per provenienza e per account); con la chiave giusta i conti
+  // tornano a zero. Un nome inesistente si comporta come uno esistente (401, poi pausa).
+  const io = await chi('accesso|' + u), attesa = await tentativo(db, io, SYNC_ERRORI, SYNC_BLOCCO_MS, now);
+  if (attesa) return r({ error: 'troppi_tentativi', riprova: attesa }, 429);
   const pren = await db.prepare('UPDATE utenti SET errori = errori + 1 WHERE u = ? AND blocco <= ? AND errori < ?')
-    .bind(u, now, SYNC_ERRORI).run();
+    .bind(u, now, SYNC_ERRORI_ACCOUNT).run();
   const acc = pren.meta && pren.meta.changes ? await db.prepare('SELECT h, ver, quando FROM utenti WHERE u = ?').bind(u).first() : null;
   if (!acc) {
     const x = await db.prepare('SELECT blocco FROM utenti WHERE u = ?').bind(u).first();
     if (!x) return r({ error: 'accesso' }, 401);
-    if (x.blocco > now) return r({ error: 'troppi_tentativi', riprova: x.blocco - now }, 429);
-    // SYNC_ERRORI tentativi sbagliati di fila: pausa
-    await db.prepare('UPDATE utenti SET errori = 0, blocco = ? WHERE u = ? AND blocco <= ?').bind(now + SYNC_BLOCCO_MS, u, now).run();
-    return r({ error: 'troppi_tentativi', riprova: SYNC_BLOCCO_MS }, 429);
+    if (x.blocco <= now) await db.prepare('UPDATE utenti SET errori = 0, blocco = ? WHERE u = ? AND blocco <= ?').bind(now + SYNC_BLOCCO_MS, u, now).run();
+    return r({ error: 'troppi_tentativi', riprova: Math.max(1000, (x.blocco > now ? x.blocco : now + SYNC_BLOCCO_MS) - now) }, 429);
   }
   if (!uguali(acc.h, h)) return r({ error: 'accesso' }, 401);
-  await db.prepare('UPDATE utenti SET errori = 0 WHERE u = ?').bind(u).run();
+  await db.batch([db.prepare('DELETE FROM tentativi WHERE chi = ?').bind(io), db.prepare('UPDATE utenti SET errori = 0 WHERE u = ?').bind(u)]);
 
   if (op === 'leggi') {
     // i dati solo se il telefono non ha gia' questa versione

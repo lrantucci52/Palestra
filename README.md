@@ -39,6 +39,7 @@ js/                    funzioni, caricate in quest'ordine
   account.js           account e sincronizzazione tra dispositivi (cifratura, unione dei dati)
   profili.js           profili (più persone o modi di allenarsi) e livelli Principiante/Avanzato
   avvio.js             collega gli eventi e avvia l'app (sempre per ultimo)
+  lib/                 Chart.js 4.5.1 (grafici), file originale; la versione è nel nome
 sw.js                  service worker: app offline, mostra le notifiche di GymBoard
 server/                server delle notifiche e degli account (Cloudflare Workers + D1, piano gratuito)
   worker.js            notifiche (ora di fine recupero, promemoria del backup) e account (/sync/: buste cifrate)
@@ -57,8 +58,8 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '63';` (diventa '64')
-   - `Palestra.html`: tutti i `?v=63` dei file css e js (diventano `?v=64`)
+   - `sw.js`: `var V = '64';` (diventa '65')
+   - `Palestra.html`: tutti i `?v=64` dei file css e js (diventano `?v=65`)
 3. Fai girare i controlli: `tests/esegui.sh` (servono node con playwright e python3). Tutto deve passare.
 4. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.
@@ -73,8 +74,9 @@ Due canali, scelti in Impostazioni › Notifica a telefono bloccato:
   Si attivano sull'iPhone aprendo GymBoard dall'icona della schermata Home (iOS 16.4 o successivo).
 - **App ntfy**: avviso tramite ntfy.sh e la sua app. Resta come riserva se GymBoard non è attiva.
 
-Il server riceve l'indirizzo anonimo di notifica del telefono, l'ora e il testo dell'avviso (per il recupero può
-contenere il nome del prossimo esercizio): nessun peso, scheda o storico.
+Il server riceve l'indirizzo anonimo di notifica del telefono, l'ora e un testo sempre uguale: nessun esercizio, peso,
+scheda o storico. Il nome del prossimo esercizio lo aggiunge il telefono quando la notifica arriva (`sw.js`).
+Con ntfy il nome dell'esercizio sta invece nel messaggio, che passa dal server pubblico ntfy.sh.
 La chiave privata di firma (VAPID) **non è nel repository**: è salvata solo nei segreti del server.
 
 Ripubblicare il server (dalla cartella `server/`, con un token Cloudflare):
@@ -104,8 +106,17 @@ da sole. Senza database collegato il resto funziona e l'Account dice che il serv
   (posizione Europa occidentale); poi Workers & Pages › gymboard-push › Bindings › Add binding › D1 database,
   Variable name `DB`; infine incollare `server/worker.js` in Edit code e Deploy.
 
+- Codice di invito (facoltativo): Workers & Pages › gymboard-push › Settings › Variables and Secrets › Add,
+  nome `INVITO`, valore = il codice scelto. Da allora per creare un account serve quel codice (l'app lo chiede);
+  chi ha già un account non nota differenze. Tolta la variabile, tutto torna come prima.
+- Limiti del server: 10 accessi sbagliati di fila dalla stessa rete = 15 minuti di pausa per quella rete (non per il
+  proprietario dell'account); 5 account nuovi al giorno per rete; 40 account in tutto; 120 richieste al minuto per
+  rete. Delle reti si tiene solo un'impronta, al massimo per un giorno.
+
 ## Sicurezza
 
 - Nel repository pubblico c'è solo il codice: nessun dato personale, nessuna chiave privata.
-- Chart.js è caricato in versione fissa con impronta di integrità (SRI): un file alterato viene rifiutato.
-- I testi presi dai dati (nomi, note, backup importati) sono sempre protetti prima di finire nella pagina.
+- Nessun programma arriva da altri siti: anche Chart.js (grafici) è nel repository, in versione fissa, e
+  `tests/t_struttura.js` controlla che sia identico all'originale (impronta SHA-384).
+- I testi presi dai dati (nomi, note, backup importati) sono sempre protetti prima di finire nella pagina;
+  i codici di un backup importato vengono ripuliti.

@@ -5,7 +5,6 @@
 // Foto: tests/out/profili-*.png
 const path=require('path'),fs=require('fs'),{chromium}=require('./pw');
 const APP='file://'+path.resolve(__dirname,'..')+'/Palestra.html';fs.mkdirSync(__dirname+'/out',{recursive:true});
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 const SCHEDA=require('./scheda_prova').SCHEDA;
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const DATI={programmi:[{id:'p1',nome:'Forza',scheda:SCHEDA}],programmaAttivoId:'p1',
@@ -18,7 +17,6 @@ const DATI={programmi:[{id:'p1',nome:'Forza',scheda:SCHEDA}],programmaAttivoId:'
   const b=await chromium.launch();const errs=[];
   async function apri(w,theme,dati,extra){
     const ctx=await b.newContext({viewport:{width:w,height:w===320?568:844},colorScheme:theme});
-    await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
     await ctx.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{get:()=>true});});
     await ctx.addInitScript(([d,x])=>{if(sessionStorage.getItem('x'))return;sessionStorage.setItem('x','1');
       if(d)localStorage.setItem('gymboard-v1',JSON.stringify(d));for(const k in x)localStorage.setItem(k,x[k]);},[dati,extra||{}]);

@@ -1,13 +1,11 @@
 // Sicurezza (v58): lista dei posti ammessi (CSP), parametri della password dal server, backup con protezione debole, CSV
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';
 const {chromium}=require('./pw');const fs=require('fs');const {semina}=require('./scheda_prova');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 const SRV='https://gymboard-push.lrantucci52.workers.dev';
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 (async()=>{const b=await chromium.launch();
  try{
   const ctx=await b.newContext({viewport:{width:390,height:844},acceptDownloads:true});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
   await ctx.route('https://ntfy.sh/**',r=>r.fulfill({status:200,body:'{}'}));
   let sale={sale:'c2FsZXNhbGVzYWxlc2FsZQ==',giri:1},leggi=0;
   await ctx.route(SRV+'/sync/**',r=>{const op=r.request().url().split('/sync/')[1];
@@ -21,7 +19,7 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
 
   // ── CSP: c'e', e l'app intera funziona senza nessuna violazione
   const csp=await E(()=>{const m=document.querySelector('meta[http-equiv="Content-Security-Policy"]');return m?m.content:'';});
-  ok(/script-src 'self' 'unsafe-inline' https:\/\/cdn\.jsdelivr\.net/.test(csp)&&/object-src 'none'/.test(csp)&&/base-uri 'none'/.test(csp)&&/connect-src 'self' https:\/\/gymboard-push\.lrantucci52\.workers\.dev https:\/\/ntfy\.sh/.test(csp),'pagina: lista dei posti ammessi (CSP)');
+  ok(/script-src 'self' 'unsafe-inline';/.test(csp)&&/object-src 'none'/.test(csp)&&/base-uri 'none'/.test(csp)&&/connect-src 'self' https:\/\/gymboard-push\.lrantucci52\.workers\.dev https:\/\/ntfy\.sh/.test(csp),'pagina: lista dei posti ammessi (CSP)');
   await E(()=>{go('home');go('scheda');go('storico');go('progressi');});await W(400);
   await E(()=>{document.querySelector('[data-ptab=volume]').click();});await W(300);
   await E(()=>{document.querySelector('[data-ptab="1rm"]').click();document.querySelector('[data-ptab=heatmap]').click();go('peso');});await W(300);
@@ -75,7 +73,7 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   const [dl]=await Promise.all([pg.waitForEvent('download'),E(()=>exportCSV())]);
   const csv=fs.readFileSync(await dl.path(),'utf8');
   ok(csv.includes('"\'=HYPERLINK(""http://x"",""clic"")"')&&csv.includes('"\'-Panca"')&&csv.includes('"\'@Rematore"'),'CSV: = - @ all\'inizio di un nome = testo (apostrofo)');
-  ok(csv.includes('"-5"')&&csv.includes('"80","8"')&&csv.includes('"62.5","10"')&&/"\d{4}-\d{2}-\d{2}"/.test(csv)&&!/"'\d/.test(csv),'CSV: numeri e date invariati');
+  ok(csv.includes('"-5"')&&csv.includes('"80";"8"')&&csv.includes('"62,5";"10"')&&csv.charCodeAt(0)===0xFEFF&&csv.includes('\r\n')&&/"\d{4}-\d{2}-\d{2}"/.test(csv)&&!/"'\d/.test(csv),'CSV: numeri con la virgola e date invariati; punto e virgola, a capo e segno iniziale per Excel in italiano (v64)');
   ok(errs.length===0,'nessun errore'+(errs.length?': '+errs.join(' | '):''));
  }catch(e){fail++;out.push('  FAIL INTERROTTO '+e.message);}
  await b.close();

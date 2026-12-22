@@ -1001,17 +1001,16 @@ function _moveDrag(x,y){
   if(!_dragState||!_dragState.ghost)return;
   _dragState.ghost.style.top=(y-_dragState.offsetY)+'px';
   // Trova card sotto il dito
+  // (tornando sulla scheda di partenza la destinazione e' quella: lasciandola li' l'ordine non cambia; tra due schede
+  // resta l'ultima, ancora evidenziata: si va sempre dove si vede il contorno)
   var cards=document.querySelectorAll('[id^="sess-es-"]');
   cards.forEach(function(c){
-    c.style.outline='';c.style.borderColor='';
     var r=c.getBoundingClientRect();
-    if(y>=r.top&&y<=r.bottom){
-      var ei=parseInt(c.id.replace('sess-es-',''));
-      if(ei!==_dragState.originalEi){
-        c.style.outline='2px solid var(--or)';
-        _dragState.currentEi=ei;
-      }
-    }
+    if(y>=r.top&&y<=r.bottom)_dragState.currentEi=parseInt(c.id.replace('sess-es-',''));
+  });
+  cards.forEach(function(c){
+    var ei=parseInt(c.id.replace('sess-es-',''));
+    c.style.borderColor='';c.style.outline=ei===_dragState.currentEi&&ei!==_dragState.originalEi?'2px solid var(--or)':'';
   });
 }
 function _cleanDrag(){

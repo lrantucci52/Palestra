@@ -30,11 +30,12 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Il repository e' **pubblico**: niente dati personali (schede vere, allenamenti, pesate, canale ntfy, email),
   niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
   scrivono in chat.
-- Si lavora sul ramo di sviluppo indicato dalla sessione; il push su quel ramo pubblica l'app.
+- Si lavora sul ramo di sviluppo indicato dalla sessione; l'app si pubblica unendo la richiesta (PR) nel ramo di GitHub Pages.
 - **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (27 punti: 7 css + 20 js),
   e aggiornare il numero d'esempio in `README.md` (`tests/t_struttura.js`, dentro `lint.sh`, controlla tutti e tre). Sull'iPhone l'aggiornamento arriva alla seconda apertura;
   la versione in uso si legge in fondo alle Impostazioni.
-- Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero.
+- Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero (lo incolla l'utente dal
+  pannello Cloudflare): l'app deve sempre funzionare anche con il server di prima, e il server con l'app di prima.
 
 ## Controlli (cartella `tests/`)
 - `tests/esegui.sh` = giro completo (circa 17 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min). Finisce con
@@ -45,7 +46,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v57, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
   ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
-  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_segna` (v59: Tasto Segna la serie nel pannello), `t_passo` (v60: passo del peso per esercizio), `t_stretch` (v61: stretching nella scheda, in allenamento, riepilogo, Storico, CSV), `t_schema` (v63: "Ultima volta" con lo stesso schema serie × ripetizioni, anche da altri giorni), `t_incorsa` (v63: esercizi, cardio e stretching aggiunti durante l'allenamento, "Tieni nella scheda", "Tieni tutte", Togli dall'allenamento), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_segna` (v59: Tasto Segna la serie nel pannello), `t_passo` (v60: passo del peso per esercizio), `t_stretch` (v61: stretching nella scheda, in allenamento, riepilogo, Storico, CSV), `t_schema` (v63: "Ultima volta" con lo stesso schema serie × ripetizioni, anche da altri giorni), `t_v64` (v64: una prova per ogni correzione della revisione della v63: avvisi chiusi fuori o con Esc, serie 1-30, massimale unico, −15, trascinamento, backup manomesso, ripristino con allenamento interrotto, dati salvati), `t_incorsa` (v63: esercizi, cardio e stretching aggiunti durante l'allenamento, "Tieni nella scheda", "Tieni tutte", Togli dall'allenamento), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -54,12 +55,13 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   riepilogo, recupero dell'esercizio nella barra, backup cifrato rovinato sullo stesso telefono), `t_report` (correzioni v39: password e backup con memoria piena, Cancella tutti i
   dati che dice il vero, bozza non sovrascritta/salvata due volte, stesso giorno, obiettivo, massimale, CSV), `t_peso`, `t_giorni` (scheda), `t_recupero` (rotelle,
   barra del recupero, chiusura automatica), `t_eschiudi`, `t_unoalla` (un esercizio aperto alla volta, riquadri dell'Ultima volta), `t_aggiunte`, `t_ultima`, `t_pull`, `t_foto`, `t_xss`
-  (sicurezza), `t_sicurezza` (v58: lista dei posti ammessi, parametri della password dal server e del backup, CSV senza formule), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
+  (sicurezza), `t_sicurezza` (v58: lista dei posti ammessi, parametri della password dal server e del backup, CSV senza formule e per Excel in italiano), `t_sri` (Chart.js dentro l'app), `t_layout` (niente fuori schermo), `t_monkey` (1400 tocchi casuali), `t_sw`/`t_swpush`
   (service worker su http), `t_push` (server delle notifiche simulato), ecc.
 - **Pulizie e ristrutturazioni**: confronto pixel per pixel prima/dopo con `p_snap.js` + `p_cmp.py`
   (fotografare 2 volte la versione di partenza: una fascia di 30 px in cima ai fogli delle Impostazioni varia
   da sola; conta come cambiata solo una schermata diversa da **entrambe** le foto di riferimento).
   `css_inutili.py` trova (e con `--scrivi` toglie) le classi CSS non usate da nessuna parte.
+  Con copie di prima della v64 (Chart.js dal cdn) `p_snap.js` e `p_uguale.js` danno loro il file dei grafici.
   Codice spostato tra file: `node tests/p_uguale.js <copia di prima> <copia di dopo>` prova che le istruzioni sono le stesse
   e che nell'app caricata ogni funzione e variabile globale e la memoria sono identiche (usato per la v58).
 - Trappole dei test:
@@ -163,12 +165,14 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 - **Modifiche con sostituzioni di testo**: controllare sempre il diff; una sostituzione troppo ampia ha gia'
   cancellato due funzioni una volta (ESLint `no-undef` l'ha scoperto subito).
 - **Lista dei posti ammessi (CSP, v58)**: meta `Content-Security-Policy` in testa a `Palestra.html`. Ammessi solo: file
-  dell'app, Chart.js da cdn.jsdelivr.net, il server `gymboard-push` e ntfy.sh; immagini e suoni anche `data:`/`blob:`; restano
+  dell'app (dalla v64 anche Chart.js, `js/lib/chart-4.5.1.umd.min.js`, identico all'originale: `t_struttura`), il server `gymboard-push` e ntfy.sh; immagini e suoni anche `data:`/`blob:`; restano
   ammessi gli `onclick` e gli stili scritti nella pagina (`'unsafe-inline'`). Un nuovo indirizzo esterno o script esterno va
   aggiunto li' (`t_struttura` lo controlla per gli indirizzi scritti nei file js); nei test WebKit una violazione conta come errore.
 - Su `file://` il service worker non si registra (solo https o localhost): per provarlo serve http.
 
 ## Dati (memoria locale del telefono)
+- Un allenamento salvato non tiene cio' che serve solo mentre ci si allena (ultima volta, record, avvisi: tolti in
+  `saveSession`, v64; gli allenamenti di prima li hanno ancora, nessuna pagina li usa). Il record prende la data dell'allenamento.
 - **Prima apertura**: schermata di benvenuto (vedi `benvenuto` sotto), poi **nessun contenuto d'esempio** (niente giorni/esercizi preimpostati: la scheda la crea l'utente; restano
   solo le preferenze di base). Schermate vuote: Home "Crea la tua scheda", Scheda "Nessun giorno" (senza la riga Programma finche' c'e' un solo programma vuoto), Storico e Progressi
   senza menu/ricerca vuoti. Test: `t_primo`. I test che servono giorni ed esercizi usano `tests/scheda_prova.js`
@@ -259,10 +263,11 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   `_setStato` preso all'apertura e `_dataVer`); Modifica nello Storico idem (`dataset.v0` di ogni campo).
 - Record (`S.pr`): togliendo allenamenti (Storico, giorno con il suo storico) si ricalcolano con `_prDopoTolti` (solo serie
   di lavoro fatte); Annulla rimette anche i record. Impostazioni salvate: idem per gli esercizi tolti.
-- Ripristino (`_bkRipristina`): il file si pulisce **prima** di chiedere (`_bkPulisci`: programmi, giorni, esercizi,
+- Ripristino (`_bkRipristina`): codici e numeri del file ripuliti (`_bkCodici`, v64: un backup preparato da altri faceva
+  eseguire codice dai codici delle voci e dall'obiettivo settimanale); poi il file si pulisce **prima** di chiedere (`_bkPulisci`: programmi, giorni, esercizi,
   allenamenti con data valida, codici mancanti; pesate valide) e la conta detta e' quella vera; file inutilizzabile = avviso,
   nulla cambia; memoria piena = "Backup non ripristinato" e tutto com'era (anche in memoria). Con un allenamento in corso
-  non si ripristina ("Allenamento in corso": prima finirlo o eliminarlo). Una parte illeggibile nel file (pesate non elenco,
+  non si ripristina ("Allenamento in corso": prima finirlo o eliminarlo), nemmeno con uno interrotto da riprendere (v64). Una parte illeggibile nel file (pesate non elenco,
   record, nomi) non cancella quella di adesso: resta (detto nell'avviso); record illeggibili = ricalcolati (v50).
 - Bozza dell'allenamento (`gymboard-active`): si offre **sempre** (`_checkRecovery`); oltre `REC_VECCHIO` (180 min)
   "Allenamento non salvato" e si riprende con la durata salvata, non con le ore passate; "Elimina" chiede conferma.
@@ -280,12 +285,16 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   Progressi): raggiunto = il peso piu' alto mai fatto (record), non l'ultimo allenamento.
 - Ordine degli allenamenti: `_perDataDesc` (stesso giorno: l'ultimo salvato prima, con `ora` = ora del salvataggio, dalla v48;
   senza, la posizione nell'elenco). Massimale stimato: `rmStima`
-  (1 ripetizione = il peso; oltre 15 nessuna stima), uguale in Carichi e 1RM.
+  (Epley; 1 ripetizione = il peso; oltre 15 nessuna stima), uguale in Carichi, 1RM e, dalla v64, nel calcolatore
+  (`#rm-stima`; la media delle quattro formule e' solo una riga dell'elenco).
 - Dopo un salvataggio fallito, per 2,8 s `ping` non mostra messaggi di riuscita (`_saveErrAt`): sarebbero falsi.
 - **Cancella tutti i dati** (Impostazioni › Backup, in fondo, `azzeraChiedi`/`_azzera`): avviso con invito al backup
   (o data dell'ultimo, se aggiornato), pulsante rosso attivo dopo `AZ_ATTESA` (5 s). Toglie dati, bozza, copia guasta,
   tema, stato del backup e promemoria sul server; restano `gymboard-push` e la chiave del backup (`ck`/`cs`/`cg`), cosi'
   i backup protetti si riaprono. Poi `_azzerato` (nessun `save()` riesce piu') e si ricarica: benvenuto come la prima volta.
+- Avvisi (`.mo-alert`: `askChoice`, `confirmDel`) chiusi toccando fuori o con Esc = il loro pulsante Annulla (`kind:'cancel'`), o
+  l'unico pulsante (`_alertAnnulla`, v64); senza Annulla e con piu' scelte non si chiudono. Quindi: chi apre un avviso sopra un
+  foglio con campi scritti dia ad Annulla la funzione che riapre il foglio.
 - Avvisi `confirmDel`: pulsante rosso per Elimina, Svuota, Ripristina, Esci, Conferma, Togli; gli altri (es. "Salva comunque") normali.
   In grassetto solo "Annulla" (o l'unico pulsante, es. OK), come su iPhone.
 - Fogli con modifiche non salvate (Impostazioni, esercizio, giorno, cardio, circuito): chiusi col dito o toccando fuori chiedono
@@ -296,7 +305,8 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   fatte si chiede dicendo quali. Dopo un avviso (`askChoice`) `closeMo` azzera `es-sess-ei`: va rimesso prima di risalvare.
 - Lo stesso esercizio due volte in un allenamento: grafici (`_serieDi`) e storico (`esHistory`) usano quello con serie fatte.
 - Service worker: aggiornamento tutto o niente (`addAll`, con `cache:'reload'` per non prendere file vecchi dalla cache
-  del browser); la pagina in cache cambia solo con un aggiornamento completo. La pagina scaricata deve avere tutti i `?v=`
+  del browser); pagina **e file** in cache cambiano solo con un aggiornamento completo (fino alla v63 i file si rinfrescavano
+  da soli in background: con un aggiornamento fallito giravano pagina vecchia e codice nuovo, perche' il server non guarda `?v=`). La pagina scaricata deve avere tutti i `?v=`
   uguali a `V` (subito dopo una pubblicazione il server puo' dare la pagina vecchia): altrimenti l'aggiornamento si rimanda.
 
 ## Allenamento: apertura esercizi, ultimi carichi, obiettivo
@@ -381,6 +391,7 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   valori vuoti = "come da scheda" (`_cardioTesto`). Impostazione `cardioParametri` (spento = solo "Fatto").
 - Pausa tra gli esercizi del circuito: interruttore `ci-pausa-on` (spento = nessuna pausa, `pausaEs:0`); acceso: menu
   `ci-ptipo` Uguale per tutti (con la durata) / Diversa per ognuno (`_ciPTipo`).
+- Serie di un esercizio: intere da 1 a `ES_SERIE_MAX` (30, v64), altrimenti avviso e il foglio resta aperto.
 - Test: `t_circuito`. Fogli che si chiudono trascinando verso il basso: `_initSheetPull` (test `t_fogli`).
 - Scheda: superset con la pillola "Superset con …" e, se i due esercizi sono uno sotto l'altro, una linea che li unisce
   (`.ex-row.ss`); la nota su una riga sua, in grigio (`.row-nota`). Nel foglio esercizio il recupero parte da
@@ -440,7 +451,13 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 - Impostazioni › Account senza account: tre vantaggi (`.acc-ps`) e "facoltativo e gratuito, quando vuoi".
 - Notifica di prova (Suono e notifiche): tocco = rotella dei soli secondi (`msApri` con `data-solos`, il pulsante tiene
   il suo testo con `data-fisso`), di base 10 s, poi `pushTestInvia`.
-- Limiti: busta max 1,9 MB (riga D1 2 MB); 10 accessi sbagliati = 15 minuti di blocco; storia di 5 versioni sul server
+- Password nuove (account e backup): almeno `PW_MIN` (10) caratteri e non facili (`_pwDebole` in backup.js, v64); quelle gia'
+  scelte restano valide. Cambia password ed Elimina account chiedono quella attuale (`_syPwAttuale`, confronto sul telefono).
+  Password cambiata altrove (`err:'accesso'`): nessun tentativo automatico, solo "Accedi di nuovo"/"Sincronizza adesso"; 429 = `attesa`.
+- Server (v64): gli accessi sbagliati si contano per provenienza (tabella `tentativi`, impronta HMAC di rete + nome: 10 = 15
+  minuti solo per quella rete; per l'account il limite e' 300); 5 account nuovi al giorno per rete, 40 in tutto; 120 richieste
+  al minuto per rete (in memoria); sale finto con la chiave del server; `INVITO` facoltativo = codice per creare un account.
+- Limiti: busta max 1,9 MB (riga D1 2 MB); storia di 5 versioni sul server
   (`/sync/storia`, `/sync/versione`: non ancora nell'app).
 
 ## Backup e promemoria
@@ -461,6 +478,11 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   file: "Salva in File" › iCloud Drive); senza condivisione (computer) scarica. Safari rifiuta la condivisione se passa
   troppo tempo dal tocco: il file si prepara **in anticipo** (`_bkPreparaPoi`, all'apertura di Backup e con la riga in Home);
   se rifiutata comunque, avviso "Backup pronto" con Salva. Condivisione annullata = nessun backup segnato.
+
+- **CSV** (`exportCSV`): per Excel in italiano (v64): `;`, BOM, a capo `\r\n`, pesi con la virgola, drop "1 D2".
+- **Notifica di fine recupero** (v64): al server di GymBoard va solo un testo generico; il nome dell'esercizio resta sul
+  telefono (`_avvisoTesto`: cache `gb-avviso`, con l'ora) e lo aggiunge `sw.js` (`testoAvviso`) se l'ora coincide. Il testo
+  generico e' scritto uguale in `recupero.js` e `sw.js`. Con ntfy il nome resta nel messaggio (detto nella Guida).
 
 ## Storico: Modifica (v49, `js/storico.js`)
 - Dettaglio di un allenamento (`mo-storico-detail`): "Modifica" in alto a sinistra (`sdModifica`) apre i campi di durata, serie

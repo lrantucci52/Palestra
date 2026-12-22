@@ -221,7 +221,7 @@ document.addEventListener('keydown',function(e){
   // (sulla domanda "Ignorare le modifiche?" Esc vale "Continua a modificare")
   if(e.key==='Escape'){
     var _su=document.querySelector('.mo.mo-su.open');if(_su){e.preventDefault();_su.classList.remove('open','mo-su');return;}
-    var _mo=document.querySelector('.mo.open');if(_mo){e.preventDefault();closeMo();return;}
+    var _mo=document.querySelector('.mo.open');if(_mo){e.preventDefault();if(_mo.classList.contains('mo-alert'))_alertAnnulla(_mo);else closeMo();return;}
   }
   // nei campi e sui pulsanti (es. Fine) Invio e Spazio fanno la loro cosa normale
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||e.target.tagName==='BUTTON')return;

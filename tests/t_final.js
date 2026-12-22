@@ -1,14 +1,12 @@
 // Verifica funzionale completa di GymBoard (primo avvio -> allenamento -> storico -> scheda -> impostazioni -> backup)
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const results=[];
 function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;results.push('  FAIL '+msg);}}
 (async()=>{
   const b=await chromium.launch();
   const ctx=await b.newContext({viewport:{width:390,height:844},acceptDownloads:true,hasTouch:true,colorScheme:'dark'});
   const ntfy=[];
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
   await ctx.route('https://ntfy.sh/**',r=>{const q=r.request();ntfy.push(q.method()+' '+q.url().replace('https://ntfy.sh',''));r.fulfill({status:200,body:'{}',headers:{'access-control-allow-origin':'*'}});});
   const pg=await ctx.newPage();const errs=[];
   pg.on('pageerror',e=>errs.push('pageerror: '+e.message));

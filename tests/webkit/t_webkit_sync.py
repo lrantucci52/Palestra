@@ -19,10 +19,8 @@ def porta():
 shutil.rmtree(TMP, ignore_errors=True); os.makedirs(APP)
 for f in ['Palestra.html', 'sw.js', 'manifest.webmanifest']: shutil.copy(os.path.join(R, f), APP)
 for dd in ['css', 'js', 'icons']: shutil.copytree(os.path.join(R, dd), os.path.join(APP, dd))
-shutil.copy(os.path.join(R, 'tests', 'chart.umd.min.js'), APP)
 PS = porta()
 h = open(APP + '/Palestra.html', encoding='utf-8').read()
-h = re.sub(r'https://cdn\.jsdelivr\.net/npm/chart\.js@[^"]+/chart\.umd\.min\.js', 'chart.umd.min.js', h)
 h = h.replace('<head>\n', '<head>\n<script>window.__errs=[];addEventListener("error",function(e){__errs.push(String(e.message))});document.addEventListener("securitypolicyviolation",function(e){__errs.push("CSP: "+e.violatedDirective+" "+e.blockedURI)});'
               'Object.defineProperty(navigator,"standalone",{get:function(){return true}});</script>\n', 1)
 # il server degli account: quello locale
@@ -85,7 +83,7 @@ try:
     ok(E("return document.getElementById('novita').hidden&&!document.body.classList.contains('bv-on')&&localStorage.getItem('gymboard-novita')==='57'"), 'novità: "Continua" la chiude per sempre')
     E("openSettings('account')"); W(0.6)
     tocca('Crea un account', '#acc-off'); W(0.5)
-    scrivi(Q('#acc-u'), 'Prova.WK'); scrivi(Q('#acc-p1'), 'password1'); scrivi(Q('#acc-p2'), 'password1')
+    scrivi(Q('#acc-u'), 'Prova.WK'); scrivi(Q('#acc-p1'), 'lampone-27-sci'); scrivi(Q('#acc-p2'), 'lampone-27-sci')
     ok(E(FUORI)[1] == [], 'foglio Crea un account: niente fuori schermo a 320 px (%s)' % E(FUORI))
     tap(Q('#acc-ok')); W(5)
     st = E("return JSON.parse(localStorage.getItem('gymboard-sync')||'{}')")
@@ -98,7 +96,7 @@ try:
     E("localStorage.clear()"); d.refresh(); W(1.8)
     ok(E("return document.body.classList.contains('bv-on')"), 'dispositivo nuovo: benvenuto')
     tocca('Hai un account? Accedi'); W(0.5)
-    scrivi(Q('#acc-u'), 'prova.wk'); scrivi(Q('#acc-p1'), 'password1'); tap(Q('#acc-ok')); W(6)
+    scrivi(Q('#acc-u'), 'prova.wk'); scrivi(Q('#acc-p1'), 'lampone-27-sci'); tap(Q('#acc-ok')); W(6)
     ok(E("return !document.body.classList.contains('bv-on')&&S.sessioni.length===1&&S.peso.length===1&&getScheda().length===1&&S.settings.nome==='Prova'"),
        'accesso dal benvenuto: benvenuto chiuso, scheda, allenamento, pesata e nome arrivati')
     ok(E("return S.sessioni[0].esercizi[0].serie[0].peso") == 62.5, 'il peso 62,5 resta 62,5')
@@ -108,7 +106,7 @@ try:
     E("localStorage.clear();localStorage.setItem('gymboard-v1',arguments[0]);localStorage.setItem('gymboard-novita','57')", seme3); d.refresh(); W(1.8)
     E("openSettings('account')"); W(0.6)
     tocca('Accedi', '#acc-off'); W(0.5)
-    scrivi(Q('#acc-u'), 'prova.wk'); scrivi(Q('#acc-p1'), 'password1'); tap(Q('#acc-ok')); W(6)
+    scrivi(Q('#acc-u'), 'prova.wk'); scrivi(Q('#acc-p1'), 'lampone-27-sci'); tap(Q('#acc-ok')); W(6)
     ok(E("return document.getElementById('mo-unisci').classList.contains('open')"), 'dispositivo con dati suoi: foglio "Unisci i dati"')
     ok(E(FUORI)[1] == [], 'Unisci i dati: niente fuori schermo a 320 px (%s)' % E(FUORI))
     d.save_screenshot('/home/user/Palestra/tests/out/wk-unisci.png')

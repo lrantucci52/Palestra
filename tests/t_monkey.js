@@ -1,14 +1,12 @@
 // Test "a caso": tocchi casuali su elementi visibili, valori casuali nei campi, controllo errori JS
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 function rng(seed){return function(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;};}
 (async()=>{
   const b=await chromium.launch();const allErr=[];let actions=0;
   for(const seed of [11,23,47,91]){
     const R=rng(seed);
     const ctx=await b.newContext({viewport:{width:390,height:844},acceptDownloads:true,hasTouch:true,colorScheme:seed%2?'dark':'light'});
-    await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
     await ctx.route('https://ntfy.sh/**',r=>r.fulfill({status:200,body:'{}'}));
     // account (Impostazioni › Account, benvenuto): mai il server vero; risponde come un server senza database
     await ctx.route('https://gymboard-push.lrantucci52.workers.dev/sync/**',r=>r.fulfill({status:503,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"error":"non_configurato"}'}));

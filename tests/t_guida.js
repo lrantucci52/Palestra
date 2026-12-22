@@ -14,7 +14,6 @@ try{
  const btnKeys=[...html.matchAll(/data-a="inf" data-id="([A-Za-z]+)"/g)].map(m=>m[1]);
  for(const W of [390,320]){
   const ctx=await b.newContext({viewport:{width:W,height:W===320?568:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
   await semina(pg);await pg.goto(APP);await pg.waitForTimeout(400);
   const E=(f,a)=>pg.evaluate(f,a);const Wt=ms=>pg.waitForTimeout(ms);

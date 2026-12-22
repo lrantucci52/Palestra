@@ -92,7 +92,10 @@ function _profUsa(id){
 }
 
 // ── Nuovo profilo ──
-function pnApri(){
+// Impostazioni aperte con modifiche non salvate: prima si chiede (come cambiando profilo)
+function _profDopoImp(vai){if(document.getElementById('mo-settings').classList.contains('open')&&_moModificato('mo-settings'))_moChiediIgnora('mo-settings',vai);else vai();}
+function pnApri(){_profDopoImp(_pnMostra);}
+function _pnMostra(){
   var n=document.getElementById('pn-nome');n.value='';
   pnLiv('');
   var sel=document.getElementById('pn-da'),h='<option value="">Vuota</option>';
@@ -159,8 +162,8 @@ function profElimina(){
 }
 
 // ── Passare i dati da un profilo a un altro ──
-function ppApri(){
-  if(_profTutti().length<2)return;
+function ppApri(){if(_profTutti().length>1)_profDopoImp(_ppMostra);}
+function _ppMostra(){
   var opt=_profTutti().map(function(p){return '<option value="'+esc(p.id)+'">'+esc(_profNome(p.dati))+'</option>';}).join('');
   var da=document.getElementById('pp-da'),a=document.getElementById('pp-a');
   da.innerHTML=opt;a.innerHTML=opt;da.value=_profAttivo();

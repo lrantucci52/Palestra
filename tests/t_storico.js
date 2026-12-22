@@ -1,7 +1,6 @@
 // Storico per programma, "Obiettivo/Minimo raggiunto", confronto peso+ripetizioni, peso precedente, ripetizioni numeriche
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium,devices}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
 const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10);};
 const ser=(arr)=>arr.map(([p,r])=>({peso:p,rep:String(r),completata:true}));
@@ -22,7 +21,6 @@ const DATA={settings:{restTimer:90},programmaAttivoId:'p1',
    {esercizioId:'e6',nome:'Dip',serie:ser([[0,8],[0,6],[0,8]])}]},
   {id:'s0',schedaId:'gA',data:d(10),durata:50,esercizi:[{esercizioId:'e1',nome:'Panca',serie:ser([[90,5]])}]}],pr:{}};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['iPhone 15 Pro']});
- await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  await pg.addInitScript(x=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify(x));},DATA);
  await pg.goto(APP);await pg.waitForTimeout(400);

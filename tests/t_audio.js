@@ -3,7 +3,6 @@ const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';req
 const {chromium,devices}=require('./pw');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['iPhone 15 Pro']});
- await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,body:''}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  await pg.addInitScript(()=>{localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90,timerVolume:1}}));
    window.__plays=[];const P=HTMLMediaElement.prototype.play;

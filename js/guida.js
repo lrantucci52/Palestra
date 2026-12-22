@@ -703,7 +703,8 @@ var GUIDA=[
     'A telefono bloccato, o in un’altra app, il suono non si sente: serve una notifica. In Impostazioni › Suono e notifiche scegli:',
     '• GymBoard: tocca Attiva notifiche e consenti. Arriva all’ora esatta, con il nome di GymBoard. Funziona solo aprendo GymBoard dall’icona della schermata Home (iOS 16.4 o successivo).',
     '• App ntfy: scarica l’app gratuita ntfy e collegala con un canale, seguendo i passi scritti lì. Arriva alla fine del recupero, al massimo qualche secondo prima o dopo.',
-    'La notifica dice “Recupero finito. Prossima serie: …”. Con Full Immersion attiva, aggiungi l’app alle consentite.'],
+    'La notifica dice “Recupero finito. Prossima serie: …”. Con Full Immersion attiva, aggiungi l’app alle consentite.',
+    'Con GymBoard il nome dell’esercizio resta sul telefono: online passano solo l’ora e un testo generico. Con ntfy il messaggio passa intero dal suo server pubblico: usa un canale difficile da indovinare (Genera).'],
     dove:['Impostazioni › Suono e notifiche','set:notifiche']},
   {id:'rec-suono',q:'Perché non sento il suono di fine recupero?',a:[
     '• Il suono c’è solo con GymBoard aperta sullo schermo: a telefono bloccato serve la notifica.',
@@ -733,7 +734,7 @@ var GUIDA=[
     'Subito dopo compare Annulla.'],
     dove:['Storico','pg:storico']},
   {id:'st-csv',q:'Come esporto lo storico in un foglio di calcolo?',a:[
-    'Impostazioni › Backup › Esporta lo storico in CSV: crea il file gymboard-storico con la data, una riga per ogni serie (data, giorno, esercizio, tipo, serie, peso, ripetizioni, fatta). Si apre con Numbers, Excel o Fogli Google.',
+    'Impostazioni › Backup › Esporta lo storico in CSV: crea il file gymboard-storico con la data, una riga per ogni serie (data, giorno, esercizio, tipo, serie, peso, ripetizioni, fatta). Si apre con Numbers, Excel (in italiano, con un doppio clic) o Fogli Google.',
     'Il CSV serve per leggere i dati: per ripristinarli serve il backup.'],
     dove:['Impostazioni › Backup','set:backup']}
 ]},
@@ -784,7 +785,7 @@ var GUIDA=[
     dove:['Impostazioni › Home','set:home']},
   {id:'home-strumenti',av:true,q:'Cosa sono gli strumenti Massimale e IMC?',a:[
     'Sono nel widget Strumenti della Home.',
-    '• Massimale: scrivi peso e ripetizioni di una serie e lo stima con quattro formule e la loro media, con i carichi di lavoro in percentuale. Con il nome dell’esercizio vedi anche il tuo migliore dallo storico.',
+    '• Massimale: scrivi peso e ripetizioni di una serie e lo stima con la formula di Epley, la stessa di Progressi, con i carichi di lavoro in percentuale. Sotto trovi anche altre tre formule e la loro media. Con il nome dell’esercizio vedi anche il tuo migliore dallo storico.',
     '• IMC: scrivi peso e altezza.']}
 ]},
 {g:'Account e sincronizzazione',d:[
@@ -797,7 +798,8 @@ var GUIDA=[
     'Non serve l’email: solo un nome utente.']},
   {id:'acc-password',q:'Cosa succede se dimentico la password dell’account?',a:[
     'I dati nel cloud non si possono recuperare: senza la password nessuno può aprirli. Restano quelli sui tuoi dispositivi e nei backup, e da lì puoi creare un account nuovo.',
-    'Finché la ricordi, la cambi in Impostazioni › Account › Cambia password: gli altri dispositivi ti chiederanno di accedere con quella nuova.'],
+    'Finché la ricordi, la cambi in Impostazioni › Account › Cambia password: gli altri dispositivi ti chiederanno di accedere con quella nuova.',
+    'Per cambiarla, o per eliminare l’account, serve quella attuale. Se non la ricordi ma qui sei ancora dentro: Esci da questo dispositivo e crea un account nuovo, i dati restano sul telefono.'],
     dove:['Impostazioni › Account','set:account']},
   {id:'acc-due',q:'Come uso GymBoard su due dispositivi?',a:[
     'Crea l’account sul primo (Impostazioni › Account › Crea un account), poi sull’altro tocca Accedi con lo stesso nome utente e la stessa password.',

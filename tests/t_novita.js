@@ -61,7 +61,7 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
     await E(()=>{_bvLivScegli('principiante');bvVai(5);});await pg.waitForTimeout(350);
     await pg.click('#bv-acc-crea');await pg.waitForTimeout(400);
     ok(await E(()=>{const m=document.getElementById('mo-acc');if(!m.classList.contains('open'))return false;const r=document.getElementById('acc-ok').getBoundingClientRect();const e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!e&&e.closest('#mo-acc');}),T+'benvenuto: "Crea un account" apre il foglio sopra il benvenuto');
-    await pg.fill('#acc-u','nuovo'+theme);await pg.fill('#acc-p1','password123');await pg.fill('#acc-p2','password123');await pg.click('#acc-ok');
+    await pg.fill('#acc-u','nuovo'+theme);await pg.fill('#acc-p1','montagna-blu9');await pg.fill('#acc-p2','montagna-blu9');await pg.click('#acc-ok');
     await pg.waitForFunction(()=>!document.getElementById('mo-acc').classList.contains('open'),null,{timeout:15000}).catch(()=>{});await pg.waitForTimeout(400);
     ok(await E(()=>_syAttivo()&&document.body.classList.contains('bv-on')&&_bvN===5&&document.getElementById('bv-acc-crea').offsetParent===null&&
       /Account creato: nuovo/.test(document.getElementById('bv-acc-ok').textContent)&&document.getElementById('bv-acc-ok').offsetParent!==null&&document.getElementById('bv-avanti').textContent==='Crea la tua scheda'),
@@ -75,7 +75,7 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
     ok(await E(()=>!!document.querySelector('#home-bk .home-bk')),T+'senza account: riga del backup in Home');
     await E(()=>syApri('crea'));await pg.waitForTimeout(400);
     ok(await E(()=>document.getElementById('mo-acc').classList.contains('open')&&document.getElementById('acc-title').textContent==='Crea un account'),T+'"Crea un account" apre il foglio');
-    await pg.fill('#acc-u','vecchio'+theme);await pg.fill('#acc-p1','password123');await pg.fill('#acc-p2','password123');await pg.click('#acc-ok');
+    await pg.fill('#acc-u','vecchio'+theme);await pg.fill('#acc-p1','montagna-blu9');await pg.fill('#acc-p2','montagna-blu9');await pg.click('#acc-ok');
     await pg.waitForFunction(()=>!document.getElementById('mo-acc').classList.contains('open'),null,{timeout:15000}).catch(()=>{});await pg.waitForTimeout(500);
     ok(await E(()=>_syAttivo()&&document.getElementById('novita').hidden&&!document.body.classList.contains('bv-on')),T+'account creato');
     ok(await E(()=>S.settings.backupNotifica===false&&JSON.parse(localStorage.getItem('gymboard-v1')).settings.backupNotifica===false),T+'con l\'account: promemoria del backup spento');
@@ -95,7 +95,7 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
     ok(await nvVis(E),T+'utente senza dati ma gia\' passato dal benvenuto: novità');
     await pg.click('#novita .bv-bt .bp');await pg.waitForTimeout(450);
     await E(()=>syApri('accedi'));await pg.waitForTimeout(400);
-    await pg.fill('#acc-u','vecchio'+theme);await pg.fill('#acc-p1','password123');await pg.click('#acc-ok');
+    await pg.fill('#acc-u','vecchio'+theme);await pg.fill('#acc-p1','montagna-blu9');await pg.click('#acc-ok');
     await pg.waitForFunction(()=>!document.getElementById('mo-acc').classList.contains('open'),null,{timeout:15000}).catch(()=>{});await pg.waitForTimeout(1500);
     ok(await E(()=>_syAttivo()&&document.getElementById('novita').hidden&&S.sessioni.length===1&&getScheda().length===3),T+'"Accedi" porta i dati dell\'account');
     await ctx.close();

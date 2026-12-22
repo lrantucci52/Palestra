@@ -127,10 +127,13 @@ function saveSession(){
   const noteEl=document.getElementById('session-note');
   rec.note=(noteEl&&noteEl.value.trim())||'';
   rec.ora=Date.now();   // ora del salvataggio: ordina due allenamenti dello stesso giorno anche dopo la sincronizzazione
-  if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
+  if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:rec.data||today()};});}
   var _nPR=typeof _newPRs!=='undefined'?_newPRs.filter(function(p){return p.nuovo!==false;}).length:0;
   var _prMsg=_nPR?(_nPR===1?', 1 nuovo record':', '+_nPR+' nuovi record'):'';
-  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;delete e.lastSchema;delete e.agg;});delete rec.aggOn;   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
+  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;delete e.lastSchema;delete e.agg;
+    // copia dell'allenamento precedente, record e avvisi: servono solo adesso (v64: un terzo dello spazio di ogni allenamento)
+    ['lastSerie','lastPesi','lastData','lastWarmupSerie','lastContrPeak','lastContrPeakSec','recordKg','canIncrease'].forEach(function(k){delete e[k];});
+  });delete rec.aggOn;   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
   S.sessioni.push(rec);
   if(!save()){
     S.sessioni.length=_prima.n;S.programmi=JSON.parse(_prima.programmi);S.pr=JSON.parse(_prima.pr);S.scheda=getScheda();

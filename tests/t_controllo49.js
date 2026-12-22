@@ -12,10 +12,8 @@ const BASE={settings:{restTimer:90,nome:'Prova'},programmaAttivoId:'p1',
   sessioni:[{id:'s1',schedaId:'g1',programmaId:'p1',data:'2026-12-01',durata:40,ora:1,note:'',esercizi:[{esercizioId:'e1',nome:'Panca',presa:'',serie:[SER(800,8)]}]},
             {id:'s2',schedaId:'g1',programmaId:'p1',data:'2026-12-02',durata:45,ora:2,note:'',esercizi:[{esercizioId:'e1',nome:'Panca',presa:'',serie:[SER(700,8)]}]}],
   peso:[{data:'2026-12-01',kg:80}],pr:{e1:{peso:800,data:'2026-12-01'}}};
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 async function contesto(b,opz){
   const cx=await b.newContext(Object.assign({viewport:{width:390,height:844}},opz||{}));
-  await cx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
   await cx.route('http://gymboard.test/**',r=>{const u=new URL(r.request().url()),f=path.join(R,decodeURIComponent(u.pathname));
     if(!f.startsWith(R)||!fs.existsSync(f))return r.fulfill({status:404,body:''});
     const t={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'}[path.extname(f)]||'application/octet-stream';

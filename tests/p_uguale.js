@@ -22,7 +22,7 @@ const calc=t=>!/^function /.test(t)&&!new RegExp('^(var|let|const) '+V1+'(,'+V1+
 const oa=ia.filter(calc),pos=new Map(ib.map((t,i)=>[t,i]));let inv=[];
 for(let i=1;i<oa.length;i++)if(pos.get(oa[i])<pos.get(oa[i-1]))inv.push(oa[i].slice(0,80));
 ok(inv.length===0,'variabili calcolate e istruzioni nello stesso ordine'+(inv.length?': '+inv.join(' | '):''));
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
+const chartSrc=fs.readFileSync(__dirname+'/../js/lib/chart-4.5.1.umd.min.js','utf8');
 const dati=JSON.stringify({settings:{restTimer:90,nome:'Prova'},scheda:[{id:'g1',nome:'A',esercizi:[{id:'e1',nome:'Panca',serie:3,rep:'8'}]}],
   sessioni:[{id:'s1',schedaId:'g1',data:'2026-12-01',durata:50,esercizi:[{esercizioId:'e1',nome:'Panca',serie:[{peso:80,rep:'8',completata:true}]}]}],peso:[],pr:{}});
 const foto=async(b,dir,seme)=>{const ctx=await b.newContext({viewport:{width:390,height:844}});

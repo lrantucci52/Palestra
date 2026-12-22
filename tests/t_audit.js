@@ -4,7 +4,6 @@
 // stesso telefono ("danneggiato", non "Password sbagliata").
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const BASE={settings:{restTimer:90,esChiudibili:false,autoSpunta:true},programmaAttivoId:'p1',
   programmi:[{id:'p1',nome:'Uno',scheda:[{id:'g1',nome:'Giorno A',colore:'#f97316',esercizi:[
@@ -12,7 +11,6 @@ const BASE={settings:{restTimer:90,esChiudibili:false,autoSpunta:true},programma
   sessioni:[],peso:[]};
 (async()=>{const b=await chromium.launch();
 const ctx=await b.newContext({viewport:{width:390,height:844}});
-await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
 await ctx.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{get:()=>true});});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.addInitScript(base=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify(base));},BASE);
@@ -84,7 +82,7 @@ await E(()=>{endSession();saveSession();});await W(200);
 ok(/1 nuovo record/.test(await notif()),'peso piu\' alto della volta prima: "1 nuovo record" ('+await notif()+')');
 
 // ── backup cifrato rovinato, sullo stesso telefono: "danneggiato", niente richiesta della password
-await E(async()=>{const sale=crypto.getRandomValues(new Uint8Array(16));const raw=await _bkDeriva('segreta1',sale,BK_GIRI);
+await E(async()=>{const sale=crypto.getRandomValues(new Uint8Array(16));const raw=await _bkDeriva('segreta1-lunga',sale,BK_GIRI);
   const k=_bkLeggi();k.ck=_b64(raw);k.cs=_b64(sale);k.cg=BK_GIRI;_bkScrivi(k);});
 const testo=await E(async()=>{const p=await _bkPrepara();return await p.file.text();});
 ok(JSON.parse(testo).gymboard==='backup-cifrato','file cifrato preparato');

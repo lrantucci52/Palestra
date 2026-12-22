@@ -82,7 +82,7 @@ function _minSecLbl(sec){var m=Math.floor(sec/60),s=sec%60;return (m?m+(m===1?' 
 // onch: nome di una funzione da chiamare quando il valore cambia (senza parentesi)
 function minSecHTML(id,sec,onch,lbl){
   sec=Math.max(0,Math.round(+sec||0));
-  return '<button type="button" class="ms-btn" id="'+id+'" data-sec="'+sec+'" data-lbl="'+esc(lbl||'Tempo')+'"'+(onch?' data-onch="'+esc(onch)+'"':'')+
+  return '<button type="button" class="ms-btn" id="'+esc(id)+'" data-sec="'+sec+'" data-lbl="'+esc(lbl||'Tempo')+'"'+(onch?' data-onch="'+esc(onch)+'"':'')+
     ' onclick="msApri(this)" aria-label="'+esc(lbl||'Tempo')+': '+_minSecLbl(sec)+'">'+fmtDur(sec)+'</button>';
 }
 function minSecVal(id){var b=document.getElementById(id);return b?(parseInt(b.dataset.sec,10)||0):0;}
@@ -430,10 +430,13 @@ function streakCount(){
   var now=new Date();now.setHours(0,0,0,0);
   var dow=now.getDay();var daysToMon=(dow===0)?6:dow-1;
   var monDate=new Date(now);monDate.setDate(now.getDate()-daysToMon);
-  for(var w=0;w<104;w++){
+  // fino al primo allenamento salvato (prima si fermava a 104 settimane)
+  var _primo=S.sessioni.reduce(function(m,s){return s.data&&s.data<m?s.data:m;},ymd(now));
+  for(var w=0;;w++){
     var ws=new Date(monDate);ws.setDate(monDate.getDate()-w*7);
     var we=new Date(ws);we.setDate(ws.getDate()+6);we.setHours(23,59,59,999);
     var wsStr=ymd(ws);var weStr=ymd(we);
+    if(weStr<_primo)break;
     var days=new Set(S.sessioni.filter(function(s){return s.data>=wsStr&&s.data<=weStr;}).map(function(s){return s.data;}));
     if(days.size>=minDays){streak++;}
     else if(w===0){continue;} // settimana corrente non ancora completa: salta
@@ -594,8 +597,15 @@ function _moImpronta(id){
 function _moModificato(id){return !!_moImp[id]&&_moImpronta(id)!==_moImp[id];}
 // chiusura col dito o toccando fuori
 function _moChiudiFuori(m){
+  if(m.classList.contains('mo-alert')&&!m.classList.contains('mo-su')){_alertAnnulla(m);return;}
   if(m.classList.contains('mo-su')){m.classList.remove('open','mo-su');return;}   // fuori dalla domanda = continua a modificare
   if(_moModificato(m.id))_moChiediIgnora(m.id);else closeMo();
+}
+// Fuori da un avviso (o Esc) = il suo pulsante "Annulla" (o l'unico pulsante, es. OK): si torna al foglio di prima con quello
+// che era scritto. Prima si chiudeva tutto e le modifiche andavano perse senza dirlo (v64)
+function _alertAnnulla(m){
+  var b=m.querySelector('button.cancel'),tutti=m.querySelectorAll('button');
+  if(b)b.click();else if(tutti.length===1)tutti[0].click();
 }
 // la domanda compare sopra il foglio, che resta aperto con tutto com'era
 // poi: cosa fare dopo "Ignora modifiche" (es. un collegamento della Guida che porta a un'altra pagina)

@@ -124,9 +124,7 @@ class Prova:
         for f in ['Palestra.html', 'sw.js', 'manifest.webmanifest', 'index.html']:
             if os.path.exists(os.path.join(R, f)): shutil.copy(os.path.join(R, f), self.app)
         for dd in ['css', 'js', 'icons']: shutil.copytree(os.path.join(R, dd), os.path.join(self.app, dd))
-        shutil.copy(os.path.join(R, 'tests', 'chart.umd.min.js'), self.app)
         h = open(self.app + '/Palestra.html', encoding='utf-8').read()
-        h = re.sub(r'https://cdn\.jsdelivr\.net/npm/chart\.js@[^"]+/chart\.umd\.min\.js', 'chart.umd.min.js', h)
         cfg = {'installata': installata, 'tastiera': self.tel['tastiera'] if tastiera else 0}
         ini = SHIM.replace('__CFG__', json.dumps(cfg))
         if dati is not None:   # dati gia' salvati alla prima apertura (come un telefono che usa l'app da tempo)
