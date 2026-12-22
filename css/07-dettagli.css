@@ -169,7 +169,7 @@
 .ex-circ-t{display:flex;align-items:center;font-weight:600;}
 .circ-l{display:flex;flex-direction:column;gap:6px;margin:10px 0 2px;}
 .circ-m{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:-.01em;min-width:0;}
-.circ-k{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--fill);color:var(--mu);font-size:12px;font-weight:600;
+.circ-k{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--fill2);color:var(--mu);font-size:12px;font-weight:600;
   display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;}
 .circ-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .circ-v{flex-shrink:0;color:var(--mu);font-variant-numeric:tabular-nums;}

@@ -60,6 +60,7 @@
 .rest-ms:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
 .rest-ms>svg.i{width:15px;height:15px;color:var(--mu);flex-shrink:0;}
 .rest-ms-l{color:var(--mu);white-space:nowrap;}
+[data-theme="light"] .rest-ms-l{color:#5F5F64;}   /* sul pulsante grigio: almeno 4,5:1 */
 .rest-ms .ms-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600;}
 .rest-ms-c{display:flex;color:var(--mu);}
 .rest-ms-c svg.i{width:12px;height:12px;stroke-width:2.6;}

@@ -158,7 +158,7 @@
 #mo-storico-detail.sd-mod #storico-del-btn{display:none;}
 .det-note{margin-top:22px;padding:12px 14px;background:var(--cell);border-radius:12px;font-size:calc(15px*var(--ts));color:var(--mu);line-height:1.4;}
 .trend{font-size:calc(15px*var(--ts));font-weight:600;font-variant-numeric:tabular-nums;}
-.trend.up{color:var(--gn);}.trend.dn{color:var(--rd);}.trend.eq{color:var(--mu);}
+.trend.up{color:var(--gn);}.trend.dn{color:#FF6961;}[data-theme="light"] .trend.dn{color:var(--rd);}.trend.eq{color:var(--mu);}
 .mb2 .list{background:var(--cell);}
 .row-check{width:22px;color:var(--or);display:flex;flex-shrink:0;}
 .row-check svg.i{width:20px;height:20px;stroke-width:2.6;}
