@@ -30,7 +30,7 @@ const esci=()=>E(()=>{const c=confirmDel;confirmDel=(t,m,f)=>f();cancelSession()
 const tocca=async sel=>{await E(s=>document.querySelector(s).scrollIntoView({block:'center'}),sel);await W(100);await pg.tap(sel);await W(350);};
 
 // ── 1. Impostazioni ──
-await E(()=>openSettings('allenamento'));await W(300);
+await E(()=>openSettings('al-esercizi'));await W(300);
 const riga=()=>E(()=>({vis:document.getElementById('set-es-uno-row').style.display!=='none'&&document.getElementById('set-es-uno-row').offsetParent!==null,on:document.getElementById('set-es-uno').checked,t:document.querySelector('#set-es-uno-row .cell-t').textContent}));
 let r=await riga();ok(r.vis&&r.on&&r.t==='Un esercizio aperto alla volta',T+'Impostazioni › Allenamento: "Un esercizio aperto alla volta", acceso di base');
 ok(await E(()=>{const a=document.getElementById('set-es-chiudibili').closest('.cell'),b=document.getElementById('set-es-uno-row');return a.nextElementSibling===b;}),T+'sta subito sotto "Esercizi da aprire e chiudere"');
@@ -40,7 +40,7 @@ await E(()=>{const c=document.getElementById('set-es-chiudibili');c.checked=true
 ok((await riga()).vis,T+'riattivati: la riga ricompare');
 await E(()=>{document.getElementById('set-es-uno').checked=false;saveSettings();});await W(300);
 ok(await E(()=>S.settings.esUnoAllaVolta===false&&JSON.parse(localStorage.getItem('gymboard-v1')).settings.esUnoAllaVolta===false),T+'Salva: spento e salvato');
-await E(()=>openSettings('allenamento'));await W(300);
+await E(()=>openSettings('al-esercizi'));await W(300);
 ok((await riga()).on===false,T+'riaprendo le Impostazioni resta spento');
 await E(()=>{document.getElementById('set-es-uno').checked=true;saveSettings();});await W(300);
 ok(await E(()=>S.settings.esUnoAllaVolta===true),T+'Salva: di nuovo acceso');

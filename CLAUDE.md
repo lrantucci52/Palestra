@@ -21,7 +21,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
 - Testi: apostrofo tipografico (’) e virgolette “ ”, mai quelli dritti; contrasto almeno **4,5:1** in chiaro e in scuro (eccezioni volute:
   giorni futuri del calendario, rosso di Elimina nello scuro = rosso Apple). Durate scritte con `fmtDur` ("45 s", "1:30", "2 min").
 - Impostazioni (categorie: Profilo; Profili (v57); Home, Allenamento, Scheda e settimana, Suono e notifiche, Aspetto; Esercizi e prese,
-  Account, Backup, Guida; dalla v50 "Scheda e settimana" e' separata da Allenamento, che era troppo lunga): nell'elenco delle categorie **solo i nomi**, nessun valore accanto (farebbe pensare che dentro ci sia
+  Account, Backup, Guida; dalla v50 "Scheda e settimana" e' separata da Allenamento, che era troppo lunga; dalla v65 Allenamento
+  tiene in vista 4-5 opzioni e il resto sta in tre pagine dentro: Recupero, Inserimento rapido, Apertura esercizi, `SET_SU`): nell'elenco delle categorie **solo i nomi**, nessun valore accanto (farebbe pensare che dentro ci sia
   solo quello).
 - Nuove opzioni: spesso l'utente le vuole **attivabili nelle Impostazioni**; le cose che cambiano la scheda
   durante l'allenamento si confermano a fine allenamento ("Da tenere nella scheda").
@@ -46,7 +47,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v57, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
   ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
-  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_segna` (v59: Tasto Segna la serie nel pannello), `t_passo` (v60: passo del peso per esercizio), `t_stretch` (v61: stretching nella scheda, in allenamento, riepilogo, Storico, CSV), `t_schema` (v63: "Ultima volta" con lo stesso schema serie × ripetizioni, anche da altri giorni), `t_v64` (v64: una prova per ogni correzione della revisione della v63: avvisi chiusi fuori o con Esc, serie 1-30, massimale unico, −15 a zero, trascinamento, backup manomesso, ripristino con allenamento interrotto, dati salvati), `t_tenere` (v64: "Da tenere nella scheda" chiede ogni modifica: ordine col dito vero, ogni campo della matita, nota, superset, circuiti), `t_incorsa` (v63: esercizi, cardio e stretching aggiunti durante l'allenamento, "Tieni nella scheda", "Tieni tutte", Togli dall'allenamento), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_segna` (v59: Tasto Segna la serie nel pannello), `t_passo` (v60: passo del peso per esercizio), `t_stretch` (v61: stretching nella scheda, in allenamento, riepilogo, Storico, CSV), `t_schema` (v63: "Ultima volta" con lo stesso schema serie × ripetizioni, anche da altri giorni), `t_v64` (v64: una prova per ogni correzione della revisione della v63: avvisi chiusi fuori o con Esc, serie 1-30, massimale unico, −15 a zero, trascinamento, backup manomesso, ripristino con allenamento interrotto, dati salvati), `t_v65` (v65: un blocco per ognuno dei 12 punti "app piu' semplice", con un server delle notifiche finto), `t_tenere` (v64: "Da tenere nella scheda" chiede ogni modifica: ordine col dito vero, ogni campo della matita, nota, superset, circuiti), `t_incorsa` (v63: esercizi, cardio e stretching aggiunti durante l'allenamento, "Tieni nella scheda", "Tieni tutte", Togli dall'allenamento), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -96,7 +97,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     320x568 x2 e iPhone 15 393x852 x3, chiaro/scuro; `raggiungibili()` = ogni comando si porta in vista e si tocca;
     `foto()` con barre e tastiera disegnate. Prova: `t_webkit_iphone.py` (zoom, pannello + e −).
 
-## Mappa del codice (v58, stretching v61; righe circa)
+## Mappa del codice (v58, stretching v61, aggiornata v65; righe circa)
 In ordine di caricamento. Prima di cambiare qualcosa: leggere il file intero dell'area e cercare (grep) la funzione in tutti i
 file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di `Palestra.html`.
 | File | Contiene | Test principali |
@@ -106,16 +107,16 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 | `home.js` (700) | Home a widget, Peso corporeo, 1RM e IMC | `t_home`, `t_widget`, `t_peso` |
 | `scheda.js` (650) | Scheda: giorni, cardio e circuiti nella scheda, programmi, riordino trascinando | `t_giorni`, `t_circuito`, `t_storico` |
 | `scheda-esercizio.js` (750) | foglio dell'esercizio (`openEsercizio`, `saveEsercizio`), opzioni avanzate, presa, ripetizioni per serie | `t_giorni`, `t_corpo`, `t_dati`, `t_v54` |
-| `storico.js` (300) | Storico, dettaglio, Modifica, Note | `t_storico`, `t_modifica` |
+| `storico.js` (370) | Storico, dettaglio, Modifica (giorno, serie aggiunte e tolte), Note | `t_storico`, `t_modifica`, `t_v65` |
 | `progressi.js` (420) | grafici, calendario, frequenza | `t_final`, `t_revisione` |
-| `allenamento.js` (970) | sessione, serie, apertura esercizi, riscaldamento/drop/nota, esercizio aggiunto, riordino in sessione | `t_final`, `t_apertura`, `t_unoalla`, `t_aggiunte`, `t_superset` |
-| `serie-rapide.js` (450) | Copia dall'ultima volta, pannello + e −, spunta automatica | `t_rapide`, `t_v54`, `t_spunta`, `t_audit`, WebKit |
+| `allenamento.js` (1100) | sessione, serie, apertura esercizi, riscaldamento/drop/nota, esercizio aggiunto, riordino in sessione | `t_final`, `t_apertura`, `t_unoalla`, `t_aggiunte`, `t_superset` |
+| `serie-rapide.js` (750) | Copia dall'ultima volta, pannello + e −, spunta automatica, "Da tenere nella scheda" (`_aggiunte`, `_applicaAggiunte`) | `t_tenere`, `t_incorsa`, `t_rapide`, `t_v54`, `t_spunta`, `t_audit`, WebKit |
 | `fine-allenamento.js` (240) | fine allenamento e salvataggio, bozza automatica, ripresa (`_checkRecovery`) | `t_report`, `t_esterno`, `t_azzera` |
-| `circuiti.js` (210) | cardio e circuiti in allenamento | `t_circuito` |
+| `circuiti.js` (250) | cardio e circuiti in allenamento, conto alla rovescia (`_tempo`) | `t_circuito`, `t_v65` |
 | `stretching.js` (220) | stretching: riga e foglio nella Scheda, scheda in allenamento, spunte e conto alla rovescia (v61) | `t_stretch` |
-| `recupero.js` (800) | timer, barra del recupero, notifiche, schermo intero, suono | `t_recupero`, `t_push`, `t_audio` |
+| `recupero.js` (870) | timer, barra del recupero, notifiche, schermo intero, suono | `t_recupero`, `t_push`, `t_audio` |
 | `impostazioni.js` (640) | Impostazioni (categorie, Salva), notifiche, elenchi esercizi e prese, tema, installazione | `t_indietro`, `t_revisione`, `t_controllo49` |
-| `backup.js` (490) | backup, promemoria, backup cifrato, CSV, Cancella tutti i dati, ripristino (`_bkRipristina`) | `t_backup`, `t_bkcifrato`, `t_azzera` |
+| `backup.js` (600) | backup, promemoria, backup cifrato, CSV, Cancella tutti i dati, ripristino (`_bkRipristina`) e suo Annulla | `t_backup`, `t_bkcifrato`, `t_azzera` |
 | `benvenuto.js` (130) | schermata di benvenuto | `t_benvenuto`, `t_primo` |
 | `guida.js` (840) | esempi ⓘ e Guida | `t_guida` |
 | `account.js` (760) | account, cifratura, sincronizzazione, Unisci i dati, novita' | `t_sync`, `t_novita`, `t_webkit_sync.py` |
@@ -247,7 +248,14 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   (`body.home-edit`: tremano, − li toglie, si trascinano, "Fine"/tocco fuori/cambio pagina per uscire).
   Spostamento dal vivo: `_rdInizia/_rdMuovi/_rdFine` (tocchi collegati da `_initHomeTouch`, chiamata in `avvio.js`).
 - Barra in basso: voci tutte larghe uguali (simmetriche); la pillola prende posizione e larghezza dalla voce aperta
-  (`_navPill`, anche al ridimensionamento).
+  (`_navPill`, anche al ridimensionamento). Scritte 10-11 px (9 px sotto i 360: "Impostazioni" non ci sta di piu').
+
+## Dimensione del testo dell'iPhone (v65)
+- `--ts` (css/01, da `_testoIphone` in utils.js; `_ts` per i grafici): quanto il testo scelto sull'iPhone e' piu' grande del
+  normale, da 1 (mai piu' piccolo) a 1,35 (1,2 sotto i 370 px). Letto da `-apple-system-body`, all'apertura e tornando nell'app.
+- Un testo nuovo fino a 20 px si scrive `font-size:calc(15px*var(--ts))`, anche negli stili scritti dai js. Restano fissi: barra in
+  basso, testate dei fogli, controlli segmentati, barra del recupero e timer, pannello + e −, rotelle, calendario, titoli grandi.
+- `t_layout` prova anche con il testo al massimo (320 chiaro, 390 scuro).
 
 ## Protezione dei dati (regole da non rompere)
 - `save()` restituisce `true`/`false`: chi salva qualcosa di importante (es. `saveSession`) controlla e, se non riesce
@@ -269,6 +277,10 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   nulla cambia; memoria piena = "Backup non ripristinato" e tutto com'era (anche in memoria). Con un allenamento in corso
   non si ripristina ("Allenamento in corso": prima finirlo o eliminarlo), nemmeno con uno interrotto da riprendere (v64). Una parte illeggibile nel file (pesate non elenco,
   record, nomi) non cancella quella di adesso: resta (detto nell'avviso); record illeggibili = ricalcolati (v50).
+- Ripristino annullabile (v65): i dati di prima vanno nella cache `gb-prima` (non in memoria: due archivi la riempirebbero;
+  una copia sola, `PRIMA_GIORNI` = 30), con lo stato della sincronizzazione di prima. "Annulla" subito nella barra, poi riga
+  "Annulla l'ultimo ripristino" in Impostazioni › Backup (`_primaUI`, `_primaChiedi`, `_primaTorna`; mai con un allenamento in
+  corso o da riprendere). App vuota prima del ripristino = niente copia. Via con Cancella tutti i dati.
 - Bozza dell'allenamento (`gymboard-active`): si offre **sempre** (`_checkRecovery`); oltre `REC_VECCHIO` (180 min)
   "Allenamento non salvato" e si riprende con la durata salvata, non con le ore passate; "Elimina" chiede conferma.
   Memoria piena durante l'allenamento: un solo avviso (`_bozzaAvvisata`).
@@ -373,9 +385,11 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   le altre voci spente, scelte ricordate in `_sess.aggOn` (chiave tipo:codice:nome, `_aggCambia`, anche dopo Indietro e nella
   bozza). Con due o piu' voci, prima riga "Tieni tutte" (`#tieni-tutte`, `aggTutte`, accesa = tutte accese). `agg` e `aggOn`
   non vanno nello Storico.
-- "Togli dall'allenamento" solo per gli aggiunti (`togliAggiunto`: matita = `es-del-btn`, cardio/stretching = `_togliAggHTML`):
-  con qualcosa segnato chiede, poi Annulla; indici di timer e conto alla rovescia con `_sessRimappa`; compagno di superset rimasto
-  solo sciolto (e rimesso con Annulla).
+- "Togli dall'allenamento" per tutti (v65; prima solo gli aggiunti), `togliEs`: matita = `es-del-btn`, in fondo a cardio,
+  stretching e circuito (intero) = `_togliHTML`. Con qualcosa segnato chiede, poi Annulla; indici di timer e conto alla rovescia
+  con `_sessRimappa`; compagno di superset rimasto solo sciolto (e rimesso con Annulla); se era aperto si apre il prossimo.
+  Quelli della scheda finiscono in `_sess.tolti` e in "Da tenere nella scheda" c'e' la voce "tolto" (spenta: la scheda resta
+  com'e'). `tolti` non va nello Storico.
 - Ripetizioni di partenza di un esercizio nuovo (Scheda e in corsa): `ES_REP` = '10' (prima "8-10"); l'intervallo resta possibile.
 
 ## Da tenere nella scheda: ogni modifica si chiede (v64, `js/serie-rapide.js`)
@@ -388,7 +402,10 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 - Voci: per esercizio nome, presa, obiettivo, passo, corpo libero, contrazione, drop, ripetizioni e recuperi del riscaldamento, nota
   (`_aggModifiche`/`_applicaModifica`; nome e presa come "Salva anche nella scheda": stesso codice); per circuito giri e pause
   (`_circModifiche`); in fondo "Superset" (una voce sola, `_ssCambi`) e "Ordine degli esercizi" (`_ordVoce`, solo dopo un
-  trascinamento: `_sess.riord`; si applica per ultimo, cosi' un aggiunto tenuto va dove l'hai messo, `_applicaOrdine`).
+  trascinamento: `_sess.riord`; si applica per ultimo, cosi' un aggiunto tenuto va dove l'hai messo, `_applicaOrdine`); esercizi
+  della scheda tolti dall'allenamento (`_sess.tolti`, voce "tolto", v65: si applica per prima; il superset degli altri non conta
+  come cambiato).
+- Trascinando un esercizio vicino ai bordi la pagina scorre da sola (`_dragTick`, v65), solo dopo che il dito si e' mosso.
 
 ## Circuiti e cardio (scheda annidata, allenamento piatto)
 - Nella scheda un giorno contiene esercizi normali, **cardio** (`tipo:'cardio'`, `minuti`, `parametri:[{nome,unita,valore}]`,
@@ -413,7 +430,8 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 - Impostazioni: Salva dentro una categoria torna all'elenco; Salva dall'elenco chiude. Dentro una categoria (v46)
   trascinare giu' torna all'elenco (non chiude: `_initSheetPull`) e cosi' il gesto dal bordo sinistro verso destra
   (`_initSetBordo`, 28 px dal bordo: la sezione segue il dito e sotto rientra l'elenco, classi `sw-cur`/`sw-sotto`; oltre
-  un terzo o con uno scatto torna, con `setPnl('',true)` = senza rifare l'animazione di entrata). Test: `t_indietro`. Il "+" della Scheda chiede
+  un terzo o con uno scatto torna, con `setPnl(…,true)` = senza rifare l'animazione di entrata). Test: `t_indietro`. Dalle pagine
+  dentro Allenamento (v65: `al-recupero`, `al-serie`, `al-esercizi`) indietro, gesti e Salva tornano ad Allenamento (`SET_SU`, `_setSu`). Il "+" della Scheda chiede
   "Nuovo giorno" o "Nuovo programma" (`aggiungiScheda`).
 
 ## Stretching (v61, `js/stretching.js`)
@@ -494,19 +512,27 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 - **CSV** (`exportCSV`): per Excel in italiano (v64): `;`, BOM, a capo `\r\n`, pesi con la virgola, drop "1 D2".
 - **Notifica di fine recupero** (v64): al server di GymBoard va solo un testo generico; il nome dell'esercizio resta sul
   telefono (`_avvisoTesto`: cache `gb-avviso`, con l'ora) e lo aggiunge `sw.js` (`testoAvviso`) se l'ora coincide. Il testo
-  generico e' scritto uguale in `recupero.js` e `sw.js`. Con ntfy il nome resta nel messaggio (detto nella Guida).
+  generico e' scritto uguale in `recupero.js` e `sw.js` (`GENERICI`). Con ntfy il nome resta nel messaggio (detto nella Guida).
+- **Conto alla rovescia di circuiti e stretching** (v65): avvisa a telefono bloccato come il recupero. Tutto da `_avvisoOra` (cosa
+  scorre e quando finisce); si parte e si ferma solo con `_tempoAvvia`/`_tempoVia` (circuiti.js: schermo acceso e notifica).
+  Stretching per lato: il secondo lato e' un secondo avviso programmato insieme al primo (`_ntfyDopo`, tipo `test` del server,
+  che ne tiene uno per tipo; con ntfy arriva solo "Cambia lato"). Sta nella bozza (`tempo`) e si riprende con `_riprendiTempo`.
+- **Chi manda le notifiche** (`_notifMode`, v65): di base GymBoard; ntfy solo se c'e' il suo canale (o scelto con GymBoard attive).
 
 ## Storico: Modifica (v49, `js/storico.js`)
-- Dettaglio di un allenamento (`mo-storico-detail`): "Modifica" in alto a sinistra (`sdModifica`) apre i campi di durata, serie
+- Dettaglio di un allenamento (`mo-storico-detail`): "Modifica" in alto a sinistra (`sdModifica`) apre i campi di giorno, durata, serie
   fatte (riscaldamento W, serie, drop ↓; kg o "+kg" a corpo libero, ripetizioni o secondi) e nota; "Annulla" / "Salva"
-  (`_sdTestata`). Si correggono solo i numeri delle serie gia' fatte: niente serie aggiunte o tolte, serie non fatte e cardio
-  non si toccano. Campo vuoto = 0 (come in allenamento). Salva: `salvaSicuro()` (memoria piena = resta in modifica), record
+  (`_sdTestata`). Cardio e stretching non si toccano. Campo vuoto = 0 (come in allenamento). Salva: `salvaSicuro()` (memoria piena = resta in modifica), record
   degli esercizi toccati ricalcolati da tutti gli allenamenti (`_prRicalcola`). Chiuso col dito = "Ignora modifiche".
 - v50: si scrivono solo i campi cambiati (`dataset.v0`); dopo Salva "Annulla" (`showUndo`) con il messaggio del record se
   cambia ("Record di Panca: da 800 a 80 kg"); Annulla rimette allenamento e record solo se l'allenamento non e' cambiato nel
   frattempo (altrimenti lo dice e restituisce `false`: `doUndo` allora non dice "Operazione annullata").
 
-## Inserimento rapido delle serie (v50, `js/serie-rapide.js`; Impostazioni › Allenamento › Serie, tutto spento di base)
+- v65: giorno (mai nel futuro), "Aggiungi serie" anche a un esercizio non fatto (`sdAggiungi`: vuota non si salva; prende la prima
+  serie da fare dopo l'ultima fatta, o una in piu'), × = toglie la serie con i suoi drop (`sdTogli`, `_sdTolte`: torna da fare).
+  Tutto si scrive solo con Salva; cambiando giorno la data del record segue. Ricerca dello Storico: tutte le parole, in nome e presa.
+
+## Inserimento rapido delle serie (v50, `js/serie-rapide.js`; Impostazioni › Allenamento › Inserimento rapido, tutto spento di base)
 - "Copia dall'ultima volta" (`serieCopia`): i riquadri di "Ultima volta" sono pulsanti (`data-a="ult-copia"`, `_ultCopia`):
   il riquadro N scrive peso e ripetizioni nella serie N (solo quella; gia' fatta o mancante = avviso), non la segna; "Annulla".
 - "Pulsanti + e −" (`seriePiuMeno`): i campi di serie, riscaldamento e drop da fare hanno `readonly data-pm` (`_pmAttr`) e il

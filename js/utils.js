@@ -23,6 +23,23 @@ function confirmDel(title,msg,cb,btnLabel){
   };
   openMo('mo-confirm');
 }
+// ── Dimensione del testo scelta sull'iPhone (Impostazioni dell'iPhone › Schermo e luminosita' › Dimensioni testo, v65) ──
+// Safari la dice con il carattere di sistema "-apple-system-body": 17 px = normale, di piu' = testo piu' grande. I testi fino a
+// 20 px crescono con lei (--ts, vedi css/01); mai piu' piccoli di adesso, e fino a TS_MAX perche' le righe ci stiano ancora
+// (meno sugli schermi stretti). Dove non c'e' (Android, computer) resta 1.
+var _ts=1,TS_MAX=1.35,TS_MAX_STRETTO=1.2;
+function _tsIphone(){
+  if(!(window.CSS&&CSS.supports&&CSS.supports('font','-apple-system-body')))return 17;
+  var s=document.createElement('span');s.style.cssText='font:-apple-system-body;position:absolute;visibility:hidden;';s.textContent='A';
+  document.body.appendChild(s);var n=parseFloat(getComputedStyle(s).fontSize);document.body.removeChild(s);
+  return n||17;
+}
+// true se e' cambiata (all'apertura e tornando nell'app)
+function _testoIphone(){
+  var n=Math.round(Math.max(1,Math.min(window.innerWidth<370?TS_MAX_STRETTO:TS_MAX,_tsIphone()/17))*100)/100;
+  if(n===_ts)return false;
+  _ts=n;document.documentElement.style.setProperty('--ts',n);return true;
+}
 // ══════════════════════════════════════════
 // ICONE (tratti semplici, stile SF Symbols) + ESCAPE TESTO
 // ══════════════════════════════════════════
@@ -497,9 +514,9 @@ function _initSheetPull(){
   var p=null;
   var fine=function(chiudi){
     var mb=p.mb,mo=mb.closest('.mo');p=null;
-    // Impostazioni, dentro una sezione: trascinare giu' torna all'elenco (le Impostazioni restano aperte)
+    // Impostazioni, dentro una sezione: trascinare giu' torna indietro di una pagina (le Impostazioni restano aperte)
     var sub=chiudi&&mo&&mo.id==='mo-settings'&&mo.classList.contains('set-sub');
-    if(sub){_sdBlockClick=Date.now()+400;setPnl('');chiudi=false;}
+    if(sub){_sdBlockClick=Date.now()+400;setPnl(_setSu());chiudi=false;}
     if(chiudi&&!(mo&&_moModificato(mo.id))){mb.style.transition='';mb.style.transform='';_sdBlockClick=Date.now()+400;closeMo();return;}
     mb.style.transition='transform .32s cubic-bezier(.32,.72,0,1)';mb.style.transform='';
     setTimeout(function(){mb.style.transition='';},340);

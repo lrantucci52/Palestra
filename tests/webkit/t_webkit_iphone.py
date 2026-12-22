@@ -181,7 +181,7 @@ def giro(telefono, scuro):
             t.foto(fp('tastiera-' + dove.split()[0].lower()))
             t.chiudi_tastiera()
         tastiera('#set-peso-obiettivo', 'Profilo (peso obiettivo)', "openSettings('profilo')"); E("closeMo()"); W(0.5)
-        tastiera('#set-passo', 'Passo del peso (Impostazioni › Allenamento)', "S.settings.seriePiuMeno=true;openSettings('allenamento')"); E("closeMo()"); W(0.5)
+        tastiera('#set-passo', 'Passo del peso (Impostazioni › Allenamento › Inserimento rapido)', "S.settings.seriePiuMeno=true;openSettings('al-serie')"); E("closeMo()"); W(0.5)
         tastiera('#es-note', 'esercizio (nota, in fondo al foglio)', "openEsercizio('g1','e1')"); E("closeMo()"); W(0.5)
         E("restoreSession()"); W(0.8)
         E("var e=_sess.esercizi.length-1;if(_sess.esercizi[e].chiuso)toggleEs(e)"); W(0.5)
@@ -230,11 +230,11 @@ def giro(telefono, scuro):
             'dito sul velo sopra il foglio, in su': (w // 2, su + 12, -40),
             'dito sul velo sopra il foglio, in giu’': (w // 2, su + 12, 60)})
         t.ok(E("return document.getElementById('mo-settings').classList.contains('open')"), 'sfondo fermo: le Impostazioni restano aperte')
-        fermo('Impostazioni › Allenamento (pagina che scorre)', "openSettings('allenamento')", {
-            'dito in su': (CEN % '#set-p-allenamento .cells', 0, -220)}, dentro='#mo-settings .mb2')
+        fermo('Impostazioni › Inserimento rapido (pagina che scorre)', "S.settings.seriePiuMeno=true;openSettings('al-serie')", {
+            'dito in su': (CEN % '#set-p-al-serie .cells', 0, -220)}, dentro='#mo-settings .mb2')
         E("var m=document.querySelector('#mo-settings .mb2');m.scrollTop=m.scrollHeight"); W(0.3)
         y0 = E("return scrollY"); x, y = E(CEN % '#mo-settings .sh-t'); t.trascina(x, y + 120, 0, -200, passi=10)
-        t.ok(E("return scrollY") == y0, 'sfondo fermo, Impostazioni › Allenamento in fondo: il dito in su non passa alla pagina dietro')
+        t.ok(E("return scrollY") == y0, 'sfondo fermo, Impostazioni › Inserimento rapido in fondo: il dito in su non passa alla pagina dietro')
         fermo('rotelle del recupero', "openSettings('allenamento');msApri(document.querySelector('#set-rest-pick .ms-btn'))", {
             'dito in su sulla testata': (CEN % '#tpick .sh-t', 0, -150)})
         fermo('avviso', "confirmDel('Eliminare?','Prova dello sfondo.',function(){})", {
@@ -263,7 +263,7 @@ def giro(telefono, scuro):
         for pg, js in [('home', "go('home')"), ('scheda', "go('scheda')"), ('storico', "go('storico')"), ('progressi', "go('progressi')"),
                        ('storico-dettaglio', "go('storico');openStoricoDetail('s0')"), ('peso', "go('peso')"),
                        ('impostazioni', "openSettings()")] + [('imp-' + c, "openSettings('%s')" % c) for c in
-                       ['profilo', 'profili', 'home', 'allenamento', 'scheda', 'notifiche', 'aspetto', 'esercizi', 'account', 'backup']] + [
+                       ['profilo', 'profili', 'home', 'allenamento', 'al-recupero', 'al-serie', 'al-esercizi', 'scheda', 'notifiche', 'aspetto', 'esercizi', 'account', 'backup']] + [
                        ('esercizio', "openEsercizio('g1','e1')"), ('allenamento', "restoreSession()")]:
             E("try{closeMo();closeMo();}catch(e){}"); W(0.3)
             try: E(js)

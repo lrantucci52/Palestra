@@ -61,14 +61,14 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>!_pmSegnaOn()),T+'Principiante: spento (come tutto il pannello)');
  await E(()=>{delete S.settings.livello;S.settings.serieScrivi='sostituisci';save();});
  // Impostazioni
- await E(()=>{_fermaTimer&&_fermaTimer();openSettings('allenamento');});await W(300);
+ await E(()=>{_fermaTimer&&_fermaTimer();openSettings('al-serie');});await W(300);
  ok(await E(()=>{var r=document.getElementById('set-segna-row');return r.style.display!=='none'&&document.getElementById('set-serie-segna').checked===true;}),T+'Impostazioni: riga presente e accesa come salvata');
  await E(()=>{var c=document.getElementById('set-serie-pm');c.checked=false;_setPassoVis();});
  ok(await E(()=>document.getElementById('set-segna-row').style.display==='none'),T+'con + e − spenti la riga sparisce');
  await E(()=>{var c=document.getElementById('set-serie-pm');c.checked=true;_setPassoVis();document.getElementById('set-serie-segna').checked=false;saveSettings();});await W(300);
  ok(await E(()=>S.settings.serieSegna===false),T+'Salva: spento si salva');
  // esempio ⓘ
- await E(()=>{openSettings('allenamento');document.querySelector('[data-id="serieSegna"]').click();});await W(400);
+ await E(()=>{openSettings('al-serie');document.querySelector('[data-id="serieSegna"]').click();});await W(400);
  ok(await E(()=>!!document.querySelector('.gp-pm .pm-avs')||/Segna la serie/.test(document.body.innerText)),T+'esempio ⓘ: si apre');
  ok(errs.length===0,T+'nessun errore'+(errs.length?': '+errs.join(' | '):''));
  await ctx.close();}

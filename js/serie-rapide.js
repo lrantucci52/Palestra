@@ -1,7 +1,7 @@
 // GymBoard — Inserimento rapido delle serie: Copia dall'ultima volta, pannello + e −, spunta automatica
 // Ordine di caricamento: quello dei <script> in Palestra.html (uguale a JS_FILES in sw.js; lo controlla tests/t_struttura.js).
 
-// ── Inserimento rapido delle serie (Impostazioni › Allenamento › Serie, entrambe spente di base) ──
+// ── Inserimento rapido delle serie (Impostazioni › Allenamento › Inserimento rapido, entrambe spente di base) ──
 // "Copia dall'ultima volta" (serieCopia): un riquadro di "Ultima volta" e' un pulsante; il tocco scrive peso e
 // ripetizioni di quella serie dell'ultima volta nella serie nella stessa posizione (quella che li ha in grigio),
 // se non e' gia' fatta; la serie non si segna da sola; "Annulla" rimette i numeri di prima.
@@ -16,7 +16,7 @@
 function _copiaOn(){return !!(_imp('serieCopia')===true);}
 function _pmOn(ei){var e=_sess&&_sess.esercizi[ei];return !!(_imp('seriePiuMeno')===true&&e&&!e.circuito&&e.modo!=='tempo'&&!isCardio(e)&&!isStretch(e));}
 function _mezzoOn(){return !!(_imp('serieMezzo')===true);}
-// Impostazioni › Allenamento › Serie › "Modifica il numero" (interruttore): 'modifica' = il numero resta scritto, con il cursore in
+// Impostazioni › Allenamento › Inserimento rapido › "Modifica il numero" (interruttore): 'modifica' = il numero resta scritto, con il cursore in
 // fondo (si aggiunge ",5" o si cancella una cifra); altrimenti (di base) la tastiera parte vuota e si scrive da capo
 function _pmMod(){return !!(_imp('serieScrivi')==='modifica');}
 function _pmTesto(c){return c==='kg'?(_pm.kg>0?_pmKgTxt(_pm.kg):''):(_pm.rep>0?String(_pm.rep):'');}
@@ -362,6 +362,12 @@ function _aggiunte(){
     if((+e.recupero||0)!==(+p.recupero||0))voce('rec',ei,e,'Recupero: '+rec(p.recupero)+' → '+rec(e.recupero));
     _aggModifiche(e,p,nw&&pw,function(tipo,sub){voce(tipo,ei,e,sub);});
   });
+  // tolti dall'allenamento (togliEs): si chiede se toglierli anche dalla scheda; non quelli gia' tolti da li' nel frattempo
+  (_sess.tolti||[]).forEach(function(t){
+    if(!g.esercizi.some(function(x){return x.id===t.id;}))return;
+    var k='tolto:'+t.id,cosa=t.tipo==='circuito'?'Circuito':t.tipo==='cardio'?'Cardio':t.tipo==='stretching'?'Stretching':'Esercizio';
+    out.push({tipo:'tolto',ei:-1,id:t.id,k:k,txt:t.nome,sub:cosa+' tolto: attiva per toglierlo anche dalla scheda',on:!!on[k]});
+  });
   // del giorno intero, in fondo: superset e ordine (l'ordine per ultimo: si applica dopo gli esercizi aggiunti)
   var giorno=function(tipo,txt,sub){if(sub)out.push({tipo:tipo,ei:-1,k:tipo,txt:txt,sub:sub,on:!!on[tipo]});};
   giorno('ss','Superset',_ssVoce(g));giorno('ordine','Ordine degli esercizi',_ordVoce(g));
@@ -495,7 +501,11 @@ function _ssCambi(g){
   var di=[],gr=[];
   _sess.esercizi.forEach(function(e){if(e.agg||e.tipo||e.circuito)return;var p=_esInScheda(g,e);if(p&&g.esercizi.indexOf(p)>=0){di.push(p);gr.push(e.supersetGroup||'');}});
   var ora=_ssGruppi(di,function(x){return gr[di.indexOf(x)];}),adesso=ora.map(_ssChiave),scheda=_ssGruppi(g.esercizi);
-  if(adesso.slice().sort().join()===_sess.da.ss.slice().sort().join())return null;   // non toccati in questo allenamento
+  // un esercizio tolto dall'allenamento non cambia il superset degli altri: si confronta senza di lui (la sua voce e' "tolto")
+  var via=(_sess.tolti||[]).map(function(t){return t.id;}),resta=function(id){return via.indexOf(id)<0;};
+  var da=_sess.da.ss.map(function(k){return k.split('+').filter(resta);}).filter(function(l){return l.length>1;}).map(function(l){return l.join('+');});
+  scheda=scheda.map(function(v){return v.filter(function(x){return resta(x.id);});}).filter(function(v){return v.length>1;});
+  if(adesso.slice().sort().join()===da.sort().join())return null;   // non toccati in questo allenamento
   var c={nuovi:ora.filter(function(v){return !scheda.some(function(w){return _ssChiave(w)===_ssChiave(v);});}),
     tolti:scheda.filter(function(w){return adesso.indexOf(_ssChiave(w))<0&&w.every(function(x){return di.indexOf(x)>=0;});})};
   return c.nuovi.length||c.tolti.length?c:null;
@@ -568,8 +578,17 @@ function _aggTutteUI(){
 function _applicaAggiunte(){
   // tenuti = esercizi aggiunti e tenuti; messi = anche cardio e stretching (per l'ordine)
   var g=_sess&&giornoById(_sess.schedaId),n=0,tenuti=[],messi=[],ordine=false;if(!g)return 0;
+  var scelta=function(i){var cb=document.getElementById('agg-'+i);return !!(cb&&cb.checked);};
+  // prima quelli tolti: lo stesso esercizio tolto e poi aggiunto di nuovo prende il suo codice (lo storico resta collegato)
   _aggCorrenti.forEach(function(a,i){
-    var cb=document.getElementById('agg-'+i);if(!cb||!cb.checked)return;
+    if(a.tipo!=='tolto'||!scelta(i))return;
+    var k=g.esercizi.findIndex(function(x){return x.id===a.id;});if(k<0)return;
+    var gr=g.esercizi.splice(k,1)[0].supersetGroup,soci=gr?g.esercizi.filter(function(x){return x.supersetGroup===gr;}):[];
+    if(soci.length===1)soci[0].supersetGroup='';
+    n++;
+  });
+  _aggCorrenti.forEach(function(a,i){
+    if(a.tipo==='tolto'||!scelta(i))return;
     if(a.tipo==='ss'){if(_applicaSs(g))n++;return;}
     if(a.tipo==='ordine'){ordine=true;return;}
     var e=_sess.esercizi[a.ei];if(!e)return;
@@ -664,7 +683,7 @@ function toggleSet(ei,si,force){
   }
   s.completata=!s.completata;_esUltimo=_sess.esercizi[ei];
   if(s.completata){_zeroSeVuota(s);if(_sess.esercizi[ei].modo==='tempo'&&(s.sec===''||s.sec==null))s.sec='0';}
-  if(s.completata&&_tempo&&_tempo.ei===ei&&_tempo.si===si){clearInterval(_tempo.iv);_tempo=null;}
+  if(s.completata&&_tempo&&_tempo.ei===ei&&_tempo.si===si)_tempoVia();
   // Se la serie viene DE-completata, resetta anche i drops
   if(!s.completata&&s.drops&&s.drops.length>0){
     s.drops.forEach(function(d){d.completata=false;});

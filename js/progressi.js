@@ -99,8 +99,8 @@ function _ct(){
   return {acc:g('--or'),mu:g('--mu'),sep:g('--sep'),gn:g('--gn'),rd:g('--rd'),ind:g('--ind'),fill:g('--fill'),tx:g('--tx')};
 }
 function _axes(c,yFmt,xMax){
-  return {x:{type:'category',ticks:{color:c.mu,font:{size:11},maxTicksLimit:xMax||5,maxRotation:0,callback:function(v){var l=this.getLabelForValue(v)||'';return /^\d{4}-\d{2}-\d{2}$/.test(l)?(+l.slice(8))+'/'+(+l.slice(5,7)):/^\d{4}-\d{2}$/.test(l)?['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'][+l.slice(5,7)-1]:l;}},grid:{display:false},border:{display:false}},
-          y:{ticks:{color:c.mu,font:{size:11},maxTicksLimit:5,callback:yFmt},grid:{color:c.sep},border:{display:false}}};
+  return {x:{type:'category',ticks:{color:c.mu,font:{size:11*_ts},maxTicksLimit:xMax||5,maxRotation:0,callback:function(v){var l=this.getLabelForValue(v)||'';return /^\d{4}-\d{2}-\d{2}$/.test(l)?(+l.slice(8))+'/'+(+l.slice(5,7)):/^\d{4}-\d{2}$/.test(l)?['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'][+l.slice(5,7)-1]:l;}},grid:{display:false},border:{display:false}},
+          y:{ticks:{color:c.mu,font:{size:11*_ts},maxTicksLimit:5,callback:yFmt},grid:{color:c.sep},border:{display:false}}};
 }
 function setChartPeriod(days,btn){
   _chartPeriod=days;
@@ -223,7 +223,7 @@ function renderVolume(){
     var prevWeekStartStr=ymd(prevWeekStart);
     var prevWeekVol=rawData.filter(d=>d.x>=prevWeekStartStr&&d.x<weekStartStr).reduce((a,d)=>a+d.y,0);
     var wDiff=prevWeekVol>0&&weekVol>0?Math.round((weekVol-prevWeekVol)/prevWeekVol*100):null;
-    var wDiffHtml=wDiff!==null?'<span class="trend '+(wDiff>=0?'up':'dn')+'" style="font-size:13px">'+(wDiff>=0?'+':'\u2212')+Math.abs(wDiff)+'% sulla precedente</span>':'';
+    var wDiffHtml=wDiff!==null?'<span class="trend '+(wDiff>=0?'up':'dn')+'" style="font-size:calc(13px*var(--ts))">'+(wDiff>=0?'+':'\u2212')+Math.abs(wDiff)+'% sulla precedente</span>':'';
     var vs=document.getElementById('vol-stats');
     if(vs)vs.innerHTML='<div class="stats"><div class="stat"><div class="stat-v">'+fmt(weekVol)+'</div><div class="stat-l">Questa settimana</div></div>'+
       '<div class="stat"><div class="stat-v">'+fmt(avg)+'</div><div class="stat-l">'+(_volMode==='sessione'?'Media per allenamento':_volMode==='settimana'?'Media settimanale':'Media mensile')+'</div></div>'+
@@ -262,7 +262,7 @@ function renderFrequenza(){
         plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){
           var w=weeks[c.dataIndex],y=c.parsed.y;
           return y+(y===1?' allenamento':' allenamenti')+(w&&w.gg<y?' in '+w.gg+(w.gg===1?' giorno':' giorni'):'');}}}},
-        scales:{x:{ticks:{color:_c.mu,font:{size:11},maxRotation:0,autoSkip:true,maxTicksLimit:6},grid:{display:false},border:{display:false}},y:{ticks:{color:_c.mu,font:{size:11},stepSize:1},grid:{color:_c.sep},border:{display:false},min:0}}
+        scales:{x:{ticks:{color:_c.mu,font:{size:11*_ts},maxRotation:0,autoSkip:true,maxTicksLimit:6},grid:{display:false},border:{display:false}},y:{ticks:{color:_c.mu,font:{size:11*_ts},stepSize:1},grid:{color:_c.sep},border:{display:false},min:0}}
       }
     });
   },50);
@@ -309,7 +309,7 @@ function render1RM(esId){
   var last=data[data.length-1].y;
   var prev=data.length>1?data[data.length-2].y:null;
   var trend=prev?+(last-prev).toFixed(1):null;
-  var trendHtml=trend!==null?'<span class="trend '+(trend>0?'up':trend<0?'dn':'eq')+'" style="font-size:13px">'+(trend>0?'+':trend<0?'\u2212':'')+fmtKg(Math.abs(trend))+' kg</span>':'';
+  var trendHtml=trend!==null?'<span class="trend '+(trend>0?'up':trend<0?'dn':'eq')+'" style="font-size:calc(13px*var(--ts))">'+(trend>0?'+':trend<0?'\u2212':'')+fmtKg(Math.abs(trend))+' kg</span>':'';
   el.innerHTML=
     '<div class="stats mb">'+
     '<div class="stat"><div class="stat-v">'+fmtKg(last.toFixed(1))+'<span class="stat-u"> kg</span></div><div class="stat-l">Ultima stima '+trendHtml+'</div></div>'+

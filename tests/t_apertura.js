@@ -71,7 +71,7 @@ await E(()=>{S.settings.esChiudibili=false;startSession('g1');});await W(300);
 ok(await E(()=>document.querySelectorAll('#pg-session .ex-card.chiuso').length===0),T+'esercizi non chiudibili (Impostazioni): tutti aperti come prima');
 await esci();await E(()=>{S.settings.esChiudibili=true;});
 // Impostazioni: "Poi apri" visibile solo con la chiusura automatica, salvato con Salva
-await E(()=>openSettings('allenamento'));await W(300);
+await E(()=>openSettings('al-esercizi'));await W(300);
 ok(await E(()=>document.getElementById('set-es-dopo-row').style.display===''&&document.getElementById('set-es-dopo').value==='successivo'),T+'Impostazioni: "Poi apri" con "Il successivo" di base');
 await pg.click('#set-es-auto-row .sw');await W(150);
 ok(await E(()=>document.getElementById('set-es-dopo-row').style.display==='none'),T+'senza chiusura automatica "Poi apri" si nasconde');

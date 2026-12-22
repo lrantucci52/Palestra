@@ -82,7 +82,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>!_passoEsOn()),T+'Principiante: spento');
  await E(()=>{delete S.settings.livello;save();});
  // Impostazioni
- await E(()=>{_fermaTimer&&_fermaTimer();openSettings('allenamento');});await W(300);
+ await E(()=>{_fermaTimer&&_fermaTimer();openSettings('al-serie');});await W(300);
  ok(await E(()=>document.getElementById('set-passoes-row').style.display!=='none'&&document.getElementById('set-passo-es').checked===true),T+'Impostazioni: riga presente e accesa come salvata');
  await E(()=>document.getElementById('set-passoes-row').scrollIntoView({block:'center'}));await W(200);
  await pg.screenshot({path:__dirname+'/out/passo-impostazioni-'+theme+'-'+w+'.png'});
@@ -92,7 +92,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>{var c=document.getElementById('set-serie-pm');c.checked=true;_setPassoVis();document.getElementById('set-passo-es').checked=false;saveSettings();});await W(300);
  ok(await E(()=>S.settings.seriePassoEs===false),T+'Salva: spento si salva');
  // esempio ⓘ
- await E(()=>{openSettings('allenamento');document.querySelector('[data-id="seriePassoEs"]').click();});await W(400);
+ await E(()=>{openSettings('al-serie');document.querySelector('[data-id="seriePassoEs"]').click();});await W(400);
  ok(await E(()=>/Passo per ogni esercizio/.test(document.body.innerText)&&!!document.querySelector('.gp-pm')),T+'esempio ⓘ: si apre con il pannello');
  ok(errs.length===0,T+'nessun errore'+(errs.length?': '+errs.join(' | '):''));
  await ctx.close();}

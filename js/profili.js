@@ -338,7 +338,7 @@ var LT_TUTTO=[
       ['gear','mis','Allenamento su misura','Decidi come si aprono gli esercizi e come si cambia il recupero.'],
       ['chart','num','Più numeri','Volume e massimale stimato in Progressi, tre widget in più nella Home.'],
       ['ciclo','ok','Nessun rischio','Torni a Principiante quando vuoi: le scelte fatte restano salvate e tornano con Avanzato.']]},
-  {k:'1 di 4',t:'Serie più veloci',s:'In Impostazioni › Allenamento › Serie. Sono spenti finché non li accendi.',
+  {k:'1 di 4',t:'Serie più veloci',s:'In Impostazioni › Allenamento › Inserimento rapido. Sono spenti finché non li accendi.',
     p:[['list','ser','Copia dall’ultima volta','Tocca un riquadro di “Ultima volta”: peso e ripetizioni vanno nella stessa serie di oggi. La serie non si segna da sola, e c’è Annulla.'],
       ['plus','ser','Pulsanti + e −','Toccando peso o ripetizioni si apre un pannello con − e +, già pronto a scrivere. “Avanti” passa alle ripetizioni, poi segna la serie.'],
       ['scale','ser','Passo del peso e tasto ,5','Scegli di quanto cambia il peso a ogni tocco (di base 1 kg) e aggiungi o togli il mezzo chilo con un tocco.'],
@@ -359,7 +359,7 @@ var LT_TUTTO=[
 ];
 var LT_BREVE=[
   {k:'Livello Avanzato',t:'Ora sei Avanzato',s:'Gli allenamenti restano come prima, con qualche strumento in più.',
-    p:[['bolt','ser','Serie più veloci','Copia dall’ultima volta e pulsanti + e −, in Impostazioni › Allenamento › Serie.'],
+    p:[['bolt','ser','Serie più veloci','Copia dall’ultima volta e pulsanti + e −, in Impostazioni › Allenamento › Inserimento rapido.'],
       ['gear','mis','Allenamento su misura','Apertura degli esercizi, recupero e cardio, in Impostazioni › Allenamento.'],
       ['chart','num','Più numeri','Volume e 1RM in Progressi; Esercizio in evidenza, Volume e Strumenti nella Home.']]},
   {k:'Da dove iniziare',t:'Le novità sono spente',s:'Accendi solo quello che ti serve: il resto dell’app non cambia.',

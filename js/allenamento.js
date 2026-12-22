@@ -107,7 +107,7 @@ function startSession(gId,_nuovo){
     Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});
     _restSec=_lastPreset;_restTotal=_lastPreset;_restRunning=false;_exTimers={};_activeExTimerKey=null;
     _restFinito=false;_restAperta=false;_restBase=0;_esUltimo=null;
-    const esercizi=[];_giriAperti={};if(_tempo){clearInterval(_tempo.iv);_tempo=null;}
+    const esercizi=[];_giriAperti={};_tempoVia();
     // un esercizio con i pesi (anche dentro un circuito: circ = dati del circuito, serie = giri)
     var _unEs=function(e,circ){
       // storico di questo programma (record, "Obiettivo raggiunto"); per "Ultima volta" e i numeri in grigio, se qui
@@ -241,7 +241,7 @@ function setRowHTML(ei,si,s,lastS,targetRep,etich){
 function warmupRowHTML(ei,wi,w,lastW){
   var done=!!w.completata,_cl=_esCl(ei);
   return '<div class="wu-row" id="wu-row-'+ei+'-'+wi+'">'+
-    '<div class="set-n'+(done?' done':'')+'" style="font-size:13px">W'+(wi+1)+'</div>'+
+    '<div class="set-n'+(done?' done':'')+'" style="font-size:calc(13px*var(--ts))">W'+(wi+1)+'</div>'+
     '<input type="text" class="set-inp" data-dec value="'+esc(_kgIn(w.peso))+'" placeholder="'+esc(_lastKg(lastW,_cl))+'" inputmode="decimal" autocomplete="off"'+(done?'':_pmAttr(ei,'w'))+' aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'peso\',this.value)"/>'+
     '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="'+esc((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].warmupRep)||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off"'+(done?'':_pmAttr(ei,'w'))+' aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'rep\',_digits(this))"/>'+
     '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-warmup" data-ei="'+ei+'" data-wi="'+wi+'" aria-label="Riscaldamento '+(wi+1)+(done?' fatto':' da fare')+'">'+ic('check')+'</button>'+
@@ -686,38 +686,44 @@ function _sessRimappa(ord){
   var nt={};ord.forEach(function(o,n){if(o>=0&&_exTimers[o])nt[n]=_exTimers[o];});_exTimers=nt;
   if(_activeExTimerKey!==null){var na=ord.indexOf(_activeExTimerKey);_activeExTimerKey=na<0?null:na;}
   if(_fsMode==='ex'&&_fsEi>=0){var nf=ord.indexOf(_fsEi);_fsEi=nf<0?-1:nf;}
-  if(_tempo){var ntp=ord.indexOf(_tempo.ei);if(ntp<0){clearInterval(_tempo.iv);_tempo=null;}else _tempo.ei=ntp;}
+  if(_tempo){var ntp=ord.indexOf(_tempo.ei);if(ntp<0)_tempoVia();else _tempo.ei=ntp;}
 }
-// In fondo a cardio e stretching aggiunti (quelli con i pesi lo hanno nel foglio della matita)
-function _togliAggHTML(e,ei){return e.agg?'<button class="btn-tx-del" type="button" data-a="togli-agg" data-ei="'+ei+'">Togli dall\u2019allenamento</button>':'';}
-// "Togli dall'allenamento": solo per quello aggiunto durante l'allenamento (gli altri si lasciano senza serie segnate).
-// Con qualcosa gia' segnato si chiede prima; poi "Annulla" lo rimette dov'era.
-function togliAggiunto(ei){
-  var e=_sess&&_sess.esercizi[ei];if(!e||!e.agg)return;
-  var fatto=isCardio(e)?!!e.completata:isStretch(e)?_stFatto(e):e.serie.some(function(x){return x.completata;})||(e.warmupSerie||[]).some(function(x){return x.completata;});
+// "Togli dall'allenamento" (v65: di ogni esercizio, anche della scheda). Gli esercizi con i pesi lo hanno nel foglio della
+// matita; cardio, stretching e circuiti (interi) in fondo alla loro scheda
+function _togliHTML(ei){return '<button class="btn-tx-del" type="button" data-a="togli-es" data-ei="'+ei+'">Togli dall\u2019allenamento</button>';}
+// Vale per questo allenamento: la scheda non cambia, ma nel riepilogo finale si chiede se toglierlo anche li' (_sess.tolti,
+// voce "tolto" di _aggiunte). Con qualcosa gia' segnato si chiede prima; poi "Annulla" lo rimette dov'era.
+function togliEs(ei){
+  var sess=_sess,e=sess&&sess.esercizi[ei];if(!e)return;
+  var r=e.circuito?_circRange(ei):null,via=r?sess.esercizi.slice(r.a,r.b):[e],nv=via.length,nome=r?r.c.nome||'Circuito':e.nome;
+  var segnate=function(l){return (l||[]).some(function(x){return x.completata;});};
+  var fatto=via.some(function(x){return isCardio(x)?!!x.completata:isStretch(x)?_stFatto(x):segnate(x.serie)||segnate(x.warmupSerie);});
+  var ridisegna=function(){var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;quickSaveSession();renderSessionPage();if(sc)sc.scrollTop=sy;};
   var togli=function(){
-    var i=_sess?_sess.esercizi.indexOf(e):-1;if(i<0)return;
-    if(_activeExTimerKey===i)_fermaTimer();
-    var gr=e.supersetGroup||'',soci=gr?_sess.esercizi.filter(function(x){return x!==e&&x.supersetGroup===gr;}):[];
-    _sess.esercizi.splice(i,1);
-    var ord=_sess.esercizi.map(function(_,n){return n<i?n:n+1;});_sessRimappa(ord);
+    var L=sess.esercizi,i=_sess===sess?L.indexOf(via[0]):-1;if(i<0)return;
+    if(_activeExTimerKey!==null&&via.indexOf(L[_activeExTimerKey])>=0)_fermaTimer();
+    var gr=e.supersetGroup||'',soci=gr?L.filter(function(x){return x!==e&&x.supersetGroup===gr;}):[];
+    L.splice(i,nv);
+    _sessRimappa(L.map(function(_,n){return n<i?n:n+nv;}));
     if(soci.length===1)soci[0].supersetGroup='';   // il compagno rimasto da solo non e' piu' in superset
-    if(_esUltimo===e)_esUltimo=null;
-    closeMo();
-    var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
-    quickSaveSession();renderSessionPage();if(sc)sc.scrollTop=sy;
-    showUndo('\u201C'+e.nome+'\u201D tolto dall\u2019allenamento',function(){
-      if(!_sess||_sess.esercizi.indexOf(e)>=0)return false;
-      var j=Math.min(i,_sess.esercizi.length);
-      _sess.esercizi.splice(j,0,e);
-      _sessRimappa(_sess.esercizi.map(function(_,n){return n<j?n:n===j?-1:n-1;}));
-      if(soci.length===1&&_sess.esercizi.indexOf(soci[0])>=0&&!soci[0].supersetGroup)soci[0].supersetGroup=gr;
-      else if(soci.length!==1&&!soci.some(function(x){return _sess.esercizi.indexOf(x)>=0&&x.supersetGroup===gr;}))e.supersetGroup='';
-      var sc2=document.getElementById('pg-session'),sy2=sc2?sc2.scrollTop:0;
-      quickSaveSession();renderSessionPage();if(sc2)sc2.scrollTop=sy2;
+    if(via.indexOf(_esUltimo)>=0)_esUltimo=null;
+    var tolto=e.agg?null:{id:r?r.c.id:e.esercizioId,nome:nome,tipo:r?'circuito':e.tipo||''};
+    if(tolto){if(!sess.tolti)sess.tolti=[];sess.tolti.push(tolto);}
+    if(!via[0].chiuso)_apriProssimo(i-1);   // era quello aperto: si apre il prossimo, come dopo uno finito
+    closeMo();ridisegna();
+    showUndo('\u201C'+nome+'\u201D tolto dall\u2019allenamento',function(){
+      if(_sess!==sess||L.indexOf(e)>=0)return false;
+      var j=Math.min(i,L.length);
+      L.splice.apply(L,[j,0].concat(via));
+      _sessRimappa(L.map(function(_,n){return n<j?n:n<j+nv?-1:n-nv;}));
+      if(tolto)sess.tolti.splice(sess.tolti.indexOf(tolto),1);
+      if(soci.length===1&&L.indexOf(soci[0])>=0&&!soci[0].supersetGroup)soci[0].supersetGroup=gr;
+      else if(soci.length!==1&&!soci.some(function(x){return L.indexOf(x)>=0&&x.supersetGroup===gr;}))e.supersetGroup='';
+      if(_unoAllaVolta()&&!via[0].chiuso)_apriSolo(j);
+      ridisegna();
     });
   };
-  if(fatto)confirmDel('Togliere \u201C'+e.nome+'\u201D?','Quello che hai gi\u00e0 segnato in questo esercizio andr\u00e0 perso.',togli,'Togli');
+  if(fatto)confirmDel('Togliere \u201C'+nome+'\u201D?','Quello che hai gi\u00e0 segnato in questo '+(r?'circuito':'esercizio')+' andr\u00e0 perso.',togli,'Togli');
   else togli();
 }
 // Riga "Tieni nella scheda" del foglio esercizio: per un esercizio aggiunto (si decide nel riepilogo finale) oppure
@@ -869,9 +875,9 @@ function openSessEditEs(ei){
   var titEl=document.getElementById('es-mo-title'); if(titEl)titEl.textContent='Modifica esercizio';
   // Imposta campo sessione
   var sessEiEl=document.getElementById('es-sess-ei'); if(sessEiEl)sessEiEl.value=String(ei);
-  // Elimina: solo per un esercizio aggiunto durante l'allenamento ("Togli dall'allenamento"); gli altri restano
+  // Elimina diventa "Togli dall'allenamento": la scheda non cambia, se toglierlo anche li' si chiede alla fine
   var delBtn=document.getElementById('es-del-btn');
-  if(delBtn){delBtn.style.display=e.agg?'':'none';delBtn.textContent='Togli dall\u2019allenamento';}
+  if(delBtn){delBtn.style.display='';delBtn.textContent='Togli dall\u2019allenamento';}
   // aggiunto: "Tieni nella scheda" con la scelta fatta aggiungendolo; della scheda: "Salva anche nella scheda" (spento)
   _esPianoRiga(!!e.agg,!!(e.agg&&e.agg.tieni));
   // Mostra advanced section
@@ -997,10 +1003,28 @@ function _startDrag(card,x,y){
   document.body.appendChild(ghost);
   _dragState.ghost=ghost;
   _dragState.offsetY=y-rect.top;
+  _dragState.lastY=y;
+  _dragTick();
+}
+// Vicino ai bordi la pagina scorre da sola (v65), come nella Scheda e nella Home: un esercizio si porta anche dove adesso
+// non si vede. Solo dopo che il dito si e' mosso: tenendo premuta una scheda vicino al bordo la pagina resta ferma.
+function _dragTick(){
+  var d=_dragState,pg=document.getElementById('pg-session');if(!d||!d.dragging||!pg)return;
+  if(d.mosso){
+    var y=d.lastY,testa=pg.querySelector('.s-top'),su=(testa?testa.getBoundingClientRect().bottom:0)+50,giu=window.innerHeight-90,dy=0;
+    if(y<su)dy=-Math.ceil((su-y)/8);else if(y>giu)dy=Math.ceil((y-giu)/8);
+    if(dy){var prima=pg.scrollTop;pg.scrollTop+=dy;if(pg.scrollTop!==prima)_dragSotto(y);}
+  }
+  requestAnimationFrame(_dragTick);
 }
 function _moveDrag(x,y){
   if(!_dragState||!_dragState.ghost)return;
   _dragState.ghost.style.top=(y-_dragState.offsetY)+'px';
+  _dragState.lastY=y;
+  if(Math.abs(y-_dragState.startY)>8)_dragState.mosso=true;
+  _dragSotto(y);
+}
+function _dragSotto(y){
   // Trova card sotto il dito
   // (tornando sulla scheda di partenza la destinazione e' quella: lasciandola li' l'ordine non cambia; tra due schede
   // resta l'ultima, ancora evidenziata: si va sempre dove si vede il contorno)
@@ -1039,7 +1063,7 @@ function _endDrag(){
     _exTimers=nt;
     if(_activeExTimerKey!==null){var na=ord.indexOf(_activeExTimerKey);_activeExTimerKey=na<0?null:na;}
     if(_fsMode==='ex'&&_fsEi>=0){var nf=ord.indexOf(_fsEi);_fsEi=nf<0?-1:nf;}
-    if(_tempo){var ntp=ord.indexOf(_tempo.ei);if(ntp<0){clearInterval(_tempo.iv);_tempo=null;}else _tempo.ei=ntp;}   // esercizio a tempo del circuito in corso
+    if(_tempo){var ntp=ord.indexOf(_tempo.ei);if(ntp<0)_tempoVia();else _tempo.ei=ntp;}   // esercizio a tempo del circuito in corso
     var sc=document.getElementById('pg-session');
     var sy=sc?sc.scrollTop:0;
     quickSaveSession();

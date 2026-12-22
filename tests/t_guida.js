@@ -157,7 +157,7 @@ try{
    await E(()=>document.querySelector('#storico-list .row').click());await Wt(400);
    ok(await E(()=>document.getElementById('mo-storico-detail').classList.contains('open')&&_sdId==='sn1'),'Note: un tocco apre il suo allenamento');
    await E(()=>{closeMo();var q=document.getElementById('storico-search');q.value='';stVista('all');});
-   ok(await E(()=>document.querySelectorAll('#storico-list .row').length===S.sessioni.length&&document.getElementById('storico-search').placeholder==='Cerca un esercizio'),'Allenamenti: di nuovo tutti');
+   ok(await E(()=>document.querySelectorAll('#storico-list .row').length===S.sessioni.length&&document.getElementById('storico-search').placeholder==='Cerca esercizio o presa'),'Allenamenti: di nuovo tutti');
   }
   ok(!errs.filter(e=>!/ERR_|net::/.test(e)).length,'nessun errore JS '+JSON.stringify(errs));
   await ctx.close();

@@ -87,7 +87,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>{var i=document.getElementById('pm-kg-in');i.value='';i.dispatchEvent(new Event('input'));_pmScrivi('rep');});await W(100);
  ok(await E(()=>_pm.kg===0&&document.getElementById('pm-rep-in').value==='8'),T+'peso cancellato tutto = 0; ripetizioni con 8 gia’ scritto');
  await E(()=>_pmChiudi());
- await E(()=>{openSettings('allenamento');});await W(300);
+ await E(()=>{openSettings('al-serie');});await W(300);
  ok(await E(()=>{var r=document.getElementById('set-scrivi-row');return r.style.display!=='none'&&document.getElementById('set-serie-scrivi').checked===true;}),T+'Impostazioni: l’interruttore c’è (con + e − accesi) ed è acceso come salvato');
  await E(()=>{var c=document.getElementById('set-serie-pm');c.checked=false;_setPassoVis();});
  ok(await E(()=>document.getElementById('set-scrivi-row').style.display==='none'),T+'con + e − spenti la riga sparisce');

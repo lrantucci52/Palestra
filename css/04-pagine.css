@@ -29,13 +29,13 @@
 /* ── Database esercizi / prese ── */
 .esdb-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
 .esdb-tag,.presadb-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;background:var(--fill2);
-  border-radius:16px;font-size:15px;color:var(--tx);border:none;}
+  border-radius:16px;font-size:calc(15px*var(--ts));color:var(--tx);border:none;}
 .esdb-tag button,.presadb-tag button{width:22px;height:22px;border-radius:50%;border:none;background:var(--fill);color:var(--mu);
   cursor:pointer;font-size:11px;line-height:1;display:inline-flex;align-items:center;justify-content:center;}
-.esdb-count{font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums;}
+.esdb-count{font-size:calc(12px*var(--ts));color:var(--mu);font-variant-numeric:tabular-nums;}
 [data-theme="light"] .esdb-count{color:#5F5F64;}   /* sul fondo grigio dell'etichetta: almeno 4,5:1 */
-.esdb-empty{font-size:15px;color:var(--mu);margin-top:6px;}
-.esdb-opt,.esdb-opt-add{padding:12px 14px;font-size:17px;cursor:pointer;color:var(--tx);border-bottom:.5px solid var(--sep);}
+.esdb-empty{font-size:calc(15px*var(--ts));color:var(--mu);margin-top:6px;}
+.esdb-opt,.esdb-opt-add{padding:12px 14px;font-size:calc(17px*var(--ts));cursor:pointer;color:var(--tx);border-bottom:.5px solid var(--sep);}
 .esdb-opt:last-child{border-bottom:none;}
 .esdb-opt:active,.esdb-opt-add:active{background:var(--fill2);}
 .esdb-opt-add{color:var(--or);font-weight:500;border-bottom:none;}
@@ -44,14 +44,14 @@
 
 /* ── Obiettivo ── */
 .ob-wrap{margin-top:8px;}
-.ob-label{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-bottom:4px;font-variant-numeric:tabular-nums;}
+.ob-label{display:flex;justify-content:space-between;font-size:calc(13px*var(--ts));color:var(--mu);margin-bottom:4px;font-variant-numeric:tabular-nums;}
 .ob-track{height:4px;background:var(--fill2);border-radius:2px;overflow:hidden;}
 .ob-fill{height:100%;border-radius:2px;transition:width .4s;}
 .ob-reached{color:var(--gn)!important;}
 
 /* ── Righe configurazione per serie ── */
 .per-serie-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;}
-.per-serie-num{width:28px;height:28px;border-radius:8px;background:var(--fill);color:var(--tx);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;}
+.per-serie-num{width:28px;height:28px;border-radius:8px;background:var(--fill);color:var(--tx);display:flex;align-items:center;justify-content:center;font-size:calc(13px*var(--ts));font-weight:600;flex-shrink:0;}
 .per-serie-toggle{position:relative;display:inline-block;width:51px;height:31px;flex-shrink:0;cursor:pointer;}
 .per-serie-toggle input{opacity:0;width:0;height:0;position:absolute;}
 .per-serie-track{position:absolute;inset:0;background:var(--fill);border-radius:16px;transition:background .2s;border:none;}
@@ -62,8 +62,8 @@
 /* ── Peso corporeo ── */
 .peso-hist-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 4px 0 16px;position:relative;}
 .peso-hist-row+.peso-hist-row::before{content:'';position:absolute;top:0;right:0;left:16px;border-top:.5px solid var(--sep);}
-.peso-hist-date{font-size:17px;color:var(--tx);font-variant-numeric:tabular-nums;}
-.peso-hist-val{font-size:17px;color:var(--mu);font-variant-numeric:tabular-nums;margin-left:auto;}
+.peso-hist-date{font-size:calc(17px*var(--ts));color:var(--tx);font-variant-numeric:tabular-nums;}
+.peso-hist-val{font-size:calc(17px*var(--ts));color:var(--mu);font-variant-numeric:tabular-nums;margin-left:auto;}
 .peso-hist-del{width:36px;height:36px;border:none;background:none;color:var(--mu);cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;}
 .peso-hist-del svg.i{width:15px;height:15px;}
 .peso-hist-del:active{background:var(--fill2);color:var(--rd);}
@@ -80,12 +80,12 @@
 
 /* ── 1RM ── */
 .rm-perc-cell{border:none;border-radius:10px;padding:8px 4px;text-align:center;}
-.rm-perc-pct{font-size:12px;color:var(--mu);display:block;margin-bottom:2px;}
-.rm-perc-kg{font-family:var(--font-num);font-size:17px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums;}
+.rm-perc-pct{font-size:calc(12px*var(--ts));color:var(--mu);display:block;margin-bottom:2px;}
+.rm-perc-kg{font-family:var(--font-num);font-size:calc(17px*var(--ts));font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums;}
 
 /* ── Badge programma in Home ── */
 #home-prog-badge{display:none;margin-top:6px;}
-#home-prog-label{font-size:15px;color:var(--mu);}
+#home-prog-label{font-size:calc(15px*var(--ts));color:var(--mu);}
 
 /* ── Impostazioni ── */
 #btn-install-pwa-wrap{display:none;}
@@ -105,7 +105,7 @@
 .stat-l{overflow-wrap:break-word;}
 @media(max-width:360px){.stat-l{-webkit-hyphens:auto;hyphens:auto;}}
 /* Stato delle notifiche di GymBoard nelle Impostazioni */
-.push-state{font-size:15px;color:var(--mu);margin:2px 4px 10px;}
+.push-state{font-size:calc(15px*var(--ts));color:var(--mu);margin:2px 4px 10px;}
 .push-state.ok{color:var(--gn);font-weight:600;}
 #notif-gymboard .btn+.btn{margin-top:10px;}
 /* Peso corporeo: periodo della variazione, colore verso/lontano dall'obiettivo, barra obiettivo */
@@ -113,7 +113,7 @@
 .stat-v.rd{color:var(--rd);}
 .peso-ob{margin-top:14px;}
 /* Pesata: riga "Giorno" (oggi o passato) sotto il peso; periodo personalizzato "Confronta dal" */
-.peso-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:15px;color:var(--mu);}
+.peso-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:calc(15px*var(--ts));color:var(--mu);}
 .peso-row label{white-space:nowrap;}
 .peso-row .fi{flex:0 1 160px;min-width:0;margin:0;text-align:center;}
 /* periodi della variazione: sempre su una riga, testo appena piu' piccolo sugli iPhone stretti */
@@ -161,9 +161,9 @@
 .wg-h[role=button]:active{opacity:.55;}
 .wg-ic{display:flex;color:var(--wc);}
 .wg-ic svg.i{width:18px;height:18px;stroke-width:2.3;}
-.wg-t{flex:0 0 auto;max-width:100%;font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-t{flex:0 0 auto;max-width:100%;font-size:calc(15px*var(--ts));font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 /* poco spazio: si accorcia il dato a destra, il titolo resta intero */
-.wg-m{flex:0 1 auto;min-width:0;margin-left:auto;padding-left:8px;font-size:15px;color:var(--mu);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-m{flex:0 1 auto;min-width:0;margin-left:auto;padding-left:8px;font-size:calc(15px*var(--ts));color:var(--mu);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .wg-chev{display:flex;flex-shrink:0;color:var(--tx3);margin-left:auto;}
 .wg-m+.wg-chev{margin-left:2px;}
 .wg-chev svg.i{width:13px;height:13px;stroke-width:2.8;}
@@ -171,11 +171,11 @@
 /* contenuto */
 .wg-b{padding:4px 16px 16px;}
 .wg-num{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;color:var(--tx);}
-.wg-u{font-family:var(--font);font-size:17px;font-weight:600;color:var(--mu);margin-left:3px;letter-spacing:0;}
-.wg-s{font-size:15px;color:var(--mu);letter-spacing:-.01em;line-height:1.35;margin-top:3px;}
+.wg-u{font-family:var(--font);font-size:calc(17px*var(--ts));font-weight:600;color:var(--mu);margin-left:3px;letter-spacing:0;}
+.wg-s{font-size:calc(15px*var(--ts));color:var(--mu);letter-spacing:-.01em;line-height:1.35;margin-top:3px;}
 .wg-s .ok{color:var(--gn);}
-.wg-big{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.25;color:var(--tx);}
-.wg-sub{font-size:13px;font-weight:600;color:var(--mu);letter-spacing:-.005em;padding:8px 16px 4px;}
+.wg-big{font-size:calc(20px*var(--ts));font-weight:700;letter-spacing:-.02em;line-height:1.25;color:var(--tx);}
+.wg-sub{font-size:calc(13px*var(--ts));font-weight:600;color:var(--mu);letter-spacing:-.005em;padding:8px 16px 4px;}
 .wg-sub+.wg-b{padding-top:2px;}
 .wg-cta{width:100%;margin-top:16px;}
 .wg-list .row{min-height:56px;}
@@ -186,8 +186,8 @@
 /* Allenamenti: quanti fatti + tacche (una per allenamento della scheda) */
 .wg-sb{padding-bottom:14px;}
 .wg-kpi{display:flex;align-items:baseline;gap:7px;}
-.wg-di{font-size:17px;font-weight:600;color:var(--mu);letter-spacing:-.015em;}
-.wg-fatto{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:700;letter-spacing:-.02em;padding:4px 0 2px;}
+.wg-di{font-size:calc(17px*var(--ts));font-weight:600;color:var(--mu);letter-spacing:-.015em;}
+.wg-fatto{display:flex;align-items:center;gap:9px;font-size:calc(20px*var(--ts));font-weight:700;letter-spacing:-.02em;padding:4px 0 2px;}
 .wg-fatto svg.i{width:26px;height:26px;padding:5px;border-radius:50%;background:var(--gn);color:var(--on-gn);stroke-width:3.2;}
 .wg-seg{display:flex;gap:4px;margin-top:12px;}
 .wg-seg span{flex:1;height:6px;border-radius:3px;background:var(--fill);transition:background .3s;}
@@ -227,19 +227,19 @@
 /* Ultimo allenamento: nome del giorno e tre numeri */
 .wg-un{display:flex;align-items:center;gap:9px;min-width:0;}
 .wg-un .row-dot{width:10px;height:10px;}
-.wg-un-t{flex:1;min-width:0;font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-un-t{flex:1;min-width:0;font-size:calc(20px*var(--ts));font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .wg-un .pill{flex-shrink:0;}
 .wg-sts{display:grid;grid-template-columns:1fr 1.3fr .8fr;margin-top:14px;}
 .wg-st{min-width:0;}
 .wg-st+.wg-st{border-left:.5px solid var(--sep);padding-left:14px;}
 .wg-st-l{font-size:13px;color:var(--mu);}
 .wg-st-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:1px;white-space:nowrap;}
-.wg-st-v .wg-u{font-size:15px;}
+.wg-st-v .wg-u{font-size:calc(15px*var(--ts));}
 
 /* Prossimo allenamento: esercizi in breve e Inizia */
 .wg-prossimo .wg-un+.wg-s{margin-top:2px;}
 .wg-pl{margin-top:12px;border-top:.5px solid var(--sep);}
-.wg-pe{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:.5px solid var(--sep);font-size:15px;letter-spacing:-.01em;}
+.wg-pe{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:.5px solid var(--sep);font-size:calc(15px*var(--ts));letter-spacing:-.01em;}
 .wg-pe-n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .wg-pe-v{flex-shrink:0;color:var(--mu);font-variant-numeric:tabular-nums;}
 .wg-pe-a{color:var(--mu);}
@@ -248,8 +248,8 @@
 
 /* Esercizio in evidenza: il nome e' un menu (il select vero e' trasparente sopra) */
 .wg-sel{position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-bottom:6px;}
-.wg-sel select{position:absolute;inset:0;width:100%;opacity:0;font-size:17px;cursor:pointer;}
-.wg-sel-t{min-width:0;font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-sel select{position:absolute;inset:0;width:100%;opacity:0;font-size:calc(17px*var(--ts));cursor:pointer;}
+.wg-sel-t{min-width:0;font-size:calc(20px*var(--ts));font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .wg-sel-c{display:flex;flex-shrink:0;color:var(--wt);}
 .wg-sel-c svg.i{width:15px;height:15px;stroke-width:2.8;}
 .wg-sel:has(select:focus-visible){outline:2px solid var(--or);outline-offset:2px;border-radius:6px;}
@@ -259,21 +259,21 @@
 .wv-b{flex:1;min-width:0;border-radius:5px 5px 2px 2px;background:var(--wc);opacity:.32;}
 .wv-b.ora{opacity:1;}
 .wv-b.zero{height:3px;background:var(--fill);opacity:1;border-radius:2px;}
-.wv-l{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--mu);}
+.wv-l{display:flex;justify-content:space-between;margin-top:6px;font-size:calc(12px*var(--ts));color:var(--mu);}
 
 /* Record e obiettivi */
 .wg-rr{display:flex;align-items:center;gap:12px;padding:9px 0;}
 .wg-rr:first-child{padding-top:4px;}
 .wg-rr+.wg-rr{border-top:.5px solid var(--sep);}
 .wg-rr-m{flex:1;min-width:0;display:flex;flex-direction:column;}
-.wg-rr-n{font-size:17px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.wg-rr-d{font-size:13px;color:var(--mu);margin-top:1px;}
+.wg-rr-n{font-size:calc(17px*var(--ts));letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-rr-d{font-size:calc(13px*var(--ts));color:var(--mu);margin-top:1px;}
 .wg-rr-v{flex-shrink:0;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;letter-spacing:-.02em;}
-.wg-rr-v .wg-u{font-size:15px;}
+.wg-rr-v .wg-u{font-size:calc(15px*var(--ts));}
 .wg-ob+.wg-ob{margin-top:14px;}
 .wg-ob-t{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
-.wg-ob-n{min-width:0;font-size:17px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.wg-ob-v{flex-shrink:0;font-size:15px;color:var(--mu);font-variant-numeric:tabular-nums;}
+.wg-ob-n{min-width:0;font-size:calc(17px*var(--ts));letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wg-ob-v{flex-shrink:0;font-size:calc(15px*var(--ts));color:var(--mu);font-variant-numeric:tabular-nums;}
 .wg-ob-v.ok{color:var(--gn);font-weight:600;}
 .wg-bar{height:8px;border-radius:4px;background:var(--fill);margin-top:7px;overflow:hidden;}
 .wg-bar span{display:block;height:100%;min-width:8px;border-radius:4px;background:var(--wc);}
@@ -301,19 +301,19 @@
 .wg-tool-ic svg.i{width:18px;height:18px;}
 .t-1rm .wg-tool-ic{background:var(--or-fill);color:var(--or-tx);}
 .t-imc .wg-tool-ic{background:var(--ind-fill);color:#fff;}
-.wg-tool-t{font-size:17px;font-weight:600;letter-spacing:-.015em;}
-.wg-tool-s{font-size:13px;color:var(--mu);line-height:1.25;margin-top:1px;}
+.wg-tool-t{font-size:calc(17px*var(--ts));font-weight:600;letter-spacing:-.015em;}
+.wg-tool-s{font-size:calc(13px*var(--ts));color:var(--mu);line-height:1.25;margin-top:1px;}
 
 /* Promemoria del backup in cima alla Home: una riga discreta, solo quando serve */
 .home-bk{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:-6px 0 14px;padding:9px 14px;border:none;border-radius:14px;
-  background:var(--fill2);color:var(--mu);font:inherit;font-size:15px;letter-spacing:-.01em;line-height:1.3;text-align:left;cursor:pointer;
+  background:var(--fill2);color:var(--mu);font:inherit;font-size:calc(15px*var(--ts));letter-spacing:-.01em;line-height:1.3;text-align:left;cursor:pointer;
   -webkit-tap-highlight-color:transparent;transition:opacity .15s;}
 [data-theme="light"] .home-bk{color:#5F5F64;}   /* sul fondo grigio: almeno 4,5:1 */
 .home-bk:active{opacity:.6;}
 .home-bk:focus-visible{outline:2px solid var(--or);outline-offset:2px;}
 .hb-ic{display:flex;flex-shrink:0;color:var(--or);}
 .hb-ic svg.i{width:18px;height:18px;}
-.hb-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hb-t{flex:1;min-width:0;}
 .hb-a{flex-shrink:0;color:var(--or);font-weight:600;}
 /* Foglio della password del backup */
 .hint.bkpw-err{color:var(--rd);min-height:0;}
@@ -322,7 +322,7 @@
 /* Pulsante sotto i widget: Modifica (in modifica: Aggiungi widget) */
 #home-piede{display:flex;justify-content:center;margin:22px 0 4px;}
 .home-mod{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 18px;border:none;border-radius:999px;
-  background:var(--fill2);color:var(--tx);font:inherit;font-size:15px;font-weight:600;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
+  background:var(--fill2);color:var(--tx);font:inherit;font-size:calc(15px*var(--ts));font-weight:600;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
 [data-theme="light"] .home-mod{background:rgba(120,120,128,.14);}
 .home-mod::after{content:'';position:absolute;inset:-6px -4px;}
 .home-mod:active{opacity:.55;}
@@ -356,7 +356,7 @@
 .home-fine{position:fixed;z-index:310;top:calc(var(--safe-t) + 10px);right:max(16px,calc(50% - 304px));min-height:36px;padding:0 18px;border-radius:999px;
   background:var(--glass);border:.5px solid var(--glass-bd);box-shadow:0 6px 20px rgba(0,0,0,.18);
   backdrop-filter:blur(30px) saturate(190%);-webkit-backdrop-filter:blur(30px) saturate(190%);
-  color:var(--tx);font:inherit;font-size:17px;font-weight:600;letter-spacing:-.015em;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  color:var(--tx);font:inherit;font-size:calc(17px*var(--ts));font-weight:600;letter-spacing:-.015em;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .home-fine[hidden]{display:none;}
 .home-fine::after{content:'';position:absolute;inset:-5px;}
 .home-fine:active{opacity:.6;}
@@ -401,13 +401,14 @@
   .rest-bar.stretta .rest-row2 .rest-presets,.rest-bar.stretta .rest-row2 .rest-ms{flex:1 1 100%;}
   .rest-bar.stretta .rest-row2 .rest-adj.sm{flex:1 1 auto;width:auto;padding:0 12px;gap:6px;font-size:15px;}
   .rest-bar.stretta .rest-row2 .rest-tx{display:inline;}
+  .rest-bar.stretta .rest-preset-btn{font-size:15px;letter-spacing:-.01em;}
 }
 
 /* Peso: periodo del confronto in una riga (menu), come nelle Impostazioni dell'iPhone */
 .peso-cf{margin:14px -16px 0;border-top:.5px solid var(--sep);}
 .peso-cf-r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:0 16px;position:relative;cursor:pointer;}
 .peso-cf-r+.peso-cf-r::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep);}
-.peso-cf-l{font-size:17px;color:var(--tx);letter-spacing:-.015em;flex-shrink:0;}
+.peso-cf-l{font-size:calc(17px*var(--ts));color:var(--tx);letter-spacing:-.015em;flex-shrink:0;}
 .peso-cf .cell-selw{flex:1;min-width:0;}
 .peso-cf .fi{flex:0 1 170px;min-width:0;margin:0;text-align:center;min-height:36px;padding:6px 10px;}
 .peso-cf+.peso-chart{margin-top:4px;}
@@ -417,5 +418,5 @@
 .peso-link .row-ic{width:36px;height:36px;border-radius:9px;}
 .peso-link .row-ic svg.i{width:21px;height:21px;}
 .peso-link .row-t{font-weight:600;}
-.peso-link .row-s{font-size:14px;}
+.peso-link .row-s{font-size:calc(14px*var(--ts));}
 @media (max-width:360px){.peso-link .row-val{display:none;}}

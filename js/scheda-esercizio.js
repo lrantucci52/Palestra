@@ -74,7 +74,7 @@ function openEsercizio(gId,esId){
             '<span class="per-serie-track"></span><span class="per-serie-thumb"></span></label>';
           _cpHtml+='<input type="number" min="1" max="30" step="1" value="'+esc(_csec)+'" '+
             'class="ps-num" inputmode="numeric" aria-label="Secondi"/>';
-          _cpHtml+='<span style="font-size:.65rem;color:var(--mu2)">s</span>';
+          _cpHtml+='<span style="font-size:calc(.65rem*var(--ts));color:var(--mu2)">s</span>';
           _cpHtml+='</div>';
         }
         _cpPerDiv.innerHTML=_cpHtml;
@@ -112,7 +112,7 @@ function openEsercizio(gId,esId){
           _dsHtml+='<span class="per-serie-num">S'+(_ddi+1)+'</span>';
           _dsHtml+='<label class="per-serie-toggle"><input type="checkbox"'+(_dden?' checked':'')+'>'+
             '<span class="per-serie-track"></span><span class="per-serie-thumb"></span></label>';
-          _dsHtml+='<select style="background:rgba(255,255,255,.06);border:1px solid var(--bd2);border-radius:9px;color:var(--tx);font-size:.82rem;padding:5px 8px;outline:none;">';
+          _dsHtml+='<select style="background:rgba(255,255,255,.06);border:1px solid var(--bd2);border-radius:9px;color:var(--tx);font-size:calc(.82rem*var(--ts));padding:5px 8px;outline:none;">';
           for(var _dd=1;_dd<=5;_dd++) _dsHtml+='<option value="'+_dd+'"'+(_dd===_ddcnt?' selected':'')+'>'+_dd+' drop</option>';
           _dsHtml+='</select></div>';
         }
@@ -147,7 +147,7 @@ function _setRecSel(v,id){
 // "A corpo libero": il peso e' facoltativo (solo quello aggiunto); niente avviso "Manca il peso"
 var _togliFatteOk=false;   // l'utente ha confermato di togliere serie gia' fatte
 function _esCorpo(){var c=document.getElementById('es-corpo');return !!(c&&c.checked);}
-// Passo del peso di questo esercizio (solo con Impostazioni › Allenamento › Serie › Passo per esercizio): campo vuoto = 0 =
+// Passo del peso di questo esercizio (solo con Impostazioni › Allenamento › Inserimento rapido › Passo per ogni esercizio): campo vuoto = 0 =
 // quello delle Impostazioni (scritto in grigio). Nascosto, il campo tiene il valore salvato: salvando non si perde.
 function _esPassoMostra(v){
   var r=document.getElementById('es-passo-row'),i=document.getElementById('es-passo');
@@ -680,7 +680,7 @@ function renderRepInputs(){
     row.style.cssText='display:flex;align-items:center;gap:8px';
     var lbl=document.createElement('span');
     lbl.textContent='Serie '+(i+1);
-    lbl.style.cssText='font-size:.78rem;color:var(--mu2);width:56px;flex-shrink:0';
+    lbl.style.cssText='font-size:calc(.78rem*var(--ts));color:var(--mu2);width:56px;flex-shrink:0';
     var inp=document.createElement('input');
     inp.className='fi';inp.placeholder=ES_REP;inp.setAttribute('data-int','');
     inp.dataset.si=i;inp.style.flex='1';
@@ -719,7 +719,7 @@ function renderDropsetPerSerie(){
     html+='<input type="checkbox"'+(cfg.enabled?' checked':'')+'>'+
       '<span class="per-serie-track"></span><span class="per-serie-thumb"></span>';
     html+='</label>';
-    html+='<select style="background:rgba(255,255,255,.06);border:1px solid var(--bd2);border-radius:9px;color:var(--tx);font-size:.82rem;padding:5px 8px;outline:none;">';
+    html+='<select style="background:rgba(255,255,255,.06);border:1px solid var(--bd2);border-radius:9px;color:var(--tx);font-size:calc(.82rem*var(--ts));padding:5px 8px;outline:none;">';
     for(var d=1;d<=5;d++) html+='<option value="'+d+'"'+(d===cfg.count?' selected':'')+'>'+d+' drop</option>';
     html+='</select>';
     html+='</div>';
@@ -753,7 +753,7 @@ function renderContrPerSerie(){
     html+='</label>';
     html+='<input type="number" min="1" max="30" step="1" value="'+esc(cfg.secs)+'" '+
       'class="ps-num" inputmode="numeric" aria-label="Secondi"/>';
-    html+='<span style="font-size:.65rem;color:var(--mu2)">s</span>';
+    html+='<span style="font-size:calc(.65rem*var(--ts));color:var(--mu2)">s</span>';
     html+='</div>';
   }
   container.innerHTML=html;

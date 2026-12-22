@@ -33,7 +33,7 @@ const chartSrc=fs.readFileSync(__dirname+'/../js/lib/chart-4.5.1.umd.min.js','ut
    ['progressi',()=>go('progressi')],['volume',()=>document.querySelector('[data-ptab=volume]').click()],['frequenza',()=>document.querySelector('[data-ptab=frequenza]').click()],
    ['1rm',()=>document.querySelector('[data-ptab="1rm"]').click()],['calendario',()=>document.querySelector('[data-ptab=heatmap]').click()],
    ['peso',()=>go('peso')],['peso-dal',()=>setPesoPeriodo(-1)],
-   ['imp',()=>{setPesoPeriodo(90);go('home');openSettings();}],['imp-profilo',()=>setPnl('profilo')],['imp-home',()=>setPnl('home')],['imp-allen',()=>setPnl('allenamento')],
+   ['imp',()=>{setPesoPeriodo(90);go('home');openSettings();}],['imp-profilo',()=>setPnl('profilo')],['imp-home',()=>setPnl('home')],['imp-allen',()=>setPnl('allenamento')],['imp-al-rec',()=>setPnl('al-recupero')],['imp-al-serie',()=>setPnl('al-serie')],['imp-al-es',()=>setPnl('al-esercizi')],
    ['imp-notif',()=>setPnl('notifiche')],['imp-aspetto',()=>setPnl('aspetto')],['imp-eserc',()=>{renderEsDb();renderPresaDb();setPnl('esercizi');}],['imp-backup',()=>setPnl('backup')],
    ['rotelle',()=>{setPnl('allenamento');msApri(document.getElementById('set-rest'));}],
    ['giorno',()=>{_tpChiudi();closeMo();openGiorno('g1');}],
