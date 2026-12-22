@@ -1,11 +1,9 @@
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium,devices}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
 const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
 const PESI=[[400,95],[200,92],[100,90.5],[40,89],[20,88.4],[3,87.6]];
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['iPhone 15 Pro'],colorScheme:'light'});
- await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  await pg.addInitScript(p=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90,altezza:180},peso:p}));},PESI.map(([n,k])=>({data:d(n),kg:k})));
  await pg.goto(APP);await pg.waitForTimeout(500);

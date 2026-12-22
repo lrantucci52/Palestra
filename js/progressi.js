@@ -155,7 +155,7 @@ function buildChart(esId){
       const sess=_perDataDesc(_sessProgressi()).find(s=>_serieDi(s,esId).some(z=>z.completata&&!z.warmup&&z.peso>0));
       if(sess){const ser=_serieDi(sess,esId);{let best=0;ser.filter(s=>s.completata&&!s.warmup&&s.peso>0&&s.rep).forEach(s=>{const rm=rmStima(s.peso,s.rep);if(rm>best)best=rm;});if(best>0)rmEst='<div class="stat"><div class="stat-v">'+fmtKg(best.toFixed(1))+'<span class="stat-u"> kg</span></div><div class="stat-l">Massimale stimato</div></div>';}}
     }catch(e){}
-    var _first=data[0].y,_lastV=data[data.length-1].y,_delta=+(_lastV-_first).toFixed(1);
+    var _first=data[0].y,_lastV=data[data.length-1].y,_delta=+(_lastV-_first).toFixed(2);
     if(stats)stats.innerHTML='<div class="stats">'+
       '<div class="stat"><div class="stat-v">'+fmtKg(max)+'<span class="stat-u"> kg</span></div><div class="stat-l">Peso massimo</div></div>'+
       '<div class="stat"><div class="stat-v">'+(_delta>0?'+':_delta<0?'\u2212':'')+fmtKg(Math.abs(_delta))+'<span class="stat-u"> kg</span></div><div class="stat-l">Dalla prima volta</div></div>'+
@@ -250,7 +250,7 @@ function renderFrequenza(){
     '<div class="stat"><div class="stat-v">'+S.sessioni.length+'</div><div class="stat-l">'+(S.sessioni.length===1?'Allenamento in tutto':'Allenamenti in tutto')+'</div></div></div>'+
     '<div class="card mb chart-card"><canvas id="freq-chart" aria-label="Allenamenti per settimana"></canvas></div>'+
     // l'obiettivo conta i giorni: una colonna alta come l'obiettivo ma con due allenamenti nello stesso giorno resta grigia
-    '<div class="hint p-hint">Quanti allenamenti hai fatto ogni settimana, nelle ultime 12. In verde le settimane con l\u2019obiettivo settimanale raggiunto: '+(_obG===1?'1 allenamento':_obG+' allenamenti in giorni diversi')+' (si cambia in Impostazioni \u203A Scheda e settimana).</div>';
+    '<div class="hint p-hint">Quanti allenamenti hai fatto ogni settimana, nelle ultime 12. In verde le settimane con l\u2019obiettivo settimanale raggiunto: '+(+_obG===1?'1 allenamento':esc(_obG)+' allenamenti in giorni diversi')+' (si cambia in Impostazioni \u203A Scheda e settimana).</div>';
   setTimeout(function(){
     var canvas=document.getElementById('freq-chart');if(!canvas)return;
     if(freqChart)freqChart.destroy();

@@ -5,7 +5,6 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
 (async()=>{const b=await chromium.launch();
 for(const theme of ['dark','light']){
 const ctx=await b.newContext({...devices['iPhone 15 Pro'],viewport:{width:393,height:1000},colorScheme:theme});
-await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90},scheda:[
  {id:'g1',nome:'Giorno A',colore:'#FF9F0A',esercizi:[{id:'e1',nome:'Panca',serie:3,rep:'8'},{id:'e2',nome:'Croci',serie:3,rep:'8'}]},

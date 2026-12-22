@@ -90,8 +90,8 @@ function openEsercizio(gId,esId){
     if(_wuCfg)_wuCfg.style.display=_wuOn?'flex':'none';
     var _wuCount=document.getElementById('es-warmup-count');if(_wuCount)_wuCount.value=String((es&&es.warmupCount)||2);
     var _wuRep=document.getElementById('es-warmup-rep');if(_wuRep)_wuRep.value=(es&&es.warmupRep)||'10';
-    var _wuRec=document.getElementById('es-warmup-recupero');if(_wuRec)_wuRec.value=String((es&&es.warmupRecupero)||45);
-    var _wuPre=document.getElementById('es-warmup-pre-rest');if(_wuPre)_wuPre.value=String((es&&es.warmupPreRest)||90);
+    _setRecSel((es&&es.warmupRecupero)||45,'es-warmup-recupero');
+    _setRecSel((es&&es.warmupPreRest)||90,'es-warmup-pre-rest');
   }
   // ── Dropset ──
   var _dsCb=document.getElementById('es-dropset');
@@ -134,9 +134,9 @@ function openEsercizio(gId,esId){
   if(!esId)setTimeout(function(){var el=document.getElementById('es-nome');if(el)el.focus();},80);
 }
 // Recupero dell'esercizio: 0 = "Come nelle impostazioni" (di base per i nuovi); un tempo fuori elenco si aggiunge
-// al suo posto, in ordine di durata
-function _setRecSel(v){
-  var sel=document.getElementById('es-recupero');if(!sel)return;
+// al suo posto, in ordine di durata (anche per i due recuperi del riscaldamento, v64: 1:15 scelto nella barra tornava 45 s)
+function _setRecSel(v,id){
+  var sel=document.getElementById(id||'es-recupero');if(!sel)return;
   v=String(+v||0);
   if(!Array.prototype.some.call(sel.options,function(o){return o.value===v;})){
     var o=document.createElement('option');o.value=v;o.textContent=fmtDur(+v);
@@ -156,7 +156,16 @@ function _esPassoMostra(v){
 }
 function _esPasso(){var i=document.getElementById('es-passo'),n=_numVal((i&&i.value)||'');return n>0&&n<=100?Math.round(n*1000)/1000:0;}
 function _esPassoFissa(el){var v=String(el.value).trim();if(v!==''&&!_esPasso())el.value='';}
+// Numero di serie: intero da 1 a ES_SERIE_MAX (vuoto = 4, come sempre); 0 = non valido (es. 44 scritto al posto di 4)
+var ES_SERIE_MAX=30;
+function _esSerieOk(){var v=String((document.getElementById('es-serie')||{}).value||'').trim();if(v==='')return 4;var n=+v;return n>=1&&n<=ES_SERIE_MAX&&n===Math.round(n)?n:0;}
+// per i campi serie per serie: quante righe disegnare mentre si scrive
+function _esSerieRighe(){return Math.min(ES_SERIE_MAX,Math.max(1,parseInt((document.getElementById('es-serie')||{}).value)||3));}
 function saveEsercizio(){
+  if(!_esSerieOk()){
+    var _sNo=document.getElementById('es-serie');_sNo.classList.add('err');_sNo.focus();setTimeout(function(){_sNo.classList.remove('err');},1600);
+    return ping('Le serie vanno da 1 a '+ES_SERIE_MAX,'err');
+  }
   var _sbtn=document.querySelector('[data-a="save-esercizio"]');
   if(!_lockSubmit(_sbtn))return;
   // ── MODALITÀ SESSIONE ──
@@ -349,7 +358,7 @@ function saveEsercizio(){
     var _sEs=_sess.esercizi[_sEi];
     var _sNomePrima=_sEs.nome,_sPresaPrima=_sEs.presa||'';
     _sEs.nome=_sNome;_sEs.recupero=_sRec;_sEs.presa=_sPresa;_sEs.obiettivo=_sOb;_sEs.nota=_sNota;_sEs.corpoLibero=_sCl;_sEs.passo=_sPasso;
-    _sEs.supersetGroup=_sSsGroup;
+    _sEs.supersetGroup=_sSsGroup;_sEs.mat=true;   // toccato con la matita: nel riepilogo si chiede cosa tenere (_aggModifiche)
     _sEs.contrPeak=_sCp;_sEs.contrPeakSec=_sCpSec;_sEs.contrPeakConfig=_sCpConf;
     _sEs.warmupEnabled=_sWu;_sEs.warmupCount=_sWuCount;_sEs.warmupRep=_sWuRep;
     _sEs.warmupRecupero=_sWuRec;_sEs.warmupPreRest=_sWuPre;
@@ -601,7 +610,7 @@ function toggleEsAdv(){
   var arrow=document.getElementById('es-adv-arrow');
   var btn=document.getElementById('es-adv-toggle');
   if(!sec)return;
-  var open=sec.style.display==='none'||sec.style.display==='';
+  var open=getComputedStyle(sec).display==='none';
   sec.style.display=open?'block':'none';
   if(arrow)arrow.textContent=open?'▲':'▼';
   if(btn)btn.classList.toggle('on',open);
@@ -661,7 +670,7 @@ function renderRepInputs(){
   var wrap=document.getElementById('es-rep-per-serie-wrap');
   var modeEl=document.getElementById('es-rep-mode');
   if(!wrap||!modeEl||modeEl.value!=='per_serie')return;
-  var serie=parseInt((document.getElementById('es-serie')||{}).value)||3;
+  var serie=_esSerieRighe();
   var existing={};
   wrap.querySelectorAll('input[data-si]').forEach(function(inp){existing[inp.dataset.si]=inp.value;});
   var unifVal=(document.getElementById('es-rep')&&document.getElementById('es-rep').value)||'';
@@ -694,7 +703,7 @@ function toggleDropsetUI(cb){
 function renderDropsetPerSerie(){
   var container=document.getElementById('es-dropset-config');
   if(!container)return;
-  var nSerie=parseInt((document.getElementById('es-serie')||{}).value)||3;
+  var nSerie=_esSerieRighe();
   var existing=[];
   container.querySelectorAll('.per-serie-row').forEach(function(row,i){
     var cb=row.querySelector('input[type=checkbox]');
@@ -726,7 +735,7 @@ function togglePeakUI(cb){
 function renderContrPerSerie(){
   var container=document.getElementById('es-contr-per-serie');
   if(!container)return;
-  var nSerie=parseInt((document.getElementById('es-serie')||{}).value)||3;
+  var nSerie=_esSerieRighe();
   var existing=[];
   container.querySelectorAll('.per-serie-row').forEach(function(row,i){
     var cb=row.querySelector('input[type=checkbox]');

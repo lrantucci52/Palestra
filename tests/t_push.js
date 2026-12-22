@@ -3,7 +3,6 @@ const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';req
 const {chromium}=require('./pw');const crypto=require('crypto');const fs=require('fs');
 // decifratura delle notifiche: solo con REALE=1 (server di prova vero, oggi spento; serve npm i http_ece)
 const ece=process.env.REALE?require('http_ece'):null;
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 const API='https://gymboard-push.lrantucci52.workers.dev',SINK='https://gymboard-push-test.lrantucci52.workers.dev';
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const ua=crypto.createECDH('prime256v1');ua.generateKeys();const auth=crypto.randomBytes(16);const id=crypto.randomBytes(6).toString('hex');
@@ -12,7 +11,6 @@ const sinkLog=async()=>{const r=await fetch(SINK+'/s/'+id);return (await r.json(
 (async()=>{
   const px=process.env.HTTPS_PROXY||process.env.https_proxy;
   const b=await chromium.launch(px?{proxy:{server:px}}:{});const ctx=await b.newContext({viewport:{width:390,height:844},ignoreHTTPSErrors:true});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
   // richieste al server vero; si aggiunge solo il permesso CORS per la pagina di prova (file://)
   const reqs=[],ntfy=[];let serverDown=false;
   await ctx.route(API+'/**',async r=>{const q=r.request();const u=new URL(q.url());let body={};try{body=JSON.parse(q.postData()||'{}');}catch(e){}
@@ -52,10 +50,13 @@ const sinkLog=async()=>{const r=await fetch(SINK+'/s/'+id);return (await r.json(
   await E(()=>closeMo());await W(300);
   // 4. recupero: programmata sul server all'ora esatta di fine
   reqs.length=0;ntfy.length=0;
+  await E(()=>{window.__avv=[];const f=_avvisoTesto;window._avvisoTesto=(at,t)=>{__avv.push({at,t});return f(at,t);};});
   await E(()=>{updSet(0,1,'peso','60');toggleSet(0,1);});await U(()=>reqs.length>=1);await W(300);
   const end0=await E(()=>_restEndTime);
   ok(reqs.length===1&&last().path==='/schedule'&&Math.abs(last().body.at-end0)<=5&&/^text\/plain/.test(last().ct),'4. inizio recupero: /schedule all\'ora di fine (scarto '+(last()&&last().body.at-end0)+' ms), richiesta semplice');
-  ok(last().body.body==='Recupero finito. Prossima serie: Panca Piana.'&&last().body.title==='GymBoard'&&ntfy.length===0,'4. testo giusto, e ntfy non usato');
+  ok(last().body.body==='Recupero finito. Tocca alla prossima serie.'&&last().body.title==='GymBoard'&&!/Panca/.test(JSON.stringify(last().body))&&ntfy.length===0,'4. al server solo il testo generico, mai il nome dell\'esercizio (v64); ntfy non usato');
+  const av=await E(()=>__avv[__avv.length-1]);
+  ok(av&&av.t==='Recupero finito. Prossima serie: Panca Piana.'&&av.at===last().body.at,'4. il nome dell\'esercizio resta sul telefono, con la stessa ora (lo aggiunge sw.js)');
   // 5. +15 e -15
   await E(()=>adjustExTimer(0,15));const e1=await E(()=>_restEndTime);await U(()=>Math.abs(last().body.at-e1)<=5);
   ok(last().path==='/schedule'&&Math.abs(last().body.at-e1)<=5&&e1-end0>14000,'5. +15: spostata all\'ora nuova');
@@ -78,9 +79,9 @@ const sinkLog=async()=>{const r=await fetch(SINK+'/s/'+id);return (await r.json(
   await E(()=>{_exTimers[0].endTime=Date.now()+9000;_restEndTime=_exTimers[0].endTime;updateRestBar();});await W(800);
   const endT=await E(()=>_restEndTime);
   await E(()=>__vis('hidden'));await W(10500);
-  const lg=!process.env.REALE?[{m:{body:'Recupero finito. Prossima serie: Panca Piana.'},t:endT}]:(await sinkLog()).slice(before);
+  const lg=!process.env.REALE?[{m:{body:'Recupero finito. Tocca alla prossima serie.'},t:endT}]:(await sinkLog()).slice(before);
   if(!process.env.REALE)out.push('  --   8. consegna vera non provata (server simulato): verificata nelle prove sul server reale');
-  ok(lg.length===1&&lg[0].m.body==='Recupero finito. Prossima serie: Panca Piana.','8. telefono bloccato: UNA notifica consegnata dal server, testo giusto');
+  ok(lg.length===1&&lg[0].m.body==='Recupero finito. Tocca alla prossima serie.','8. telefono bloccato: UNA notifica consegnata dal server, testo giusto');
   ok(lg[0]&&Math.abs(lg[0].t-endT)<1000,'8. consegnata all\'ora di fine recupero (scarto '+(lg[0]?((lg[0].t-endT)/1000).toFixed(2):'-')+' s)');
   await E(()=>__vis('visible'));await W(500);ok(await E(()=>window.__beeps)===0,'8. al rientro nessun bip doppio');
   // 9. server irraggiungibile: nuovi tentativi, e appena torna si programma

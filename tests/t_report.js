@@ -5,7 +5,6 @@
 // volume dei drop, massimale con 1 ripetizione, pesi negativi, solo riscaldamento, CSV, pulsante rosso in Backup.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
 const SER=(kg,rep)=>({peso:kg,rep:String(rep),completata:true});
@@ -19,7 +18,6 @@ const BASE={settings:{restTimer:90,esChiudibili:false},programmaAttivoId:'p1',
     {id:'s4',schedaId:'g1',data:d(9),durata:30,esercizi:[{esercizioId:'vecchio',nome:'Croci',serie:[SER(20,12)]}]}],peso:[]};
 (async()=>{const b=await chromium.launch();
 const ctx=await b.newContext({viewport:{width:390,height:844}});
-await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
 await ctx.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{get:()=>true});});
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.addInitScript(base=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify(base));},BASE);
@@ -46,7 +44,7 @@ await pg.setViewportSize({width:390,height:844});
 
 // ── Password del backup con memoria piena: non si dice "salvata", nessuna password attiva
 await reset();
-await E(()=>{_bkPwApri('nuova');document.getElementById('bkpw-1').value='segreta1';document.getElementById('bkpw-2').value='segreta1';});
+await E(()=>{_bkPwApri('nuova');document.getElementById('bkpw-1').value='segreta1-lunga';document.getElementById('bkpw-2').value='segreta1-lunga';});
 await blocca('gymboard-backup');await E(()=>_bkPwOk());await W(1500);await sblocca();
 ok(await E(()=>!_bkHaPw()&&/non salvata/.test(document.getElementById('bkpw-err').textContent)&&document.getElementById('mo-bkpw').classList.contains('open')),
   'password con memoria piena: avviso, foglio aperto, nessuna password');
@@ -171,7 +169,7 @@ await E(()=>{S.sessioni=[{id:'c',schedaId:'g1',data:today(),esercizi:[{nome:'Pan
   serie:[{peso:80,rep:'8',completata:true,drops:[{peso:60,rep:'6',completata:true}]}]}]}];save();});
 const [dl]=await Promise.all([pg.waitForEvent('download'),E(()=>exportCSV())]);
 const csv=fs.readFileSync(await dl.path(),'utf8');
-ok(/"Tipo"/.test(csv)&&/"riscaldamento","W1","40"/.test(csv)&&/"lavoro","1","80"/.test(csv)&&/"drop","1.1","60"/.test(csv),'CSV: riscaldamento, lavoro e drop su righe proprie');
+ok(/"Tipo"/.test(csv)&&/"riscaldamento";"W1";"40"/.test(csv)&&/"lavoro";"1";"80"/.test(csv)&&/"drop";"1 D1";"60"/.test(csv),'CSV: riscaldamento, lavoro e drop su righe proprie');
 
 // ── Annulla dopo aver cambiato programma: il giorno torna nel suo programma; allenamento rimesso al suo posto
 await reset();

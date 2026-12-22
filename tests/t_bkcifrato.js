@@ -1,4 +1,4 @@
-// Backup cifrato: password del backup (due volte, almeno 6 caratteri), file cifrato (AES-GCM, chiave PBKDF2) senza dati
+// Backup cifrato: password del backup (due volte, almeno 10 caratteri, non facile), file cifrato (AES-GCM, chiave PBKDF2) senza dati
 // in chiaro, condivisione dell'iPhone (Salva in File) o download, ripristino sullo stesso telefono senza password e su un
 // altro telefono con la password (sbagliata: avviso), password tolta, prima volta senza password: domanda.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
@@ -28,13 +28,15 @@ ok(await open('mo-bkpw')&&!(await open('mo-settings')),T+'tocco: foglio della pa
 ok(await E(()=>document.getElementById('bkpw-title').textContent==='Password'&&document.getElementById('bkpw-2-wrap').style.display===''&&document.getElementById('bkpw-togli').style.display==='none'),T+'due campi, niente "Togli"');
 await pg.screenshot({path:__dirname+'/out/bkpw-'+theme+'-'+w+'.png'});
 await pg.fill('#bkpw-1','abc');await pg.fill('#bkpw-2','abc');await pg.click('#bkpw-ok');await W(200);
-ok(/almeno 6/.test(await errTx()),T+'troppo corta: avviso');
-await pg.fill('#bkpw-1','segreta1');await pg.fill('#bkpw-2','segreta2');await pg.click('#bkpw-ok');await W(200);
+ok(/almeno 10/.test(await errTx()),T+'troppo corta: avviso');
+await pg.fill('#bkpw-1','Password2026');await pg.fill('#bkpw-2','Password2026');await pg.click('#bkpw-ok');await W(200);
+ok(/troppo facile/.test(await errTx()),T+'troppo facile: avviso (v64)');
+await pg.fill('#bkpw-1','segreta1-lunga');await pg.fill('#bkpw-2','segreta2-lunga');await pg.click('#bkpw-ok');await W(200);
 ok(/non coincidono/.test(await errTx()),T+'diverse: avviso');
-await pg.fill('#bkpw-2','segreta1');await pg.click('#bkpw-ok');await W(1500);
+await pg.fill('#bkpw-2','segreta1-lunga');await pg.click('#bkpw-ok');await W(1500);
 ok(!(await open('mo-bkpw'))&&await open('mo-settings')&&await E(()=>document.getElementById('set-bk-pw-v').textContent)==='Attiva',T+'salvata: torna a Backup, "Attiva"');
 const bk=await E(()=>JSON.parse(localStorage.getItem('gymboard-backup')));
-ok(bk.ck&&bk.cs&&!JSON.stringify(bk).includes('segreta1'),T+'sul telefono solo la chiave derivata, non la password');
+ok(bk.ck&&bk.cs&&!JSON.stringify(bk).includes('segreta1-lunga'),T+'sul telefono solo la chiave derivata, non la password');
 ok(!(await E(()=>localStorage.getItem('gymboard-v1'))).includes(bk.ck),T+'la chiave non e\' nei dati (quindi non nei backup)');
 // salva: download (niente condivisione in Chromium), file cifrato
 await W(800);
@@ -42,7 +44,7 @@ let dl=pg.waitForEvent('download');await pg.click('#set-p-backup [data-a=export-
 const testo=fs.readFileSync(await d.path(),'utf8'),f=JSON.parse(testo);
 ok(d.suggestedFilename().startsWith('gymboard-backup-')&&d.suggestedFilename().endsWith('.json'),T+'nome del file '+d.suggestedFilename());
 ok(f.gymboard==='backup-cifrato'&&f.kdf.giri>=300000&&!/Panca|Petto|81\.3|62\.5/.test(testo),T+'file cifrato: nessun dato leggibile');
-const chiaro=await decifra(f,'segreta1').catch(()=>null);
+const chiaro=await decifra(f,'segreta1-lunga').catch(()=>null);
 ok(chiaro&&JSON.stringify(chiaro)===await E(()=>JSON.stringify(S)),T+'decifrato con la password (fuori dall\'app): uguale ai dati');
 ok(await decifra(f,'sbagliata').then(()=>false,()=>true),T+'con un\'altra password non si apre');
 await W(600);
@@ -61,19 +63,19 @@ ok(await open('mo-bkpw')&&await E(()=>document.getElementById('bkpw-title').text
 await pg.screenshot({path:__dirname+'/out/bkpw-apri-'+theme+'-'+w+'.png'});
 await pg.fill('#bkpw-1','sbagliata');await pg.click('#bkpw-ok');await W(1500);
 ok(/sbagliata/.test(await errTx())&&await open('mo-bkpw'),T+'password sbagliata: avviso, il foglio resta');
-await pg.fill('#bkpw-1','segreta1');await pg.click('#bkpw-ok');await W(1600);
+await pg.fill('#bkpw-1','segreta1-lunga');await pg.click('#bkpw-ok');await W(1600);
 ok(await open('mo-confirm'),T+'password giusta: conferma del ripristino');
 await pg.click('#confirm-ok');await W(500);
 ok(await E(()=>S.sessioni.length===1&&S.sessioni[0].esercizi[0].serie[0].peso===62.5),T+'ripristinato con la password');
 // la password resta per i prossimi backup (solo la chiave, come quando la si sceglie)
-ok(await E(s=>{const b=JSON.parse(localStorage.getItem('gymboard-backup'));return !!b.ck&&b.cs===s&&!JSON.stringify(b).includes('segreta1');},f.kdf.sale)&&
+ok(await E(s=>{const b=JSON.parse(localStorage.getItem('gymboard-backup'));return !!b.ck&&b.cs===s&&!JSON.stringify(b).includes('segreta1-lunga');},f.kdf.sale)&&
   await E(()=>{closeMo();openSettings('backup');return document.getElementById('set-bk-pw-v').textContent;})==='Attiva',T+'dopo il ripristino con la password: Password "Attiva", sul telefono solo la chiave');
 const f2=await E(async()=>JSON.parse(await _bkCifra(JSON.stringify({prova:1}))));
-ok(JSON.stringify(await decifra(f2,'segreta1').catch(()=>null))==='{"prova":1}',T+'il backup successivo si apre con la stessa password');
+ok(JSON.stringify(await decifra(f2,'segreta1-lunga').catch(()=>null))==='{"prova":1}',T+'il backup successivo si apre con la stessa password');
 // telefono dove si e' scelto di salvare senza password: la scelta resta
 await E(()=>{const b=JSON.parse(localStorage.getItem('gymboard-backup'));delete b.ck;delete b.cs;delete b.cg;b.noPw=1;localStorage.setItem('gymboard-backup',JSON.stringify(b));S.sessioni=[];save();closeMo();openSettings('backup');});await W(400);
 await pg.setInputFiles('#import-file-input',fp);await W(600);
-await pg.fill('#bkpw-1','segreta1');await pg.click('#bkpw-ok');await W(1600);
+await pg.fill('#bkpw-1','segreta1-lunga');await pg.click('#bkpw-ok');await W(1600);
 await pg.click('#confirm-ok');await W(500);
 ok(await E(()=>{const b=JSON.parse(localStorage.getItem('gymboard-backup'));return S.sessioni.length===1&&!b.ck&&b.noPw===1;}),T+'scelto "senza password" su questo telefono: ripristinato, la scelta resta');
 // annulla sul foglio: torna alle Impostazioni (di nuovo come un altro telefono)

@@ -1,11 +1,9 @@
 // Profilo dell'avvio: CPU rallentata 6x (simile a un iPhone non recente), dati realistici (1 anno di allenamenti)
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 const URL=process.argv[2]||APP;
 (async()=>{
   const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
   await ctx.route('https://ntfy.sh/**',r=>r.fulfill({status:200,body:'{}'}));
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{

@@ -7,7 +7,6 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
 (async()=>{const b=await chromium.launch();
  for(const [theme,w] of [['light',390],['dark',320]]){
  const ctx=await b.newContext({...devices['iPhone 15 Pro'],viewport:{width:w,height:w===320?568:844},colorScheme:theme});
- await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
  await ctx.route('https://ntfy.sh/**',r=>r.fulfill({status:200,body:'{}'}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
  await pg.addInitScript(()=>{
@@ -160,7 +159,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>closeMo());await W(300);
  const csv=(await E(()=>{var t='';var B=window.Blob;window.Blob=function(p){t=p.join('');return new B(p);};var u=URL.createObjectURL;URL.createObjectURL=()=>'blob:x';
    var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){};try{exportCSV();}finally{window.Blob=B;URL.createObjectURL=u;HTMLAnchorElement.prototype.click=c;}return t;})).replace(/\u00a0/g,' ');
- ok(csv.includes('"Gambe","Stretching","stretching","","","Fatto","si"')&&csv.includes('"Gambe","Defaticamento","stretching","","","10 min · 2 di 3 esercizi · Quadricipiti 30 s per lato, <img')&&/esercizi · [^\n]*,"no"/.test(csv),T+'CSV: una riga per stretching');
+ ok(csv.includes('"Gambe";"Stretching";"stretching";"";"";"Fatto";"si"')&&csv.includes('"Gambe";"Defaticamento";"stretching";"";"";"10 min · 2 di 3 esercizi · Quadricipiti 30 s per lato, <img')&&/esercizi · [^\n]*;"no"/.test(csv),T+'CSV: una riga per stretching');
  // Progressi: non tra gli esercizi dei grafici
  await E(()=>go('progressi'));await W(500);
  ok(await E(()=>![...document.querySelectorAll('#pg-progressi option')].some(o=>/Stretching|Defaticamento/.test(o.textContent))),T+'Progressi: non tra gli esercizi');

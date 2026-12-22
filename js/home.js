@@ -337,7 +337,7 @@ function _wProssimo(){
     if(e.tipo==='circuito'){var ng=+e.giri||0,nm=(e.esercizi||[]).length;v=ng+(ng===1?' giro':' giri')+' \u00B7 '+nm+(nm===1?' esercizio':' esercizi');}
     else if(isCardio(e))v=+e.minuti>0?esc(+e.minuti)+' min':'Cardio';
     else if(isStretch(e))v=esc(stRiassunto(e.minuti,_stVoci(e)))||'Stretching';
-    else v=n?n+(r?' \u00D7 '+esc(r):' serie'):'';
+    else v=n?n+(r?' \u00D7 '+esc(r.replace(/,\s*/g,', ')):' serie'):'';
     return '<div class="wg-pe"><span class="wg-pe-n">'+esc(e.tipo==='circuito'?(e.nome||'Circuito'):isStretch(e)?(e.nome||ST_NOME):esLabel(e.nome,e.presa||''))+'</span>'+(v?'<span class="wg-pe-v">'+v+'</span>':'')+'</div>';
   }).join('')+(es.length>4?'<div class="wg-pe wg-pe-a">e altri '+(es.length-4)+'</div>':'');
   var corpo='<div class="wg-b"><div class="wg-un"><span class="row-dot" style="background:'+esc(g.colore||'#FF9F0A')+'"></span><span class="wg-un-t">'+esc(g.nome)+'</span></div>'+
@@ -363,12 +363,12 @@ function _wEsercizio(){
   _sessByDateDesc().forEach(function(s){if(pt.length>=12)return;var e=(s.esercizi||[]).find(function(x){return esKey(x.nome,x.presa||'')===sc.key;});
     var m=e?_esMax(e):0;if(m>0)pt.unshift({kg:m,data:s.data});});
   var ult=pt[pt.length-1],rec=0;pt.forEach(function(p){if(p.kg>rec)rec=p.kg;});
-  var diff=pt.length>1?+(ult.kg-pt[0].kg).toFixed(1):null;
+  var diff=pt.length>1?+(ult.kg-pt[0].kg).toFixed(2):null;
   var sel='<div class="wg-sel"><select aria-label="Esercizio da mostrare" onchange="homeEsercizio(this.value)">'+
     el.map(function(x){return '<option value="'+esc(x.key)+'"'+(x.key===sc.key?' selected':'')+'>'+esc(x.nome)+'</option>';}).join('')+'</select>'+
     '<span class="wg-sel-t" aria-hidden="true">'+esc(sc.nome)+'</span><span class="wg-sel-c" aria-hidden="true">'+ic('chevdown')+'</span></div>';
   var corpo='<div class="wg-b">'+sel+'<div class="wg-pb"><div class="wg-pv"><div class="wg-num">'+fmtKg(ult.kg)+'<span class="wg-u">kg</span></div>'+
-    '<div class="wg-s">'+(diff===null?'Prima volta '+relDate(ult.data):diff?'<span class="hp-dv'+(diff>0?' gn':' rd')+'">'+_fmtDiff(diff)+' kg</span> rispetto a '+relDate(pt[0].data):'Come '+relDate(pt[0].data))+'</div>'+
+    '<div class="wg-s">'+(diff===null?'Prima volta '+relDate(ult.data):diff?'<span class="hp-dv'+(diff>0?' gn':' rd')+'">'+(diff>0?'+':'−')+fmtKg(Math.abs(diff))+' kg</span> rispetto a '+relDate(pt[0].data):'Come '+relDate(pt[0].data))+'</div>'+
     (rec>ult.kg?'<div class="wg-s">Record '+fmtKg(rec)+' kg</div>':'')+'</div>'+_sparkline(pt,0,'wg-spe')+'</div></div>';
   return _wGuscio('esercizio',corpo,relDate(ult.data),'carichi:'+sc.key);
 }
@@ -386,7 +386,7 @@ function _wVolume(){
   var barre=sett.map(function(x,i){return '<span class="wv-b'+(i===7?' ora':'')+(x.v>0?'" style="height:'+Math.max(5,Math.round(x.v/mx*100))+'%"':' zero"')+'></span>';}).join('');
   var corpo='<div class="wg-b"><div class="wg-num">'+fmt(ora)+'</div>'+
     '<div class="wg-s">'+(conf===null?'Questa settimana':'<span class="hp-dv'+(conf>0?' gn':conf<0?' rd':'')+'">'+(conf>0?'+':conf<0?'−':'')+Math.abs(conf)+'%</span> rispetto alla settimana scorsa')+'</div>'+
-    '<div class="wv" role="img" aria-label="Volume delle ultime 8 settimane">'+barre+'</div><div class="wv-l"><span>8 settimane fa</span><span>Questa</span></div></div>';
+    '<div class="wv" role="img" aria-label="Volume delle ultime 8 settimane">'+barre+'</div><div class="wv-l"><span>7 settimane fa</span><span>Questa</span></div></div>';
   return _wGuscio('volume',corpo,'','volume',true);
 }
 // ── Record e obiettivi: ultimi record battuti e avanzamento verso i pesi obiettivo degli esercizi della scheda ──
@@ -645,27 +645,29 @@ function calcola1RM(){
   var reps=parseInt((document.getElementById('rm-calc-reps')||{}).value||'');
   var nome=((document.getElementById('rm-calc-nome')||{}).value||'').trim();
   if(!peso||peso<=0)return ping('Inserisci un peso valido','err');
-  if(!reps||reps<1||reps>30)return ping('Ripetizioni: da 1 a 30','err');
+  // oltre 15 ripetizioni la stima non e' affidabile (stesso limite di Progressi, rmStima)
+  if(!reps||reps<1||reps>15)return ping('Ripetizioni: da 1 a 15','err');
   var epley,brzycki,lander,oconner,avg;
   if(reps===1){
     epley=brzycki=lander=oconner=avg=peso;
   } else {
     epley   = peso*(1+reps/30);
-    brzycki = reps>=37 ? null : peso*(36/(37-reps));
+    brzycki = peso*(36/(37-reps));
     lander  = 100*peso/(101.3-2.67123*reps);
     oconner = peso*(1+0.025*reps);
-    var _vals=[epley,lander,oconner];
-    if(brzycki!==null)_vals.push(brzycki);
-    avg=_vals.reduce(function(a,v){return a+v;},0)/_vals.length;
+    avg=(epley+brzycki+lander+oconner)/4;
   }
-  function _fmt(v){return v!=null?fmtKg(v.toFixed(1))+' kg':'n/d';}
+  function _fmt(v){return fmtKg(v.toFixed(1))+' kg';}
+  // il massimale e' quello di Epley, lo stesso di Progressi e del "migliore dallo storico" (v64: prima era la media, e per
+  // la stessa serie due pagine davano due numeri); la media resta nell'elenco, per confronto
+  document.getElementById('rm-stima').textContent   = _fmt(epley);
   document.getElementById('rm-avg').textContent     = _fmt(avg);
   document.getElementById('rm-epley').textContent   = _fmt(epley);
   document.getElementById('rm-brzycki').textContent = _fmt(brzycki);
   document.getElementById('rm-lander').textContent  = _fmt(lander);
   document.getElementById('rm-oconner').textContent = _fmt(oconner);
-  _renderRmPercs(avg||peso);
-  _renderRmStorico(nome, avg||peso);
+  _renderRmPercs(epley);
+  _renderRmStorico(nome, epley);
   var res=document.getElementById('rm-calc-results');
   if(res)res.style.display='';
 }

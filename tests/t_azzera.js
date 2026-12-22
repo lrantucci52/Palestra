@@ -5,14 +5,12 @@
 // di un allenamento sempre recuperabile (Elimina chiede conferma), ripristino con memoria piena o file danneggiato.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const API='https://gymboard-push.lrantucci52.workers.dev';
 const SUB={endpoint:'https://web.push.apple.com/prova',keys:{p256dh:'B'.repeat(87),auth:'A'.repeat(22)}};
 (async()=>{const b=await chromium.launch();
 for(const theme of ['dark','light']){
 const ctx=await b.newContext({viewport:{width:390,height:844},colorScheme:theme,timezoneId:'Europe/Rome'});
-await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
 const reqs=[];
 await ctx.route(API+'/**',r=>{const q=r.request();reqs.push({path:new URL(q.url()).pathname,body:JSON.parse(q.postData()||'{}')});
   r.fulfill({status:200,contentType:'application/json',body:'{"ok":true}',headers:{'access-control-allow-origin':'*'}});});
@@ -180,7 +178,6 @@ await ctx.close();}
 // 6. righe di numeri: ogni numero su una riga sola (anche 117,5 kg a 320 px)
 for(const w of [320,390]){
   const ctx=await b.newContext({viewport:{width:w,height:740}});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
   await ctx.addInitScript(()=>{if(localStorage.getItem('gymboard-v1'))return;const ses=[];
     [60,80,117.5].forEach((p,i)=>ses.push({id:'s'+i,data:'2026-11-0'+(i+1),schedaId:'g1',durata:60,esercizi:[{esercizioId:'e1',nome:'Panca',serie:[{peso:p,rep:'10',completata:true}]}]}));
     localStorage.setItem('gymboard-v1',JSON.stringify({scheda:[{id:'g1',nome:'Petto',colore:'#f97316',esercizi:[{id:'e1',nome:'Panca',serie:3,rep:'10'}]}],sessioni:ses,

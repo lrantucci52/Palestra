@@ -23,9 +23,7 @@ def ok(c, m):
 shutil.rmtree(TMP, ignore_errors=True); os.makedirs(APP)
 for f in ['Palestra.html', 'sw.js', 'manifest.webmanifest']: shutil.copy(os.path.join(R, f), APP)
 for dd in ['css', 'js', 'icons']: shutil.copytree(os.path.join(R, dd), os.path.join(APP, dd))
-shutil.copy(os.path.join(R, 'tests', 'chart.umd.min.js'), APP)
 h = open(APP + '/Palestra.html', encoding='utf-8').read()
-h = re.sub(r'https://cdn\.jsdelivr\.net/npm/chart\.js@[^"]+/chart\.umd\.min\.js', 'chart.umd.min.js', h)
 h = h.replace('<head>\n', '<head>\n<script>window.__errs=[];addEventListener("error",function(e){__errs.push(String(e.message))});document.addEventListener("securitypolicyviolation",function(e){__errs.push("CSP: "+e.violatedDirective+" "+e.blockedURI)});'
               'if(location.search.indexOf("pwa")>=0)Object.defineProperty(navigator,"standalone",{get:function(){return true}});</script>\n', 1)
 open(APP + '/Palestra.html', 'w', encoding='utf-8').write(h)

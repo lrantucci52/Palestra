@@ -68,7 +68,12 @@ function _bkUI(){
   if(h)h.hidden=!(c&&c.checked&&!_pushActive());
   if(g)g.style.display=c&&c.checked?'':'none';
 }
-function _bkApri(){closeMo();setTimeout(function(){openSettings('backup');},60);}
+// (con modifiche non salvate in un foglio aperto si chiede prima, v64)
+function _bkApri(){
+  var vai=function(){closeMo();setTimeout(function(){openSettings('backup');},60);};
+  var m=[].slice.call(document.querySelectorAll('.mo.open')).filter(function(x){return _moModificato(x.id);})[0];
+  if(m)_moChiediIgnora(m.id,vai);else vai();
+}
 // Giorno della settimana scelto (0 = domenica ... 6 = sabato; di base lunedi') alle 9:00, ora del telefono,
 // a partire da t: lo stesso giorno se e' quel giorno prima delle 9
 function _bkGiorno(){var g=parseInt(S.settings.backupGiorno,10);return g>=0&&g<=6?g:1;}
@@ -111,12 +116,13 @@ function _bkInit(){
 }
 function exportCSV(){
   try{
-    // una riga per ogni serie, con il suo tipo: riscaldamento, lavoro, drop (dopo la sua serie), cardio, stretching
+    // una riga per ogni serie, con il suo tipo: riscaldamento, lavoro, drop (dopo la sua serie: "1 D2" = secondo drop della
+    // serie 1; "1.2" Excel lo prende per una data), cardio, stretching
     var rows=[['Data','Giorno','Esercizio','Tipo','Serie','Peso(kg)','Rep','Completata']];
     _perDataDesc(S.sessioni).slice().reverse().forEach(function(sess){
       var gNome=(giornoAnyById(sess.schedaId)||{}).nome||'';
       (sess.esercizi||[]).forEach(function(e){
-        var riga=function(tipo,n,x){rows.push([sess.data,gNome,e.nome,tipo,n,x.peso||'',e.modo==='tempo'&&tipo!=='drop'?(x.sec?x.sec+' s':''):(x.rep||''),x.completata?'si':'no']);};
+        var riga=function(tipo,n,x){rows.push([sess.data,gNome,e.nome,tipo,n,_kgIn(x.peso||''),e.modo==='tempo'&&tipo!=='drop'?(x.sec?x.sec+' s':''):(x.rep||''),x.completata?'si':'no']);};
         // cardio e stretching: una riga con quanto fatto (al posto delle ripetizioni)
         if(isCardio(e)){rows.push([sess.data,gNome,e.nome,'cardio','','',_cardioTesto(e),e.completata?'si':'no']);return;}
         if(isStretch(e)){rows.push([sess.data,gNome,e.nome,'stretching','','',_stTesto(e)||(e.completata?'Fatto':''),e.completata?'si':'no']);return;}
@@ -125,13 +131,14 @@ function exportCSV(){
         (e.serie||[]).forEach(function(s){
           if(s.warmup){riga('riscaldamento','W',s);return;}
           n++;riga('lavoro',n,s);
-          (s.drops||[]).forEach(function(d,di){riga('drop',n+'.'+(di+1),d);});
+          (s.drops||[]).forEach(function(d,di){riga('drop',n+' D'+(di+1),d);});
         });
       });
     });
     // testo che inizia con = + - @ (o tab, a capo): Excel lo prenderebbe per una formula; un apostrofo lo lascia testo
     var cella=function(v){v=String(v);if(/^[=+\-@\t\r]/.test(v)&&!/^[-+]?\d+([.,]\d+)?$/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
-    var csv=rows.map(function(r){return r.map(cella).join(',');}).join('\n');
+    // per Excel in italiano (v64): colonne separate da punto e virgola, segno iniziale (BOM) per le lettere accentate
+    var csv='\uFEFF'+rows.map(function(r){return r.map(cella).join(';');}).join('\r\n');
     var b=new Blob([csv],{type:'text/csv;charset=utf-8;'});
     var a=document.createElement('a');a.href=URL.createObjectURL(b);
     a.download='gymboard-storico-'+today()+'.csv';a.click();
@@ -153,6 +160,22 @@ function _bkDeriva(pw,sale,giri){
     .then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:sale,iterations:giri},k,256);});
 }
 function _bkChiave(raw,uso){return crypto.subtle.importKey('raw',raw,'AES-GCM',false,[uso]);}
+// Password nuova (backup e account): '' se va bene, altrimenti cosa non va. Chi trova il file puo' provare milioni di
+// password: contano la lunghezza e che non sia una di quelle che si provano per prime. Le password gia' scelte restano valide.
+var PW_MIN=10,PW_COMUNI=['password','passwd','qwerty','asdfgh','zxcvbn','qwertyuiop','qazwsx','iloveyou','tiamo','amoremio','ciaociao','juventus','napoli','milan','inter',
+  'italia','palestra','gymboard','allenamento','benvenuto','welcome','admin','letmein','monkey','dragon','football','calcio','francesco','alessandro','andrea','abc','abcd'];
+function _pwDebole(pw,nome){
+  if(pw.length<PW_MIN)return 'Usa almeno '+PW_MIN+' caratteri';
+  var p=pw.toLowerCase(),let_=p.replace(/[^a-z\u00e0-\u00ff]/g,''),facile='Password troppo facile da indovinare: usa tre o quattro parole a caso';
+  if(/^\d+$/.test(p))return 'Non usare solo numeri: aggiungi delle parole';
+  if(p.split('').filter(function(c,i,a){return a.indexOf(c)===i;}).length<5)return facile;   // aaaaaaaaaa, 1212121212ab
+  var n=String(nome||'').toLowerCase();
+  if(n.length>=3&&p.indexOf(n)>=0&&p.length-n.length<6)return 'Non usare il nome utente nella password';
+  // tolti numeri e segni resta una parola comune (Password123!), anche ripetuta, o tasti in fila (qwertyuiop1)
+  var com=PW_COMUNI.some(function(w){return let_===w||(let_.length>w.length&&let_.split(w).join('')==='');});
+  var fila=['qwertyuiopasdfghjklzxcvbnm','abcdefghijklmnopqrstuvwxyz','1234567890','0987654321','1q2w3e4r5t6y7u8i9o0p'].some(function(f){return f.indexOf(p)>=0||(let_.length>=4&&f.indexOf(let_)>=0);});
+  return com||fila?facile:'';
+}
 function _bkHaPw(){var b=_bkLeggi();return !!(b.ck&&b.cs);}
 // testo del backup -> testo del file cifrato
 function _bkCifra(testo){
@@ -239,7 +262,7 @@ function _bkPwApri(modo,cb){
   document.getElementById('bkpw-2-wrap').style.display=apri?'none':'';
   document.getElementById('bkpw-1-l').textContent=apri?'Password':'Nuova password';
   document.getElementById('bkpw-hint').textContent=apri?'Scrivi la password scelta quando hai salvato questo backup.':
-    'Almeno 6 caratteri. Servirà per ripristinare il backup su un altro telefono: se la dimentichi, il backup non si può aprire.';
+    'Almeno '+PW_MIN+' caratteri. Servirà per ripristinare il backup su un altro telefono: se la dimentichi, il backup non si può aprire.';
   document.getElementById('bkpw-togli').style.display=!apri&&_bkHaPw()?'':'none';
   ['bkpw-1','bkpw-2'].forEach(function(id){var i=document.getElementById(id);i.value='';i.autocomplete=apri?'current-password':'new-password';});
   document.getElementById('bkpw-err').textContent='';
@@ -266,7 +289,7 @@ function _bkPwOk(){
     },function(){btn.disabled=false;_bkPwErr('Password sbagliata');});
     return;
   }
-  if(p1.length<6){_bkPwErr('Usa almeno 6 caratteri');return;}
+  var debole=_pwDebole(p1);if(debole){_bkPwErr(debole);return;}
   if(p1!==p2){_bkPwErr('Le due password non coincidono');return;}
   btn.disabled=true;
   var sale=crypto.getRandomValues(new Uint8Array(16));
@@ -340,6 +363,7 @@ function _azzera(){
       body:JSON.stringify({sub:sub,slot:'backup'})}).catch(function(){});
     // account: si esce da questo dispositivo (i dati nel cloud restano: accedendo di nuovo tornano)
     [KEY,KEY+'-guasto','gymboard-active','gymboard-theme','gymboard-sync','gymboard-sync-base',PROF_KEY].forEach(function(k){localStorage.removeItem(k);});
+    try{_avvisoTesto(0,'');}catch(e){}   // testo dell'ultima notifica di recupero
     var tieni={};['ck','cs','cg'].forEach(function(k){if(b[k]!=null)tieni[k]=b[k];});
     if(tieni.ck)_bkScrivi(tieni);else localStorage.removeItem(BK_KEY);
     _azzerato=true;
@@ -386,6 +410,27 @@ function _bkDataOk(d){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;
   var t=new Date(d+'T12:00:00');return !isNaN(t)&&ymd(t)===d;   // es. 2026-02-31 non esiste
 }
+// Codici e numeri del file: finiscono nella pagina e un file preparato da altri potrebbe metterci del codice (v64). I
+// codici tengono solo lettere, numeri e . _ : | - (stessa sostituzione ovunque: i collegamenti restano giusti), i numeri
+// delle impostazioni diventano numeri. Vale per tutto il file, profili compresi.
+var BK_COD=['id','schedaId','programmaId','programmaAttivoId','esercizioId','supersetGroup'];
+var BK_NUM=['streakMinDays','restTimer','altezza','pesoObiettivo','timerVolume','backupGiorno','seriePasso','pesoPeriodo'];
+function _bkCodici(o,liv){
+  var cod=function(x){return typeof x==='string'?x.replace(/[^\w.:|-]/g,'_'):typeof x==='number'?x:undefined;};
+  if(!o||typeof o!=='object'||(liv||0)>12)return o;
+  if(Array.isArray(o)){o.forEach(function(x){_bkCodici(x,(liv||0)+1);});return o;}
+  Object.keys(o).forEach(function(k){
+    var v=o[k];
+    if(BK_COD.indexOf(k)>=0){if(v==null||v==='')return;v=cod(v);if(v===undefined)delete o[k];else o[k]=v;return;}
+    if(k==='fonti'&&Array.isArray(v)){o[k]=v.map(cod).filter(function(x){return x!==undefined;});return;}
+    if((k==='pr'||k==='giorniChiusi')&&v&&typeof v==='object'&&!Array.isArray(v)){
+      var n={};Object.keys(v).forEach(function(c){var x=cod(c);if(x!=='__proto__')n[x]=v[c];});o[k]=n;return;}
+    if(k==='settings'&&v&&typeof v==='object')BK_NUM.forEach(function(s){
+      if(v[s]==null)return;if(typeof v[s]==='object'||!isFinite(+v[s]))delete v[s];else v[s]=+v[s];});
+    _bkCodici(v,(liv||0)+1);
+  });
+  return o;
+}
 function _bkPulisci(data){
   var sc=0;
   var obj=function(x){return !!x&&typeof x==='object'&&!Array.isArray(x);};
@@ -407,6 +452,11 @@ function _bkRipristina(data,chiave){
     var _v=data&&typeof data==='object'&&(Array.isArray(data.scheda)||Array.isArray(data.programmi));
     if(!_v){ping('Questo file non \u00e8 un backup di GymBoard','err');return;}
     // allenamento in corso: prima si finisce (o si elimina), altrimenti finirebbe in dati diversi da quelli in cui e' iniziato
+    // (anche se interrotto e non ancora ripreso, v64: riprendendolo dopo, finirebbe nella scheda sbagliata)
+    if(!_sess&&_bozzaSalvata()){_bkChiedi('Allenamento non finito','C\u2019\u00e8 un allenamento interrotto: prima di ripristinare un backup, riprendilo e salvalo oppure eliminalo.',[
+      {label:'Vai all\u2019allenamento',kind:'',fn:function(){if(document.getElementById('mo-settings').classList.contains('open'))closeMo();_checkRecovery();}},
+      {label:'Annulla',kind:'cancel'}]);return;}
+    data=_bkCodici(JSON.parse(JSON.stringify(data)));
     if(_sess){askChoice('Allenamento in corso','Prima di ripristinare un backup, finisci o elimina l\u2019allenamento in corso.',[{label:'OK',kind:'',fn:null}]);return;}
     // il file si controlla e si pulisce prima di chiedere: i numeri detti sono quelli che verranno ripristinati
     var pul;

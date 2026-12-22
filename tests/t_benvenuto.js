@@ -2,12 +2,10 @@
 // Pagine: come funziona, livello (v57, da scegliere), recupero, serie, settimana, i tuoi dati; "Crea la tua scheda" salva e apre il primo giorno, "Salta" (in ogni pagina) chiude.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 (async()=>{const b=await chromium.launch();
 async function apri(theme,w,init){
   const ctx=await b.newContext({viewport:{width:w,height:w===320?568:844},colorScheme:theme});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
   if(init)await ctx.addInitScript(init);
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto(APP);await pg.waitForTimeout(800);return {ctx,pg,errs};
@@ -108,7 +106,6 @@ for(const theme of ['dark','light'])for(const w of [390,320]){
 // 4. chi ha gia' dei dati (anche vecchi, senza programmi) non la vede
 for(const [nome,dati] of [['dati attuali',{programmi:[{id:'p1',nome:'Mio',scheda:[]}],programmaAttivoId:'p1',sessioni:[],settings:{restTimer:60}}],['dati vecchi',{scheda:[],sessioni:[],settings:{restTimer:60}}]]){
   const ctx=await b.newContext({viewport:{width:390,height:844}});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
   await ctx.addInitScript(d=>{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('gymboard-v1',JSON.stringify(d));}},dati);
   const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
   ok(!(await visBv(pg))&&await pg.evaluate(()=>!('benvenuto' in S.settings)),'utente con '+nome+': nessun benvenuto');
@@ -117,7 +114,6 @@ for(const [nome,dati] of [['dati attuali',{programmi:[{id:'p1',nome:'Mio',scheda
 }
 // 4b. app aperta dall'icona della Home: niente pagina "Installa", si parte da "Come funziona"
 {const ctx=await b.newContext({viewport:{width:390,height:844}});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
   await ctx.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{get:()=>true});});
   const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
   ok(await visBv(pg)&&await pg.evaluate(()=>_bvN===0&&!document.getElementById('benvenuto').classList.contains('inst')),'app installata: subito "Come funziona", senza pagina Installa');
@@ -128,7 +124,6 @@ for(const [nome,ua,os] of [['iPhone','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 li
   ['Android','Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36','and'],['computer',null,'ios']]){
   for(const theme of ['dark','light']){
   const ctx=await b.newContext({viewport:{width:390,height:844},colorScheme:theme,...(ua?{userAgent:ua}:{})});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
   const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
   const stato=()=>pg.evaluate(()=>{const s=q=>{const e=document.querySelector(q);return !!e&&e.offsetParent!==null;};
     const sel=[...document.querySelectorAll('#benvenuto .bv-seg [role=tab]')].filter(t=>t.getAttribute('aria-selected')==='true').map(t=>t.dataset.os);
@@ -145,7 +140,6 @@ for(const [nome,ua,os] of [['iPhone','Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 li
 }
 // 5. dati illeggibili: niente benvenuto (si ripara, non e' una prima apertura)
 {const ctx=await b.newContext({viewport:{width:390,height:844}});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
   await ctx.addInitScript(()=>{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('gymboard-v1','{rotto');}});
   const pg=await ctx.newPage();await pg.goto(APP);await pg.waitForTimeout(800);
   ok(!(await visBv(pg)),'dati illeggibili: nessun benvenuto');await ctx.close();}

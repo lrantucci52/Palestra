@@ -276,6 +276,11 @@ function saveSettings(){
       return ping('Il canale pu\u00f2 contenere solo lettere, numeri, - e _','err');
     }
   }
+  // altezza e peso obiettivo: vuoti oppure numeri possibili (prima un valore sbagliato si salvava o spariva senza dirlo, v64)
+  var _no=function(id,msg){setPnl('profilo');var el=document.getElementById(id);el.classList.add('err');el.focus();setTimeout(function(){el.classList.remove('err');},1600);ping(msg,'err');};
+  var _alE=document.getElementById('set-altezza'),_alV=_alE&&_alE.validity&&_alE.validity.badInput?'x':String((_alE||{}).value||'').trim(),_obV=String((document.getElementById('set-peso-obiettivo')||{}).value||'').trim();
+  if(_alV!==''&&+_alV!==0&&!(+_alV>=100&&+_alV<=250))return _no('set-altezza','L\u2019altezza va scritta in centimetri, da 100 a 250');
+  if(_obV!==''&&_numVal(_obV)!==0&&!(_numVal(_obV)>=20&&_numVal(_obV)<=300))return _no('set-peso-obiettivo','Il peso obiettivo va da 20 a 300 kg');
   if(!S.settings)S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
   var nEl=document.getElementById('set-nome');
   var _rest=minSecVal('set-rest');
@@ -475,7 +480,7 @@ function _pushCheckTest(sub){
       var l=d&&d.last;if(!l||(l.status>=200&&l.status<300))return;
       if(l.status===404||l.status===410){try{localStorage.removeItem('gymboard-push');}catch(e){}_renderPushState();
         return ping('Iscrizione alle notifiche scaduta: tocca di nuovo “Attiva notifiche”','err');}
-      ping('La prova non e\u2019 stata consegnata ('+(l.status||'nessuna risposta')+(l.reason?': '+l.reason.slice(0,80):'')+')','err');
+      ping('La prova non \u00e8 stata consegnata ('+(l.status||'nessuna risposta')+(l.reason?': '+l.reason.slice(0,80):'')+')','err');
     }).catch(function(){});
 }
 // All'apertura: l'iscrizione puo' essere cambiata o revocata dall'iPhone, si riallinea la copia salvata

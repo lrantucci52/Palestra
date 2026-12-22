@@ -3,7 +3,7 @@
 // uso: node p_snap.js <cartella app> <cartella foto>
 const {chromium}=require('./pw');const fs=require('fs');
 const APP=process.argv[2],OUT=process.argv[3];fs.mkdirSync(OUT,{recursive:true});
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
+const chartSrc=fs.readFileSync(__dirname+'/../js/lib/chart-4.5.1.umd.min.js','utf8');
 (async()=>{const b=await chromium.launch();const errsAll=[];let n=0;
  for(const theme of ['dark','light'])for(const W of [390,320]){
   const ctx=await b.newContext({viewport:{width:W,height:844},colorScheme:theme,hasTouch:true,deviceScaleFactor:1});

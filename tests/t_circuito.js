@@ -153,9 +153,9 @@ ok(await E(()=>[...document.querySelectorAll('#sess-es-4 .cd-in input')].every(i
 await E(()=>{quickSaveSession();_sess=null;document.getElementById('pg-session').classList.remove('on');document.getElementById('session-content').innerHTML='';_checkRecovery();});await W(300);
 await pg.click('#rec-yes');await W(400);
 ok(await E(()=>document.querySelectorAll('#pg-session .ex-card.circ').length===1&&_sess.esercizi[4].completata&&_sess.esercizi[4].minuti==='25'),T+'app riaperta e allenamento ripreso: circuito e cardio come prima');
-// fine: riepilogo con il cardio, nessuna voce "Da tenere nella scheda" per circuito e cardio
+// fine: riepilogo con il cardio; "Da tenere nella scheda" chiede solo il giro aggiunto (v64), non i valori del cardio
 await E(()=>endSession());await W(400);
-ok(await E(()=>{const t=document.getElementById('session-end-summary').textContent;return /Tapis roulant/.test(t)&&/25 min/.test(t)&&/Pendenza 6/.test(t)&&!/Da tenere nella scheda/.test(t);}),T+'riepilogo: cardio con quanto fatto; circuito e cardio non finiscono in "Da tenere nella scheda"');
+ok(await E(()=>{const t=document.getElementById('session-end-summary').textContent;return /Tapis roulant/.test(t)&&/25 min/.test(t)&&/Pendenza 6/.test(t)&&_aggCorrenti.length===1&&_aggCorrenti[0].sub==='Giri: 2 → 3';}),T+'riepilogo: cardio con quanto fatto; da tenere nella scheda solo il giro aggiunto ('+await E(()=>_aggCorrenti.map(a=>a.txt+': '+a.sub).join('; '))+')');
 await E(()=>saveSession());await W(400);
 const ss=await E(()=>S.sessioni[S.sessioni.length-1]);
 ok(ss.esercizi.length===5&&ss.esercizi[1].circuito&&ss.esercizi[3].modo==='tempo'&&ss.esercizi[4].tipo==='cardio'&&!('ultima' in ss.esercizi[4])&&!('chiuso' in ss.esercizi[1]),T+'salvato: esercizi del circuito con il loro circuito, cardio con i valori; niente dati temporanei');

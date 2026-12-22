@@ -3,7 +3,6 @@ const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';req
 const {chromium,devices}=require('./pw');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['iPhone 15 Pro']});
-await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.addInitScript(()=>{if(localStorage.getItem('gymboard-v1'))return;const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10);};
  const ss=[];for(let i=0;i<30;i++)ss.push({id:'s'+i,schedaId:'g'+(1+i%3),data:d(i*2+1),durata:60,esercizi:[{esercizioId:'e1',nome:'Panca Piana',serie:[{peso:60,rep:'8',completata:true,drops:[{peso:40,rep:'6',completata:true},{peso:30,rep:'5',completata:false}]},{peso:50,rep:'10',completata:true,warmup:true},{peso:70,rep:'5',completata:false}]}]});

@@ -11,7 +11,6 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  const FOTO=await jpg(900,600),GRANDE=await jpg(4000,3000),TESTO={name:'testo.txt',mimeType:'text/plain',buffer:Buffer.from('ciao')};
 for(const theme of ['dark','light']){
  const ctx=await b.newContext({...devices['iPhone 15 Pro'],colorScheme:theme});
- await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
  await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90,nome:'Luca Rossi'},scheda:[],sessioni:[],peso:[]}));});
  await pg.goto(APP);await pg.waitForTimeout(400);

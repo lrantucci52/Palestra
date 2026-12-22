@@ -1,7 +1,6 @@
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:375,height:667},hasTouch:true,isMobile:true});
- await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  await require('./scheda_prova').semina(pg);await pg.goto(APP);await pg.waitForTimeout(400);
  await pg.evaluate(()=>{startSession('g1');updSet(0,0,'peso','20');toggleSet(0,0);openTimerFullscreen('ex',0);});await pg.waitForTimeout(300);

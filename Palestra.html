@@ -2,20 +2,20 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gymboard-push.lrantucci52.workers.dev https://ntfy.sh; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gymboard-push.lrantucci52.workers.dev https://ntfy.sh; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
-<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=63"/>
-<link rel="stylesheet" href="css/02-layout.css?v=63"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=63"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=63"/>
-<link rel="stylesheet" href="css/05-timer.css?v=63"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=63"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=63"/>
+<script defer src="js/lib/chart-4.5.1.umd.min.js"></script>
+<link rel="stylesheet" href="css/01-tema.css?v=64"/>
+<link rel="stylesheet" href="css/02-layout.css?v=64"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=64"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=64"/>
+<link rel="stylesheet" href="css/05-timer.css?v=64"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=64"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=64"/>
 <meta name="theme-color" content="#000000" id="meta-theme-color"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -133,7 +133,7 @@
       <div class="fl"><label class="flb" for="rm-sel">Esercizio</label>
         <select class="fsel" id="rm-sel" onchange="render1RM(this.value)"></select>
       </div>
-      <div class="vol-toggle" role="group" aria-label="Periodo"><button class="vol-btn on" onclick="set1RMPeriod(0,this)">Sempre</button><button class="vol-btn" onclick="set1RMPeriod(90,this)">3 mesi</button><button class="vol-btn" onclick="set1RMPeriod(180,this)">6 mesi</button></div>
+      <div class="vol-toggle" role="group" aria-label="Periodo"><button class="vol-btn" onclick="set1RMPeriod(90,this)">3 mesi</button><button class="vol-btn" onclick="set1RMPeriod(180,this)">6 mesi</button><button class="vol-btn on" onclick="set1RMPeriod(0,this)">Sempre</button></div>
       <div id="rm-content"></div>
     </div>
     <div class="p-pnl" id="pnl-heatmap" role="tabpanel"><div id="prog-heatmap"></div>
@@ -187,7 +187,7 @@
     </div>
     <div class="fgr">
       <div class="fl"><label class="flb" for="es-serie">Serie</label>
-        <input class="fi" id="es-serie" type="number" placeholder="4" min="1" inputmode="numeric" oninput="onSerieChange()"/>
+        <input class="fi" id="es-serie" type="number" placeholder="4" min="1" max="30" step="1" inputmode="numeric" oninput="onSerieChange()"/>
       </div>
       <div class="fl" id="es-rep-uniform-wrap"><label class="flb" for="es-rep">Ripetizioni</label>
         <input type="text" class="fi" id="es-rep" data-int placeholder="10"/>
@@ -264,7 +264,7 @@
     <input type="hidden" id="es-giorno-id"/>
     <input type="hidden" id="es-sess-ei" value=""/>
     <div id="es-save-plan-wrap" class="cells" style="display:none">
-      <div class="cell"><div class="cell-l"><div class="cell-t" id="es-plan-t">Salva anche nella scheda</div><div class="cell-s" id="es-plan-s">Se lo lasci spento, la modifica vale solo per questo allenamento</div></div>
+      <div class="cell"><div class="cell-l"><div class="cell-t" id="es-plan-t">Salva anche nella scheda</div><div class="cell-s" id="es-plan-s">Se lo lasci spento, te lo chiede a fine allenamento</div></div>
         <label class="sw"><input type="checkbox" id="es-save-to-plan" aria-label="Salva anche nella scheda"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
     </div>
     <button class="btn-del" id="es-del-btn" data-a="del-esercizio" data-id="" style="display:none">Elimina esercizio</button>
@@ -702,11 +702,17 @@
     <div class="fl" id="acc-u-wrap"><label class="flb" for="acc-u">Nome utente</label>
       <input type="text" class="fi" id="acc-u" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" onkeydown="if(event.key==='Enter')syConferma()">
     </div>
+    <div class="fl" id="acc-p0-wrap" style="display:none"><label class="flb" for="acc-p0">Password attuale</label>
+      <input type="password" class="fi" id="acc-p0" autocomplete="current-password" onkeydown="if(event.key==='Enter')syConferma()">
+    </div>
     <div class="fl"><label class="flb" for="acc-p1" id="acc-p1-l">Password</label>
       <input type="password" class="fi" id="acc-p1" autocomplete="current-password" onkeydown="if(event.key==='Enter')syConferma()">
     </div>
     <div class="fl" id="acc-p2-wrap"><label class="flb" for="acc-p2">Ripeti la password</label>
       <input type="password" class="fi" id="acc-p2" autocomplete="new-password" onkeydown="if(event.key==='Enter')syConferma()">
+    </div>
+    <div class="fl" id="acc-inv-wrap" style="display:none"><label class="flb" for="acc-inv">Codice di invito</label>
+      <input type="text" class="fi" id="acc-inv" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" onkeydown="if(event.key==='Enter')syConferma()">
     </div>
     <div class="hint bkpw-err" id="acc-err-f" role="alert"></div>
     <div class="hint" id="acc-hint"></div>
@@ -995,19 +1001,20 @@
       <div class="fl"><label class="flb" for="rm-calc-peso">Peso (kg)</label>
         <input class="fi" id="rm-calc-peso" type="text" data-dec placeholder="100" inputmode="decimal" autocomplete="off" onkeydown="if(event.key==='Enter')calcola1RM()"/></div>
       <div class="fl"><label class="flb" for="rm-calc-reps">Ripetizioni</label>
-        <input class="fi" id="rm-calc-reps" type="number" min="1" max="30" step="1" placeholder="5" inputmode="numeric" onkeydown="if(event.key==='Enter')calcola1RM()"/></div>
+        <input class="fi" id="rm-calc-reps" type="number" min="1" max="15" step="1" placeholder="5" inputmode="numeric" onkeydown="if(event.key==='Enter')calcola1RM()"/></div>
     </div>
     <button class="btn bp btn-lg" onclick="calcola1RM()">Calcola</button>
     <div id="rm-calc-results" style="display:none">
       <div class="calc-res">
-        <div class="calc-val" id="rm-avg">–</div>
-        <div class="calc-cat">Massimale stimato, media delle formule</div>
+        <div class="calc-val" id="rm-stima">–</div>
+        <div class="calc-cat">Massimale stimato, come in Progressi</div>
       </div>
       <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Epley</div><div class="cell-s">La più usata, affidabile tra 4 e 10 ripetizioni</div></div><span class="cell-v" id="rm-epley">–</span></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Brzycki</div><div class="cell-s">Precisa sotto le 10 ripetizioni</div></div><span class="cell-v" id="rm-brzycki">–</span></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Lander</div><div class="cell-s">Andamento molto lineare</div></div><span class="cell-v" id="rm-lander">–</span></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">O’Conner</div><div class="cell-s">La più prudente</div></div><span class="cell-v" id="rm-oconner">–</span></div>
+        <div class="cell"><div class="cell-l"><div class="cell-t">Media</div><div class="cell-s">Delle quattro formule</div></div><span class="cell-v" id="rm-avg">–</span></div>
       </div>
       <div class="set-h" style="margin-top:20px">Carichi di lavoro</div>
       <div class="rm-grid" id="rm-percs"></div>
@@ -1020,25 +1027,25 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=63"></script>
-<script src="js/dati.js?v=63"></script>
-<script src="js/home.js?v=63"></script>
-<script src="js/scheda.js?v=63"></script>
-<script src="js/scheda-esercizio.js?v=63"></script>
-<script src="js/storico.js?v=63"></script>
-<script src="js/progressi.js?v=63"></script>
-<script src="js/allenamento.js?v=63"></script>
-<script src="js/serie-rapide.js?v=63"></script>
-<script src="js/fine-allenamento.js?v=63"></script>
-<script src="js/circuiti.js?v=63"></script>
-<script src="js/stretching.js?v=63"></script>
-<script src="js/recupero.js?v=63"></script>
-<script src="js/impostazioni.js?v=63"></script>
-<script src="js/backup.js?v=63"></script>
-<script src="js/benvenuto.js?v=63"></script>
-<script src="js/guida.js?v=63"></script>
-<script src="js/account.js?v=63"></script>
-<script src="js/profili.js?v=63"></script>
-<script src="js/avvio.js?v=63"></script>
+<script src="js/utils.js?v=64"></script>
+<script src="js/dati.js?v=64"></script>
+<script src="js/home.js?v=64"></script>
+<script src="js/scheda.js?v=64"></script>
+<script src="js/scheda-esercizio.js?v=64"></script>
+<script src="js/storico.js?v=64"></script>
+<script src="js/progressi.js?v=64"></script>
+<script src="js/allenamento.js?v=64"></script>
+<script src="js/serie-rapide.js?v=64"></script>
+<script src="js/fine-allenamento.js?v=64"></script>
+<script src="js/circuiti.js?v=64"></script>
+<script src="js/stretching.js?v=64"></script>
+<script src="js/recupero.js?v=64"></script>
+<script src="js/impostazioni.js?v=64"></script>
+<script src="js/backup.js?v=64"></script>
+<script src="js/benvenuto.js?v=64"></script>
+<script src="js/guida.js?v=64"></script>
+<script src="js/account.js?v=64"></script>
+<script src="js/profili.js?v=64"></script>
+<script src="js/avvio.js?v=64"></script>
 </body>
 </html>

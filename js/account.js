@@ -250,10 +250,13 @@ function _syOccupato(manuale){
 }
 
 // ── Sincronizzazione ──
-// opz.manuale = toccato "Sincronizza adesso"; risultato: 'ok' | 'occupato' | 'rete' | 'accesso' | 'memoria' | 'errore'
+// opz.manuale = toccato "Sincronizza adesso"; risultato: 'ok' | 'occupato' | 'rete' | 'accesso' | 'attesa' | 'memoria' | 'errore'
 async function _sySinc(opz){
   opz=opz||{};
   if(!_syAttivo()||!_syOk()||_azzerato)return 'no';
+  // la password e' cambiata altrove: riprovare da soli non serve (e ogni prova conta come accesso sbagliato, v64):
+  // si riparte con "Accedi di nuovo" o "Sincronizza adesso"
+  if(!opz.manuale&&_syLeggi().err==='accesso')return 'accesso';
   if(_syInCorso){_syAncora=true;return 'occupato';}
   _syInCorso=true;_syUltimaProva=Date.now();_syUI(true);
   var esito;
@@ -281,7 +284,7 @@ async function _syGiro(opz){
     var r=await _syPost('leggi',{u:st.u,a:st.a,ver:typeof st.ver==='number'?st.ver:-1});
     if(!stesso())return 'uscito';
     if(r.s===401)return 'accesso';
-    if(r.s===429)return 'rete';
+    if(r.s===429)return 'attesa';
     if(r.s===503)return 'server';
     if(r.s!==200)return 'errore';
     var loc=_sySnap(),base=await _syBaseLeggi(),unito=loc,remoto=null,rq=0;
@@ -311,6 +314,7 @@ async function _syGiro(opz){
       if(w.s===409){st=_syLeggi();st.ver=-1;_syScrivi(st);continue;}   // un altro dispositivo ha appena scritto: si riunisce
       if(w.s===401)return 'accesso';
       if(w.s===413)return 'grande';
+      if(w.s===429)return 'attesa';
       if(w.s!==200)return w.s===503?'server':'errore';
       ver=w.j.ver;
     }
@@ -350,10 +354,13 @@ function _syKdfOk(sale,giri){
   if(typeof sale!=='string'||sale.length<16||sale.length>64||!(giri>=100000&&giri<=5000000))return false;
   try{return _unb64(sale).length>=8;}catch(e){return false;}
 }
-async function _syCrea(u,pw){
+async function _syCrea(u,pw,invito){
   var sale=_b64(crypto.getRandomValues(new Uint8Array(16)));
   var ch=await _syDeriva(pw,sale,SY_GIRI),snap=_sySnap(),now=Date.now();
-  var r=await _syPost('crea',{u:u,a:ch.a,sale:sale,giri:SY_GIRI,dati:await _syCifra({v:1,quando:now,S:snap},ch.k)});
+  var r=await _syPost('crea',{u:u,a:ch.a,sale:sale,giri:SY_GIRI,invito:invito||undefined,dati:await _syCifra({v:1,quando:now,S:snap},ch.k)});
+  // il server puo' chiedere un codice di invito (facoltativo, vedi README): il campo compare solo allora
+  if(r.s===403&&r.j.error==='invito'){document.getElementById('acc-inv-wrap').style.display='';return invito?'Codice di invito sbagliato':'Per creare un account serve un codice di invito: chiedilo a chi ti ha dato GymBoard';}
+  if(r.s===429)return r.j.error==='troppi_account'?'Da questa rete sono stati creati troppi account: riprova domani':'Troppi tentativi: riprova tra qualche minuto';
   if(r.s===409)return 'Questo nome utente è già usato: scegline un altro';
   if(r.s===413)return 'I dati sono troppo grandi per il cloud';
   if(r.s===503)return 'Il server degli account non è ancora attivo';
@@ -368,6 +375,7 @@ async function _syCrea(u,pw){
 async function _syAccedi(u,pw){
   var r0=await _syPost('sale',{u:u});
   if(r0.s===503)return {err:'Il server degli account non è ancora attivo'};
+  if(r0.s===429)return {err:'Troppi tentativi: riprova tra qualche minuto'};
   if(r0.s!==200)return {err:r0.s===400?'Nome utente non valido':'Accesso non riuscito: riprova più tardi'};
   // giri e sale solo entro i limiti del server: un server alterato non deve poter indebolire la protezione della password
   var giri=r0.j.giri==null?SY_GIRI:Math.round(+r0.j.giri);
@@ -397,7 +405,7 @@ function _syQuando(ts){
   return _bkData(ts);
 }
 var SY_ERRORI={rete:'Nessuna connessione: si sincronizza appena torna la rete',accesso:'La password è cambiata su un altro dispositivo: accedi di nuovo',
-  server:'Il server degli account non risponde',memoria:'Memoria del telefono piena: dati non aggiornati',grande:'I dati sono troppo grandi per il cloud',
+  attesa:'Troppi tentativi: la sincronizzazione riprende tra qualche minuto',server:'Il server degli account non risponde',memoria:'Memoria del telefono piena: dati non aggiornati',grande:'I dati sono troppo grandi per il cloud',
   errore:'Sincronizzazione non riuscita: si riprova più tardi'};
 function _syUI(inCorso){
   var p=document.getElementById('set-p-account');if(!p)return;
@@ -414,16 +422,21 @@ function _syUI(inCorso){
 function syApri(modo){
   if(!_syOk()){askChoice('Account non disponibile','Questo browser non permette di cifrare i dati.',[{label:'OK',kind:'',fn:null}]);return;}
   _syModo=modo;
-  var st=_syLeggi(),cambia=modo==='password',crea=modo==='crea';
-  document.getElementById('acc-title').textContent=crea?'Crea un account':cambia?'Cambia password':'Accedi';
-  document.getElementById('acc-ok').textContent=crea?'Crea':cambia?'Salva':'Accedi';
-  document.getElementById('acc-u-wrap').style.display=cambia?'none':'';
+  // cambio password ed eliminazione chiedono la password di adesso (v64): chi trova il telefono sbloccato non puo' farli
+  var st=_syLeggi(),cambia=modo==='password',crea=modo==='crea',elimina=modo==='elimina';
+  document.getElementById('acc-title').textContent=crea?'Crea un account':cambia?'Cambia password':elimina?'Elimina account':'Accedi';
+  var bOk=document.getElementById('acc-ok');bOk.textContent=crea?'Crea':cambia?'Salva':elimina?'Elimina':'Accedi';bOk.classList.toggle('rd',elimina);
+  document.getElementById('acc-u-wrap').style.display=cambia||elimina?'none':'';
+  document.getElementById('acc-p0-wrap').style.display=cambia?'':'none';
+  document.getElementById('acc-inv-wrap').style.display='none';
   document.getElementById('acc-p2-wrap').style.display=crea||cambia?'':'none';
-  document.getElementById('acc-p1-l').textContent=cambia?'Nuova password':'Password';
+  document.getElementById('acc-p1-l').textContent=cambia?'Nuova password':elimina?'Password attuale':'Password';
   var u=document.getElementById('acc-u');u.value=modo==='accedi'&&st.u?st.u:'';
+  document.getElementById('acc-p0').value='';document.getElementById('acc-inv').value='';
   ['acc-p1','acc-p2'].forEach(function(id){var i=document.getElementById(id);i.value='';i.autocomplete=crea||cambia?'new-password':'current-password';});
-  document.getElementById('acc-hint').textContent=crea?'Nome utente: da 3 a 32 tra lettere minuscole, numeri, punto, trattino. Password: almeno 8 caratteri. Non serve l’email. Nell’account vanno i dati che hai su questo telefono. La password non lascia mai il telefono e i dati partono già protetti: nemmeno chi gestisce GymBoard può leggerli. Se la dimentichi, i dati nel cloud non si possono recuperare: restano quelli sui tuoi dispositivi e nei backup.':
-    cambia?'Gli altri dispositivi ti chiederanno di accedere con la nuova password.':'Usa il nome utente e la password scelti quando hai creato l’account.';
+  document.getElementById('acc-hint').textContent=crea?'Nome utente: da 3 a 32 tra lettere minuscole, numeri, punto, trattino. Password: almeno '+PW_MIN+' caratteri. Non serve l’email. Nell’account vanno i dati che hai su questo telefono. La password non lascia mai il telefono e i dati partono già protetti: nemmeno chi gestisce GymBoard può leggerli. Se la dimentichi, i dati nel cloud non si possono recuperare: restano quelli sui tuoi dispositivi e nei backup.':
+    cambia?'Gli altri dispositivi ti chiederanno di accedere con la nuova password. Se non ricordi quella attuale: esci e crea un account nuovo, i dati restano su questo dispositivo.':
+    elimina?'I dati nel cloud vengono cancellati per sempre. Su questo dispositivo restano, e anche su quelli dove hai già sincronizzato.':'Usa il nome utente e la password scelti quando hai creato l’account.';
   _syErr('');
   // sopra le Impostazioni (o il benvenuto): chiuso, si torna dove si era
   _syPrima=[].slice.call(document.querySelectorAll('.mo.open')).map(function(m){return m.id;});
@@ -433,6 +446,7 @@ function syApri(modo){
 var _syPrima=[];
 function syChiudi(){
   document.getElementById('mo-acc').classList.remove('open');
+  ['acc-p0','acc-p1','acc-p2'].forEach(function(id){document.getElementById(id).value='';});   // le password non restano nel foglio
   var ae=document.activeElement;if(ae&&ae.blur)ae.blur();_kbCheck();
   _syPrima.forEach(function(id){var el=document.getElementById(id);if(el&&id!=='mo-acc')el.classList.add('open');});
   _syPrima=[];_syUI();
@@ -443,20 +457,25 @@ async function syConferma(){
   var btn=document.getElementById('acc-ok');if(btn.disabled)return;
   var u=document.getElementById('acc-u').value.trim().toLowerCase(),p1=document.getElementById('acc-p1').value,p2=document.getElementById('acc-p2').value;
   var modo=_syModo;
-  if(modo!=='password'&&!_syNomeOk(u)){_syErr(u?'Nome utente: da 3 a 32 tra lettere minuscole, numeri, punto, trattino':'Scrivi il nome utente');return;}
-  if(modo==='accedi'&&!p1){_syErr('Scrivi la password');return;}
-  if(modo!=='accedi'){
-    if(p1.length<8){_syErr('Usa almeno 8 caratteri');return;}
+  if(modo!=='password'&&modo!=='elimina'&&!_syNomeOk(u)){_syErr(u?'Nome utente: da 3 a 32 tra lettere minuscole, numeri, punto, trattino':'Scrivi il nome utente');return;}
+  var p0=document.getElementById('acc-p0').value;
+  if((modo==='accedi'||modo==='elimina')&&!p1){_syErr('Scrivi la password');return;}
+  if(modo==='password'&&!p0){_syErr('Scrivi la password attuale');return;}
+  if(modo==='crea'||modo==='password'){
+    var debole=_pwDebole(p1,modo==='crea'?u:_syLeggi().u);if(debole){_syErr(debole);return;}
     if(p1!==p2){_syErr('Le due password non coincidono');return;}
   }
   _syErr('');_syAttendi(true);
   try{
     if(modo==='crea'){
-      var e=await _syCrea(u,p1);_syAttendi(false);
+      var e=await _syCrea(u,p1,document.getElementById('acc-inv').value.trim());_syAttendi(false);
       if(e){_syErr(e);return;}
       syChiudi();ping('Account creato');_syBkSpegni();_syFineBenvenuto('crea');
+    }else if(modo==='elimina'){
+      var e3=await _syPwAttuale(p1)||await _syEliminaOra();_syAttendi(false);
+      if(e3)_syErr(e3);
     }else if(modo==='password'){
-      var e2=await _syCambiaPw(p1);_syAttendi(false);
+      var e2=await _syPwAttuale(p0)||await _syCambiaPw(p1);_syAttendi(false);
       if(e2){_syErr(e2);return;}
       syChiudi();ping('Password cambiata');
     }else{
@@ -509,6 +528,15 @@ function _syFineBenvenuto(modo){
   try{renderAll();}catch(e){}
   _bvChiudi();
 }
+// la password di adesso e' giusta? Le chiavi ricavate devono essere quelle di questo dispositivo ('' = giusta)
+async function _syPwAttuale(pw){
+  var st=_syLeggi(),r=await _syPost('sale',{u:st.u}),giri=r.j.giri==null?SY_GIRI:Math.round(+r.j.giri);
+  if(r.s===429)return 'Troppi tentativi: riprova tra qualche minuto';
+  if(r.s!==200||!_syKdfOk(r.j.sale,giri))return 'Operazione non riuscita: riprova più tardi';
+  var ch=await _syDeriva(pw,r.j.sale,giri);
+  // sbagliata, oppure cambiata su un altro dispositivo (allora il sale e' nuovo e le chiavi di qui non valgono piu')
+  return ch.a===st.a?'':st.err==='accesso'?'La password è cambiata su un altro dispositivo: prima accedi di nuovo':'Password attuale sbagliata';
+}
 async function _syCambiaPw(pw){
   var r0=await _sySinc({manuale:true});
   if(r0!=='ok')return r0==='rete'?'Nessuna connessione: riprova quando c’è rete':'Prima va completata la sincronizzazione: riprova';
@@ -531,16 +559,15 @@ function syEsci(){
     {label:'Annulla',kind:'cancel',fn:function(){openMo('mo-settings');}}]);
 }
 function _syTogli(){clearTimeout(_syT);try{localStorage.removeItem(SY_KEY);localStorage.removeItem(SY_BASE);}catch(e){}_syUI();try{_bkAggiorna();}catch(e){}}
-function syElimina(){
-  askChoice('Eliminare l’account?','I dati nel cloud vengono cancellati per sempre. Su questo dispositivo restano, e anche su quelli dove hai già sincronizzato.',[
-    {label:'Elimina account',kind:'destructive',fn:function(){
-      var st=_syLeggi();
-      _syPost('elimina',{u:st.u,a:st.a}).then(function(r){
-        if(r.s!==200&&r.s!==401){ping('Account non eliminato: riprova più tardi','err');return;}
-        // 401: account gia' eliminato o password cambiata altrove (il server non dice quale): da qui si esce e lo si dice
-        _syTogli();ping(r.s===200?'Account eliminato':'Account già eliminato o password cambiata altrove: questo dispositivo è uscito',r.s===200?'':'yw');setTimeout(function(){openSettings('account');},60);
-      },function(){ping('Nessuna connessione: account non eliminato','err');});}},
-    {label:'Annulla',kind:'cancel',fn:function(){openMo('mo-settings');}}]);
+function syElimina(){syApri('elimina');}
+async function _syEliminaOra(){
+  var st=_syLeggi(),r=await _syPost('elimina',{u:st.u,a:st.a});
+  if(r.s===429)return 'Troppi tentativi: riprova tra qualche minuto';
+  if(r.s!==200&&r.s!==401)return 'Account non eliminato: riprova più tardi';
+  syChiudi();_syTogli();
+  // 401: account gia' eliminato o password cambiata altrove (il server non dice quale): da qui si esce e lo si dice
+  ping(r.s===200?'Account eliminato':'Account già eliminato o password cambiata altrove: questo dispositivo è uscito',r.s===200?'':'yw');
+  return '';
 }
 // ── Primo accesso con dati gia' presenti: "Unisci i dati" ──
 // Per ogni tipo (programmi, allenamenti, pesate) si sceglie: Tutti e due (di base) / Solo di qui / Solo dell'account;

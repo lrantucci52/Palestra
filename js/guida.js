@@ -639,7 +639,7 @@ var GUIDA=[
     'Un esercizio aggiunto durante l’allenamento si toglie con Togli dall’allenamento: nel foglio della matita, oppure in fondo a cardio e stretching. Se hai già segnato qualcosa chiede conferma; poi puoi annullare.',
     'Gli esercizi della scheda non si tolgono: se non ne fai uno, lascialo senza serie segnate. Non compare nello Storico e non conta nei grafici né nei record.']},
   {id:'all-ordine',q:'Come cambio l’ordine degli esercizi durante l’allenamento?',a:[
-    'Tieni premuto il nome di un esercizio per mezzo secondo, poi trascinalo dove vuoi. Il nuovo ordine vale per questo allenamento.']},
+    'Tieni premuto il nome di un esercizio per mezzo secondo, poi trascinalo dove vuoi. A fine allenamento GymBoard chiede, in “Da tenere nella scheda”, se tenere il nuovo ordine anche per le prossime volte.']},
   {id:'all-nota',q:'Come scrivo una nota su un esercizio o sull’allenamento?',a:[
     'Su un esercizio: tocca Nota accanto ad Aggiungi serie. La nota scritta nella scheda (Opzioni avanzate › Nota) compare già.',
     'Sull’allenamento: nel riepilogo di fine allenamento, nel campo Note.',
@@ -666,7 +666,7 @@ var GUIDA=[
     'Senza nessuna serie segnata, GymBoard chiede se salvarlo comunque.',
     'Per uscire senza salvare tocca Esci, in alto a sinistra: le serie segnate vanno perse (prima chiede conferma).']},
   {id:'all-tenere',q:'Cosa significa “Da tenere nella scheda” a fine allenamento?',a:[
-    'Nel riepilogo compaiono le cose cambiate durante l’allenamento rispetto alla scheda: esercizi, cardio e stretching aggiunti, numero di serie o di serie di riscaldamento, ripetizioni, recupero.',
+    'Nel riepilogo compare ogni cosa cambiata durante l’allenamento rispetto alla scheda: esercizi, cardio e stretching aggiunti, serie, riscaldamento, ripetizioni, recupero, nota, tutto quello che si cambia con la matita, giri e pause dei circuiti, superset, ordine degli esercizi.',
     'Accendi quelle da tenere nel giorno per le prossime volte; quelle spente valgono solo per questo allenamento. Quello che hai aggiunto con “Tieni nella scheda” è già acceso. Con due o più voci, “Tieni tutte” le accende (o le spegne) tutte insieme.']},
   {id:'all-record',q:'Come si contano i record e il “+2,5 kg” nel riepilogo?',a:[
     'Il record di un esercizio è il peso più alto di una serie fatta, riscaldamento e drop esclusi.',
@@ -691,7 +691,7 @@ var GUIDA=[
     'Superset: fai la serie 1 del primo esercizio, poi la serie 1 del secondo. Il recupero parte quando le hai segnate tutte e due e dura il più lungo dei loro recuperi. Poi la serie 2, e così via.',
     'Drop: segnata la serie si possono segnare i suoi drop, con il loro peso e le loro ripetizioni; il recupero parte dopo l’ultimo. In un superset con i drop il giro è completo quando sono fatti anche quelli.']},
   {id:'rec-cambia',q:'Come cambio il tempo durante il recupero?',a:[
-    'Nella barra in alto: −15 e +15 tolgono o aggiungono 15 secondi, Pausa lo ferma e Riprendi lo fa ripartire, Salta lo chiude. I tempi veloci, da 30 secondi a 3 minuti, lo cambiano; con “Minuti e secondi” (livello Avanzato) c’è un pulsante che apre le rotelle.',
+    'Nella barra in alto: −15 e +15 tolgono o aggiungono 15 secondi (con 15 secondi o meno, −15 chiude il recupero), Pausa lo ferma e Riprendi lo fa ripartire, Salta lo chiude. I tempi veloci, da 30 secondi a 3 minuti, lo cambiano; con “Minuti e secondi” (livello Avanzato) c’è un pulsante che apre le rotelle.',
     'Sui telefoni piccoli tocca il tempo per vedere i tempi veloci, Salta e Schermo intero.',
     'A recupero fermo la barra mostra il tempo che partirà dopo la prossima serie: toccalo per cambiarlo.',
     'Schermo intero ingrandisce il tempo; trascinalo giù, o tocca la freccia, per tornare alle serie.'],
@@ -703,7 +703,8 @@ var GUIDA=[
     'A telefono bloccato, o in un’altra app, il suono non si sente: serve una notifica. In Impostazioni › Suono e notifiche scegli:',
     '• GymBoard: tocca Attiva notifiche e consenti. Arriva all’ora esatta, con il nome di GymBoard. Funziona solo aprendo GymBoard dall’icona della schermata Home (iOS 16.4 o successivo).',
     '• App ntfy: scarica l’app gratuita ntfy e collegala con un canale, seguendo i passi scritti lì. Arriva alla fine del recupero, al massimo qualche secondo prima o dopo.',
-    'La notifica dice “Recupero finito. Prossima serie: …”. Con Full Immersion attiva, aggiungi l’app alle consentite.'],
+    'La notifica dice “Recupero finito. Prossima serie: …”. Con Full Immersion attiva, aggiungi l’app alle consentite.',
+    'Con GymBoard il nome dell’esercizio resta sul telefono: online passano solo l’ora e un testo generico. Con ntfy il messaggio passa intero dal suo server pubblico: usa un canale difficile da indovinare (Genera).'],
     dove:['Impostazioni › Suono e notifiche','set:notifiche']},
   {id:'rec-suono',q:'Perché non sento il suono di fine recupero?',a:[
     '• Il suono c’è solo con GymBoard aperta sullo schermo: a telefono bloccato serve la notifica.',
@@ -733,7 +734,7 @@ var GUIDA=[
     'Subito dopo compare Annulla.'],
     dove:['Storico','pg:storico']},
   {id:'st-csv',q:'Come esporto lo storico in un foglio di calcolo?',a:[
-    'Impostazioni › Backup › Esporta lo storico in CSV: crea il file gymboard-storico con la data, una riga per ogni serie (data, giorno, esercizio, tipo, serie, peso, ripetizioni, fatta). Si apre con Numbers, Excel o Fogli Google.',
+    'Impostazioni › Backup › Esporta lo storico in CSV: crea il file gymboard-storico con la data, una riga per ogni serie (data, giorno, esercizio, tipo, serie, peso, ripetizioni, fatta). Si apre con Numbers, Excel (in italiano, con un doppio clic) o Fogli Google.',
     'Il CSV serve per leggere i dati: per ripristinarli serve il backup.'],
     dove:['Impostazioni › Backup','set:backup']}
 ]},
@@ -784,7 +785,7 @@ var GUIDA=[
     dove:['Impostazioni › Home','set:home']},
   {id:'home-strumenti',av:true,q:'Cosa sono gli strumenti Massimale e IMC?',a:[
     'Sono nel widget Strumenti della Home.',
-    '• Massimale: scrivi peso e ripetizioni di una serie e lo stima con quattro formule e la loro media, con i carichi di lavoro in percentuale. Con il nome dell’esercizio vedi anche il tuo migliore dallo storico.',
+    '• Massimale: scrivi peso e ripetizioni di una serie e lo stima con la formula di Epley, la stessa di Progressi, con i carichi di lavoro in percentuale. Sotto trovi anche altre tre formule e la loro media. Con il nome dell’esercizio vedi anche il tuo migliore dallo storico.',
     '• IMC: scrivi peso e altezza.']}
 ]},
 {g:'Account e sincronizzazione',d:[
@@ -797,7 +798,8 @@ var GUIDA=[
     'Non serve l’email: solo un nome utente.']},
   {id:'acc-password',q:'Cosa succede se dimentico la password dell’account?',a:[
     'I dati nel cloud non si possono recuperare: senza la password nessuno può aprirli. Restano quelli sui tuoi dispositivi e nei backup, e da lì puoi creare un account nuovo.',
-    'Finché la ricordi, la cambi in Impostazioni › Account › Cambia password: gli altri dispositivi ti chiederanno di accedere con quella nuova.'],
+    'Finché la ricordi, la cambi in Impostazioni › Account › Cambia password: gli altri dispositivi ti chiederanno di accedere con quella nuova.',
+    'Per cambiarla, o per eliminare l’account, serve quella attuale. Se non la ricordi ma qui sei ancora dentro: Esci da questo dispositivo e crea un account nuovo, i dati restano sul telefono.'],
     dove:['Impostazioni › Account','set:account']},
   {id:'acc-due',q:'Come uso GymBoard su due dispositivi?',a:[
     'Crea l’account sul primo (Impostazioni › Account › Crea un account), poi sull’altro tocca Accedi con lo stesso nome utente e la stessa password.',

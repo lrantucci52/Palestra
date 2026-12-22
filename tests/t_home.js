@@ -1,7 +1,6 @@
 // Home: elenchi della settimana (divisi o unico), dettagli, nomi corti/lunghi, 1-7 allenamenti; 320/390; chiaro/scuro
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;}else{fail++;out.push('  FAIL '+m);}}
 const NOMI={corti:['A','B','C','D','E','F','G'],
   lunghi:['Petto, spalle e tricipiti con richiamo','Schiena e bicipiti (giorno pesante)','Gambe complete: quadricipiti e polpacci','Spalle e addome con circuito finale','Braccia superserie e avambracci','Full body di scarico settimanale','Cardio e mobilità per il recupero'],
@@ -10,7 +9,6 @@ const COL=['#FF9F0A','#0A84FF','#30D158','#BF5AF2','#FF375F','#64D2FF','#FFD60A'
 (async()=>{const b=await chromium.launch();let viste=0;
  for(const theme of ['dark','light'])for(const W of [320,390]){
   const ctx=await b.newContext({viewport:{width:W,height:800},colorScheme:theme});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:chartSrc}));
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90},scheda:[],sessioni:[],peso:[]}));});
   await pg.goto(APP);await pg.waitForTimeout(300);

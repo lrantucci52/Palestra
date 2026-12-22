@@ -3,7 +3,6 @@
 // serie tolte durante l'allenamento, "Salva anche nella scheda", tempo scelto nella barra, grafico Carichi.
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
 const SER=(kg,rep)=>({peso:kg,rep:String(rep),completata:true});   // (solo qui in node, non nella pagina)
@@ -17,7 +16,6 @@ const BASE={settings:{restTimer:90,esChiudibili:false},programmaAttivoId:'p1',
     {id:'s2',schedaId:'h1',data:d(3),durata:30,esercizi:[{esercizioId:'l2',nome:'Lat Machine',presa:'Presa larga',serie:[SER(55,10)]}]}],peso:[]};
 (async()=>{const b=await chromium.launch();
 const ctx=await b.newContext({viewport:{width:390,height:844}});
-await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.addInitScript(base=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify(base));},BASE);
 await pg.goto(APP);await pg.waitForTimeout(500);
@@ -79,7 +77,6 @@ ok(unOk===6,'Unisci (Panca Inclinata -> Panca Piana) in tutti i 6 ordini: Lento 
 // (su un indirizzo http finto servito dai file: con file:// Chromium a volte da' a una finestra nuova una memoria tutta sua)
 {const path=require('path'),R=path.resolve(__dirname,'..');
 const cx=await b.newContext({viewport:{width:390,height:844}});
-await cx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
 await cx.route('http://gymboard.test/**',r=>{const u=new URL(r.request().url()),f=path.join(R,decodeURIComponent(u.pathname));
   if(!f.startsWith(R)||!fs.existsSync(f))return r.fulfill({status:404,body:''});
   const t={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'}[path.extname(f)]||'application/octet-stream';

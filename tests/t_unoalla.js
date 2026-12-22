@@ -20,7 +20,6 @@ const SEED=()=>{if(localStorage.getItem('gymboard-v1'))return;
 (async()=>{const b=await chromium.launch();
 for(const theme of ['dark','light']){
 const ctx=await b.newContext({...devices['iPhone 15 Pro'],colorScheme:theme});
-await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
 await ctx.route('https://ntfy.sh/**',r=>r.fulfill({status:200,body:'{}'}));
 const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
 await pg.addInitScript(SEED);await pg.goto(APP);await pg.waitForTimeout(400);

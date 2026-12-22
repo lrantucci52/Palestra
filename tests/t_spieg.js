@@ -3,7 +3,6 @@ const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';req
 const {chromium,devices}=require('./pw');const fs=require('fs');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fail++;console.log('  FAIL',m);}};
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['iPhone 15 Pro']});
- await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90,streakMinDays:2},scheda:[{id:'g1',nome:'Gambe',colore:'#10b981',esercizi:[{id:'e1',nome:'Squat',serie:3,rep:'8'}]}],sessioni:[{id:'s1',schedaId:'g1',data:'2026-11-28',durata:40,esercizi:[{esercizioId:'e1',nome:'Squat',serie:[{peso:100,rep:'8',completata:true}]}]}],peso:[{data:'2026-11-30',kg:80.8}]}));
    window.__copiato='';Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{window.__copiato=t;return Promise.resolve();}},configurable:true});});

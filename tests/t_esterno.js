@@ -16,7 +16,6 @@ const BASE={settings:{restTimer:90,nome:'Prova'},programmaAttivoId:'p1',
 (async()=>{const b=await chromium.launch();
 try{
  const ctx=await b.newContext({...devices['iPhone 15 Pro']});
- await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/pieno|sincronizzazione/.test(m.text()))errs.push(m.text());});
  await pg.addInitScript(base=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify(base));},BASE);
  await pg.goto(APP);await pg.waitForTimeout(400);
@@ -83,7 +82,7 @@ try{
  ok(await E(()=>{const d=volChart.data.datasets[0].data.find(x=>x.x===today());return d&&d.n===2;}),'Volume: la colonna del giorno con due allenamenti dice "2 allenamenti" nel dettaglio');
 
  // 6. password del backup: Annulla mentre si prepara la chiave = nessuna password
- await E(()=>{closeMo();_bkPwApri('nuova',null);document.getElementById('bkpw-1').value='segreta1';document.getElementById('bkpw-2').value='segreta1';_bkPwOk();_bkPwChiudi();});
+ await E(()=>{closeMo();_bkPwApri('nuova',null);document.getElementById('bkpw-1').value='segreta1-lunga';document.getElementById('bkpw-2').value='segreta1-lunga';_bkPwOk();_bkPwChiudi();});
  await W(3500);
  ok(await E(()=>!_bkHaPw()),'password del backup: Annulla durante il calcolo = non attivata (prima si attivava lo stesso)');
 

@@ -1,12 +1,10 @@
 // Controllo layout: nessun contenuto fuori schermo, nessun id duplicato, nessun errore, a varie larghezze e temi
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 (async()=>{
   const b=await chromium.launch();let problems=[];let checks=0;
   for(const theme of ['dark','light'])for(const W of [320,375,430]){
     const ctx=await b.newContext({viewport:{width:W,height:740},colorScheme:theme,hasTouch:true});
-    await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:require('fs').readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
     await ctx.route('https://ntfy.sh/**',r=>r.fulfill({status:200,body:'{}'}));
     const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
     await pg.addInitScript(()=>{

@@ -579,3 +579,6 @@ body.liv-base .solo-av{display:none!important;}
 .st-r2.st-rip .ms-btn{display:none;}
 /* "Togli dall'allenamento" in fondo a cardio e stretching aggiunti */
 .ex-card .btn-tx-del{margin:4px auto 0;}
+/* pulsante del foglio che elimina qualcosa (Elimina account) e campo di una riga con un valore non valido (altezza) */
+.sh-r.rd{color:var(--rd);}
+.cell-fi.err{color:var(--rd);}

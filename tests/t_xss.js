@@ -1,7 +1,6 @@
 // Sicurezza: un backup manomesso non deve poter eseguire codice; i nomi "difficili" funzionano
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium}=require('./pw');const fs=require('fs');
-const chartSrc=fs.readFileSync(__dirname+'/chart.umd.min.js','utf8');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
 const X=k=>`x'"><img src=x onerror="window.__pwn=(window.__pwn||[]).concat('${k}')">\\');window.__pwn=['${k}js'];//`;
 const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10);};
@@ -19,7 +18,6 @@ const evil={schemaVersion:3,settings:{restTimer:X('rest'),nome:X('nome'),altezza
   peso:[{data:X('pdata'),kg:80},{data:d(2),kg:79}],esDb:[X('esdb')],presaDb:[X('presadb')],pr:{}};
 fs.writeFileSync(__dirname+'/out/evil-backup.json',JSON.stringify(evil));
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});
-  await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:chartSrc}));
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto(APP);await pg.waitForTimeout(500);
   await pg.evaluate(()=>{_bvLivScegli('avanzato');bvFine();});await pg.waitForTimeout(400);   // prima apertura: schermata di benvenuto chiusa

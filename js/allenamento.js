@@ -144,7 +144,8 @@ function startSession(gId,_nuovo){
         lastContrPeakSec:(_lastEsData&&_lastEsData.contrPeakSec)||0,
         dropset:e.dropset||false,dropsetConfig:e.dropsetConfig||null,dropsetCount:e.dropsetCount||2,
         warmupEnabled:e.warmupEnabled||false,warmupRep:e.warmupRep||'',warmupRecupero:e.warmupRecupero||45,
-        warmupPreRest:e.warmupPreRest||90,warmupSerie:_wuSeries,lastWarmupSerie:_lastWuData
+        warmupPreRest:e.warmupPreRest||90,warmupSerie:_wuSeries,lastWarmupSerie:_lastWuData,
+        da:circ?null:_esStato(e)   // com'era all'inizio: nel riepilogo si chiede cio' che cambia (_aggModifiche)
       });
       if(circ){var x=esercizi[esercizi.length-1];x.circuito=circ;x.modo=e.modo==='tempo'?'tempo':'rip';x.secPrevisti=+e.sec||0;x.serieGiro=Math.max(1,+e.serieGiro||1);x.pausaDopo=e.pausaDopo;x.canIncrease='';x.recupero=0;}
     };
@@ -161,7 +162,7 @@ function startSession(gId,_nuovo){
       else if(isStretch(e))esercizi.push(_stretchSess(e));
       else _unEs(e,null);
     });
-    _sess={id:uid(),schedaId:gId,data:today(),esercizi:esercizi};   // id fisso: la stessa bozza non si salva due volte
+    _sess={id:uid(),schedaId:gId,data:today(),esercizi:esercizi,da:_giornoStato(g)};   // id fisso: la stessa bozza non si salva due volte
     // esercizi apribili (Impostazioni › Allenamento): all'inizio e' aperto solo il primo (o tutto il suo superset)
     if(_imp('esChiudibili')!==false&&esercizi.length){esercizi.forEach(function(x){x.chiuso=true;});_apriGruppo(0);}
     var _sn=document.getElementById('session-note');if(_sn)_sn.value='';
@@ -724,7 +725,7 @@ function togliAggiunto(ei){
 function _esPianoRiga(aggiunto,on){
   var t=document.getElementById('es-plan-t'),s=document.getElementById('es-plan-s'),cb=document.getElementById('es-save-to-plan');
   if(t)t.textContent=aggiunto?'Tieni nella scheda':'Salva anche nella scheda';
-  if(s)s.textContent=aggiunto?'A fine allenamento puoi ancora cambiare idea':'Se lo lasci spento, la modifica vale solo per questo allenamento';
+  if(s)s.textContent=aggiunto?'A fine allenamento puoi ancora cambiare idea':'Se lo lasci spento, te lo chiede a fine allenamento';
   if(cb){cb.checked=!!on;cb.setAttribute('aria-label',aggiunto?'Tieni nella scheda':'Salva anche nella scheda');}
   var w=document.getElementById('es-save-plan-wrap');if(w)w.style.display='';
 }
@@ -829,8 +830,8 @@ function openSessEditEs(ei){
     var _wuArr=e.warmupSerie||[];
     var wuCount=document.getElementById('es-warmup-count'); if(wuCount)wuCount.value=String(_wuArr.length||e.warmupCount||2);
     var wuRep=document.getElementById('es-warmup-rep'); if(wuRep)wuRep.value=e.warmupRep||(_wuArr[0]&&_wuArr[0].rep)||'10';
-    var wuRec=document.getElementById('es-warmup-recupero'); if(wuRec)wuRec.value=String(e.warmupRecupero||45);
-    var wuPre=document.getElementById('es-warmup-pre-rest'); if(wuPre)wuPre.value=String(e.warmupPreRest||90);
+    _setRecSel(e.warmupRecupero||45,'es-warmup-recupero');
+    _setRecSel(e.warmupPreRest||90,'es-warmup-pre-rest');
   }
   // Dropset
   var dsCb=document.getElementById('es-dropset');
@@ -1001,17 +1002,16 @@ function _moveDrag(x,y){
   if(!_dragState||!_dragState.ghost)return;
   _dragState.ghost.style.top=(y-_dragState.offsetY)+'px';
   // Trova card sotto il dito
+  // (tornando sulla scheda di partenza la destinazione e' quella: lasciandola li' l'ordine non cambia; tra due schede
+  // resta l'ultima, ancora evidenziata: si va sempre dove si vede il contorno)
   var cards=document.querySelectorAll('[id^="sess-es-"]');
   cards.forEach(function(c){
-    c.style.outline='';c.style.borderColor='';
     var r=c.getBoundingClientRect();
-    if(y>=r.top&&y<=r.bottom){
-      var ei=parseInt(c.id.replace('sess-es-',''));
-      if(ei!==_dragState.originalEi){
-        c.style.outline='2px solid var(--or)';
-        _dragState.currentEi=ei;
-      }
-    }
+    if(y>=r.top&&y<=r.bottom)_dragState.currentEi=parseInt(c.id.replace('sess-es-',''));
+  });
+  cards.forEach(function(c){
+    var ei=parseInt(c.id.replace('sess-es-',''));
+    c.style.borderColor='';c.style.outline=ei===_dragState.currentEi&&ei!==_dragState.originalEi?'2px solid var(--or)':'';
   });
 }
 function _cleanDrag(){
@@ -1030,6 +1030,7 @@ function _endDrag(){
   var toEi=_dragState.currentEi;
   if(toEi>=0&&toEi!==fromEi&&_sess){
     var arr=_sess.esercizi;
+    _sess.riord=true;   // nel riepilogo si chiede se tenere il nuovo ordine (_ordVoce)
     var item=arr.splice(fromEi,1)[0];
     arr.splice(toEi,0,item);
     // sposta con l'esercizio anche il suo timer di recupero

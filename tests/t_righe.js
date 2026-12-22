@@ -6,7 +6,6 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;}else{fail++;console.log('  FAIL
 (async()=>{const b=await chromium.launch();
 for(const W of [320,340,360,375,390,430]){
  const ctx=await b.newContext({viewport:{width:W,height:800}});
- await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(__dirname+'/chart.umd.min.js','utf8')}));
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  await pg.addInitScript(()=>{if(!localStorage.getItem('gymboard-v1'))localStorage.setItem('gymboard-v1',JSON.stringify({settings:{restTimer:90},scheda:[{id:'g1',nome:'A',esercizi:[{id:'e1',nome:'Panca',serie:3,rep:'8',recupero:90}]}],sessioni:[],peso:[]}));});
  await pg.goto(APP);await pg.waitForTimeout(300);
