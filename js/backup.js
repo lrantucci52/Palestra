@@ -454,10 +454,12 @@ function _bkPulisci(data){
 // Una copia sola, dell'ultimo ripristino; via con Annulla e con Cancella tutti i dati. p = {quando, dati, u, base, ver}:
 // base e ver = stato della sincronizzazione di prima (vuoti senza account)
 var PRIMA_GIORNI=30;
-function _primaCache(f){return (window.caches?caches.open('gb-prima').then(f):Promise.resolve(null)).catch(function(){return null;});}
-function _primaVia(){return _primaCache(function(c){return c.delete('./prima');});}
+function _primaCache(f){return (window.caches?f():Promise.resolve(null)).catch(function(){return null;});}
+function _primaVia(){return _primaCache(function(){return caches.delete('gb-prima');});}
 function _primaLeggi(){
-  return _primaCache(function(c){return c.match('./prima').then(function(r){return r?r.json():null;});}).then(function(p){
+  // (has prima di open: aprirla la creerebbe vuota a chi non ha mai ripristinato)
+  return _primaCache(function(){return caches.has('gb-prima').then(function(c){return c?caches.open('gb-prima'):null;})
+    .then(function(c){return c?c.match('./prima'):null;}).then(function(r){return r?r.json():null;});}).then(function(p){
     if(p&&!(Date.now()-p.quando<PRIMA_GIORNI*864e5)){_primaVia();return null;}
     return p;
   });
@@ -589,7 +591,7 @@ function _bkRipristina(data,chiave){
         if(_vuoto)ping('Backup ripristinato');
         else{
           var p={quando:Date.now(),dati:prima,u:_sy.u||'',base:_base,ver:_sy.ver};
-          _primaCache(function(c){return c.put('./prima',new Response(JSON.stringify(p)));}).then(_primaUI);
+          _primaCache(function(){return caches.open('gb-prima').then(function(c){return c.put('./prima',new Response(JSON.stringify(p)));});}).then(_primaUI);
           showUndo('Backup ripristinato',function(){return _primaTorna(p);});
         }
         if(document.body.classList.contains('bv-on'))_bvChiudi();

@@ -254,7 +254,7 @@ const ripristino=async(theme,w)=>{const T='7. '+theme+' '+w+': ';
   ok(v.t==='Annullare il ripristino?'&&/anche un allenamento salvato/.test(v.m)&&v.r,T+'chiede conferma e dice cosa si perde');
   await E(()=>document.getElementById('confirm-ok').click());await W(400);ok(await dati()===pr&&await E(()=>!document.querySelector('.mo.open')),T+'confermato: di nuovo i dati di prima');
   // dopo 30 giorni la copia non si offre piu'; con Cancella tutti i dati sparisce
-  await rip();await E(()=>_primaLeggi().then(p=>{p.quando-=31*864e5;return _primaCache(c=>c.put('./prima',new Response(JSON.stringify(p))));}));
+  await rip();await E(()=>_primaLeggi().then(p=>{p.quando-=31*864e5;return caches.open('gb-prima').then(c=>c.put('./prima',new Response(JSON.stringify(p))));}));
   ok(await E(()=>_primaLeggi())===null&&await U(()=>E(()=>caches.open('gb-prima').then(c=>c.match('./prima')).then(r=>!r))),T+'dopo 30 giorni la copia si toglie da sola');
   // allenamento in corso: non si annulla il ripristino
   await rip();await E(()=>{startSession(getScheda()[0].id);});await W(300);
