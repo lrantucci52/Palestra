@@ -339,7 +339,7 @@ function _wProssimo(){
     else if(isStretch(e))v=esc(stRiassunto(e.minuti,_stVoci(e)))||'Stretching';
     else v=n?n+(r?' \u00D7 '+esc(r.replace(/,\s*/g,', ')):' serie'):'';
     return '<div class="wg-pe"><span class="wg-pe-n">'+esc(e.tipo==='circuito'?(e.nome||'Circuito'):isStretch(e)?(e.nome||ST_NOME):esLabel(e.nome,e.presa||''))+'</span>'+(v?'<span class="wg-pe-v">'+v+'</span>':'')+'</div>';
-  }).join('')+(es.length>4?'<div class="wg-pe wg-pe-a">e altri '+(es.length-4)+'</div>':'');
+  }).join('')+(es.length>4?'<div class="wg-pe wg-pe-a">'+(es.length===5?'e un altro':'e altri '+(es.length-4))+'</div>':'');
   var corpo='<div class="wg-b"><div class="wg-un"><span class="row-dot" style="background:'+esc(g.colore||'#FF9F0A')+'"></span><span class="wg-un-t">'+esc(g.nome)+'</span></div>'+
     '<div class="wg-s">'+nEs+(nEs===1?' esercizio':' esercizi')+' · '+(last?'ultima volta '+relDate(last.data):'mai fatto')+'</div>'+
     (righe?'<div class="wg-pl">'+righe+'</div>':'')+
