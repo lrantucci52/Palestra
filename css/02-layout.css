@@ -138,7 +138,7 @@ input[type=number]{-moz-appearance:textfield;}
 .co.sel::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2.5px solid var(--tx);}
 
 /* ── Toast (HUD) ── */
-.notif{position:fixed;left:50%;bottom:calc(var(--bot-h) + var(--nav-b) + 14px);
+.notif{position:fixed;left:50%;bottom:max(calc(var(--bot-h) + var(--nav-b) + 14px),calc(var(--kb,0px) + 14px));
   transform:translate(-50%,12px);max-width:calc(100% - 32px);width:max-content;
   background:var(--c2);color:var(--tx);border-radius:14px;padding:12px 16px;
   font-size:calc(15px*var(--ts));font-weight:500;letter-spacing:-.01em;z-index:2000;opacity:0;pointer-events:none;

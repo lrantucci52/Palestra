@@ -43,7 +43,7 @@ function renderScheda(){
         // circuito, cardio e stretching: una riga ciascuno (si spostano come gli altri esercizi)
         if(e.tipo==='circuito'||isCardio(e)||isStretch(e)){html+=_rigaSpeciale(g,e);return;}
         var info=[esc(e.serie)+' \u00D7 '+esc(e.repMode==='per_serie'?String(e.rep).split(',').join(', '):e.rep)];
-        if(e.recupero)info.push('recupero '+esc(fmtDur(e.recupero)));
+        info.push('recupero '+esc(fmtDur(+e.recupero||_recPred())));
         // superset: etichetta con l'altro esercizio; se sono uno sotto l'altro, una linea a sinistra li unisce
         var ssP=e.supersetGroup?es.find(function(x){return x!==e&&x.supersetGroup===e.supersetGroup;}):null,ssI=ssP?es.indexOf(ssP):-1;
         var pills=ssP?'<span class="pill ind">'+ic('link')+'Superset con '+esc(ssP.nome)+'</span>':'';
@@ -293,7 +293,7 @@ function openCircuito(gId,id){
   var c=_trovaEs(gId,id);
   document.getElementById('ci-mo-title').textContent=c?'Modifica circuito':'Nuovo circuito';
   document.getElementById('ci-nome').value=(c&&c.nome&&c.nome!=='Circuito')?c.nome:'';
-  document.getElementById('ci-giri').value=(c&&+c.giri)||3;
+  document.getElementById('ci-giri').value=(c&&+c.giri)||'';
   document.getElementById('ci-pes').innerHTML=minSecHTML('ci-pausa-es',c&&+c.pausaEs?+c.pausaEs:15,'','Pausa tra gli esercizi');
   // pausa tra gli esercizi: interruttore (spento = nessuna pausa), poi uguale per tutti o diversa per ognuno
   document.getElementById('ci-pausa-on').checked=!c||c.pausaUguale===false||+c.pausaEs>0;
@@ -328,7 +328,7 @@ function _ciRigaHTML(x){
       '<div class="ci-r2">'+
         '<input class="cell-fi num ci-s" type="text" inputmode="numeric" placeholder="1" value="'+(ns>1?ns:'')+'" aria-label="Serie a ogni giro" maxlength="2"/>'+
         '<span class="ci-x" aria-hidden="true">×</span>'+
-        '<input class="cell-fi num ci-v" type="text" data-int inputmode="'+(tempo?'numeric':'text')+'" placeholder="'+(tempo?'40':'12')+'" value="'+esc(tempo?(x.sec||''):(x.rep||''))+'" aria-label="'+(tempo?'Secondi':'Ripetizioni')+'" maxlength="7"/>'+
+        '<input class="cell-fi num ci-v" type="text" data-num inputmode="numeric" pattern="[0-9]*" placeholder="'+(tempo?'40':'12')+'" value="'+esc(tempo?(x.sec||''):(x.rep||''))+'" aria-label="'+(tempo?'Secondi':'Ripetizioni')+'" maxlength="7"/>'+
         '<span class="ci-um"><select class="ci-u" onchange="ciModo(this)" aria-label="Ripetizioni o secondi">'+
           '<option value="rip"'+(tempo?'':' selected')+'>rip.</option><option value="tempo"'+(tempo?' selected':'')+'>s</option></select>'+
           '<span class="ci-um-c" aria-hidden="true">'+ic('chevdown')+'</span></span>'+
@@ -345,13 +345,13 @@ function ciTogli(b){var r=b.closest('.ci-m');if(r)r.remove();}
 // rip./s: cambia il tipo di valore (il valore scritto si toglie: 12 ripetizioni non sono 12 secondi)
 function ciModo(sel){
   var r=sel.closest('.ci-m'),t=sel.value==='tempo';if(!r)return;
-  var v=r.querySelector('.ci-v');v.value='';v.placeholder=t?'40':'12';v.setAttribute('inputmode',t?'numeric':'text');v.setAttribute('aria-label',t?'Secondi':'Ripetizioni');
+  var v=r.querySelector('.ci-v');v.value='';v.placeholder=t?'40':'12';v.setAttribute('aria-label',t?'Secondi':'Ripetizioni');
 }
 function saveCircuito(){
   var gId=document.getElementById('ci-gid').value,id=document.getElementById('ci-id').value,g=giornoById(gId);if(!g)return;
   var vecchio=_trovaEs(gId,id),prima={};((vecchio&&vecchio.esercizi)||[]).forEach(function(x){prima[x.id]=x;});
   var giri=Math.round(+document.getElementById('ci-giri').value||0);
-  if(!(giri>=1&&giri<=20)){var gi=document.getElementById('ci-giri');gi.classList.add('err');setTimeout(function(){gi.classList.remove('err');},1600);return ping('Giri: da 1 a 20','err');}
+  if(!(giri>=1&&giri<=20)){var gi=document.getElementById('ci-giri');gi.classList.add('err');setTimeout(function(){gi.classList.remove('err');},1600);return ping(document.getElementById('ci-giri').value.trim()===''?'Scrivi quanti giri':'Giri: da 1 a 20','err');}
   var pt=_ciPTipo(),es=[],errore='',uguale=pt!=='diversa';
   document.querySelectorAll('#ci-list .ci-m').forEach(function(r){
     var nome=r.querySelector('.ci-n').value.trim(),v=r.querySelector('.ci-v').value.trim(),t=r.querySelector('.ci-u').value==='tempo';
@@ -363,7 +363,7 @@ function saveCircuito(){
     var x=Object.assign({},prima[r.dataset.id]||{},{id:r.dataset.id,nome:nome,modo:t?'tempo':'rip',serie:ns});
     if(!uguale)x.pausa=minSecVal('cip-'+r.dataset.id);
     if(t){var sec=parseInt(v,10);if(!(sec>0&&sec<=3600)){errore='Scrivi i secondi di '+nome;return;}x.sec=sec;delete x.rep;}
-    else{x.rep=v||'10';delete x.sec;}
+    else{if(!v||/^0+$/.test(v)){errore='Scrivi le ripetizioni di '+nome;return;}x.rep=v;delete x.sec;}
     es.push(x);
   });
   if(errore)return ping(errore,'err');

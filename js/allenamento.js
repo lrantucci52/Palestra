@@ -58,6 +58,8 @@ function _canIncrease(e,lastPerf){
   }
   return valutate?(alMax?'max':'min'):'';
 }
+// "Minimo raggiunto" e "Obiettivo raggiunto" si vedono (Impostazioni › Allenamento, attivo di base, v66)
+function _commentiOn(){return !(S.settings&&S.settings.commentiRip===false);}
 // "Ultima volta" di un esercizio all'inizio dell'allenamento (o aggiunto durante): storico di questo programma (record,
 // "Obiettivo raggiunto"); per "Ultima volta" e i numeri in grigio, se qui l'esercizio non e' mai stato fatto, quello degli
 // altri programmi (stesso nome e presa): solo la prima volta.
@@ -105,6 +107,9 @@ function startSession(gId,_nuovo){
     _sessSec=0;
     clearInterval(_restInterval);_restInterval=null;
     Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});
+    // un tempo scelto nella barra vale per quell'allenamento: il prossimo riparte dal recupero delle Impostazioni, quello
+    // scritto nella Scheda (v66: restava finche' non si riapriva l'app)
+    _lastPreset=_recPred();
     _restSec=_lastPreset;_restTotal=_lastPreset;_restRunning=false;_exTimers={};_activeExTimerKey=null;
     _restFinito=false;_restAperta=false;_restBase=0;_esUltimo=null;
     const esercizi=[];_giriAperti={};_tempoVia();
@@ -282,7 +287,7 @@ function exerciseHTML(e,ei){
   var _lastI=[],_cp=_copiaOn();(e.lastSerie||[]).forEach(function(s,li){if(s&&(+s.peso>0||+s.rep>0))_lastI.push(li);});
   // Ultima volta: un riquadro per serie (100 × 8), che va a capo se le serie sono tante
   // "Minimo raggiunto": un'etichetta piccola, la spiegazione al tocco (mai cambi del carico: lo decide l'utente)
-  var _min=e.canIncrease==='min'?'<div class="ci-min"><button type="button" class="ci-pill" data-a="ci-info" aria-expanded="false" aria-controls="ci-s-'+ei+'">'+
+  var _min=e.canIncrease==='min'&&_commentiOn()?'<div class="ci-min"><button type="button" class="ci-pill" data-a="ci-info" aria-expanded="false" aria-controls="ci-s-'+ei+'">'+
       '<span class="ci-ic" aria-hidden="true">'+ic('check')+'</span>Minimo raggiunto<span class="ci-i" aria-hidden="true">'+ic('info')+'</span></button>'+
       '<div class="ci-s" id="ci-s-'+ei+'" hidden>L\u2019ultima volta tutte le serie almeno al minimo delle ripetizioni</div></div>':'';
   if(_last.length){
@@ -296,7 +301,7 @@ function exerciseHTML(e,ei){
     html+='<div class="ultima ultima-prima">Prima volta con questo esercizio</div>'+_min;
   }
   // obiettivo raggiunto l'ultima volta: invito a valutare un aumento (solo un'indicazione, il carico lo decide l'utente)
-  if(e.canIncrease==='max'){
+  if(e.canIncrease==='max'&&_commentiOn()){
     html+='<div class="can-inc" role="note"><span class="ci-ic" aria-hidden="true">'+ic('check')+'</span><span><b>Obiettivo raggiunto</b>'+
       '<span class="ci-s">L\u2019ultima volta tutte le ripetizioni previste: valuta un aumento</span></span></div>';
   }
@@ -763,10 +768,8 @@ function openFlyExercise(){
     });
   }
   // Opzioni avanzate chiuse, come per un esercizio nuovo nella Scheda (si aprono con "Opzioni avanzate")
-  // Valori di base: 4 serie, 10 ripetizioni, recupero come nelle impostazioni
-  var sEl=document.getElementById('es-serie'); if(sEl)sEl.value='4';
-  var rEl=document.getElementById('es-rep'); if(rEl)rEl.value=ES_REP;
-  _setRecSel(0);
+  // Serie e ripetizioni vuote (gia' da openEsercizio); recupero: quello predefinito di adesso
+  _recScrivi(null);
   _moSegna('mo-esercizio');   // impronta dei campi con i valori di partenza dell'aggiunta
 }
 function openSessEditEs(ei){
@@ -776,40 +779,19 @@ function openSessEditEs(ei){
   // Prima imposta giorno-id e id vuoto per entrare in modalità "nuovo esercizio" della scheda
   var gId=_sess.schedaId||'';
   openEsercizio(gId,'');  // apre il modale base vuoto
+  document.getElementById('es-sess-ei').value=String(ei);
   // Ora popola manualmente tutti i campi dal esercizio di sessione
   var nEl=document.getElementById('es-nome'); if(nEl)nEl.value=e.nome||'';
   // serie vere di questo allenamento (anche quelle aggiunte), non quelle previste dalla scheda
   var _nLav=(e.serie||[]).filter(function(s){return !s.warmup;}).length;
-  var sEl=document.getElementById('es-serie'); if(sEl)sEl.value=_nLav||(e.target&&e.target.serie)||4;
-  _setRecSel(e.recupero||0);
+  var sEl=document.getElementById('es-serie'); if(sEl)sEl.value=_nLav||(e.target&&e.target.serie)||'';
+  _recScrivi(e.recupero);
   var presaEl=document.getElementById('es-presa'); if(presaEl)presaEl.value=e.presa||'';
   var obEl=document.getElementById('es-obiettivo'); if(obEl)obEl.value=_kgIn(e.obiettivo||'');
   var noEl=document.getElementById('es-note'); if(noEl)noEl.value=e.nota||'';
   var clEl=document.getElementById('es-corpo'); if(clEl)clEl.checked=!!e.corpoLibero;
   _esPassoMostra(e.passo);
-  // rep mode
-  var repModeEl=document.getElementById('es-rep-mode');
-  var repMode=(e.target&&e.target.repMode)||'uniform';
-  var repVal=(e.target&&e.target.rep)||ES_REP;
-  if(repModeEl)repModeEl.value=repMode;
-  var rutTog=document.getElementById('es-rep-uniform-toggle');
-  var unifWrap=document.getElementById('es-rep-uniform-wrap');
-  var perWrap=document.getElementById('es-rep-per-serie-wrap');
-  var isPerSerie=(repMode==='per_serie');
-  if(rutTog)rutTog.checked=!isPerSerie;
-  if(unifWrap)unifWrap.style.display=isPerSerie?'none':'';
-  var rEl=document.getElementById('es-rep'); if(rEl&&!isPerSerie)rEl.value=repVal;
-  if(perWrap){
-    perWrap.style.display=isPerSerie?'flex':'none';
-    if(isPerSerie){
-      renderRepInputs();
-      var repParts=repVal.split(',').map(function(s){return s.trim();});
-      perWrap.querySelectorAll('input[data-si]').forEach(function(inp){
-        var idx2=parseInt(inp.dataset.si);
-        if(repParts[idx2]!==undefined)inp.value=repParts[idx2];
-      });
-    }
-  }
+  _repScrivi(e.target&&e.target.repMode,e.target&&e.target.rep);
   // Contrazione di picco (stesso formato {enabled,secs} usato da scheda e sessione)
   var cpCb=document.getElementById('es-contr-peak');
   if(cpCb){
@@ -835,7 +817,7 @@ function openSessEditEs(ei){
     toggleWarmupUI(wuCb);
     var _wuArr=e.warmupSerie||[];
     var wuCount=document.getElementById('es-warmup-count'); if(wuCount)wuCount.value=String(_wuArr.length||e.warmupCount||2);
-    var wuRep=document.getElementById('es-warmup-rep'); if(wuRep)wuRep.value=e.warmupRep||(_wuArr[0]&&_wuArr[0].rep)||'10';
+    var wuRep=document.getElementById('es-warmup-rep'); if(wuRep)wuRep.value=_wuOnS?e.warmupRep||(_wuArr[0]&&_wuArr[0].rep)||'':'';
     _setRecSel(e.warmupRecupero||45,'es-warmup-recupero');
     _setRecSel(e.warmupPreRest||90,'es-warmup-pre-rest');
   }

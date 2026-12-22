@@ -88,7 +88,6 @@ try:
         for sel, v in (('#es-serie', str(nserie)), ('#es-rep', nrip)):
             el = Q(sel); tap(el); el.send_keys(Keys.CONTROL, 'a'); el.send_keys(Keys.BACKSPACE); scrivi(el, v, 0.05)
         if corpo: E("document.getElementById('es-corpo').click()")
-        E("var s=document.getElementById('es-recupero');s.value='0';s.dispatchEvent(new Event('change',{bubbles:true}))")
         [b for b in QA('#mo-esercizio button') if b.is_displayed() and b.text.strip() == 'Salva'][0].click(); W(0.9)
     esercizio('Panca piana', 3, '10'); esercizio('Trazioni', 2, '8', True)
     ok(E('return getScheda().length===1&&getScheda()[0].esercizi.length===2'), 'scheda creata con i tocchi: 1 giorno, 2 esercizi')

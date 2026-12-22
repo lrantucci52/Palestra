@@ -39,7 +39,7 @@ try{
  await E(()=>closeMo());await W(250);
 
  // 2. esercizio aggiunto e salvato nel piano: stesso codice, l'allenamento di oggi resta nel suo storico
- await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';document.getElementById('es-save-to-plan').checked=true;_submitLock=false;saveEsercizio();});await W(300);
+ await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';document.getElementById('es-serie').value='4';document.getElementById('es-rep').value='10';document.getElementById('es-save-to-plan').checked=true;_submitLock=false;saveEsercizio();});await W(300);
  // v63: la scheda cambia salvando l'allenamento (voce gia' accesa), con lo stesso codice: lo prova t_incorsa
  ok(await E(()=>{const x=_sess.esercizi[_sess.esercizi.length-1];_aggCorrenti=_aggiunte();const a=_aggCorrenti.find(v=>v.txt==='Dip');
    return x.agg.tieni&&a&&a.on&&_aggInScheda(x,x.esercizioId,x.agg).id===x.esercizioId&&!giornoById('g1').esercizi.some(e=>e.nome==='Dip');}),'"Tieni nella scheda": voce gia\' accesa nel riepilogo, nella scheda con lo stesso codice di quello fatto oggi');

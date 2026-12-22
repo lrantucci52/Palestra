@@ -75,7 +75,7 @@ await pg.screenshot({path:__dirname+'/out/unoalla-'+theme+'.png'});
 await E(()=>_aggiungiSerie(0,false));await W(300);
 ok(await stato()==='ACCCCCC'&&await E(()=>_sess.esercizi[0].serie.length===6),T+'serie aggiunta a Panca (chiuso): si apre Panca e si chiude Dip ('+await stato()+')');
 // esercizio aggiunto durante l'allenamento: si apre lui solo
-await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Alzate';document.getElementById('es-serie').value='3';const r=document.getElementById('es-recupero');r.value=[...r.options].find(o=>o.value).value;saveEsercizio();});await W(400);
+await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Alzate';document.getElementById('es-serie').value='3';document.getElementById('es-rep').value='10';const r=document.getElementById('es-recupero');r.value=[...r.options].find(o=>o.value).value;saveEsercizio();});await W(400);
 ok(await stato()==='CCCCCCCA'&&await E(()=>_sess.esercizi[7].nome==='Alzate'),T+'esercizio aggiunto: si apre solo quello nuovo ('+await stato()+')');
 // finito un esercizio (chiusura automatica): si apre il prossimo, uno solo
 await E(()=>{_sess.esercizi.forEach((e,i)=>{e.chiuso=i!==3;});renderSessionPage();

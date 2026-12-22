@@ -71,8 +71,8 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   ok(await E(()=>document.querySelectorAll('#sess-es-1 .drop-row').length>=2&&document.querySelectorAll('#sess-es-1 .wu-row').length===2),'righe di drop e riscaldamento visibili');
   // aggiungi esercizio al volo
   await E(()=>openFlyExercise());await W(200);
-  await pg.fill('#es-nome','Croci ai cavi');await pg.fill('#es-serie','2');
-  ok(await pg.inputValue('#es-recupero')==='0'&&await E(()=>document.getElementById('es-adv-section').style.display==='none'),'esercizio al volo: recupero "Come nelle impostazioni", opzioni avanzate chiuse');
+  await pg.fill('#es-nome','Croci ai cavi');await pg.fill('#es-serie','2');await pg.fill('#es-rep','10');
+  ok(await pg.inputValue('#es-recupero')===await E(()=>String(S.settings.restTimer))&&await E(()=>document.getElementById('es-adv-section').style.display==='none'),'esercizio al volo: recupero predefinito scritto con il suo tempo, opzioni avanzate chiuse');
   await pg.selectOption('#es-recupero','45');
   await pg.click('#mo-esercizio .sh-r');await W(400);
   ok(await E(()=>_sess.esercizi[_sess.esercizi.length-1].nome==='Croci ai cavi'&&_sess.esercizi[_sess.esercizi.length-1].serie.length===2),'esercizio aggiunto al volo');
@@ -151,16 +151,16 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   await pg.click('#undo-bar .undo-btn');await W(300);
   ok(await E(()=>getScheda()[0].esercizi.length===5),'annulla eliminazione');
 
-  // recupero dei nuovi esercizi: di base "Come nelle impostazioni", si salva senza sceglierlo
+  // recupero dei nuovi esercizi: di base quello delle Impostazioni, scritto con il suo tempo (v66); si salva senza sceglierlo
   await E(()=>openEsercizio(getScheda()[0].id,''));await W(250);
-  ok(await pg.inputValue('#es-recupero')==='0'&&await E(()=>[...document.getElementById('es-recupero').options].map(o=>o.textContent).join('|'))==='Come nelle impostazioni|30 s|45 s|1 min|1:30|2 min|3 min|4 min','nuovo esercizio: recupero "Come nelle impostazioni", tempi scritti come altrove');
-  await pg.fill('#es-nome','Dip');await pg.click('#mo-esercizio .sh-r');await W(400);
+  ok(await E(()=>document.getElementById('es-recupero').selectedOptions[0].textContent===fmtDur(S.settings.restTimer))&&/^30 s\|45 s\|1 min\|.*1:30.*\|2 min\|3 min\|4 min$/.test(await E(()=>[...document.getElementById('es-recupero').options].map(o=>o.textContent).join('|'))),'nuovo esercizio: recupero delle Impostazioni con il suo tempo, tempi scritti come altrove');
+  await pg.fill('#es-nome','Dip');await pg.fill('#es-serie','4');await pg.fill('#es-rep','10');await pg.click('#mo-esercizio .sh-r');await W(400);
   ok(await E(()=>!document.getElementById('mo-esercizio').classList.contains('open')&&getScheda()[0].esercizi.some(e=>e.nome==='Dip'&&!e.recupero)),'senza toccare il recupero si salva (come nelle impostazioni)');
   await E(()=>{const g=getScheda()[0];openEsercizio(g.id,g.esercizi.find(e=>e.nome==='Dip').id);});await W(250);
   await pg.selectOption('#es-recupero','60');await pg.click('#mo-esercizio .sh-r');await W(400);
   ok(await E(()=>getScheda()[0].esercizi.some(e=>e.nome==='Dip'&&e.recupero===60)),'con il recupero scelto salva');
   await E(()=>{const g=getScheda()[0];openEsercizio(g.id,g.esercizi.find(e=>e.nome==='Panca Inclinata').id);});await W(200);
-  ok(await pg.inputValue('#es-recupero')==='0','esercizio esistente: mantiene il suo recupero');
+  ok(await E(()=>_recLeggi()===0&&document.getElementById('es-recupero').value===String(S.settings.restTimer)),'esercizio esistente: mantiene il suo recupero');
   await E(()=>closeMo());await W(250);
   // eliminare un giorno con allenamenti: scelta dell'utente
   const gA=await E(()=>S.sessioni[0].schedaId);

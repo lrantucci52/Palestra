@@ -337,7 +337,7 @@ var _aggCorrenti=[];
 function _aggiunte(){
   var g=_sess&&giornoById(_sess.schedaId);if(!g)return [];
   var out=[],on=_sess.aggOn||{};
-  var rec=function(v){v=+v||0;return v?fmtDur(v):'predefinito';};
+  var rec=function(v){return +v||_recPred();};   // 0 = il recupero predefinito, scritto con il suo tempo (come nella Scheda)
   var rip=function(r){return String(r||'').split(',').map(function(x){return x.trim();}).join(', ')||'–';};
   var voce=function(tipo,ei,e,sub){var k=tipo+':'+(e.esercizioId||'')+':'+e.nome;out.push({tipo:tipo,ei:ei,k:k,txt:e.nome,sub:sub,on:!!on[k]});};
   _sess.esercizi.forEach(function(e,ei){
@@ -359,7 +359,7 @@ function _aggiunte(){
     if(nw!==pw)voce('wu',ei,e,'Riscaldamento: '+pw+' → '+nw+' serie');
     var tr=e.target&&e.target.rep!=null?String(e.target.rep).trim():'';
     if(tr&&tr!==String(p.rep||'').trim())voce('rep',ei,e,'Ripetizioni: '+rip(p.rep)+' → '+rip(tr));
-    if((+e.recupero||0)!==(+p.recupero||0))voce('rec',ei,e,'Recupero: '+rec(p.recupero)+' → '+rec(e.recupero));
+    if(rec(e.recupero)!==rec(p.recupero))voce('rec',ei,e,'Recupero: '+fmtDur(rec(p.recupero))+' → '+fmtDur(rec(e.recupero)));
     _aggModifiche(e,p,nw&&pw,function(tipo,sub){voce(tipo,ei,e,sub);});
   });
   // tolti dall'allenamento (togliEs): si chiede se toglierli anche dalla scheda; non quelli gia' tolti da li' nel frattempo

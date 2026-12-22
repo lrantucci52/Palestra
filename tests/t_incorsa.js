@@ -21,9 +21,9 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  const voci=()=>E(()=>_aggCorrenti.map((a,i)=>a.txt+'|'+a.sub.replace(/\u00a0/g,' ')+'|'+document.getElementById('agg-'+i).checked));
  const foto=async n=>{await fin();await pg.screenshot({path:__dirname+'/out/incorsa-'+n+'-'+theme+'-'+w+'.png'});};
 
- // ── 0. Scheda: esercizio nuovo con 10 ripetizioni ──
+ // ── 0. Scheda: esercizio nuovo con serie e ripetizioni vuote (v66) ──
  await E(()=>{go('scheda');openEsercizio('g1','');});await W(300);
- ok(await E(()=>document.getElementById('es-rep').value==='10'&&document.getElementById('es-rep').placeholder==='10'),T+'Scheda, esercizio nuovo: ripetizioni 10 (non 8-10)');
+ ok(await E(()=>document.getElementById('es-rep').value===''&&document.getElementById('es-serie').value===''),T+'Scheda, esercizio nuovo: serie e ripetizioni vuote');
  await E(()=>closeMo());await W(250);
 
  await E(()=>startSession('g1'));await W(400);await fin();
@@ -33,12 +33,12 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>document.getElementById('choice-title').textContent==='Aggiungi all’allenamento'),T+'titolo “Aggiungi all’allenamento”');
  await scegli('Annulla');ok(await E(()=>_sess.esercizi.length===2&&!document.querySelector('.mo.open')),T+'Annulla: niente aggiunto');
 
- // ── 2. Esercizio: 10 ripetizioni, "Tieni nella scheda" acceso ──
+ // ── 2. Esercizio: 4 × 10, "Tieni nella scheda" acceso ──
  await pg.click('#pg-session .s-actions .bg2');await W(300);await scegli('Esercizio');
- ok(await E(()=>document.getElementById('es-mo-title').textContent==='Aggiungi esercizio'&&document.getElementById('es-rep').value==='10'&&document.getElementById('es-serie').value==='4'),T+'foglio: 4 serie e 10 ripetizioni');
+ ok(await E(()=>document.getElementById('es-mo-title').textContent==='Aggiungi esercizio'&&document.getElementById('es-rep').value===''&&document.getElementById('es-serie').value===''),T+'foglio: serie e ripetizioni vuote');
  ok(await E(()=>document.getElementById('es-plan-t').textContent==='Tieni nella scheda'&&!document.getElementById('es-save-to-plan').checked&&document.getElementById('es-del-btn').style.display==='none'),T+'riga “Tieni nella scheda” spenta, niente Elimina');
  ok(await E(()=>[...document.getElementById('es-superset').options].every(o=>!o.value||!_sess.esercizi[+o.value].tipo)),T+'superset: solo esercizi con i pesi');
- await pg.tap('#es-nome');await pg.keyboard.type('Dip');
+ await pg.tap('#es-nome');await pg.keyboard.type('Dip');await pg.fill('#es-serie','4');await pg.fill('#es-rep','10');
  await E(()=>{var w=document.getElementById('es-save-plan-wrap');w.scrollIntoView({block:'center'});});await W(150);
  if(w===390)await foto('1-foglio');
  await pg.tap('#es-save-plan-wrap .sw');await W(150);
