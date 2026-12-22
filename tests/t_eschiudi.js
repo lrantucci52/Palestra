@@ -52,7 +52,7 @@ for(const theme of ['dark','light']){
  ok((await card(dip)).chiuso===before.chiuso,'dopo lo spostamento l\'esercizio non si e\' aperto/chiuso da solo');
  await W(800);
  // 7. impostazione spenta: tutti aperti, niente freccina, il tocco sul nome non chiude
- await E(()=>{minimizeSession();openSettings('allenamento');});await W(300);
+ await E(()=>{minimizeSession();openSettings('al-esercizi');});await W(300);
  ok(await E(()=>document.getElementById('set-es-chiudibili').checked===true),'Impostazioni › Allenamento: "Esercizi da aprire e chiudere" attivo di base');
  await E(()=>{document.getElementById('set-es-chiudibili').checked=false;saveSettings();restoreSession();});await W(400);
  ok(await E(()=>!document.querySelector('#pg-session .ex-card.chiuso')&&!document.querySelector('#pg-session .ex-chev')&&!document.querySelector('#pg-session .ex-tg')),'spento: tutti gli esercizi aperti, nessuna freccina');

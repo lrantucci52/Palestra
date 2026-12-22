@@ -82,7 +82,7 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
     ok(await E(()=>!document.querySelector('#home-bk .home-bk')),T+'con l\'account: niente riga del backup in Home');
     await E(()=>openSettings('backup'));await pg.waitForTimeout(400);
     ok(await E(()=>{const n=document.getElementById('set-bk-acc');return n.offsetParent!==null&&/già salvati online/.test(n.textContent)&&!document.getElementById('set-bk-notifica').checked&&
-      [...document.querySelectorAll('#set-p-backup .cell-btn')].map(x=>x.textContent).join('|')==='Salva backup|Ripristina da un backup|Esporta lo storico in CSV';}),T+'Impostazioni › Backup: nota sull\'account, backup sempre disponibile, promemoria spento');
+      [...document.querySelectorAll('#set-p-backup .cell-btn')].filter(x=>!x.hidden).map(x=>x.textContent).join('|')==='Salva backup|Ripristina da un backup|Esporta lo storico in CSV';}),T+'Impostazioni › Backup: nota sull\'account, backup sempre disponibile, promemoria spento');
     await pg.screenshot({path:__dirname+'/out/novita-backup-'+theme+'.png'});
     await E(()=>{document.getElementById('set-bk-notifica').checked=true;_bkUI();saveSettings();});await pg.waitForTimeout(400);
     ok(await E(()=>S.settings.backupNotifica===true),T+'il promemoria si riaccende a mano e resta acceso');

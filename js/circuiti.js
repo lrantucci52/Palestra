@@ -38,7 +38,7 @@ function cardioHTML(e,ei){
       '</div>'+(fatto?'':'<div class="cd-hint">In grigio i valori della scheda: se li hai fatti così, non serve scriverli.</div>');
   }
   h+='<button class="cd-fatto'+(fatto?' on':'')+'" type="button" data-a="toggle-cardio" data-ei="'+ei+'" aria-pressed="'+fatto+'">'+ic('check')+(fatto?'Fatto':'Segna come fatto')+'</button>'+
-    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>'+_togliAggHTML(e,ei)+'</div>';
+    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>'+_togliHTML(ei)+'</div>';
   return h;
 }
 function updCardio(ei,k,v){
@@ -109,7 +109,7 @@ function circuitoHTML(r){
     }
     h+='</div>';
   }
-  return h+'<button class="add-set" data-a="ci-add-giro" data-ei="'+r.a+'">'+ic('plus')+'Aggiungi giro</button></div>';
+  return h+'<button class="add-set" data-a="ci-add-giro" data-ei="'+r.a+'">'+ic('plus')+'Aggiungi giro</button>'+_togliHTML(r.a)+'</div>';
 }
 // Serie a tempo: peso (facoltativo), secondi, conto alla rovescia, spunta
 function _tempoRigaHTML(ei,si,s,e,etich){
@@ -189,21 +189,58 @@ function ciTempo(ei,si){
   if(_tempo){if(_tempo.st)_stTempoStop();else _tempoFine(true);}   // stretching: stretching.js
   _fermaTimer();
   var tot=Math.max(1,+e.secPrevisti||+s.sec||30);
-  _tempo={ei:ei,si:si,tot:tot,start:Date.now(),end:Date.now()+tot*1000,iv:0};
-  _tempo.iv=setInterval(_tempoTick,250);_tempoTick();
-  if(typeof _acquireWakeLock==='function')_acquireWakeLock();
+  _tempoAvvia({ei:ei,si:si,tot:tot,start:Date.now(),end:Date.now()+tot*1000});
+  quickSaveSession();   // se l'app si chiude, riprendendo l'allenamento il conto continua (_riprendiTempo)
 }
-function _tempoTick(){
-  var t=_tempo;if(!t)return;
+// Conto alla rovescia di circuiti e stretching (v65): come il recupero, avvisa anche a telefono bloccato (_avvisoOra in
+// recupero.js) e resta nella bozza dell'allenamento
+function _tempoAvvia(t){
+  _tempo=t;t.iv=setInterval(t.st?_stTick:_tempoTick,250);
+  _acquireWakeLock();_ntfySync();
+  if(!t.st)_tempoTick();
+}
+// Fermato o finito: lo schermo puo' spegnersi (se non scorre un recupero) e l'avviso programmato non suona
+function _tempoVia(){
+  if(!_tempo)return;clearInterval(_tempo.iv);_tempo=null;
+  if(!_restRunning)_releaseWakeLock();
+  _ntfySync();
+}
+// Nome per la notifica: esercizio del circuito, o voce dello stretching
+function _tempoNome(t){
+  var e=_sess&&_sess.esercizi[t.ei],v=t.st&&e?_stVoci(e)[t.si]:null;
+  return e?(v&&v.nome)||e.nome||'':'';
+}
+// Tempo che manca sul pulsante; la notifica si controlla una volta al secondo
+function _tempoVedi(t){
   var rest=Math.max(0,Math.ceil((t.end-Date.now())/1000)),b=document.getElementById('ci-play-'+t.ei+'-'+t.si);
   if(b){b.classList.add('run');b.textContent=fmtMinSec(rest);}
-  if(rest<=0)_tempoFine(false);
+  if(rest!==t.vis){t.vis=rest;_ntfySync();}
+  return rest;
+}
+function _tempoTick(){if(_tempo&&_tempoVedi(_tempo)<=0)_tempoFine(false);}
+// Fine del tempo o di un lato: bip (non se suona gia' la notifica) e vibrazione; niente se l'app era chiusa (zitto)
+function _tempoBip(t,fine,vibra){
+  if(t.zitto)return;
+  try{_timerEndBeep(fine);}catch(x){}
+  if(navigator.vibrate)navigator.vibrate(vibra);
+}
+// Allenamento ripreso dopo la chiusura dell'app: il conto continua dall'ora giusta; se nel frattempo e' finito si
+// chiude come sempre, senza bip (a telefono bloccato ha gia' suonato la notifica)
+function _riprendiTempo(t){
+  try{
+    var e=t&&_sess.esercizi[t.ei],x=e&&(t.st?_stVoci(e)[t.si]:e.serie[t.si]);
+    if(!x||x.fatto||x.completata||!(+t.end>0&&+t.tot>0)||(t.st?!isStretch(e):e.modo!=='tempo'))return;
+    var c=Object.assign({},t,{vis:-1}),now=Date.now();
+    if(c.st&&c.lato<c.lati&&c.end<=now){c.lato++;c.end+=c.tot*1000;}   // primo lato finito ad app chiusa: si e' nel secondo
+    c.zitto=c.end<=now;
+    _tempoAvvia(c);if(_tempo)_ridisegnaFermo();
+  }catch(err){console.error('riprendi tempo:',err);}
 }
 function _tempoFine(fermato){
-  var t=_tempo;if(!t)return;clearInterval(t.iv);_tempo=null;
+  var t=_tempo;if(!t)return;_tempoVia();
   var e=_sess&&_sess.esercizi[t.ei],s=e&&e.serie[t.si];
   if(s&&!s.completata)s.sec=String(fermato?Math.min(t.tot,Math.round((Date.now()-t.start)/1000)):t.tot);
-  if(!fermato){try{playBeep();}catch(x){}if(navigator.vibrate)navigator.vibrate([200,100,200]);}
+  if(!fermato)_tempoBip(t,t.end,[200,100,200]);
   var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;quickSaveSession();renderSessionPage();if(sc)sc.scrollTop=sy;
   var ck=document.querySelector('#set-row-'+t.ei+'-'+t.si+' .set-chk');if(ck&&!fermato)ck.classList.add('pronto');
 }

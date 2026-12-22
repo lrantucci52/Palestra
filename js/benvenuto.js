@@ -99,7 +99,7 @@ function _bvLivScegli(v){
 }
 // allenamenti a settimana: elenco con la spunta, come nelle scelte dell'iPhone
 function _bvSett(n){
-  _bvG=n>=1&&n<=5?n:3;
+  _bvG=n>=1&&n<=7?n:3;
   document.querySelectorAll('#benvenuto .bv-gopt').forEach(function(b){var on=+b.dataset.v===_bvG;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');});
 }
 // ultima pagina: "Crea un account", oppure (creato) "Account creato: nome"

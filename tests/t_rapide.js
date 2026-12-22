@@ -36,7 +36,7 @@ try{
  await E(()=>{document.activeElement.blur();_sessScendi();});await W(600);
 
  // 2. Impostazioni › Allenamento: interruttori e passo del peso (solo con + e −)
- await E(()=>openSettings('allenamento'));await W(600);
+ await E(()=>openSettings('al-serie'));await W(600);
  ok(await E(()=>{var r=document.getElementById('set-passo-row');return !!document.getElementById('set-serie-copia')&&!!document.getElementById('set-serie-pm')&&r.style.display==='none'&&document.getElementById('set-mezzo-row').style.display==='none';}),
    'Impostazioni: due interruttori, "Passo del peso" nascosto con + e − spento');
  await E(()=>{var c=document.getElementById('set-serie-pm');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));});
@@ -174,9 +174,9 @@ try{
    'circuito ed esercizio a tempo: niente pannello');
  // "Tasto ,5" dalle Impostazioni: salvato, riletto alla riapertura
  await E(()=>{_sessScendi();});await W(600);
- await E(()=>{openSettings('allenamento');document.getElementById('set-serie-mezzo').checked=true;saveSettings();});await W(400);
+ await E(()=>{openSettings('al-serie');document.getElementById('set-serie-mezzo').checked=true;saveSettings();});await W(400);
  ok(await E(()=>S.settings.serieMezzo===true&&JSON.parse(localStorage.getItem('gymboard-v1')).settings.serieMezzo===true),'Impostazioni: "Tasto ,5" acceso e salvato');
- await E(()=>{openSettings('allenamento');});await W(300);
+ await E(()=>{openSettings('al-serie');});await W(300);
  ok(await E(()=>document.getElementById('set-serie-mezzo').checked&&document.getElementById('set-serie-pm').checked&&document.getElementById('set-serie-copia').checked&&document.getElementById('set-passo').value==='2,5'),'riaperte: interruttori accesi e passo 2,5');
  await E(()=>{closeMo();restoreSession();});await W(700);
  // spento di nuovo: campi normali

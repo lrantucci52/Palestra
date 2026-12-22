@@ -9,13 +9,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="js/lib/chart-4.5.1.umd.min.js"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=64"/>
-<link rel="stylesheet" href="css/02-layout.css?v=64"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=64"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=64"/>
-<link rel="stylesheet" href="css/05-timer.css?v=64"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=64"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=64"/>
+<link rel="stylesheet" href="css/01-tema.css?v=65"/>
+<link rel="stylesheet" href="css/02-layout.css?v=65"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=65"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=65"/>
+<link rel="stylesheet" href="css/05-timer.css?v=65"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=65"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=65"/>
 <meta name="theme-color" content="#000000" id="meta-theme-color"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -80,7 +80,7 @@
     </div>
     <div class="search">
       <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-      <input class="fi" id="storico-search" type="search" placeholder="Cerca un esercizio" oninput="renderStorico()" autocomplete="off" aria-label="Cerca negli allenamenti"/>
+      <input class="fi" id="storico-search" type="search" placeholder="Cerca esercizio o presa" oninput="renderStorico()" autocomplete="off" aria-label="Cerca negli allenamenti"/>
     </div>
     <div class="st-filter">
       <select class="fsel" id="storico-filter-giorno" onchange="renderStorico()" aria-label="Filtra per giorno">
@@ -479,10 +479,29 @@
       <div class="set-h set-h-sm">Recupero</div>
       <div class="cells">
         <div class="cell cell-in"><span class="cell-t">Recupero <span class="inf-w">predefinito<button class="inf-b" type="button" data-a="inf" data-id="restTimer" aria-label="Esempio: Recupero predefinito"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></span><span id="set-rest-pick"></span></div>
-        <div class="cell set-av"><div class="cell-l"><div class="cell-t">Recupero anche dopo l’ultima <span class="inf-w">serie<button class="inf-b" type="button" data-a="inf" data-id="autoTimerLastEx" aria-label="Esempio: Recupero anche dopo l’ultima serie"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
-          <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l’ultima serie"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell"><div class="cell-l"><div class="cell-t">Timer a schermo <span class="inf-w">intero<button class="inf-b" type="button" data-a="inf" data-id="fullscreenOnRest" aria-label="Esempio: Timer a schermo intero"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Ingrandisce il recupero a ogni serie</div></div>
           <label class="sw"><input type="checkbox" id="set-fullscreen-rest" aria-label="Timer a schermo intero"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <button class="cell set-go set-av" type="button" data-a="set-pnl" data-id="al-recupero"><span class="cell-t">Altre opzioni del recupero</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+      </div>
+      <div class="set-h set-h-sm">Serie</div>
+      <div class="cells">
+        <div class="cell"><div class="cell-l"><div class="cell-t">Segna la serie da <span class="inf-w">sola<button class="inf-b" type="button" data-a="inf" data-id="autoSpunta" aria-label="Esempio: Segna la serie da sola"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Quando hai scritto peso e ripetizioni e chiudi la tastiera, senza toccare la spunta</div></div>
+          <label class="sw"><input type="checkbox" id="set-auto-spunta" aria-label="Segna la serie da sola"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <button class="cell set-go set-av" type="button" data-a="set-pnl" data-id="al-serie"><span class="cell-t">Inserimento rapido</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+      </div>
+      <div class="set-h set-h-sm set-av">Esercizi</div>
+      <div class="cells set-av">
+        <div class="cell"><div class="cell-l"><div class="cell-t">Cardio con minuti e <span class="inf-w">parametri<button class="inf-b" type="button" data-a="inf" data-id="cardioParametri" aria-label="Esempio: Cardio con minuti e parametri"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Spento: segni solo che l’hai fatto; i valori della scheda restano come promemoria</div></div>
+          <label class="sw"><input type="checkbox" id="set-cardio-par" aria-label="Cardio con minuti e parametri"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <button class="cell set-go" type="button" data-a="set-pnl" data-id="al-esercizi"><span class="cell-t">Apertura degli esercizi</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
+      </div>
+    </div>
+
+    <!-- pagine dentro Allenamento (v65): si torna ad Allenamento, non all'elenco (SET_SU in impostazioni.js) -->
+    <div class="set-pnl" id="set-p-al-recupero">
+      <div class="cells">
+        <div class="cell set-av"><div class="cell-l"><div class="cell-t">Recupero anche dopo l’ultima <span class="inf-w">serie<button class="inf-b" type="button" data-a="inf" data-id="autoTimerLastEx" aria-label="Esempio: Recupero anche dopo l’ultima serie"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Fa partire il timer quando finisci un esercizio</div></div>
+          <label class="sw"><input type="checkbox" id="set-timer-last" aria-label="Recupero anche dopo l’ultima serie"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
       <div class="flb set-lb set-av" id="set-rest-bar-l">Durante l’allenamento il recupero si cambia <span class="inf-w">con<button class="inf-b" type="button" data-a="inf" data-id="restBar" aria-label="Esempio: Durante l’allenamento il recupero si cambia con"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div>
       <input type="hidden" id="set-rest-bar" value="pulsanti"/>
@@ -491,12 +510,14 @@
         <button class="vol-btn" type="button" data-restbar-opt="minsec" onclick="setRestBarOpt('minsec')">Minuti e secondi</button>
       </div>
       <div class="hint set-f set-av">Pulsanti veloci (30 s, 1 min…) oppure un tempo qualsiasi scelto con minuti e secondi.</div>
-      <div class="set-h set-h-sm">Serie</div>
+    </div>
+
+    <div class="set-pnl" id="set-p-al-serie">
       <div class="cells">
-        <div class="cell"><div class="cell-l"><div class="cell-t">Segna la serie da <span class="inf-w">sola<button class="inf-b" type="button" data-a="inf" data-id="autoSpunta" aria-label="Esempio: Segna la serie da sola"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Quando hai scritto peso e ripetizioni e chiudi la tastiera, senza toccare la spunta</div></div>
-          <label class="sw"><input type="checkbox" id="set-auto-spunta" aria-label="Segna la serie da sola"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell set-av"><div class="cell-l"><div class="cell-t">Copia dall’ultima <span class="inf-w">volta<button class="inf-b" type="button" data-a="inf" data-id="serieCopia" aria-label="Esempio: Copia dall’ultima volta"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca un riquadro di “Ultima volta”: la serie nella stessa posizione si riempie con quel peso e quelle ripetizioni. Non si segna da sola</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-copia" aria-label="Copia dall’ultima volta"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      </div>
+      <div class="cells">
         <div class="cell set-av"><div class="cell-l"><div class="cell-t">Pulsanti + e <span class="inf-w">−<button class="inf-b" type="button" data-a="inf" data-id="seriePiuMeno" aria-label="Esempio: Pulsanti + e −"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca il peso o le ripetizioni di una serie: si apre un pannello con − e +, già pronto a scrivere con la tastiera. “Avanti” (o ✓ sopra la tastiera) passa alle ripetizioni, poi segna la serie</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-pm" aria-label="Pulsanti + e −" onchange="_setPassoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell set-av" id="set-passo-row"><div class="cell-l"><label class="cell-t" for="set-passo">Passo del peso</label><div class="cell-s">Di quanto cambia il peso a ogni tocco di + o −</div></div>
@@ -510,8 +531,10 @@
         <div class="cell set-av" id="set-scrivi-row"><div class="cell-l"><div class="cell-t">Modifica il <span class="inf-w">numero<button class="inf-b" type="button" data-a="inf" data-id="serieScrivi" aria-label="Esempio: Modifica il numero"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Scrivendo nel pannello, il numero resta scritto con il cursore in fondo: aggiungi “,5” o cancelli una cifra. Spento: si scrive da capo</div></div>
           <label class="sw"><input type="checkbox" id="set-serie-scrivi" aria-label="Modifica il numero scritto nel pannello"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
-      <div class="set-h set-h-sm set-av">Esercizi</div>
-      <div class="cells set-av">
+    </div>
+
+    <div class="set-pnl" id="set-p-al-esercizi">
+      <div class="cells">
         <div class="cell"><div class="cell-l"><div class="cell-t">Esercizi da aprire e <span class="inf-w">chiudere<button class="inf-b" type="button" data-a="inf" data-id="esChiudibili" aria-label="Esempio: Esercizi da aprire e chiudere"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Tocca il nome di un esercizio per chiuderlo: resta solo lo stato delle serie</div></div>
           <label class="sw"><input type="checkbox" id="set-es-chiudibili" aria-label="Esercizi da aprire e chiudere" onchange="_setEsAutoVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
         <div class="cell" id="set-es-uno-row"><div class="cell-l"><div class="cell-t">Un esercizio aperto alla <span class="inf-w">volta<button class="inf-b" type="button" data-a="inf" data-id="esUnoAllaVolta" aria-label="Esempio: Un esercizio aperto alla volta"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Aprendone un altro, quello aperto si chiude; superset e circuiti contano come uno</div></div>
@@ -522,11 +545,6 @@
           <span class="cell-selw"><select class="cell-sel" id="set-es-dopo" aria-label="Poi apri">
             <option value="successivo">Il successivo</option><option value="primo">Il primo da finire</option>
           </select></span></div>
-      </div>
-      <div class="set-h set-h-sm set-av">Cardio</div>
-      <div class="cells set-av">
-        <div class="cell"><div class="cell-l"><div class="cell-t">Cardio con minuti e <span class="inf-w">parametri<button class="inf-b" type="button" data-a="inf" data-id="cardioParametri" aria-label="Esempio: Cardio con minuti e parametri"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div><div class="cell-s">Spento: segni solo che l’hai fatto; i valori della scheda restano come promemoria</div></div>
-          <label class="sw"><input type="checkbox" id="set-cardio-par" aria-label="Cardio con minuti e parametri"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
     </div>
 
@@ -542,7 +560,7 @@
       <div class="cells">
         <div class="cell cell-in"><span class="cell-t"><span class="inf-w">Obiettivo<button class="inf-b" type="button" data-a="inf" data-id="streakMinDays" aria-label="Esempio: Obiettivo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></span>
           <span class="cell-selw"><select class="cell-sel" id="set-streak-days" aria-label="Obiettivo settimanale">
-            <option value="1">1 allenamento</option><option value="2">2 allenamenti</option><option value="3" selected>3 allenamenti</option><option value="4">4 allenamenti</option><option value="5">5 allenamenti</option>
+            <option value="1">1 allenamento</option><option value="2">2 allenamenti</option><option value="3" selected>3 allenamenti</option><option value="4">4 allenamenti</option><option value="5">5 allenamenti</option><option value="6">6 allenamenti</option><option value="7">7 allenamenti</option>
           </select></span></div>
       </div>
       <div class="hint set-f">Allenamenti da fare ogni settimana (due nello stesso giorno contano come uno). Nella Home vedi da quante settimane di fila raggiungi l’obiettivo.</div>
@@ -558,17 +576,17 @@
         <div class="hint">Quando lasci il cursore senti un’anteprima.</div></div>
 
       <div class="set-h">Notifica a telefono <span class="inf-w">bloccato<button class="inf-b" type="button" data-a="inf" data-id="notifMode" aria-label="Esempio: Notifica a telefono bloccato"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".4" fill="currentColor"/></svg></button></span></div>
-      <input type="hidden" id="set-notif-mode" value="ntfy"/>
+      <input type="hidden" id="set-notif-mode" value="gymboard"/>
       <div class="vol-toggle" role="group" aria-label="Chi manda la notifica di fine recupero">
         <button class="vol-btn" type="button" data-notif-opt="gymboard" onclick="setNotifOpt('gymboard')">GymBoard</button>
         <button class="vol-btn" type="button" data-notif-opt="ntfy" onclick="setNotifOpt('ntfy')">App ntfy</button>
       </div>
-      <div class="fl" id="notif-gymboard" style="display:none">
+      <div class="fl" id="notif-gymboard">
         <div class="push-state" id="push-state" role="status"></div>
         <button class="btn bp btn-lg" type="button" id="push-enable" onclick="pushEnable()">Attiva notifiche</button>
         <button class="btn bg2 btn-lg" type="button" id="push-test" data-sec="10" data-lbl="Arriva tra" data-solos="1" data-fisso="1" data-onch="pushTestInvia" onclick="pushTest(this)">Invia una notifica di prova</button>
         <div class="hint">Arrivano con nome e icona di GymBoard all’ora esatta, anche a telefono bloccato; toccandole si apre GymBoard. Con Full Immersion attiva aggiungi GymBoard alle app consentite. Se qui non sono attive, si usa il canale ntfy, se c’è.</div></div>
-      <div class="fl" id="notif-ntfy"><label class="flb" for="set-ntfy-topic">Canale ntfy</label>
+      <div class="fl" id="notif-ntfy" style="display:none"><label class="flb" for="set-ntfy-topic">Canale ntfy</label>
         <div class="inline">
           <input type="text" class="fi" id="set-ntfy-topic" placeholder="Es. gymboard-x7k2…" autocomplete="off" autocapitalize="off" spellcheck="false"/>
           <button class="btn bg2" type="button" onclick="ntfyGenTopic()">Genera</button>
@@ -592,7 +610,7 @@
         <button class="vol-btn" data-theme-opt="light" onclick="setThemeMode('light')">Chiaro</button>
         <button class="vol-btn" data-theme-opt="dark" onclick="setThemeMode('dark')">Scuro</button>
       </div>
-      <div class="hint" style="margin-bottom:14px">Automatico segue l’aspetto scelto nelle impostazioni dell’iPhone.</div>
+      <div class="hint" style="margin-bottom:14px">Automatico segue l’aspetto scelto nelle impostazioni dell’iPhone. Anche il testo segue l’iPhone: Schermo e luminosità › Dimensioni testo.</div>
     </div>
 
     <div class="set-pnl" id="set-p-esercizi">
@@ -656,10 +674,11 @@
       <div class="cells">
         <button class="cell cell-btn" data-a="export-data">Salva backup</button>
         <button class="cell cell-btn" data-a="import-data">Ripristina da un backup</button>
+        <button class="cell cell-btn" type="button" id="set-bk-prima" data-a="bk-prima" hidden>Annulla l’ultimo ripristino</button>
         <button class="cell cell-btn" data-a="export-csv">Esporta lo storico in CSV</button>
       </div>
       <input type="file" id="import-file-input" accept=".json,application/json" style="display:none"/>
-      <div id="import-feedback" class="hint" style="color:var(--gn);display:none"></div>
+      <div id="import-feedback" class="hint set-f" style="color:var(--gn);display:none;margin-bottom:6px"></div>
       <div class="hint set-f">Il backup contiene scheda, storico, pesate e impostazioni. Con “Salva backup” scegli “Salva in File” e una cartella di iCloud Drive, così resta al sicuro anche se cambi telefono.</div>
       <div class="cells">
         <button class="cell set-go" type="button" data-a="bk-pw"><span class="cell-t">Password</span><span class="cell-v" id="set-bk-pw-v">Nessuna</span><span class="row-chev" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></span></button>
@@ -892,7 +911,7 @@
     <section class="bv-pg" data-n="4" aria-labelledby="bv-t3">
       <h2 class="bv-t bv-t2" id="bv-t3" tabindex="-1">La tua settimana</h2>
       <p class="bv-s">Quante volte vuoi allenarti ogni settimana?</p>
-      <div class="cells" role="radiogroup" aria-labelledby="bv-t3"><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="1" onclick="_bvSett(1)">1 allenamento<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="2" onclick="_bvSett(2)">2 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="3" onclick="_bvSett(3)">3 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="4" onclick="_bvSett(4)">4 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="5" onclick="_bvSett(5)">5 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button></div>
+      <div class="cells" role="radiogroup" aria-labelledby="bv-t3"><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="1" onclick="_bvSett(1)">1 allenamento<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="2" onclick="_bvSett(2)">2 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="3" onclick="_bvSett(3)">3 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="4" onclick="_bvSett(4)">4 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="5" onclick="_bvSett(5)">5 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="6" onclick="_bvSett(6)">6 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button><button class="cell bv-opt bv-gopt" type="button" role="radio" data-v="7" onclick="_bvSett(7)">7 allenamenti<span class="bv-ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></svg></span></button></div>
       <div class="hint bv-h">È il tuo obiettivo settimanale: nella Home vedi da quante settimane di fila lo raggiungi.</div>
     </section>
     <section class="bv-pg" data-n="5" aria-labelledby="bv-t4">
@@ -1027,25 +1046,25 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=64"></script>
-<script src="js/dati.js?v=64"></script>
-<script src="js/home.js?v=64"></script>
-<script src="js/scheda.js?v=64"></script>
-<script src="js/scheda-esercizio.js?v=64"></script>
-<script src="js/storico.js?v=64"></script>
-<script src="js/progressi.js?v=64"></script>
-<script src="js/allenamento.js?v=64"></script>
-<script src="js/serie-rapide.js?v=64"></script>
-<script src="js/fine-allenamento.js?v=64"></script>
-<script src="js/circuiti.js?v=64"></script>
-<script src="js/stretching.js?v=64"></script>
-<script src="js/recupero.js?v=64"></script>
-<script src="js/impostazioni.js?v=64"></script>
-<script src="js/backup.js?v=64"></script>
-<script src="js/benvenuto.js?v=64"></script>
-<script src="js/guida.js?v=64"></script>
-<script src="js/account.js?v=64"></script>
-<script src="js/profili.js?v=64"></script>
-<script src="js/avvio.js?v=64"></script>
+<script src="js/utils.js?v=65"></script>
+<script src="js/dati.js?v=65"></script>
+<script src="js/home.js?v=65"></script>
+<script src="js/scheda.js?v=65"></script>
+<script src="js/scheda-esercizio.js?v=65"></script>
+<script src="js/storico.js?v=65"></script>
+<script src="js/progressi.js?v=65"></script>
+<script src="js/allenamento.js?v=65"></script>
+<script src="js/serie-rapide.js?v=65"></script>
+<script src="js/fine-allenamento.js?v=65"></script>
+<script src="js/circuiti.js?v=65"></script>
+<script src="js/stretching.js?v=65"></script>
+<script src="js/recupero.js?v=65"></script>
+<script src="js/impostazioni.js?v=65"></script>
+<script src="js/backup.js?v=65"></script>
+<script src="js/benvenuto.js?v=65"></script>
+<script src="js/guida.js?v=65"></script>
+<script src="js/account.js?v=65"></script>
+<script src="js/profili.js?v=65"></script>
+<script src="js/avvio.js?v=65"></script>
 </body>
 </html>

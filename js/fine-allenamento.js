@@ -85,10 +85,9 @@ function endSession(){
 }
 // Allenamento salvato: si chiude tutto (timer, bozza, pagina)
 function _chiudiSessione(){
-  _newPRs=[];
+  _newPRs=[];_tempoVia();
   closeTimerFullscreen();_releaseWakeLock();
-  clearAutoSave();_ntfyCancel();
-  if(_tempo){clearInterval(_tempo.iv);_tempo=null;}_giriAperti={};
+  clearAutoSave();_ntfyCancel();_giriAperti={};
   closeMo();
   document.getElementById('pg-session').classList.remove('on');
   _stopSessionTicker();
@@ -109,7 +108,7 @@ function _aggiunteHTML(){
       '<label class="sw"><input type="checkbox" id="tieni-tutte" onchange="aggTutte(this.checked)" aria-label="Tieni tutte nella scheda"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>':'')+
     _aggCorrenti.map(function(a,i){
     return '<div class="cell"><div class="cell-l"><div class="cell-t">'+esc(a.txt)+'</div><div class="cell-s">'+esc(a.sub)+'</div></div>'+
-      '<label class="sw"><input type="checkbox" id="agg-'+i+'"'+(a.on?' checked':'')+' onchange="_aggCambia('+i+')" aria-label="Tieni nella scheda: '+esc(a.txt)+', '+esc(a.sub)+'"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>';
+      '<label class="sw"><input type="checkbox" id="agg-'+i+'"'+(a.on?' checked':'')+' onchange="_aggCambia('+i+')" aria-label="'+(a.tipo==='tolto'?'Togli anche dalla scheda: '+esc(a.txt):'Tieni nella scheda: '+esc(a.txt)+', '+esc(a.sub))+'"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>';
   }).join('')+'</div><div class="hint">Durante l’allenamento hai cambiato queste cose rispetto alla scheda. Attiva quelle da tenere in '+esc((g&&g.nome)||'questo giorno')+' per le prossime volte.</div>';
 }
 function saveSession(){
@@ -133,7 +132,7 @@ function saveSession(){
   rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;delete e.lastSchema;delete e.agg;delete e.da;delete e.mat;
     // copia dell'allenamento precedente, record e avvisi: servono solo adesso (v64: un terzo dello spazio di ogni allenamento)
     ['lastSerie','lastPesi','lastData','lastWarmupSerie','lastContrPeak','lastContrPeakSec','recordKg','canIncrease'].forEach(function(k){delete e[k];});
-  });delete rec.aggOn;delete rec.da;delete rec.riord;   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
+  });delete rec.aggOn;delete rec.da;delete rec.riord;delete rec.tolti;   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
   S.sessioni.push(rec);
   if(!save()){
     S.sessioni.length=_prima.n;S.programmi=JSON.parse(_prima.programmi);S.pr=JSON.parse(_prima.pr);S.scheda=getScheda();
@@ -149,7 +148,7 @@ function saveSession(){
 }
 function cancelSession(){
   confirmDel('Uscire senza salvare?','Le serie segnate in questo allenamento andranno perse.',function(){
-    closeTimerFullscreen();_releaseWakeLock();
+    _tempoVia();closeTimerFullscreen();_releaseWakeLock();
     clearAutoSave();_ntfyCancel();
     _stopSessionTicker();
     clearInterval(_restInterval);_restInterval=null;
@@ -158,7 +157,7 @@ function cancelSession(){
     _restRunning=false;_restSec=_lastPreset;_restTotal=_lastPreset;_restFinito=false;_restAperta=false;_restBase=0;_esUltimo=null;
     _newPRs=[];
     document.getElementById('pg-session').classList.remove('on');
-    if(_tempo){clearInterval(_tempo.iv);_tempo=null;}_giriAperti={};
+    _giriAperti={};
     _sess=null;_sessSec=0;_renderMini();
     renderAll();
   },'Esci');
@@ -171,7 +170,7 @@ function quickSaveSession(){
   // recupero in corso: si riprende da dove era (se l'allenamento si riapre prima della fine)
   var _at=_activeExTimerKey!==null?_exTimers[_activeExTimerKey]:null;
   var rest=_restRunning&&_restEndTime>Date.now()?{ei:_activeExTimerKey,end:_restEndTime,tot:_restTotal,tipo:_at?_at.tipo:''}:null;
-  try{localStorage.setItem('gymboard-active',JSON.stringify({sess:_sess,sessSec:_sessSec,sessStartTime:_sessStartTime,savedAt:Date.now(),rest:rest,prof:_profAttivo()}));_bozzaAvvisata=false;}
+  try{localStorage.setItem('gymboard-active',JSON.stringify({sess:_sess,sessSec:_sessSec,sessStartTime:_sessStartTime,savedAt:Date.now(),rest:rest,tempo:_tempo,prof:_profAttivo()}));_bozzaAvvisata=false;}
   catch(e){
     if(!_bozzaAvvisata&&document.visibilityState==='visible'){_bozzaAvvisata=true;
       ping('Memoria piena: se chiudi GymBoard questo allenamento non si riprende. Finiscilo e salvalo','err');}
@@ -233,7 +232,7 @@ function _checkRecovery(){
       renderSessionPage();
       if(!_movRidotto())_sessScorri(_pgs,'translateY(100%)','',380,null);
       _startSessionTicker();
-      _riprendiRecupero(rec.rest);
+      _riprendiRecupero(rec.rest);_riprendiTempo(rec.tempo);   // conto alla rovescia di circuiti e stretching: circuiti.js
       startAutoSave();
       via();
     };

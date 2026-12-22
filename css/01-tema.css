@@ -37,6 +37,9 @@
   --rd:#FF453A;--rd-soft:rgba(255,69,58,.16);
   --yw:#FFD60A;
   --ind:#8E8CFF;--ind-soft:rgba(94,92,230,.18);
+  /* dimensione del testo scelta sull'iPhone (1 = quella normale): la scrive _testoIphone (utils.js). Seguono i testi fino a 20 px;
+     come su iPhone non cambiano barra in basso, intestazioni, barra del recupero, pannelli e caselle di misura fissa */
+  --ts:1;
   --r:14px;--rs:10px;--rsm:8px;
   --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
   --bot-h:62px;
@@ -72,7 +75,7 @@ html{-webkit-text-size-adjust:100%;background:var(--bg);}
 *{touch-action:manipulation;}
 body{
   background:var(--bg);color:var(--tx);font-family:var(--font);
-  font-size:17px;line-height:1.35;letter-spacing:-.01em;
+  font-size:calc(17px*var(--ts));line-height:1.35;letter-spacing:-.01em;
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
   min-height:100vh;overflow-x:hidden;
 }

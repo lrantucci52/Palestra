@@ -3,7 +3,10 @@ const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';req
 const {chromium}=require('./pw');const fs=require('fs');
 (async()=>{
   const b=await chromium.launch();let problems=[];let checks=0;
-  for(const theme of ['dark','light'])for(const W of [320,375,430]){
+  // v65: anche con il testo piu' grande scelto sull'iPhone (il massimo che l'app segue)
+  const giri=[];for(const theme of ['dark','light'])for(const W of [320,375,430])giri.push([theme,W,17]);giri.push(['light',320,23],['dark',390,23]);
+  // quattro alla volta (contesti separati)
+  const giro=async([theme,W,testo])=>{
     const ctx=await b.newContext({viewport:{width:W,height:740},colorScheme:theme,hasTouch:true});
     await ctx.route('https://ntfy.sh/**',r=>r.fulfill({status:200,body:'{}'}));
     const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
@@ -15,11 +18,12 @@ const {chromium}=require('./pw');const fs=require('fs');
         peso:[{data:d(30),kg:79.4},{data:d(3),kg:78.1},{data:d(0),kg:77.8}],pr:{e1:{peso:105}}}));
     });
     await require('./scheda_prova').semina(pg);await pg.goto(APP);await pg.waitForTimeout(600);
+    if(testo>17)await pg.evaluate(n=>{window._tsIphone=()=>n;_testoIphone();renderAll();},testo);
     const views=[
       ['home',()=>go('home')],['scheda',()=>go('scheda')],['storico',()=>go('storico')],
       ['progressi',()=>go('progressi')],['peso',()=>go('peso')],['peso-dal',()=>setPesoPeriodo(-1)],['progressi2',()=>go('progressi')],['volume',()=>document.querySelector('[data-ptab=volume]').click()],['frequenza',()=>document.querySelector('[data-ptab=frequenza]').click()],
       ['1rm',()=>document.querySelector('[data-ptab="1rm"]').click()],['calendario',()=>document.querySelector('[data-ptab=heatmap]').click()],
-      ['impostazioni',()=>{openSettings();renderEsDb();renderPresaDb();}],['imp-profilo',()=>{openSettings('profilo');}],['imp-home',()=>{setPnl('home');}],['imp-allenamento',()=>{setPnl('allenamento');}],['imp-notifiche',()=>{setPnl('notifiche');}],['imp-aspetto',()=>{setPnl('aspetto');}],['imp-esercizi',()=>{renderEsDb();renderPresaDb();setPnl('esercizi');}],['imp-backup',()=>{setPnl('backup');}],['giorno',()=>openGiorno('g1')],
+      ['impostazioni',()=>{openSettings();renderEsDb();renderPresaDb();}],['imp-profilo',()=>{openSettings('profilo');}],['imp-home',()=>{setPnl('home');}],['imp-allenamento',()=>{setPnl('allenamento');}],['imp-al-recupero',()=>{setPnl('al-recupero');}],['imp-al-serie',()=>{setPnl('al-serie');document.getElementById('set-serie-pm').checked=true;_setPassoVis();}],['imp-al-esercizi',()=>{setPnl('al-esercizi');}],['imp-notifiche',()=>{setPnl('notifiche');}],['imp-aspetto',()=>{setPnl('aspetto');}],['imp-esercizi',()=>{renderEsDb();renderPresaDb();setPnl('esercizi');}],['imp-backup',()=>{setPnl('backup');}],['giorno',()=>openGiorno('g1')],
       ['esercizio',()=>{openEsercizio('g1','e1');toggleEsAdv();var c=document.getElementById('es-contr-peak');c.checked=true;togglePeakUI(c);var d=document.getElementById('es-dropset');d.checked=true;toggleDropsetUI(d);var w=document.getElementById('es-warmup');w.checked=true;toggleWarmupUI(w);}],
       ['dettaglio',()=>openStoricoDetail('s4')],['programmi',()=>openProgrammi()],['1rm-calc',()=>{open1RMCalc('Panca Piana',100,5);calcola1RM();}],
       ['imc',()=>{openBMICalc();document.getElementById('bmi-peso').value=78;calcolaBMI();}],
@@ -47,11 +51,12 @@ const {chromium}=require('./pw');const fs=require('fs');
         return {out:out.slice(0,6),dup,hs:document.documentElement.scrollWidth>vw};
       });
       checks++;
-      if(r.out.length||r.dup.length||r.hs)problems.push(`${theme} ${W}px ${n}: `+JSON.stringify(r));
+      if(r.out.length||r.dup.length||r.hs)problems.push(`${theme} ${W}px${testo>17?' testo grande':''} ${n}: `+JSON.stringify(r));
     }
     if(errs.length)problems.push(`${theme} ${W}px ERRORI JS: `+errs.join(' | '));
     await ctx.close();
-  }
+  };
+  for(let i=0;i<giri.length;i+=4)await Promise.all(giri.slice(i,i+4).map(giro));
   console.log('viste controllate:',checks);
   console.log(problems.length?problems.join('\n'):'NESSUN PROBLEMA');
   await b.close();

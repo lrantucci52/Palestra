@@ -78,7 +78,7 @@ for(const theme of ['dark','light']){
  ok(await E(()=>!document.querySelector('.rest-presets')),'secondo tocco: si richiudono');
  await E(()=>{cancelSession&&0;});
  // ── barra: minuti e secondi ──
- await E(()=>{minimizeSession();openSettings('allenamento');});await W(300);
+ await E(()=>{minimizeSession();openSettings('al-recupero');});await W(300);
  ok(await E(()=>document.querySelector('[data-restbar-opt="pulsanti"]').classList.contains('on')),'Impostazioni: "Pulsanti" selezionato di base');
  await pg.tap('[data-restbar-opt="minsec"]');await pg.tap('#mo-settings .sh-r');await W(300);
  ok(await E(()=>S.settings.restBar==='minsec'),'"Minuti e secondi" salvato');
@@ -126,7 +126,7 @@ for(const theme of ['dark','light']){
  await E(di=>{toggleSet(di,1,true);restSkip();},di);await W(1000);
  ok(!(await st(di)).chiuso,'spento: l\'esercizio completato resta aperto');
  // esercizi apribili spenti: la riga sparisce
- await E(()=>{minimizeSession();openSettings('allenamento');});await W(300);
+ await E(()=>{minimizeSession();openSettings('al-esercizi');});await W(300);
  await pg.tap('#set-es-chiudibili');await W(150);
  ok(await E(()=>document.getElementById('set-es-auto-row').style.display==='none'),'"Esercizi da aprire e chiudere" spento: l\'opzione di chiusura automatica si nasconde');
  await pg.tap('#set-es-chiudibili');await W(150);

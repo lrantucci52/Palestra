@@ -67,6 +67,7 @@ function _bkUI(){
   var c=document.getElementById('set-bk-notifica'),h=document.getElementById('set-bk-push'),g=document.getElementById('set-bk-giorno-row');
   if(h)h.hidden=!(c&&c.checked&&!_pushActive());
   if(g)g.style.display=c&&c.checked?'':'none';
+  _primaUI();   // "Annulla l'ultimo ripristino", se c'e' la copia dei dati di prima
 }
 // (con modifiche non salvate in un foglio aperto si chiede prima, v64)
 function _bkApri(){
@@ -363,7 +364,7 @@ function _azzera(){
       body:JSON.stringify({sub:sub,slot:'backup'})}).catch(function(){});
     // account: si esce da questo dispositivo (i dati nel cloud restano: accedendo di nuovo tornano)
     [KEY,KEY+'-guasto','gymboard-active','gymboard-theme','gymboard-sync','gymboard-sync-base',PROF_KEY].forEach(function(k){localStorage.removeItem(k);});
-    try{_avvisoTesto(0,'');}catch(e){}   // testo dell'ultima notifica di recupero
+    try{_avvisoTesto(0,'');_avvisoTesto(0,'',true);_primaVia();}catch(e){}   // testi delle ultime notifiche, dati di prima di un ripristino
     var tieni={};['ck','cs','cg'].forEach(function(k){if(b[k]!=null)tieni[k]=b[k];});
     if(tieni.ck)_bkScrivi(tieni);else localStorage.removeItem(BK_KEY);
     _azzerato=true;
@@ -447,6 +448,60 @@ function _bkPulisci(data){
   });
   return {programmi:progs,programmaAttivoId:attivo,sessioni:sess,scartati:sc};
 }
+// ── Dati di prima dell'ultimo ripristino (v65) ──
+// Un ripristino si puo' annullare: subito, dalla barra "Annulla", o entro PRIMA_GIORNI da Impostazioni › Backup. La copia sta
+// nella cache del telefono ('gb-prima'), non nella memoria dei dati (piccola): due archivi insieme la riempirebbero.
+// Una copia sola, dell'ultimo ripristino; via con Annulla e con Cancella tutti i dati. p = {quando, dati, u, base, ver}:
+// base e ver = stato della sincronizzazione di prima (vuoti senza account)
+var PRIMA_GIORNI=30;
+function _primaCache(f){return (window.caches?f():Promise.resolve(null)).catch(function(){return null;});}
+function _primaVia(){return _primaCache(function(){return caches.delete('gb-prima');});}
+function _primaLeggi(){
+  // (has prima di open: aprirla la creerebbe vuota a chi non ha mai ripristinato)
+  return _primaCache(function(){return caches.has('gb-prima').then(function(c){return c?caches.open('gb-prima'):null;})
+    .then(function(c){return c?c.match('./prima'):null;}).then(function(r){return r?r.json():null;});}).then(function(p){
+    if(p&&!(Date.now()-p.quando<PRIMA_GIORNI*864e5)){_primaVia();return null;}
+    return p;
+  });
+}
+// riga "Annulla l'ultimo ripristino" in Impostazioni › Backup, solo se c'e' la copia
+function _primaUI(){
+  var b=document.getElementById('set-bk-prima');if(!b)return Promise.resolve();
+  return _primaLeggi().then(function(p){b.hidden=!p;});
+}
+function _primaChiedi(){
+  _primaLeggi().then(function(p){
+    if(!p)return _primaUI();
+    if(_sess||_bozzaSalvata())return _bkChiedi('Allenamento non finito','Prima di annullare il ripristino, finisci o elimina l\u2019allenamento in corso.',[{label:'OK',kind:''}]);
+    var n=_profTutti().reduce(function(a,x){return a+(x.dati.sessioni||[]).filter(function(s){return +s.ora>p.quando;}).length;},0);
+    confirmDel('Annullare il ripristino?','Scheda, storico, pesate e impostazioni tornano com\u2019erano prima del ripristino del '+_bkData(p.quando)+'. Quello che hai fatto dopo andr\u00e0 perso'+
+      (n?', anche '+(n===1?'un allenamento salvato':n+' allenamenti salvati'):'')+'.',function(){if(_primaTorna(p)){closeMo();ping('Ripristino annullato');}},'Conferma');
+  });
+}
+function _primaTorna(p){
+  if(_sess||_bozzaSalvata()){ping('Prima finisci l\u2019allenamento in corso','err');return false;}
+  var ora=JSON.stringify(R);
+  _profRadice(JSON.parse(p.dati));
+  if(!save()){_profRadice(JSON.parse(ora));renderAll();return false;}
+  // account: se il ripristino non era ancora arrivato online, la sincronizzazione riparte da dov'era; se era arrivato, la
+  // prossima lo toglie anche da li' (la base e' quella con i dati ripristinati)
+  var st=_syLeggi();
+  if(st.u&&st.u===p.u&&st.modo==='ripristino'&&p.base){
+    try{localStorage.setItem(SY_BASE,p.base);st.ver=p.ver;delete st.modo;_syScrivi(st);}catch(e){}
+  }
+  _bkRidisegna();
+  var fb=document.getElementById('import-feedback');if(fb)fb.style.display='none';
+  _primaVia().then(_primaUI);
+  return true;
+}
+// dati sostituiti tutti insieme (ripristino o suo annullamento): si rileggono e tutto si ridisegna
+function _bkRidisegna(){
+  try{
+    load();migrateEsDb();
+    _lastPreset=S.settings.restTimer||90;_restSec=_lastPreset;_restTotal=_lastPreset;
+    renderAll();
+  }catch(e){console.error('dopo il ripristino:',e);}
+}
 // chiave = {ck,cs,cg} del backup protetto appena aperto con la password (vedi _bkApriCifrato), altrimenti nulla
 function _bkRipristina(data,chiave){
     var _v=data&&typeof data==='object'&&(Array.isArray(data.scheda)||Array.isArray(data.programmi));
@@ -501,7 +556,10 @@ function _bkRipristina(data,chiave){
         (profPul?(R.profili.length?' Anche gli altri profili verranno sostituiti.':''):(R.profili.length?' Gli altri profili restano come sono.':'')),
       function(){
         // si ripristina tutto (tutti i profili): si lavora sul principale, poi si torna al profilo in uso se c'e' ancora
-        var prima=JSON.stringify(R);
+        var prima=JSON.stringify(R),_sy=_syLeggi(),_base='';
+        try{_base=_sy.u&&localStorage.getItem(SY_BASE)||'';}catch(e){}
+        // vuoto = appena installata (niente da rimettere): il ripristino non si offre di annullarlo
+        var _vuoto=_profTutti().every(function(p){var d=p.dati;return !(d.sessioni||[]).length&&!(d.peso||[]).length&&!(d.programmi||[]).some(function(x){return (x.scheda||[]).length;});});
         S=R;S.scheda=getScheda();
         S.programmi=pul.programmi;S.programmaAttivoId=pul.programmaAttivoId;S.scheda=getScheda();
         S.sessioni=pul.sessioni;
@@ -521,11 +579,7 @@ function _bkRipristina(data,chiave){
           askChoice('Backup non ripristinato','La memoria del telefono \u00e8 piena: i dati restano com\u2019erano.',[{label:'OK',kind:'',fn:null}]);
           return;
         }
-        try{
-          load();migrateEsDb();
-          _lastPreset=S.settings.restTimer||90;_restSec=_lastPreset;_restTotal=_lastPreset;
-          renderAll();
-        }catch(e){console.error('dopo il ripristino:',e);}
+        _bkRidisegna();
         if(!_keep.length)_bkImportato();   // backup completo: questi dati sono gia' salvati nel file
         _syDopoRipristino();   // account: nel cloud non si cancella nulla, vincono i dati ripristinati
         // backup protetto aperto con la password su un telefono senza password: la si tiene per i prossimi backup
@@ -534,7 +588,12 @@ function _bkRipristina(data,chiave){
         closeMo();
         var fb=document.getElementById('import-feedback');
         if(fb){fb.textContent='Ripristinati '+conta;fb.style.display='block';}
-        ping('Backup ripristinato');
+        if(_vuoto)ping('Backup ripristinato');
+        else{
+          var p={quando:Date.now(),dati:prima,u:_sy.u||'',base:_base,ver:_sy.ver};
+          _primaCache(function(){return caches.open('gb-prima').then(function(c){return c.put('./prima',new Response(JSON.stringify(p)));});}).then(_primaUI);
+          showUndo('Backup ripristinato',function(){return _primaTorna(p);});
+        }
         if(document.body.classList.contains('bv-on'))_bvChiudi();
       },'Ripristina'
     );

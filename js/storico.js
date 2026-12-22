@@ -9,7 +9,7 @@ var _stVista='all';
 function stVista(v){
   _stVista=v==='note'?'note':'all';
   document.querySelectorAll('[data-st-vista]').forEach(function(b){var on=b.dataset.stVista===_stVista;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
-  var q=document.getElementById('storico-search');if(q)q.placeholder=_stVista==='note'?'Cerca nelle note':'Cerca un esercizio';
+  var q=document.getElementById('storico-search');if(q)q.placeholder=_stVista==='note'?'Cerca nelle note':'Cerca esercizio o presa';
   renderStorico();
 }
 // Nota di un esercizio scritta in quell'allenamento: quella della scheda (copiata in ogni allenamento) non si ripete
@@ -47,16 +47,18 @@ function renderStorico(){
     if(_note)sorted=sorted.filter(function(s){var n=_sessNote(s);
       if(_sq&&!(s.data||'').includes(_sq))n=n.filter(function(x){return (x.t+' '+x.es).toLowerCase().includes(_sq);});
       _nv[s.id]=n;return n.length;});
+    // esercizi: tutte le parole cercate, nel nome o nella presa ("panca manubri", "lat stretta", v65)
+    var _parole=_sq.split(/\s+/);
     if(_sq&&!_note)sorted=sorted.filter(function(s){
       if((s.data||'').includes(_sq))return true;
-      return (s.esercizi||[]).some(function(e){return (e.nome||'').toLowerCase().includes(_sq);});
+      return (s.esercizi||[]).some(function(e){var t=((e.nome||'')+' '+(e.presa||'')).toLowerCase();return _parole.every(function(w){return t.includes(w);});});
     });
     const sub=document.getElementById('storico-sub');
     // nessun allenamento ancora: niente "0 allenamenti", ricerca e filtro (non c'e' nulla da cercare)
     var _vuoto=!S.sessioni.length;
     document.querySelectorAll('#pg-storico .search, #pg-storico .st-filter, #pg-storico .st-vista').forEach(function(x){x.style.display=_vuoto?'none':'';});
     var _nN=_note?sorted.reduce(function(a,s){return a+_nv[s.id].length;},0):0;
-    if(sub)sub.textContent=_vuoto?'':_note?_nN+(_nN===1?' nota':' note')+(filterG||_sq?(_nN===1?' trovata':' trovate'):''):sorted.length+(sorted.length===1?' allenamento':' allenamenti')+(filterG||_sq?' trovati':'');
+    if(sub)sub.textContent=_vuoto?'':_note?_nN+(_nN===1?' nota':' note')+(filterG||_sq?(_nN===1?' trovata':' trovate'):''):sorted.length+(sorted.length===1?' allenamento':' allenamenti')+(filterG||_sq?(sorted.length===1?' trovato':' trovati'):'');
     const list=document.getElementById('storico-list');if(!list)return;
     if(!sorted.length&&_note&&!filterG&&!_sq){
       list.innerHTML='<div class="card"><div class="empty"><div class="et">Ancora nessuna nota</div><div class="es">Le note che scrivi su un esercizio durante l\u2019allenamento, o a fine allenamento, le ritrovi qui tutte insieme.</div></div></div>';
@@ -184,44 +186,55 @@ function openStoricoDetail(sessId){
     openMo('mo-storico-detail');
   }catch(err){console.error('openStoricoDetail error:',err);}
 }
-// ── Modifica di un allenamento salvato: peso e ripetizioni (o secondi) delle serie fatte, durata, nota ──
+// ── Modifica di un allenamento salvato: giorno, durata, serie fatte (peso e ripetizioni o secondi), nota ──
 // Stesso allenamento (stesso codice): record, grafici, "Ultima volta" e Storico si aggiornano; con l'account si
-// sincronizza come ogni modifica. Si correggono solo le serie fatte (quelle che il dettaglio mostra); cardio e stretching no.
+// sincronizza come ogni modifica. Una serie dimenticata si aggiunge, una segnata per sbaglio si toglie (v65); cardio e
+// stretching restano com'erano.
+var _sdTolte=[];   // serie tolte nel foglio aperto, scritte solo con Salva: [{ei, i}]
 function _sdInput(ei,t,i,di,campo,val,lbl,kg){
   var d=' data-ei="'+ei+'" data-t="'+t+'" data-i="'+i+'"'+(di!=null?' data-di="'+di+'"':'')+' data-c="'+campo+'"';
   // zero = campo vuoto con "0" in grigio (salvando, un campo vuoto vale 0)
   return kg?'<input class="det-in" type="text" data-dec inputmode="decimal" autocomplete="off" placeholder="0"'+d+' value="'+esc(+val>0?_kgIn(+val):'')+'" aria-label="'+esc(lbl)+'">':
     '<input class="det-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"'+d+' value="'+esc(val==null||String(val)==='0'?'':String(val))+'" oninput="_digits(this)" aria-label="'+esc(lbl)+'">';
 }
+// secondo campo di una serie: ripetizioni, o secondi per un esercizio a tempo
+function _sdSecondo(e,ei,t,i,x,lbl){
+  return e.modo==='tempo'?_sdInput(ei,t,i,null,'sec',x.sec,'Secondi, '+lbl):_sdInput(ei,t,i,null,'rep',x.rep,'Ripetizioni, '+lbl);
+}
+// riga di una serie di lavoro; t: 's' = fatta (i = posizione), 'n' = aggiunta adesso
+function _sdSerieHTML(e,ei,t,i,x,n){
+  var lbl=(e.nome||'Esercizio')+', serie '+n;
+  return '<div class="det-row sd-row sd-s'+(x.warmup?' wu':'')+'"><span class="det-n">'+n+'</span>'+
+    _sdInput(ei,t,i,null,'peso',x.peso,'Peso, '+lbl,true)+_sdSecondo(e,ei,t,i,x,lbl)+
+    '<button class="sd-via" type="button" data-a="sd-togli" data-ei="'+ei+'"'+(t==='s'?' data-i="'+i+'"':'')+' aria-label="Togli, '+esc(lbl)+'">'+ic('x')+'</button></div>';
+}
 function sdModifica(){
   var sess=S.sessioni.find(function(s){return s.id===_sdId;});if(!sess)return;
-  var h=_sdData(sess)+
-    '<div class="det-rows sd-dur"><label class="det-row"><span class="sd-l">Durata</span>'+
+  _sdTolte=[];
+  var h='<div class="det-rows sd-dur"><label class="det-row"><span class="sd-l">Giorno</span>'+
+    '<input class="det-in" id="sd-data" type="date" max="'+today()+'" value="'+esc(sess.data||'')+'" aria-label="Giorno dell\u2019allenamento"></label>'+
+    '<label class="det-row"><span class="sd-l">Durata</span>'+
     '<input class="det-in" id="sd-dur" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="'+esc(+sess.durata||0)+'" oninput="_digits(this)" aria-label="Durata in minuti">'+
     '<span class="sd-u">min</span></label></div>';
   (sess.esercizi||[]).forEach(function(e,ei){
-    if(isCardio(e)||isStretch(e))return;
-    var wu=[],tempo=e.modo==='tempo',nome=e.nome||'Esercizio';
-    (e.warmupSerie||[]).forEach(function(w,wi){if(w.completata)wu.push(wi);});
-    var sv=[];(e.serie||[]).forEach(function(x,si){if(x.completata)sv.push(si);});
-    if(!sv.length&&!wu.length)return;
+    if(!e||isCardio(e)||isStretch(e))return;
+    var tempo=e.modo==='tempo',nome=e.nome||'Esercizio',righe='',n=0;
+    (e.warmupSerie||[]).forEach(function(w,wi){if(!w.completata)return;n++;
+      righe+='<div class="det-row sd-row wu"><span class="det-n">W'+n+'</span>'+
+        _sdInput(ei,'w',wi,null,'peso',w.peso,'Peso, '+nome+', riscaldamento '+n,true)+
+        _sdInput(ei,'w',wi,null,'rep',w.rep,'Ripetizioni, '+nome+', riscaldamento '+n)+'</div>';});
+    n=0;
+    (e.serie||[]).forEach(function(x,si){if(!x.completata)return;n++;
+      righe+=_sdSerieHTML(e,ei,'s',si,x,n);
+      var dn=0;(x.drops||[]).forEach(function(d,di){if(!d.completata)return;dn++;
+        righe+='<div class="det-row sd-row drop"><span class="det-n">\u2193'+dn+'</span>'+
+          _sdInput(ei,'s',si,di,'peso',d.peso,'Peso, '+nome+', serie '+n+', drop '+dn,true)+
+          _sdInput(ei,'s',si,di,'rep',d.rep,'Ripetizioni, '+nome+', serie '+n+', drop '+dn)+'</div>';});
+    });
     h+='<div class="det-ex"><div class="det-ex-h"><div class="det-ex-t">'+esc(nome)+(e.presa?'<span class="pill">'+esc(e.presa)+'</span>':'')+
       (e.corpoLibero?'<span class="pill">Corpo libero</span>':'')+'</div></div>'+
-      '<div class="det-rows sd-rows"><div class="sd-hd" aria-hidden="true"><span></span><span>'+(e.corpoLibero?'+kg':'kg')+'</span><span>'+(tempo?'secondi':'rip.')+'</span></div>';
-    wu.forEach(function(wi,n){var w=e.warmupSerie[wi];
-      h+='<div class="det-row sd-row wu"><span class="det-n">W'+(n+1)+'</span>'+
-        _sdInput(ei,'w',wi,null,'peso',w.peso,'Peso, '+nome+', riscaldamento '+(n+1),true)+
-        _sdInput(ei,'w',wi,null,'rep',w.rep,'Ripetizioni, '+nome+', riscaldamento '+(n+1))+'</div>';});
-    sv.forEach(function(si,n){var x=e.serie[si];
-      h+='<div class="det-row sd-row'+(x.warmup?' wu':'')+'"><span class="det-n">'+(n+1)+'</span>'+
-        _sdInput(ei,'s',si,null,'peso',x.peso,'Peso, '+nome+', serie '+(n+1),true)+
-        (tempo?_sdInput(ei,'s',si,null,'sec',x.sec,'Secondi, '+nome+', serie '+(n+1)):_sdInput(ei,'s',si,null,'rep',x.rep,'Ripetizioni, '+nome+', serie '+(n+1)))+'</div>';
-      var dn=0;(x.drops||[]).forEach(function(d,di){if(!d.completata)return;dn++;
-        h+='<div class="det-row sd-row drop"><span class="det-n">\u2193'+dn+'</span>'+
-          _sdInput(ei,'s',si,di,'peso',d.peso,'Peso, '+nome+', serie '+(n+1)+', drop '+dn,true)+
-          _sdInput(ei,'s',si,di,'rep',d.rep,'Ripetizioni, '+nome+', serie '+(n+1)+', drop '+dn)+'</div>';});
-    });
-    h+='</div></div>';
+      '<div class="det-rows sd-rows" id="sd-es-'+ei+'"><div class="sd-hd" aria-hidden="true"'+(righe?'':' hidden')+'><span></span><span>'+(e.corpoLibero?'+kg':'kg')+'</span><span>'+(tempo?'secondi':'rip.')+'</span></div>'+
+      righe+'<button class="add-set" type="button" data-a="sd-aggiungi" data-ei="'+ei+'" aria-label="Aggiungi serie a '+esc(nome)+'">'+ic('plus')+'Aggiungi serie</button></div></div>';
   });
   h+='<div class="fl sd-nota"><label class="flb" for="sd-nota">Nota</label><textarea class="fta" id="sd-nota" rows="3" placeholder="Come \u00e8 andata">'+esc(sess.note||'')+'</textarea></div>';
   document.getElementById('storico-detail-content').innerHTML=h;
@@ -233,14 +246,35 @@ function sdModifica(){
   var mb=document.querySelector('#mo-storico-detail .mb2');if(mb)mb.scrollTop=0;
   _moSegna('mo-storico-detail');
 }
-// record degli esercizi toccati: il peso piu' alto fatto (serie di lavoro), dopo la correzione (anche piu' basso: 800 -> 80)
+// Serie dimenticata: una riga vuota in fondo all'esercizio, pronta da scrivere (lasciata vuota non si salva)
+function sdAggiungi(ei){
+  var sess=S.sessioni.find(function(s){return s.id===_sdId;}),e=sess&&(sess.esercizi||[])[ei],box=document.getElementById('sd-es-'+ei);if(!e||!box)return;
+  box.querySelector('.add-set').insertAdjacentHTML('beforebegin',_sdSerieHTML(e,ei,'n',0,{},box.querySelectorAll('.sd-s').length+1));
+  box.querySelector('.sd-hd').hidden=false;
+  var r=box.querySelectorAll('.sd-s');r[r.length-1].querySelector('.det-in').focus();
+}
+// Serie segnata per sbaglio: sparisce con i suoi drop; nell'allenamento cambia solo con Salva ("Annulla" la lascia)
+function sdTogli(b){
+  var r=b.closest('.sd-s'),box=r&&r.parentNode;if(!r)return;
+  if(b.dataset.i!=null)_sdTolte.push({ei:+b.dataset.ei,i:+b.dataset.i});
+  while(r.nextElementSibling.classList.contains('drop'))r.nextElementSibling.remove();
+  r.remove();
+  // i numeri delle serie seguono quelle rimaste
+  var n=0;box.querySelectorAll('.sd-row:not(.wu), .sd-s').forEach(function(x){
+    if(x.classList.contains('sd-s'))x.querySelector('.det-n').textContent=++n;
+    x.querySelectorAll('[aria-label]').forEach(function(y){y.setAttribute('aria-label',y.getAttribute('aria-label').replace(/, serie \d+(?=$|, drop \d+$)/,', serie '+n));});
+  });
+  box.querySelector('.sd-hd').hidden=!box.querySelector('.sd-row');
+}
+// record degli esercizi toccati: il peso piu' alto fatto (serie di lavoro), dopo la correzione (anche piu' basso: 800 -> 80),
+// con il giorno della prima volta (cambia anche spostando l'allenamento a un altro giorno)
 function _prRicalcola(ids){
   if(!S.pr)S.pr={};
   Object.keys(ids).forEach(function(id){
     var mx=0,dt='';
     S.sessioni.forEach(function(s){(s.esercizi||[]).forEach(function(e){if(!e||e.esercizioId!==id)return;
-      (e.serie||[]).forEach(function(z){if(z&&z.completata&&!z.warmup&&+z.peso>mx){mx=+z.peso;dt=s.data||'';}});});});
-    if(!(mx>0))delete S.pr[id];else if(!S.pr[id]||+S.pr[id].peso!==mx)S.pr[id]={peso:mx,data:dt};
+      (e.serie||[]).forEach(function(z){if(z&&z.completata&&!z.warmup&&+z.peso>0&&(+z.peso>mx||+z.peso===mx&&(s.data||'')<dt)){mx=+z.peso;dt=s.data||'';}});});});
+    if(!(mx>0))delete S.pr[id];else S.pr[id]={peso:mx,data:dt};
   });
 }
 function sdSalva(){
@@ -249,19 +283,39 @@ function sdSalva(){
   if(!_moModificato('mo-storico-detail'))return openStoricoDetail(_sdId);   // niente di cambiato
   var ids={},prima=JSON.parse(JSON.stringify(sess)),prPrima=JSON.parse(JSON.stringify(S.pr||{}));
   var cambiato=function(x){return !!x&&x.value!==x.dataset.v0;};
+  var gi=document.getElementById('sd-data');
+  if(cambiato(gi)&&(!/^\d{4}-\d{2}-\d{2}$/.test(gi.value)||gi.value>today())){gi.focus();return ping(gi.value?'Il giorno non pu\u00f2 essere nel futuro':'Scegli il giorno dell\u2019allenamento','err');}
+  // una serie fatta lasciata vuota vale 0 (come durante l'allenamento)
+  var scrivi=function(x,c,v){
+    v=String(v).trim();
+    if(c==='peso'){var k=_kgVal(v);x.peso=k===''?0:k;}else x[c]=v===''?'0':v;
+  };
   document.querySelectorAll('#storico-detail-content .det-in[data-ei]').forEach(function(inp){
-    if(!cambiato(inp))return;
+    if(inp.dataset.t==='n'||!cambiato(inp))return;
     var e=sess.esercizi[+inp.dataset.ei];if(!e)return;
     var x=inp.dataset.t==='w'?(e.warmupSerie||[])[+inp.dataset.i]:(e.serie||[])[+inp.dataset.i];
     if(x&&inp.dataset.di!=null)x=(x.drops||[])[+inp.dataset.di];
     if(!x)return;
-    var c=inp.dataset.c,v=inp.value;
-    // una serie fatta lasciata vuota vale 0 (come durante l'allenamento)
-    if(c==='peso'){var k=_kgVal(v);x.peso=k===''?0:k;}
-    else if(c==='rep')x.rep=String(v).trim()===''?'0':String(v).trim();
-    else if(c==='sec')x.sec=String(v).trim()===''?'0':String(v).trim();
+    scrivi(x,inp.dataset.c,inp.value);
     if(e.esercizioId)ids[e.esercizioId]=1;
   });
+  // tolte: tornano da fare (vuote), le altre restano al loro posto
+  _sdTolte.forEach(function(t){
+    var e=sess.esercizi[t.ei],x=e&&(e.serie||[])[t.i];if(!x)return;
+    [x].concat(x.drops||[]).forEach(function(y){y.completata=false;y.peso='';y.rep='';if(y.sec!=null)y.sec='';});
+    if(e.esercizioId)ids[e.esercizioId]=1;
+  });
+  // aggiunte: dopo l'ultima fatta, nella prima serie rimasta da fare (o una in piu')
+  document.querySelectorAll('#storico-detail-content .sd-s').forEach(function(r){
+    var f=r.querySelectorAll('.det-in[data-t="n"]'),e=f.length&&sess.esercizi[+f[0].dataset.ei];if(!e||!f[0].value.trim()&&!f[1].value.trim())return;
+    if(!e.serie)e.serie=[];
+    var u=-1;e.serie.forEach(function(x,i){if(x.completata)u=i;});
+    var x=e.serie[u+1];if(!x){x={peso:'',rep:'',warmup:false,drops:[]};e.serie.push(x);}
+    x.completata=true;scrivi(x,f[0].dataset.c,f[0].value);scrivi(x,f[1].dataset.c,f[1].value);
+    if(e.modo==='tempo'&&!x.rep)x.rep='0';
+    if(e.esercizioId)ids[e.esercizioId]=1;
+  });
+  if(cambiato(gi)){sess.data=gi.value;(sess.esercizi||[]).forEach(function(e){if(e&&e.esercizioId&&!e.tipo)ids[e.esercizioId]=1;});}
   var du=document.getElementById('sd-dur');if(cambiato(du))sess.durata=parseInt(du.value,10)||0;
   var no=document.getElementById('sd-nota');if(cambiato(no))sess.note=no.value.trim();
   _prRicalcola(ids);

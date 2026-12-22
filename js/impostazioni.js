@@ -6,20 +6,27 @@
 // ══════════════════════════════════════════
 // ── Impostazioni a categorie (come sull'iPhone): pagina principale con le categorie, ognuna con la sua pagina.
 // I valori restano nei campi mentre si passa da una pagina all'altra: Salva li salva tutti, Annulla li scarta tutti.
-var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',scheda:'Scheda e settimana',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',account:'Account',backup:'Backup',guida:'Guida',profili:'Profili'};
+var SET_PNL={profilo:'Profilo',home:'Home',allenamento:'Allenamento',scheda:'Scheda e settimana',notifiche:'Suono e notifiche',aspetto:'Aspetto',esercizi:'Esercizi e prese',account:'Account',backup:'Backup',guida:'Guida',profili:'Profili',
+  'al-recupero':'Recupero','al-serie':'Inserimento rapido','al-esercizi':'Apertura esercizi'};
+// pagine dentro una categoria: da li' si torna alla categoria, non all'elenco (indietro, gesto dal bordo, foglio tirato giu', Salva)
+var SET_SU={'al-recupero':'allenamento','al-serie':'allenamento','al-esercizi':'allenamento'};
+function _setQui(){var p=document.querySelector('#mo-settings .set-pnl.on');return p&&p.id!=='set-main'?p.id.slice(6):'';}
+function _setSu(){return SET_SU[_setQui()]||'';}   // la pagina sopra a quella aperta ('' = l'elenco)
 // fermo = senza l'animazione di entrata (la pagina e' gia' al suo posto: gesto dal bordo appena finito)
 function setPnl(id,fermo){
   if(id&&!SET_PNL[id])id='';
+  var torna=!id||SET_SU[_setQui()]===id;   // si torna indietro: la pagina entra da sinistra
   document.querySelectorAll('#mo-settings .set-pnl').forEach(function(p){
     var on=p.id===(id?'set-p-'+id:'set-main');
     // senza animazione solo questa volta: nascosta o riaperta normalmente, la pagina torna ad animarsi
     if(on&&fermo)p.style.animation='none';else if(!on||!p.classList.contains('on'))p.style.animation='';
     p.classList.toggle('on',on);
   });
-  var mo=document.getElementById('mo-settings');if(mo)mo.classList.toggle('set-sub',!!id);
+  var mo=document.getElementById('mo-settings');if(mo){mo.classList.toggle('set-sub',!!id);mo.classList.toggle('set-torna',torna);}
   var l=document.getElementById('set-sh-l'),t=document.getElementById('set-sh-t');
   if(l){
-    if(id){l.dataset.a='set-back';l.innerHTML=ic('back')+'<span>Impostazioni</span>';l.setAttribute('aria-label','Torna alle Impostazioni');}
+    var su=SET_SU[id];
+    if(id){l.dataset.a='set-back';l.innerHTML=ic('back')+'<span>'+(su?SET_PNL[su]:'Impostazioni')+'</span>';l.setAttribute('aria-label',su?'Torna a '+SET_PNL[su]:'Torna alle Impostazioni');}
     else{l.dataset.a='close-mo';l.textContent='Annulla';l.removeAttribute('aria-label');}
   }
   if(t)t.textContent=id?SET_PNL[id]:'Impostazioni';
@@ -34,8 +41,8 @@ function setPnl(id,fermo){
   if(id==='profili')_profListaUI();
   if(id==='guida'&&typeof _gdEntra==='function')_gdEntra();
 }
-// Dentro una sezione, il gesto dal bordo sinistro verso destra torna all'elenco, come su iPhone: la sezione segue il dito
-// e sotto rientra l'elenco (piu' lento, un po' scurito); lasciata oltre un terzo (o con uno scatto) torna indietro,
+// Dentro una sezione, il gesto dal bordo sinistro verso destra torna all'elenco (o alla categoria sopra), come su iPhone: la
+// sezione segue il dito e sotto rientra l'elenco (piu' lento, un po' scurito); lasciata oltre un terzo (o con uno scatto) torna indietro,
 // altrimenti rientra. Si decide al primo movimento (verso destra e piu' di lato che in verticale).
 var SET_BORDO=28;
 function _initSetBordo(){
@@ -52,16 +59,16 @@ function _initSetBordo(){
   };
   var fine=function(c,indietro){
     _sdBlockClick=Date.now()+400;
-    if(ridotto()){pulisci(c);if(indietro)setPnl('',true);return;}
+    if(ridotto()){pulisci(c);if(indietro)setPnl(_setSu(),true);return;}
     var tr='transform .24s cubic-bezier(.2,.8,.2,1),opacity .24s';c.pnl.style.transition=tr;c.main.style.transition=tr;
     posa(c,indietro?c.w:0);
-    setTimeout(function(){pulisci(c);if(indietro)setPnl('',true);},indietro?240:250);
+    setTimeout(function(){pulisci(c);if(indietro)setPnl(_setSu(),true);},indietro?240:250);
   };
   document.addEventListener('touchstart',function(e){
     g=null;
     var mo=document.getElementById('mo-settings');
     if(e.touches.length!==1||!mo||!mo.classList.contains('open')||!mo.classList.contains('set-sub'))return;
-    var mb=mo.querySelector('.mb2'),pnl=mo.querySelector('.set-pnl.on'),main=document.getElementById('set-main'),t=e.touches[0];
+    var mb=mo.querySelector('.mb2'),pnl=mo.querySelector('.set-pnl.on'),su=_setSu(),main=document.getElementById(su?'set-p-'+su:'set-main'),t=e.touches[0];
     if(!mb||!pnl||!main||pnl===main||!mb.contains(e.target)||e.target.closest('input[type=range]'))return;
     var r=mb.getBoundingClientRect();if(t.clientX-r.left>SET_BORDO)return;
     g={x:t.clientX,y:t.clientY,on:false,dx:0,w:r.width,mb:mb,pnl:pnl,main:main,pts:[]};
@@ -249,7 +256,7 @@ function _setRiempi(){
   if(_volLbl){_volLbl.textContent=Math.round(_volVal*100)+'%';}
   var _ntEl=document.getElementById('set-ntfy-topic');
   if(_ntEl)_ntEl.value=S.settings.ntfyTopic||'';
-  setNotifOpt(S.settings.notifMode);
+  setNotifOpt(_notifMode());
   _tempEsDb=S.esDb?S.esDb.slice():[];
   _tempPresaDb=S.presaDb?S.presaDb.slice():[];
   // versione in uso (quella dei file caricati): per sapere se l'iPhone ha gia' l'ultimo aggiornamento
@@ -264,9 +271,9 @@ function previewVolume(inp){
 }
 function saveSettings(){
   _setAllinea();   // dati cambiati altrove da quando le Impostazioni sono aperte: i campi non toccati prendono i valori nuovi
-  // Salva dentro una categoria (es. Home): si torna all'elenco delle Impostazioni; dall'elenco: si chiude
+  // Salva dentro una categoria (es. Home): si torna all'elenco delle Impostazioni (o alla categoria sopra); dall'elenco: si chiude
   var _inCat=!!document.querySelector('#mo-settings.set-sub');
-  var _chiudi=function(){if(_inCat){openSettings();}else closeMo();};
+  var _su=_setSu(),_chiudi=function(){if(_inCat){openSettings(_su);}else closeMo();};
   var _ntS=document.getElementById('set-ntfy-topic');
   if(_ntS){
     var _nt=_ntS.value.trim();

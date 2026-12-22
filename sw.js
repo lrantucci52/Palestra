@@ -1,7 +1,7 @@
 // GymBoard service worker: rende l'app disponibile anche senza connessione.
 // AGGIORNAMENTI: quando cambi un file in css/ o js/, aumenta lo stesso numero sia qui (V) sia
 // nei ?v= di Palestra.html. Cosi' il telefono scarica tutti i file nuovi insieme e non mescola versioni.
-var V = '64';
+var V = '65';
 var VERSION = 'gymboard-v' + V;
 var CSS_FILES = ['01-tema', '02-layout', '03-allenamento', '04-pagine', '05-timer', '06-fogli', '07-dettagli'];
 var JS_FILES = ['utils', 'dati', 'home', 'scheda', 'scheda-esercizio', 'storico', 'progressi', 'allenamento', 'serie-rapide', 'fine-allenamento', 'circuiti', 'stretching', 'recupero', 'impostazioni', 'backup', 'benvenuto', 'guida', 'account', 'profili', 'avvio'];
@@ -57,14 +57,19 @@ self.addEventListener('fetch', function (e) {
 
 // ── Notifiche di GymBoard (fine recupero), inviate dal server in cartella server/ ──
 // Ogni messaggio ricevuto va mostrato (iPhone lo richiede): titolo e testo arrivano dal server.
-// Il nome dell'esercizio non passa dal server (v64): GymBoard lo lascia sul telefono con l'ora di fine recupero
-// (_avvisoTesto in recupero.js, cache 'gb-avviso') e qui si aggiunge al testo, se l'ora e' quella.
+// Il nome dell'esercizio non passa dal server (v64): GymBoard lo lascia sul telefono con l'ora di fine
+// (_avvisoTesto in recupero.js, cache 'gb-avviso') e qui si aggiunge al testo, se l'ora e' quella (v65: fino a due avvisi,
+// i due lati di uno stretching). I testi generici sono scritti uguali in recupero.js (_avvisoOra).
+var GENERICI = ['Recupero finito. Tocca alla prossima serie.', 'Tempo finito.', 'Cambia lato.'];
 function testoAvviso(d) {
-  if (d.body !== 'Recupero finito. Tocca alla prossima serie.' || !d.at) return Promise.resolve(d.body);
-  return caches.open('gb-avviso').then(function (c) { return c.match('./avviso'); })
-    .then(function (r) { return r ? r.json() : null; })
-    .then(function (x) { return x && x.testo && Math.abs(x.at - d.at) < 5000 ? x.testo : d.body; })
-    .catch(function () { return d.body; });
+  if (GENERICI.indexOf(d.body) < 0 || !d.at) return Promise.resolve(d.body);
+  return caches.open('gb-avviso').then(function (c) {
+    return Promise.all(['./avviso', './avviso2'].map(function (k) { return c.match(k).then(function (r) { return r ? r.json() : null; }); }));
+  }).then(function (l) {
+    var x = l.filter(function (v) { return v && v.testo && Math.abs(v.at - d.at) < 5000; })
+      .sort(function (p, q) { return Math.abs(p.at - d.at) - Math.abs(q.at - d.at); })[0];
+    return x ? x.testo : d.body;
+  }).catch(function () { return d.body; });
 }
 self.addEventListener('push', function (e) {
   var d = {};

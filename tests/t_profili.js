@@ -93,7 +93,7 @@ const DATI={programmi:[{id:'p1',nome:'Forza',scheda:SCHEDA}],programmaAttivoId:'
     ok(await E(()=>document.querySelector('[data-liv-opt="principiante"]').classList.contains('on')),'(livello non cambiato)');
     await pg.click('[data-liv-opt="avanzato"]');await W(200);
     ok(await E(()=>!document.getElementById('mo-settings').classList.contains('set-base')&&_livBase()),'scelto Avanzato: le Impostazioni lo mostrano subito, l\'app aspetta Salva');
-    await E(()=>setPnl('allenamento'));await W(200);
+    await E(()=>setPnl('al-serie'));await W(200);
     ok(await E(()=>!!document.getElementById('set-serie-pm').closest('.cell').offsetParent),'e le opzioni di Avanzato compaiono, con i valori tenuti');
     ok(await E(()=>document.getElementById('set-serie-pm').checked===true),'(+ e − ancora acceso)');
     await pg.click('#mo-settings .sh-r');await W(500);

@@ -281,11 +281,23 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
   await EB(()=>closeMo());
   // ripristino di un backup su B: nel cloud non si cancella nulla
   const prima=await due(A);
+  await EB(()=>{const v=showUndo;window.showUndo=(m,f)=>{window._annulla=f;v(m,f);};});   // "Annulla" del ripristino (v65), da toccare anche piu' tardi
   await EB(()=>{_bkRipristina({programmi:[{id:'p1',nome:'Dal backup',scheda:[{id:'g9',nome:'G',esercizi:[]}]}],programmaAttivoId:'p1',sessioni:[{id:'s0',schedaId:'g9',data:'2026-10-01',durata:500,esercizi:[]}],peso:[]});});
   await B.waitForTimeout(400);await B.click('#confirm-ok');await B.waitForTimeout(500);
   await sinc(B);await sinc(A);
   const dopo=await EA(()=>({s:S.sessioni.map(x=>x.id),p:S.programmi[0].nome}));
   ok(dopo.s.includes('s0')&&prima.split('|')[0].split(',').every(id=>dopo.s.includes(id))&&dopo.p==='Dal backup','ripristino su B: si aggiunge, nessun allenamento del cloud cancellato, vince la scheda ripristinata');
+  // v65: ripristino annullato. Gia' sincronizzato: la sincronizzazione dopo lo toglie anche dall'altro dispositivo
+  ok(await EB(()=>_annulla()!==false)&&await sinc(B)!=='accesso'&&(await sinc(A),await due(A))===prima&&await due(B)===prima,'ripristino annullato dopo la sincronizzazione: anche A torna com\'era');
+  // ... annullato subito, prima di sincronizzare: nell'account non cambia nulla
+  const verP=await EB(()=>JSON.parse(localStorage.getItem('gymboard-sync')).ver);
+  await EB(()=>{_bkRipristina({programmi:[{id:'p1',nome:'Dal backup',scheda:[{id:'g9',nome:'G',esercizi:[]}]}],programmaAttivoId:'p1',sessioni:[],peso:[]});});
+  await B.waitForTimeout(400);await B.click('#confirm-ok');await B.waitForTimeout(200);
+  ok(await EB(()=>_annulla()!==false),'(annullato subito)');await sinc(B);await sinc(A);
+  ok(await due(A)===prima&&await due(B)===prima&&await EB(()=>JSON.parse(localStorage.getItem('gymboard-sync')).ver)===verP,'ripristino annullato subito: niente di cambiato, nemmeno online');
+  // (le prove dopo partono dal ripristino fatto)
+  await EB(()=>{_bkRipristina({programmi:[{id:'p1',nome:'Dal backup',scheda:[{id:'g9',nome:'G',esercizi:[]}]}],programmaAttivoId:'p1',sessioni:[{id:'s0',schedaId:'g9',data:'2026-10-01',durata:500,esercizi:[]}],peso:[]});});
+  await B.waitForTimeout(400);await B.click('#confirm-ok');await B.waitForTimeout(500);await sinc(B);await sinc(A);
   // Cancella tutti i dati su A: esce dall'account (il cloud resta)
   await EA(()=>_azzera());await A.waitForTimeout(1500);
   ok(await EA(()=>!localStorage.getItem('gymboard-sync')&&!localStorage.getItem('gymboard-sync-base')),'Cancella tutti i dati: questo dispositivo esce dall\'account');

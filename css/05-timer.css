@@ -3,12 +3,15 @@
 /* ── Dettagli sessione ── */
 .s-nav-s span+span{margin-left:10px;}
 .ex-title .ok svg.i{width:18px;height:18px;stroke-width:2.6;vertical-align:-2px;}
-.rest-row2{display:flex;align-items:center;gap:8px;margin-top:10px;}
+.rest-row2{display:flex;align-items:center;gap:6px;margin-top:10px;}
 .rest-row2 .rest-presets{flex:1;margin-top:0;}
-.rest-adj.sm{min-width:34px;width:34px;height:34px;padding:0;border-radius:17px;}
+/* accanto a Salta e Schermo intero c'e' meno posto: quelli due 40 px (si toccano su 44), il resto ai tempi */
+.rest-row2 .rest-preset-btn{font-size:14px;letter-spacing:-.01em;}
+.rest-adj.sm{min-width:40px;width:40px;height:40px;padding:0;border-radius:20px;}
+.rest-adj.sm::after{content:'';position:absolute;inset:-2px -3px;}
 .rest-adj.sm svg.i{width:15px;height:15px;}
 .rest-tx{display:none;}
-.stat-u{font-size:15px;font-weight:600;color:var(--mu);}
+.stat-u{font-size:calc(15px*var(--ts));font-weight:600;color:var(--mu);}
 .ss-tag svg.i{width:14px;height:14px;}
 
 /* ── Timer a schermo intero ── */
@@ -51,7 +54,7 @@
 
 
 /* barra del recupero con minuti e secondi (Impostazioni › Allenamento › Durante l'allenamento) */
-.rest-ms{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border:none;border-radius:9px;
+.rest-ms{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 12px;border:none;border-radius:11px;
   background:var(--fill2);color:var(--tx);font:inherit;font-size:15px;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
 .rest-ms:active{opacity:.55;}
 .rest-ms:focus-visible{outline:2px solid var(--or);outline-offset:2px;}

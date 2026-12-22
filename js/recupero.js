@@ -282,7 +282,7 @@ var NTFY_SID='gymboard-timer';
 var NTFY_EARLY=5;
 // con l'app aperta l'avviso diventa silenzioso prima che ntfy possa inviarlo (al piu' 5 s prima della fine)
 var NTFY_QUIET_MS=8000;
-var _ntfy={pending:false,quiet:false,end:0,at:0,topic:'',sub:null,lastEnd:0,lastQuiet:false,
+var _ntfy={pending:false,quiet:false,end:0,at:0,topic:'',cosa:'Recupero',sub:null,lastEnd:0,lastQuiet:false,
   gen:0,req:null,failed:false,failedAt:0,warned:0};
 var _ntfyQ=Promise.resolve();
  // richieste in fila, nell'ordine in cui partono
@@ -294,7 +294,13 @@ function _ntfyTopic(){return ((S.settings&&S.settings.ntfyTopic)||'').trim();}
 var PUSH_SERVER='https://gymboard-push.lrantucci52.workers.dev';
 var PUSH_KEY='BJjdeDd81MYKG922zMgoKz_qWwqN03Tpk_aM_64Uus_drbwNSu0HMGbl0D4FgbRaicKFsrny133TWvL4TFKVysg'; // chiave pubblica del server
 var PUSH_QUIET_MS=3000; // con l'app aperta: annullata negli ultimi 3 s (il server consegna all'ora esatta)
-function _notifMode(){return (S.settings&&S.settings.notifMode==='gymboard')?'gymboard':'ntfy';}
+// Chi manda l'avviso: di base GymBoard (v65). ntfy solo se scelto e usato davvero: c'e' il suo canale, oppure le notifiche di
+// GymBoard sono attive ma si e' passati a ntfy (senza canale = nessun avviso, voluto)
+function _notifMode(){
+  var s=S.settings||{};
+  if(s.notifMode==='gymboard')return 'gymboard';
+  return _ntfyTopic()||(s.notifMode==='ntfy'&&_pushSub())?'ntfy':'gymboard';
+}
 // Iscrizione alle notifiche di QUESTO iPhone (non va nei backup: vale solo per il telefono che l'ha creata)
 function _pushSub(){
   try{var s=JSON.parse(localStorage.getItem('gymboard-push')||'null');return (s&&s.endpoint&&s.keys&&s.keys.p256dh&&s.keys.auth)?s:null;}catch(e){return null;}
@@ -349,11 +355,11 @@ function _ntfyPublish(target,atSec,prio,msg,kind){
   _ntfyReq(url,opts,function(){return gen!==_ntfy.gen;}).then(function(ok){
     if(gen!==_ntfy.gen)return; // gia' sostituita da una richiesta piu' recente
     if(ok){
-      if(prio===5&&_ntfy.warned&&_ntfy.warned===_ntfy.end){_ntfy.warned=0;ping('Notifica di fine recupero programmata','ok');}
+      if(prio===5&&_ntfy.warned&&_ntfy.warned===_ntfy.end){_ntfy.warned=0;ping('Notifica di fine '+_ntfy.cosa.toLowerCase()+' programmata','ok');}
       return;
     }
     _ntfy.failed=true;_ntfy.failedAt=Date.now();
-    if(prio===5&&_ntfy.warned!==_ntfy.end){_ntfy.warned=_ntfy.end;ping('Notifica di fine recupero non programmata: riprovo appena torna la connessione','err');}
+    if(prio===5&&_ntfy.warned!==_ntfy.end){_ntfy.warned=_ntfy.end;ping('Notifica di fine '+_ntfy.cosa.toLowerCase()+' non programmata: riprovo appena torna la connessione','err');}
   });
   return at;
 }
@@ -367,17 +373,36 @@ function _ntfyRetry(){
 }
 // Testo con il nome dell'esercizio per la notifica di GymBoard: resta sul telefono, lo legge sw.js quando arriva l'avviso
 // ('gb-avviso' e non 'gymboard-...': quelle cache le cancella l'aggiornamento)
-function _avvisoTesto(at,testo){
+// (due = secondo avviso, quello del secondo lato di uno stretching)
+function _avvisoTesto(at,testo,due){
   if(!window.caches)return;
-  caches.open('gb-avviso').then(function(c){return testo?c.put('./avviso',new Response(JSON.stringify({at:at,testo:testo}))):c.delete('./avviso');}).catch(function(){});
+  var k=due?'./avviso2':'./avviso';
+  caches.open('gb-avviso').then(function(c){return testo?c.put(k,new Response(JSON.stringify({at:at,testo:testo}))):c.delete(k);}).catch(function(){});
 }
-function _ntfySchedule(endMs){
-  var topic=_notifTarget();if(!topic)return;
+// Cosa sta scorrendo e quando finisce: il recupero, oppure (v65) il conto alla rovescia di un esercizio a tempo o di uno
+// stretching; se ce n'e' piu' d'uno, quello che finisce prima. msg = testo generico, l'unico che va al server (sw.js lo
+// riconosce: e' scritto uguale li'), mio = con il nome dell'esercizio; dopo = fine del secondo lato
+function _avvisoOra(now){
+  if(!_sess)return null;
+  var a=null,t=_tempo,n;
+  if(_restRunning&&_restEndTime>now){
+    n=_activeExTimerKey!==null&&_sess.esercizi[_activeExTimerKey]?_sess.esercizi[_activeExTimerKey].nome:'';
+    a={cosa:'Recupero',end:_restEndTime,msg:'Recupero finito. Tocca alla prossima serie.',mio:n?'Recupero finito. Prossima serie: '+n+'.':''};
+  }
+  if(t&&t.end>now&&(!a||t.end<a.end)){
+    n=_tempoNome(t);
+    var fine={msg:'Tempo finito.',mio:n?'Tempo finito: '+n+'.':''};
+    a=t.st&&t.lato<t.lati?{cosa:'Tempo',end:t.end,msg:'Cambia lato.',mio:n?'Cambia lato: '+n+'.':'',dopo:t.end+t.tot*1000,poi:fine}:
+      Object.assign({cosa:'Tempo',end:t.end},fine);
+  }
+  return a;
+}
+function _ntfySchedule(a){
+  var endMs=a.end,topic=_notifTarget();if(!topic)return;
   if(_ntfy.pending&&_ntfy.topic!==topic)_ntfyCancel(); // canale cambiato: l'avviso sul vecchio non deve suonare
   var push=topic.indexOf('push:')===0;
   if(push)_ntfy.sub=_pushSub(); // annullamenti e nuovi tentativi usano la stessa iscrizione
-  var nome=(_activeExTimerKey!==null&&_sess&&_sess.esercizi[_activeExTimerKey])?_sess.esercizi[_activeExTimerKey].nome:'';
-  var msg='Recupero finito. Tocca alla prossima serie.',mio=nome?'Recupero finito. Prossima serie: '+nome+'.':'';
+  var msg=a.msg,mio=a.mio;_ntfy.cosa=a.cosa;
   // server di GymBoard: riceve solo il testo generico, il nome dell'esercizio resta sul telefono (lo aggiunge sw.js);
   // ntfy non ha una parte sul telefono che lo aggiunga: il nome sta nel messaggio (detto nella Guida)
   if(push)_avvisoTesto(Math.round(endMs),mio);else msg=mio||msg;
@@ -388,7 +413,7 @@ function _ntfySchedule(endMs){
 // l'app e' aperta a fine recupero: suona il bip interno, l'avviso arriva silenzioso
 function _ntfyQuiet(){
   if(!_ntfy.pending||_ntfy.quiet)return;
-  _ntfyPublish(_ntfy.topic,_ntfy.at,1,'Recupero finito.','quiet');
+  _ntfyPublish(_ntfy.topic,_ntfy.at,1,_ntfy.cosa+' finito.','quiet');
   _ntfy.quiet=true;_ntfy.lastQuiet=true;
 }
 // Il recupero e' finito da solo: l'avviso programmato e' quello giusto e non va annullato
@@ -396,9 +421,24 @@ function _ntfyQuiet(){
 function _ntfyEnded(){_ntfy.pending=false;_ntfy.quiet=false;}
 // il recupero si e' fermato (pausa, skip, fine allenamento): l'avviso non deve suonare
 function _ntfyCancel(){
+  _ntfyDopo('',null);
   if(!_ntfy.pending)return;
-  if(!_ntfy.quiet)_ntfyPublish(_ntfy.topic,0,1,'Recupero interrotto.','stop');
+  if(!_ntfy.quiet)_ntfyPublish(_ntfy.topic,0,1,_ntfy.cosa+' interrotto.','stop');
   _ntfy.pending=false;_ntfy.quiet=false;_ntfy.end=0;_ntfy.lastEnd=0;
+}
+// Stretching per lato: la fine del secondo lato e' un secondo avviso, programmato insieme al primo (a telefono bloccato
+// l'app e' ferma e non potrebbe farlo dopo). Il server tiene una notifica per tipo: questa usa quello della prova.
+// Solo con le notifiche di GymBoard; con ntfy arriva "Cambia lato".
+var _ntfy2={end:0,sub:null,arriva:0};   // arriva = ora di fine confermata dal server
+function _ntfyDopo(topic,a){
+  var now=Date.now(),end=a&&a.dopo&&topic.indexOf('push:')===0?a.dopo:0;
+  if(_ntfy2.end&&_ntfy2.end<=now)_ntfy2.end=0;   // ora passata: consegnato
+  if(Math.abs(end-_ntfy2.end)<1500)return;
+  var sub=end?_pushSub():_ntfy2.sub,corpo=end?{sub:sub,slot:'test',at:Math.round(end),title:'GymBoard',body:a.poi.msg}:{sub:sub,slot:'test'};
+  _ntfy2={end:end,sub:sub,arriva:0};
+  if(end)_avvisoTesto(Math.round(end),a.poi.mio,true);
+  _ntfyReq(PUSH_SERVER+(end?'/schedule':'/cancel'),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(corpo)},
+    function(){return _ntfy2.end!==end;}).then(function(ok){if(ok&&end&&_ntfy2.sub===sub)_ntfy2.arriva=end;});
 }
 function _ntfySync(){
   try{
@@ -406,22 +446,24 @@ function _ntfySync(){
     if(_ntfy.pending&&_ntfy.end<=now){_ntfy.pending=false;_ntfy.quiet=false;} // ora di fine passata: consegnato
     // richiesta non arrivata: si ripete ogni 10 s, e subito se l'app sta andando in background
     if(_ntfy.failed&&(document.visibilityState!=='visible'||now-_ntfy.failedAt>=10000))_ntfyRetry();
-    var topic=_notifTarget();
-    var end=(topic&&_sess&&_restRunning&&_restEndTime>now)?_restEndTime:0;
-    if(!end){if(_ntfy.pending)_ntfyCancel();return;}
+    var topic=_notifTarget(),a=topic?_avvisoOra(now):null;
+    _ntfyDopo(topic,a);
+    if(!a){if(_ntfy.pending)_ntfyCancel();return;}
+    var end=a.end;
     var same=_ntfy.pending&&Math.abs(_ntfy.end-end)<1500&&_ntfy.topic===topic;
     var visible=document.visibilityState==='visible';
     // ultimi secondi con l'app aperta: basta il bip; l'avviso in attesa (anche se per un'ora diversa) diventa silenzioso
     var quietMs=topic.indexOf('push:')===0?PUSH_QUIET_MS:NTFY_QUIET_MS;
     if(visible&&end-now<=quietMs){if(_ntfy.pending)_ntfyQuiet();return;}
-    if(!same||_ntfy.quiet)_ntfySchedule(end); // nuovo recupero, tempo cambiato, o app chiusa dopo il silenziamento
+    if(!same||_ntfy.quiet)_ntfySchedule(a); // nuovo recupero, tempo cambiato, o app chiusa dopo il silenziamento
   }catch(e){console.warn('ntfy sync:',e);}
 }
-// Bip di fine recupero: non suona se per questo recupero e' in arrivo la notifica con suono
-// (suona invece se quella notifica non e' riuscita ad arrivare a ntfy)
-function _timerEndBeep(){
-  var notifOk=!(_ntfy.failed&&_ntfy.req&&_ntfy.req.kind==='loud');
-  if(_notifTarget()&&_ntfy.lastEnd&&_restEndTime&&Math.abs(_ntfy.lastEnd-_restEndTime)<1500&&!_ntfy.lastQuiet&&notifOk)return;
+// Bip di fine recupero (o, con fine, del conto alla rovescia finito a quell'ora): non suona se per quell'ora e' in arrivo
+// la notifica con suono (suona invece se quella notifica non e' riuscita a partire)
+function _timerEndBeep(fine){
+  var t=fine||_restEndTime,notifOk=!(_ntfy.failed&&_ntfy.req&&_ntfy.req.kind==='loud');
+  if(_notifTarget()&&t&&_ntfy.lastEnd&&Math.abs(_ntfy.lastEnd-t)<1500&&!_ntfy.lastQuiet&&notifOk)return;
+  if(t&&_ntfy2.arriva&&Math.abs(_ntfy2.arriva-t)<1500)return;
   playBeep();
 }
 function ntfyGenTopic(){
@@ -818,5 +860,6 @@ function _acquireWakeLock(){
     .catch(function(){});
 }
 function _releaseWakeLock(){
+  if(_tempo)return;   // conto alla rovescia di un circuito o di uno stretching in corso (_tempoVia)
   if(_wakeLock){_wakeLock.release().catch(function(){});_wakeLock=null;}
 }

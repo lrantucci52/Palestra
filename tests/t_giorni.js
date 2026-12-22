@@ -65,11 +65,11 @@ await pg.focus('.day[data-id="g1"] .day-tg');await pg.keyboard.press('Enter');aw
 c=await st();ok(c.c,'Invio sul nome: chiude (accessibile da tastiera)');
 await pg.keyboard.press('Enter');await W(200);
 // 6. Modifica: apre il foglio, tenerlo premuto non sposta
-const mod=await box('.day[data-id="g3"] .day-h .btn-tx');
+const mod=await box('.day[data-id="g3"] .day-h .icon-btn');
 await touch('touchStart',mod.cx,mod.y);await W(600);for(let i=1;i<=6;i++){await touch('touchMove',mod.cx,mod.y+i*30);await W(25);}await touch('touchEnd');await W(900);
 ok(await ordine()===prima,'tenendo premuto Modifica il giorno non si sposta');
 await pg.evaluate(()=>closeMo());await W(400);
-await pg.tap('.day[data-id="g3"] .day-h .btn-tx');await W(400);
+await pg.tap('.day[data-id="g3"] .day-h .icon-btn');await W(400);
 ok(await pg.evaluate(()=>document.getElementById('mo-giorno').classList.contains('open')&&document.getElementById('g-id').value==='g3'),'Modifica: apre il foglio del giorno');
 await pg.evaluate(()=>closeMo());await W(400);
 // 7. esercizi: dal ≡ subito, e tenendo premuto

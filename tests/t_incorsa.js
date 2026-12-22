@@ -56,7 +56,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  if(w===390)await foto('2-cardio');
  await pg.tap('#mo-cardio [data-a="save-cardio"]');await W(400);await fin();
  ok(await E(()=>{var e=_sess.esercizi[3];return isCardio(e)&&e.nome==='Cyclette'&&e.minutiPrevisti===15&&e.agg.tieni===true&&e.agg.piano.tipo==='cardio'&&!e.chiuso;}),T+'Cyclette nell’allenamento, aperta, “Tieni” acceso');
- ok(await E(()=>!!document.querySelector('#sess-es-3 [data-a="togli-agg"]')&&!document.querySelector('#sess-es-0 [data-a="togli-agg"]')),T+'“Togli dall’allenamento” solo su quello aggiunto');
+ ok(await E(()=>!!document.querySelector('#sess-es-3 [data-a="togli-es"]')&&!document.querySelector('#sess-es-0 [data-a="togli-es"]')),T+'“Togli dall’allenamento” in fondo al cardio; gli esercizi con i pesi lo hanno nella matita');
  ok(await E(()=>giornoById('g1').esercizi.length===2),T+'scheda ancora uguale');
  // ── 4. Stretching (tieni spento), con un esercizio dall'elenco ──
  await pg.click('#pg-session .s-actions .bg2');await W(300);await scegli('Stretching');
@@ -81,7 +81,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>{openSessEditEs(2);document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(300);
  ok(await E(()=>_sess.esercizi[2].agg.tieni===true),T+'riacceso con la matita');
  await E(()=>openSessEditEs(0));await W(300);
- ok(await E(()=>document.getElementById('es-plan-t').textContent==='Salva anche nella scheda'&&!document.getElementById('es-save-to-plan').checked&&document.getElementById('es-del-btn').style.display==='none'),T+'matita su Panca (della scheda): “Salva anche nella scheda”, niente Togli');
+ ok(await E(()=>document.getElementById('es-plan-t').textContent==='Salva anche nella scheda'&&!document.getElementById('es-save-to-plan').checked&&document.getElementById('es-del-btn').textContent==='Togli dall’allenamento'),T+'matita su Panca (della scheda): “Salva anche nella scheda” e, dalla v65, “Togli dall’allenamento”');
  await E(()=>closeMo());await W(250);
  await E(()=>{openEsercizio('g1','e1');});await W(250);
  ok(await E(()=>document.getElementById('es-del-btn').textContent==='Elimina esercizio'),T+'Scheda: il pulsante torna “Elimina esercizio”');
@@ -96,15 +96,15 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>doUndo());await W(250);
  ok(await E(()=>_sess.esercizi[5]&&_sess.esercizi[5].nome==='Sbagliato'&&_sess.esercizi[1].supersetGroup===_sess.esercizi[5].supersetGroup),T+'Annulla: rimesso al suo posto, di nuovo in superset');
  await E(()=>{updSet(5,0,'peso','20');updSet(5,0,'rep','10');toggleSet(5,0);restSkip();});await W(200);
- await E(()=>togliAggiunto(5));await W(300);
+ await E(()=>togliEs(5));await W(300);
  ok(await E(()=>document.getElementById('mo-confirm').classList.contains('open')&&document.getElementById('confirm-title').textContent==='Togliere “Sbagliato”?'&&document.getElementById('confirm-ok').classList.contains('destructive')),T+'con una serie fatta: chiede prima (“Togli” in rosso)');
  await E(()=>document.querySelector('#mo-confirm .btn-cancel, #mo-confirm [data-a="close-mo"], #confirm-no')?.click());await W(250);
  if(await E(()=>document.getElementById('mo-confirm').classList.contains('open')))await E(()=>closeMo());
  ok(await E(()=>_sess.esercizi.length===6),T+'Annulla della domanda: resta');
- await E(()=>togliAggiunto(5));await W(250);await E(()=>document.getElementById('confirm-ok').click());await W(300);
+ await E(()=>togliEs(5));await W(250);await E(()=>document.getElementById('confirm-ok').click());await W(300);
  ok(await E(()=>_sess.esercizi.length===5),T+'confermato: tolto');
  // cardio aggiunto: Togli dalla sua scheda (poi Annulla)
- await E(()=>document.querySelector('#sess-es-3 [data-a="togli-agg"]').click());await W(300);
+ await E(()=>document.querySelector('#sess-es-3 [data-a="togli-es"]').click());await W(300);
  ok(await E(()=>_sess.esercizi.length===4&&!_sess.esercizi.some(isCardio)),T+'cardio aggiunto tolto dalla sua scheda');
  await E(()=>doUndo());await W(250);
  ok(await E(()=>isCardio(_sess.esercizi[3])&&_sess.esercizi[3].agg.tieni===true),T+'Annulla: cardio rimesso con la sua scelta');
@@ -155,9 +155,9 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(g.esercizi.map(x=>x.nome).join(',')==='Panca,Croci,Dip,Cyclette,Stretching',T+'ordine: in fondo, come nell’allenamento');
  ok(await E(()=>{var s=S.sessioni[S.sessioni.length-1];return !s.aggOn&&s.esercizi.every(e=>!('agg' in e));}),T+'Storico: niente dati di lavoro (agg, aggOn)');
  ok(await E(()=>/scheda aggiornata/.test(document.getElementById('notif').textContent)),T+'messaggio “scheda aggiornata”');
- // prossimo allenamento: tutto dalla scheda, niente “Togli”
+ // prossimo allenamento: tutto dalla scheda
  await E(()=>startSession('g1'));await W(400);
- ok(await E(()=>_sess.esercizi.length===5&&_sess.esercizi.every(e=>!e.agg)&&!document.querySelector('[data-a="togli-agg"]')),T+'prossimo allenamento: 5 voci dalla scheda, nessuna “aggiunta”');
+ ok(await E(()=>_sess.esercizi.length===5&&_sess.esercizi.every(e=>!e.agg)&&!_sess.tolti),T+'prossimo allenamento: 5 voci dalla scheda, nessuna “aggiunta”');
  await E(()=>{endSession();});await W(400);
  ok(await E(()=>!/Da tenere nella scheda/.test(document.getElementById('session-end-summary').textContent)),T+'uguale alla scheda: nessuna voce');
  await E(()=>closeMo());await W(200);

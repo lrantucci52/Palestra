@@ -172,7 +172,7 @@ function stretchHTML(e,ei){
     }).join('')+'</div>';
   }
   h+='<button class="cd-fatto'+(fatto?' on':'')+'" type="button" data-a="toggle-stretch" data-ei="'+ei+'" aria-pressed="'+fatto+'">'+ic('check')+(fatto?'Fatto':vv.length?'Segna tutto come fatto':'Segna come fatto')+'</button>'+
-    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>'+_togliAggHTML(e,ei)+'</div>';
+    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>'+_togliHTML(ei)+'</div>';
   return h;
 }
 function _stRidisegna(e){
@@ -204,25 +204,20 @@ function stTempo(ei,vi){
   if(_tempo){if(_tempo.st)_stTempoStop();else _tempoFine(true);}
   _fermaTimer();
   var tot=+v.sec;
-  _tempo={st:true,ei:ei,si:vi,tot:tot,lato:1,lati:+v.lati===2?2:1,end:Date.now()+tot*1000,iv:0};
-  _tempo.iv=setInterval(_stTick,250);
-  if(typeof _acquireWakeLock==='function')_acquireWakeLock();
+  _tempoAvvia({st:true,ei:ei,si:vi,tot:tot,lato:1,lati:+v.lati===2?2:1,end:Date.now()+tot*1000});
   _stRidisegna(e);
 }
-function _stTempoStop(){if(_tempo){clearInterval(_tempo.iv);_tempo=null;}}
+function _stTempoStop(){_tempoVia();}
 function _stTick(){
-  var t=_tempo;if(!t||!t.st)return;
-  var rest=Math.max(0,Math.ceil((t.end-Date.now())/1000)),b=document.getElementById('ci-play-'+t.ei+'-'+t.si);
-  if(b){b.classList.add('run');b.textContent=fmtMinSec(rest);}
-  if(rest>0)return;
-  try{playBeep();}catch(x){}
+  var t=_tempo;if(!t||!t.st||_tempoVedi(t)>0)return;
   if(t.lato<t.lati){
-    if(navigator.vibrate)navigator.vibrate(200);
-    t.lato++;t.end=Date.now()+t.tot*1000;
+    // il secondo lato parte dalla fine del primo; ritrovando l'app dopo, e senza notifiche che lo abbiano detto, da adesso
+    var fine=t.end,da=_notifTarget()||Date.now()-fine<1500?fine:Date.now();
+    t.lato++;t.end=da+t.tot*1000;
     var s=document.getElementById('st-sub-'+t.ei+'-'+t.si);if(s)s.textContent='Lato '+t.lato+' di 2';
-    return;
+    if(t.end>Date.now()){_tempoBip(t,fine,200);_tempoVedi(t);return;}
   }
-  if(navigator.vibrate)navigator.vibrate([200,100,200]);
+  _tempoBip(t,t.end,[200,100,200]);
   _stTempoStop();
   var e=_sess&&_sess.esercizi[t.ei];if(e)_stRidisegna(e);
   var ck=document.querySelector('#sess-es-'+t.ei+' .st-v:nth-child('+(t.si+1)+') .set-chk');if(ck)ck.classList.add('pronto');

@@ -32,7 +32,7 @@ function renderScheda(){
           '<span class="day-chev" aria-hidden="true">'+ic('chevdown')+'</span><span class="row-dot" style="background:'+esc(col)+'"></span>'+
           '<span class="day-hm"><span class="day-t">'+esc(g.nome)+'</span>'+
           '<span class="day-s">'+(segna&&!inizia?stato+' \u00B7 ':'')+nEs+(nEs===1?' esercizio':' esercizi')+(g.desc?', '+esc(g.desc):'')+'</span></span></button></h2>'+
-          '<button class="btn-tx sm" data-a="open-giorno" data-id="'+esc(g.id)+'">Modifica</button>'+
+          '<button class="icon-btn" data-a="open-giorno" data-id="'+esc(g.id)+'" aria-label="Modifica '+esc(g.nome)+'">'+ic('pencil')+'</button>'+
           '<span class="grip day-grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>'+
         '<div class="list">'+
         // Inizia: prima riga del giorno, visibile anche a giorno chiuso

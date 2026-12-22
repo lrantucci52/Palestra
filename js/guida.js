@@ -66,7 +66,7 @@ function _gpGiorno(inizia,fatti){
   var es=[['Panca piana','3 × 8-10, recupero 2 min'],['Croci ai cavi','3 × 12']];
   return '<section class="day'+(inizia?' con-go':'')+'"><div class="day-h"><h2 class="day-hh"><span class="day-tg"><span class="day-chev">'+ic('chevdown')+'</span>'+
     '<span class="row-dot" style="background:#f97316"></span><span class="day-hm"><span class="day-t">Petto e tricipiti</span><span class="day-s">'+(fatti&&!inizia?stato+' · ':'')+'4 esercizi</span></span></span></h2>'+
-    '<span class="btn-tx sm">Modifica</span></div><div class="list">'+
+    '<span class="icon-btn">'+ic('pencil')+'</span></div><div class="list">'+
     (inizia?'<div class="row day-start"><span class="row-play">'+ic('play')+'</span><span class="row-main"><span class="row-t">Inizia allenamento</span>'+(fatti?'<span class="row-s">'+stato+'</span>':'')+'</span></div>':'')+
     es.map(function(e){return '<div class="row ex-row"><span class="row-main"><span class="row-t">'+e[0]+'</span><span class="row-s">'+e[1]+'</span></span>'+
       '<span class="grip"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>';}).join('')+'</div></section>';
@@ -363,6 +363,8 @@ function _gdSegna(t,rad){
 // Nelle Impostazioni conta il livello scelto nei campi (come le opzioni: si vede subito), fuori quello salvato.
 function _gdBase(){var mo=document.getElementById('mo-settings');return mo&&mo.classList.contains('open')?mo.classList.contains('set-base'):_livBase();}
 function _gdA(x){return _gdBase()&&x.b?x.b:x.a;}
+// le pagine dentro una categoria sono solo per Avanzato: con Principiante si apre la categoria
+function _gdDove(d){var su=_gdBase()&&SET_SU[d[1].replace('set:','')];return su?['Impostazioni › '+SET_PNL[su],'set:'+su]:d;}
 function _gdTesto(x){return _gdA(x).map(function(p){return p.replace(/^• /,'');}).join(' ');}
 // risposta: paragrafi; le righe che cominciano con "• " diventano un elenco
 function _gdRisposta(x,rad){
@@ -370,7 +372,8 @@ function _gdRisposta(x,rad){
   var chiudi=function(){if(ul.length){h+='<ul>'+ul.join('')+'</ul>';ul=[];}};
   _gdA(x).forEach(function(p){if(p.indexOf('• ')===0)ul.push('<li>'+_gdSegna(p.slice(2),rad)+'</li>');else{chiudi();h+='<p>'+_gdSegna(p,rad)+'</p>';}});
   chiudi();
-  if(x.dove)h+='<button class="gd-dove" type="button" data-gd-vai="'+esc(x.dove[1])+'">'+esc(x.dove[0])+ic('chev')+'</button>';
+  var dv=x.dove&&_gdDove(x.dove);
+  if(dv)h+='<button class="gd-dove" type="button" data-gd-vai="'+esc(dv[1])+'">'+esc(dv[0])+ic('chev')+'</button>';
   return h;
 }
 var _gdQ='';
@@ -477,9 +480,10 @@ var GUIDA=[
     'Si aggiorna da sola: quando la apri con internet scarica la versione nuova, che entra in uso la volta dopo che la riapri.',
     'La versione in uso è scritta in fondo all’elenco delle Impostazioni.'],
     dove:['Impostazioni','set:main']},
-  {id:'pp-aspetto',q:'Dove metto nome, foto e altezza? E il tema scuro?',a:[
+  {id:'pp-aspetto',q:'Dove metto nome, foto e altezza? E il tema scuro, o un testo più grande?',a:[
     'Nome, foto, altezza e peso obiettivo stanno in Impostazioni › Profilo: il nome e la foto compaiono nella Home, l’altezza serve per l’IMC, il peso obiettivo per la pagina Peso corporeo.',
-    'Chiaro o scuro si sceglie in Impostazioni › Aspetto; Automatico segue l’iPhone.'],
+    'Chiaro o scuro si sceglie in Impostazioni › Aspetto; Automatico segue l’iPhone.',
+    'I testi seguono la dimensione scelta sull’iPhone: Impostazioni dell’iPhone › Schermo e luminosità › Dimensioni testo.'],
     dove:['Impostazioni › Profilo','set:profilo']}
 ]},
 {g:'Profili e livelli',d:[
@@ -514,9 +518,9 @@ var GUIDA=[
 {g:'Scheda',d:[
   {id:'sc-giorni',q:'Come aggiungo, modifico, riordino o elimino un giorno?',a:[
     '• Aggiungi: nella Scheda tocca + › Nuovo giorno.',
-    '• Modifica: tocca Modifica accanto al nome del giorno (nome, colore, descrizione).',
+    '• Modifica: tocca la matita accanto al nome del giorno (nome, colore, descrizione).',
     '• Riordina: trascina ≡ a destra del nome.',
-    '• Elimina: Modifica › Elimina giorno. Se ha allenamenti salvati scegli Elimina solo il giorno (restano nello Storico) o Elimina giorno e storico. Subito dopo compare Annulla.',
+    '• Elimina: matita › Elimina giorno. Se ha allenamenti salvati scegli Elimina solo il giorno (restano nello Storico) o Elimina giorno e storico. Subito dopo compare Annulla.',
     'Tocca il nome di un giorno per chiuderlo o aprirlo: chiuso mostra solo il titolo.'],
     dove:['Scheda','pg:scheda']},
   {id:'sc-esercizio',q:'Come aggiungo un esercizio? Cosa vogliono dire serie, ripetizioni e recupero?',a:[
@@ -587,7 +591,7 @@ var GUIDA=[
   {id:'all-virgola',q:'Come scrivo mezzo chilo, per esempio 62,5?',a:[
     'Scrivi il peso con la virgola (o il punto): 62,5. Sono ammessi due decimali, per esempio 1,25. Le ripetizioni sono numeri interi.',
     'Con i Pulsanti + e − c’è anche il tasto ,5, che aggiunge o toglie mezzo chilo.'],
-    dove:['Impostazioni › Allenamento','set:allenamento']},
+    dove:['Impostazioni › Allenamento › Inserimento rapido','set:al-serie']},
   {id:'all-segna',q:'Come segno una serie fatta?',a:[
     'Scrivi peso e ripetizioni e tocca la spunta a destra: la serie diventa verde e parte il recupero. Puoi anche far scorrere la riga verso destra.',
     'Per correggerla tocca di nuovo la spunta: la serie torna da fare e i numeri si possono cambiare.',
@@ -606,17 +610,17 @@ var GUIDA=[
     b:['Sono le serie dell’ultima volta che hai fatto l’esercizio, un riquadro per serie (peso × ripetizioni), con quanto tempo fa. “Prima volta con questo esercizio” vuol dire che non c’è ancora nulla.',
     'Conta l’ultima volta con le stesse serie e ripetizioni previste (per esempio 4 × 8), anche in un altro giorno della scheda: è quella da migliorare. Schemi diversi restano separati; se con questo schema non l’hai mai fatto, vedi l’ultima volta comunque, con lo schema di allora (“con 5 × 5”).',
     'Con il livello Avanzato si può accendere “Copia dall’ultima volta”: un tocco su un riquadro scrive peso e ripetizioni nella serie.'],
-    dove:['Impostazioni › Allenamento','set:allenamento']},
+    dove:['Impostazioni › Allenamento › Inserimento rapido','set:al-serie']},
   {id:'all-rapido',q:'Come scrivo le serie più in fretta?',a:[
-    'In Impostazioni › Allenamento › Serie ci sono tre aiuti, spenti di base:',
+    'In Impostazioni › Allenamento ci sono tre aiuti, spenti di base (gli ultimi due in Inserimento rapido):',
     '• Segna la serie da sola: chiusa la tastiera, la serie con peso e ripetizioni scritti si segna.',
     '• Copia dall’ultima volta: un tocco su un riquadro di “Ultima volta” riempie la serie.',
     '• Pulsanti + e −: toccando peso o ripetizioni si apre un pannello con − e +, già pronto a scrivere con la tastiera; il passo del peso lo scegli tu (di base 1 kg) e, con Passo per ogni esercizio, anche diverso per ogni esercizio (nella scheda, “Passo del peso” dell’esercizio). Con la tastiera aperta, il pulsante grande “Avanti: ripetizioni” passa alle ripetizioni e poi diventa “Segna la serie” (lo stesso fa ✓ sopra la tastiera, ma l’iPhone a volte non riapre la tastiera sulle ripetizioni). Con Tasto Segna la serie, mentre scrivi il peso c’è anche “Segna la serie”: segna subito con i numeri che vedi, anche quelli in grigio. Con Tasto ,5 c’è anche il mezzo chilo. Con Modifica il numero, scrivendo nel pannello il numero resta scritto, con il cursore in fondo: aggiungi ,5 o cancelli una cifra (spento, si scrive da capo).',
     'Il pannello non c’è nei circuiti, negli esercizi a tempo e nel cardio.'],
-    b:['In Impostazioni › Allenamento › Serie accendi “Segna la serie da sola”: chiusa la tastiera, la serie con peso e ripetizioni scritti si segna senza toccare la spunta.',
+    b:['In Impostazioni › Allenamento accendi “Segna la serie da sola”: chiusa la tastiera, la serie con peso e ripetizioni scritti si segna senza toccare la spunta.',
     'Anche la pillola “Ultima volta … kg” sul peso vuoto aiuta: toccandola scrive il peso dell’ultima volta.',
     'Con il livello Avanzato (Impostazioni › Profilo) ci sono altri aiuti: copiare una serie dall’ultima volta con un tocco e un pannello con i pulsanti + e −.'],
-    dove:['Impostazioni › Allenamento','set:allenamento']},
+    dove:['Impostazioni › Allenamento › Inserimento rapido','set:al-serie']},
   {id:'all-minimo',q:'Cosa vogliono dire “Minimo raggiunto” e “Obiettivo raggiunto”?',a:[
     'Guardano le ripetizioni dell’ultima volta rispetto a quelle della scheda, per esempio 8-10:',
     '• Minimo raggiunto: tutte le serie almeno al minimo (8).',
@@ -627,7 +631,7 @@ var GUIDA=[
     'Di base sono accesi anche “Un esercizio aperto alla volta” (aprendone uno, gli altri si chiudono) e “Chiudi gli esercizi completati” (finito un esercizio si apre il prossimo: il successivo o il primo da finire, come scegli in “Poi apri”). Superset e circuiti contano come un esercizio solo.'],
     b:['Tocca il nome di un esercizio per chiuderlo o aprirlo: chiuso resta una riga con lo stato (Da fare, 1 di 3 serie fatte, Completato). All’inizio è aperto solo il primo.',
     'Aprendone uno gli altri si chiudono, e finito un esercizio si apre il successivo. Superset e circuiti contano come un esercizio solo. Con il livello Avanzato puoi scegliere come si comportano.'],
-    dove:['Impostazioni › Allenamento','set:allenamento']},
+    dove:['Impostazioni › Allenamento › Apertura esercizi','set:al-esercizi']},
   {id:'all-aggiungi',q:'Come aggiungo una serie, un riscaldamento, un drop o un esercizio durante l’allenamento?',a:[
     '• Serie o riscaldamento: Aggiungi serie sotto l’esercizio, poi Serie o Serie di riscaldamento.',
     '• Drop: tocca la matita dell’esercizio › Opzioni avanzate › Dropset. Vale per le serie non ancora fatte.',
@@ -636,10 +640,10 @@ var GUIDA=[
     'Con la matita di un esercizio della scheda, accendi “Salva anche nella scheda” per tenere subito le modifiche; altrimenti puoi tenerle a fine allenamento, in “Da tenere nella scheda”.']},
   {id:'all-togli',q:'Come tolgo una serie o un esercizio durante l’allenamento?',a:[
     'Serie: tocca la matita dell’esercizio e abbassa Serie. Si tolgono prima quelle da fare; se serve togliere serie già fatte, GymBoard chiede conferma dicendo quali.',
-    'Un esercizio aggiunto durante l’allenamento si toglie con Togli dall’allenamento: nel foglio della matita, oppure in fondo a cardio e stretching. Se hai già segnato qualcosa chiede conferma; poi puoi annullare.',
-    'Gli esercizi della scheda non si tolgono: se non ne fai uno, lascialo senza serie segnate. Non compare nello Storico e non conta nei grafici né nei record.']},
+    'Esercizio: tocca la matita, poi Togli dall’allenamento, in fondo al foglio. Per cardio, stretching e circuiti Togli dall’allenamento è sotto la loro scheda. Se hai già segnato qualcosa chiede conferma; poi compare Annulla.',
+    'Vale solo per oggi: la scheda non cambia. A fine allenamento, in “Da tenere nella scheda”, puoi scegliere di toglierlo anche da lì.']},
   {id:'all-ordine',q:'Come cambio l’ordine degli esercizi durante l’allenamento?',a:[
-    'Tieni premuto il nome di un esercizio per mezzo secondo, poi trascinalo dove vuoi. A fine allenamento GymBoard chiede, in “Da tenere nella scheda”, se tenere il nuovo ordine anche per le prossime volte.']},
+    'Tieni premuto il nome di un esercizio per mezzo secondo, poi trascinalo dove vuoi: vicino al bordo dello schermo la pagina scorre da sola. A fine allenamento GymBoard chiede, in “Da tenere nella scheda”, se tenere il nuovo ordine anche per le prossime volte.']},
   {id:'all-nota',q:'Come scrivo una nota su un esercizio o sull’allenamento?',a:[
     'Su un esercizio: tocca Nota accanto ad Aggiungi serie. La nota scritta nella scheda (Opzioni avanzate › Nota) compare già.',
     'Sull’allenamento: nel riepilogo di fine allenamento, nel campo Note.',
@@ -647,26 +651,26 @@ var GUIDA=[
     dove:['Storico','pg:storico']},
   {id:'all-cardio',q:'Come funzionano cardio e circuiti durante l’allenamento?',a:[
     '• Cardio: in grigio ci sono minuti e parametri della scheda. Se li hai fatti così tocca Segna come fatto; se no scrivi solo i valori diversi. Con “Cardio con minuti e parametri” spento c’è solo il pulsante.',
-    '• Circuito: diviso per giri. Fai una serie di ogni esercizio, nell’ordine: segnandola parte da sola la pausa tra gli esercizi e, a fine giro, quella di fine giro. Negli esercizi a tempo, ▶ fa partire il conto alla rovescia: allo zero suona e i secondi vanno nel campo; la serie la segni tu.'],
+    '• Circuito: diviso per giri. Fai una serie di ogni esercizio, nell’ordine: segnandola parte da sola la pausa tra gli esercizi e, a fine giro, quella di fine giro. Negli esercizi a tempo, ▶ fa partire il conto alla rovescia: allo zero suona, o arriva la notifica a telefono bloccato, e i secondi vanno nel campo; la serie la segni tu.'],
     b:['• Cardio: in grigio ci sono minuti e parametri della scheda. Se li hai fatti così tocca Segna come fatto; se no scrivi solo i valori diversi.',
-    '• Circuito: diviso per giri. Fai una serie di ogni esercizio, nell’ordine: segnandola parte da sola la pausa tra gli esercizi e, a fine giro, quella di fine giro. Negli esercizi a tempo, ▶ fa partire il conto alla rovescia: allo zero suona e i secondi vanno nel campo; la serie la segni tu.'],
+    '• Circuito: diviso per giri. Fai una serie di ogni esercizio, nell’ordine: segnandola parte da sola la pausa tra gli esercizi e, a fine giro, quella di fine giro. Negli esercizi a tempo, ▶ fa partire il conto alla rovescia: allo zero suona, o arriva la notifica a telefono bloccato, e i secondi vanno nel campo; la serie la segni tu.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-stretch',q:'Come funziona lo stretching durante l’allenamento?',a:[
     'Senza esercizi di stretching c’è solo Segna come fatto.',
-    'Con gli esercizi, spunta ognuno quando l’hai fatto, oppure tocca Segna tutto come fatto. Negli esercizi a tempo ▶ fa partire il conto alla rovescia: con “per lato” allo zero suona e riparte per l’altro lato; alla fine suona e la spunta lampeggia, la segni tu.',
+    'Con gli esercizi, spunta ognuno quando l’hai fatto, oppure tocca Segna tutto come fatto. Negli esercizi a tempo ▶ fa partire il conto alla rovescia: con “per lato” allo zero suona e riparte per l’altro lato; alla fine suona e la spunta lampeggia, la segni tu. A telefono bloccato arrivano le notifiche, se sono attive.',
     'Dopo lo stretching non parte il recupero. Lo ritrovi nello Storico e nel riepilogo di fine allenamento.']},
   {id:'all-mini',q:'Posso tornare alla Home senza interrompere l’allenamento?',a:[
     'Sì: tocca la freccia in alto a sinistra o trascina l’allenamento verso il basso. Si riduce a una capsula sopra la barra in basso, con il tempo che scorre; recupero e notifiche continuano.',
     'Tocca la capsula per riaprirlo.']},
   {id:'all-chiudi',q:'Cosa succede se chiudo l’app o il telefono si spegne a metà allenamento?',a:[
-    'Niente si perde: l’allenamento in corso si salva da solo mentre lo fai. Riaprendo GymBoard compare un avviso: Riprendi lo riapre dov’eri, anche con il recupero in corso; Elimina lo cancella, dopo una conferma.',
+    'Niente si perde: l’allenamento in corso si salva da solo mentre lo fai. Riaprendo GymBoard compare un avviso: Riprendi lo riapre dov’eri, anche con il recupero o il conto alla rovescia in corso; Elimina lo cancella, dopo una conferma.',
     'Se sono passate più di 3 ore l’avviso dice “Allenamento non salvato”: riprendendolo, la durata resta quella di quando l’hai lasciato.']},
   {id:'all-fine',q:'Come finisco e salvo l’allenamento? Posso uscire senza salvarlo?',a:[
     'Tocca Fine in alto a destra, o Termina allenamento in fondo: si apre il riepilogo con durata, esercizi, serie, volume e il confronto con l’ultima volta. Scrivi una nota se vuoi e tocca Salva. Indietro torna all’allenamento.',
     'Senza nessuna serie segnata, GymBoard chiede se salvarlo comunque.',
     'Per uscire senza salvare tocca Esci, in alto a sinistra: le serie segnate vanno perse (prima chiede conferma).']},
   {id:'all-tenere',q:'Cosa significa “Da tenere nella scheda” a fine allenamento?',a:[
-    'Nel riepilogo compare ogni cosa cambiata durante l’allenamento rispetto alla scheda: esercizi, cardio e stretching aggiunti, serie, riscaldamento, ripetizioni, recupero, nota, tutto quello che si cambia con la matita, giri e pause dei circuiti, superset, ordine degli esercizi.',
+    'Nel riepilogo compare ogni cosa cambiata durante l’allenamento rispetto alla scheda: esercizi, cardio e stretching aggiunti o tolti, serie, riscaldamento, ripetizioni, recupero, nota, tutto quello che si cambia con la matita, giri e pause dei circuiti, superset, ordine degli esercizi.',
     'Accendi quelle da tenere nel giorno per le prossime volte; quelle spente valgono solo per questo allenamento. Quello che hai aggiunto con “Tieni nella scheda” è già acceso. Con due o più voci, “Tieni tutte” le accende (o le spegne) tutte insieme.']},
   {id:'all-record',q:'Come si contano i record e il “+2,5 kg” nel riepilogo?',a:[
     'Il record di un esercizio è il peso più alto di una serie fatta, riscaldamento e drop esclusi.',
@@ -679,7 +683,7 @@ var GUIDA=[
     '• Con i drop parte dopo l’ultimo drop.',
     '• Nei superset parte quando hai fatto quella serie in tutti gli esercizi del gruppo, e dura il più lungo.',
     '• Nel riscaldamento: tra una serie e l’altra il suo recupero, dopo l’ultima il “Recupero dopo”.',
-    '• Dopo l’ultima serie di un esercizio parte solo con “Recupero anche dopo l’ultima serie” acceso (lo è di base).',
+    '• Dopo l’ultima serie di un esercizio parte solo con “Recupero anche dopo l’ultima serie” acceso (lo è di base; è in Altre opzioni del recupero).',
     'A recupero fermo, Avvia nella barra lo fa partire subito.'],
     b:['Parte da solo quando segni una serie, anche l’ultima di un esercizio. Dura il recupero dell’esercizio (Scheda › esercizio › Recupero) o, se non ne ha uno, il recupero predefinito delle Impostazioni.',
     '• Con i drop parte dopo l’ultimo drop.',
@@ -695,15 +699,15 @@ var GUIDA=[
     'Sui telefoni piccoli tocca il tempo per vedere i tempi veloci, Salta e Schermo intero.',
     'A recupero fermo la barra mostra il tempo che partirà dopo la prossima serie: toccalo per cambiarlo.',
     'Schermo intero ingrandisce il tempo; trascinalo giù, o tocca la freccia, per tornare alle serie.'],
-    dove:['Impostazioni › Allenamento','set:allenamento']},
+    dove:['Impostazioni › Allenamento › Recupero','set:al-recupero']},
   {id:'rec-dopo',q:'Il tempo scelto nella barra vale anche per i recuperi dopo?',a:[
     'Sì, per il resto dell’allenamento: per lo stesso esercizio (o superset) se ha un recupero suo, altrimenti per tutti quelli che usano il recupero predefinito. Il riscaldamento e le pause dei circuiti si cambiano ognuno per conto suo.',
     'Il recupero di un esercizio cambiato così lo ritrovi a fine allenamento in “Da tenere nella scheda”. Il recupero predefinito delle Impostazioni non cambia.']},
   {id:'rec-bloccato',q:'Come ricevo l’avviso di fine recupero a telefono bloccato?',a:[
     'A telefono bloccato, o in un’altra app, il suono non si sente: serve una notifica. In Impostazioni › Suono e notifiche scegli:',
-    '• GymBoard: tocca Attiva notifiche e consenti. Arriva all’ora esatta, con il nome di GymBoard. Funziona solo aprendo GymBoard dall’icona della schermata Home (iOS 16.4 o successivo).',
+    '• GymBoard (di base): tocca Attiva notifiche e consenti. Arriva all’ora esatta, con il nome di GymBoard. Funziona solo aprendo GymBoard dall’icona della schermata Home (iOS 16.4 o successivo).',
     '• App ntfy: scarica l’app gratuita ntfy e collegala con un canale, seguendo i passi scritti lì. Arriva alla fine del recupero, al massimo qualche secondo prima o dopo.',
-    'La notifica dice “Recupero finito. Prossima serie: …”. Con Full Immersion attiva, aggiungi l’app alle consentite.',
+    'La notifica dice “Recupero finito. Prossima serie: …”; arriva anche alla fine del conto alla rovescia di circuiti e stretching. Con Full Immersion attiva, aggiungi l’app alle consentite.',
     'Con GymBoard il nome dell’esercizio resta sul telefono: online passano solo l’ora e un testo generico. Con ntfy il messaggio passa intero dal suo server pubblico: usa un canale difficile da indovinare (Genera).'],
     dove:['Impostazioni › Suono e notifiche','set:notifiche']},
   {id:'rec-suono',q:'Perché non sento il suono di fine recupero?',a:[
@@ -713,12 +717,12 @@ var GUIDA=[
     'Il suono non ferma la musica: si sente sopra.'],
     dove:['Impostazioni › Suono e notifiche','set:notifiche']},
   {id:'rec-schermo',q:'Lo schermo resta acceso durante il recupero?',a:[
-    'Sì: mentre il recupero scorre, GymBoard tiene lo schermo acceso; finito il recupero, l’iPhone torna a spegnersi da solo come sempre.',
+    'Sì: mentre scorrono il recupero o il conto alla rovescia, GymBoard tiene lo schermo acceso; quando finiscono, l’iPhone torna a spegnersi da solo come sempre.',
     'Se blocchi tu il telefono, il recupero continua e alla fine arriva la notifica, se è attiva.']}
 ]},
 {g:'Storico',d:[
   {id:'st-trova',q:'Come trovo un allenamento passato?',a:[
-    'Nello Storico gli allenamenti sono in ordine, dal più recente. Cerca un esercizio per nome o scegli un giorno della scheda dal menu. Tocca un allenamento per vederne le serie.',
+    'Nello Storico gli allenamenti sono in ordine, dal più recente. Cerca un esercizio per nome o per presa (anche insieme: “lat stretta”) o scegli un giorno della scheda dal menu. Tocca un allenamento per vederne le serie.',
     'Anche in Progressi › Calendario: tocca un giorno per aprire il suo allenamento.'],
     dove:['Storico','pg:storico']},
   {id:'st-note',q:'Dove vedo tutte le mie note?',a:[
@@ -726,7 +730,7 @@ var GUIDA=[
     'Puoi cercare una parola nelle note e scegliere un giorno dal menu. La nota scritta nella scheda non si ripete: compare solo se in quell’allenamento l’hai cambiata.'],
     dove:['Storico','pg:storico']},
   {id:'st-modifica',q:'Come correggo un allenamento già salvato?',a:[
-    'Nello Storico tocca l’allenamento, poi Modifica in alto a sinistra. Puoi cambiare la durata, il peso e le ripetizioni (o i secondi) delle serie fatte e la nota, poi tocca Salva. Le serie non si aggiungono né si tolgono.',
+    'Nello Storico tocca l’allenamento, poi Modifica in alto a sinistra. Puoi cambiare il giorno, la durata, il peso e le ripetizioni (o i secondi) delle serie fatte e la nota. Aggiungi serie mette una serie dimenticata, × ne toglie una segnata per sbaglio. Poi tocca Salva.',
     'I record si ricalcolano e subito dopo compare Annulla.'],
     dove:['Storico','pg:storico']},
   {id:'st-elimina',q:'Come elimino un allenamento e cosa succede ai record?',a:[
@@ -757,7 +761,7 @@ var GUIDA=[
     'È il lavoro fatto: peso × ripetizioni, sommato su tutte le serie fatte, drop compresi; il riscaldamento non conta. Per esempio 3 serie da 80 kg × 10 = 2.400 kg.',
     'A corpo libero conta solo il peso aggiunto. Se nel tempo il volume cresce, stai facendo più lavoro.']},
   {id:'pr-settimane',q:'Cosa sono le settimane di fila con l’obiettivo?',a:[
-    'L’obiettivo settimanale è in quanti giorni allenarti ogni settimana, da lunedì a domenica (di base 3). Due allenamenti nello stesso giorno contano uno.',
+    'L’obiettivo settimanale è in quanti giorni allenarti ogni settimana, da lunedì a domenica: da 1 a 7, di base 3. Due allenamenti nello stesso giorno contano uno.',
     'Il widget Riepilogo della Home conta le settimane di fila in cui l’hai raggiunto. La settimana in corso si aggiunge appena lo raggiungi e non interrompe il conto finché non è finita. In Progressi › Frequenza le settimane riuscite sono verdi.'],
     dove:['Impostazioni › Scheda e settimana','set:scheda']},
   {id:'pr-peso',q:'Come registro il peso e cambio il periodo di confronto?',a:[
@@ -824,7 +828,8 @@ var GUIDA=[
     dove:['Impostazioni › Backup','set:backup']},
   {id:'bk-ripristina',q:'Come ripristino un backup, anche su un iPhone nuovo?',a:[
     'Installa GymBoard sulla schermata Home e aprila: nella prima pagina del benvenuto tocca “Hai già un backup? Ripristinalo”. Altrimenti: Impostazioni › Backup › Ripristina da un backup. Scegli il file in File (iCloud Drive).',
-    'GymBoard dice cosa contiene e chiede conferma: i dati di adesso vengono sostituiti. Con un allenamento in corso, prima finiscilo o eliminalo. Se il backup ha la password, te la chiede.'],
+    'GymBoard dice cosa contiene e chiede conferma: i dati di adesso vengono sostituiti. Con un allenamento in corso, prima finiscilo o eliminalo. Se il backup ha la password, te la chiede.',
+    'Subito dopo compare Annulla. Anche più tardi, per 30 giorni, i dati di prima si riprendono con Annulla l’ultimo ripristino, in Impostazioni › Backup.'],
     dove:['Impostazioni › Backup','set:backup']},
   {id:'bk-password',q:'A cosa serve la password del backup e cosa succede se la dimentico?',a:[
     'Con la password il file del backup è cifrato: si apre solo con GymBoard e solo con quella password, e chi trova il file non legge nulla. Si imposta in Impostazioni › Backup › Password.',

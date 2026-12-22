@@ -11,6 +11,7 @@
     });
   }
 })();
+_testoIphone();
 load();
 migrateEsDb();
 _lastPreset=S.settings&&S.settings.restTimer?S.settings.restTimer:90;
@@ -63,8 +64,8 @@ document.addEventListener('click',function(e){
     else if(a==='del-stretch'){delStretch();}
     else if(a==='del-circuito'){delCircuito();}
     else if(a==='save-esercizio'){saveEsercizio();}
-    else if(a==='del-esercizio'){var _sei=document.getElementById('es-sess-ei');if(_sess&&_sei&&_sei.value!==''&&+_sei.value>=0)togliAggiunto(+_sei.value);else delEsercizio(id);}
-    else if(a==='togli-agg'){togliAggiunto(+btn.dataset.ei);}
+    else if(a==='del-esercizio'){var _sei=document.getElementById('es-sess-ei');if(_sess&&_sei&&_sei.value!==''&&+_sei.value>=0)togliEs(+_sei.value);else delEsercizio(id);}
+    else if(a==='togli-es'){togliEs(+btn.dataset.ei);}
     else if(a==='start-session'){startSession(id);}
     else if(a==='toggle-set'){if(!_autoAppena('s:'+btn.dataset.ei+':'+btn.dataset.si))toggleSet(+btn.dataset.ei,+btn.dataset.si);}
     else if(a==='toggle-drop'){if(!_autoAppena('d:'+btn.dataset.ei+':'+btn.dataset.si+':'+btn.dataset.di))toggleDrop(+btn.dataset.ei,+btn.dataset.si,+btn.dataset.di);}
@@ -86,6 +87,8 @@ document.addEventListener('click',function(e){
     else if(a==='sd-modifica'){sdModifica();}
     else if(a==='sd-annulla'){openStoricoDetail(_sdId);}
     else if(a==='sd-salva'){sdSalva();}
+    else if(a==='sd-aggiungi'){sdAggiungi(+btn.dataset.ei);}
+    else if(a==='sd-togli'){sdTogli(btn);}
     else if(a==='close-mo'){closeMo();}
     else if(a==='open-settings'){openSettings();renderEsDb();renderPresaDb();}
     else if(a==='save-settings'){saveSettings();}
@@ -103,7 +106,7 @@ document.addEventListener('click',function(e){
     else if(a==='sess-max'){restoreSession();}
     else if(a==='peso-back'){go(_pesoFrom);}
     else if(a==='set-pnl'){setPnl(id);}
-    else if(a==='set-back'){setPnl('');}
+    else if(a==='set-back'){setPnl(_setSu());}
     else if(a==='inf'){infApri(id,btn);}
     else if(a==='open-settings-profilo'){openSettings('profilo');}
     else if(a==='home-avatar'){if(_profTutti().length>1&&!_sess&&!_profBozza())psMostra(true);else openSettings('profilo');}
@@ -111,6 +114,7 @@ document.addEventListener('click',function(e){
     else if(a==='home-widget'){openHomeWidget();}
     else if(a==='home-fine'){homeEdit(false);}
     else if(a==='home-w-togli'){homeWTogli(id);}
+    else if(a==='bk-prima'){_primaChiedi();}
     else if(a==='bk-pw'){_bkPwApri('nuova');}
     else if(a==='azzera'){azzeraChiedi();}
   }catch(err){console.error('click handler error:',err);}
@@ -253,6 +257,8 @@ document.addEventListener('visibilitychange',function(){
   // ── App torna in primo piano ──
   // giorno cambiato mentre era chiusa (es. aperta la mattina dopo): data, "oggi/ieri" e settimana si ridisegnano
   if(today()!==_giornoVisto){_giornoVisto=today();try{renderAll();}catch(x){}}
+  // dimensione del testo dell'iPhone cambiata intanto: le scritte seguono da sole, i grafici si ridisegnano
+  if(_testoIphone()&&!_sess&&!document.querySelector('.mo.open')){try{renderAll();}catch(x){}}
   // Aggiorna session timer display subito (sync)
   if(_sess&&_sessStartTime>0){
     _sessSec=Math.floor((Date.now()-_sessStartTime)/1000);
@@ -355,7 +361,7 @@ document.addEventListener('click',function(e){
 })();
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'){
-    var timerOn=_restRunning||Object.keys(_exTimers||{}).some(function(k){return _exTimers[k]&&_exTimers[k].running;});
+    var timerOn=_restRunning||!!_tempo||Object.keys(_exTimers||{}).some(function(k){return _exTimers[k]&&_exTimers[k].running;});
     if(timerOn)_acquireWakeLock();
   }
 });
