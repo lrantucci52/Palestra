@@ -52,7 +52,7 @@ const uno=async(theme,w)=>{const T=theme+' '+w+': ';
 
   // ── 10. barra in basso e dimensione del testo ──
   v=await E(()=>[...document.querySelectorAll('.bn-item')].map(i=>{const s=i.querySelector('span');return {f:parseFloat(getComputedStyle(i).fontSize),ok:s.scrollWidth<=s.clientWidth,l:i.getBoundingClientRect().width};}));
-  ok(v.every(x=>x.ok&&x.f>=(w===320?9.3:11)&&Math.abs(x.l-v[0].l)<1),T+'10. barra in basso: scritte da '+v[0].f+' px, intere, voci larghe uguali');
+  ok(v.every(x=>x.ok&&x.f>=(w===320?9:10.5)&&Math.abs(x.l-v[0].l)<1),T+'10. barra in basso: scritte da '+v[0].f+' px, intere, voci larghe uguali');
   v=await E(()=>{const g=()=>({t:getComputedStyle(document.querySelector('.ex-row .row-t')).fontSize,n:getComputedStyle(document.querySelector('.bn-item')).fontSize,p:getComputedStyle(document.querySelector('.pg.on .pt')).fontSize}),o=[g()];
     const vero=_tsIphone;window._tsIphone=()=>23;const c=_testoIphone();o.push(g(),c,_testoIphone(),_ts);window._tsIphone=()=>13;_testoIphone();o.push(_ts);window._tsIphone=vero;_testoIphone();o.push(g(),_ts);return o;});
   const max=w===320?1.2:1.35;

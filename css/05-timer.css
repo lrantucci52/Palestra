@@ -3,10 +3,12 @@
 /* ── Dettagli sessione ── */
 .s-nav-s span+span{margin-left:10px;}
 .ex-title .ok svg.i{width:18px;height:18px;stroke-width:2.6;vertical-align:-2px;}
-.rest-row2{display:flex;align-items:center;gap:8px;margin-top:10px;}
+.rest-row2{display:flex;align-items:center;gap:6px;margin-top:10px;}
 .rest-row2 .rest-presets{flex:1;margin-top:0;}
-.rest-row2 .rest-preset-btn{font-size:13px;letter-spacing:0;}   /* accanto a Salta e Schermo intero c'e' meno posto */
-.rest-adj.sm{min-width:44px;width:44px;height:44px;padding:0;}
+/* accanto a Salta e Schermo intero c'e' meno posto: quelli due 40 px (si toccano su 44), il resto ai tempi */
+.rest-row2 .rest-preset-btn{font-size:14px;letter-spacing:-.01em;}
+.rest-adj.sm{min-width:40px;width:40px;height:40px;padding:0;border-radius:20px;}
+.rest-adj.sm::after{content:'';position:absolute;inset:-2px -3px;}
 .rest-adj.sm svg.i{width:15px;height:15px;}
 .rest-tx{display:none;}
 .stat-u{font-size:calc(15px*var(--ts));font-weight:600;color:var(--mu);}
