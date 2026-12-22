@@ -105,10 +105,21 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
 
  // ── 8. allenamento: −15, trascinamento, dati salvati ──
  await E(()=>startSession('g1'));await W(500);await fin();
- const m15=await E(()=>{const o=[];[60,20,17,12,7,3].forEach(s=>{o.push(_recPiu(s,-15));});return o.join()+' '+_recPiu(7,15);});
- ok(m15==='45,5,5,5,5,3 22',T+'−15: mai di piu\' di prima ('+m15+')');
- await E(()=>{_exTimers[0]={sec:7,total:90,running:true,interval:null,endTime:Date.now()+7000,tipo:'lav'};adjustExTimer(0,-15);});
- ok(await E(()=>_exTimers[0].sec===5),T+'−15 con 7 secondi: 5 (prima 10)');
+ // Rantu 2026-12-22: con meno di 15 secondi −15 porta il recupero a zero (prima della v64: 7 s − 15 = 10 s)
+ const rec=(sec,gen)=>E(([sec,gen])=>{restSkip();window.__bip=0;const b0=window.__bip0||(window.__bip0=_timerEndBeep);window._timerEndBeep=()=>{window.__bip++;};
+   if(gen){_restSec=sec;_restTotal=90;_restRunning=true;_restEndTime=Date.now()+sec*1000;_restStartInterval();updateRestBar();}else startExTimer(0,sec,'lav');},[sec,gen]);
+ const st=()=>E(()=>[_restState(),_restSec,_restFinito,_activeExTimerKey,window.__bip,/Recupero finito/.test(document.getElementById('rest-bar').textContent)].join());
+ for(const gen of [false,true]){const N=T+(gen?'recupero libero: ':'recupero dell\'esercizio: ');
+  await rec(40,gen);await E(()=>restAdjust(-15));ok((await E(()=>_restSec))===25,N+'−15 con 40 secondi: 25');
+  await rec(17,gen);await E(()=>restAdjust(-15));ok((await E(()=>_restSec+_restState()))==='2running',N+'−15 con 17 secondi: 2');
+  for(const s of [15,7]){await rec(s,gen);await E(()=>restAdjust(-15));const x=await st();ok(x==='idle,0,true,,0,true',N+'−15 con '+s+' secondi: a zero, "Recupero finito", senza bip ('+x+')');}
+  await rec(7,gen);await E(()=>restAdjust(15));ok((await E(()=>_restSec))===22,N+'+15 con 7 secondi: 22');
+ }
+ // in pausa e a schermo intero
+ await rec(9,false);await E(()=>{restToggle();restAdjust(-15);});ok((await st())==='idle,0,true,,0,true',T+'−15 in pausa con 9 secondi: a zero');
+ await rec(9,false);await E(()=>openTimerFullscreen('ex',0));await pg.click('.fs-adj');await W(200);
+ ok((await st())==='idle,0,true,,0,true'&&await E(()=>!document.getElementById('rest-fs-overlay')),T+'−15 a schermo intero: a zero e si chiude');
+ await E(()=>{window._timerEndBeep=window.__bip0;restSkip();});
  await E(()=>{_exTimers={};_activeExTimerKey=null;_restRunning=false;_restSec=90;updateRestBar();});
  const drag=await E(()=>{const ord=()=>_sess.esercizi.map(e=>e.nome).join(),c=i=>document.getElementById('sess-es-'+i).getBoundingClientRect(),p=ord(),out=[];
   const prova=(...tappe)=>{const k=document.getElementById('sess-es-0');_dragState={originalEi:0,currentEi:0,card:k,ghost:null,startX:0,startY:0};_startDrag(k,100,c(0).top+10);

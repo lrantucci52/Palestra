@@ -90,8 +90,8 @@ function openEsercizio(gId,esId){
     if(_wuCfg)_wuCfg.style.display=_wuOn?'flex':'none';
     var _wuCount=document.getElementById('es-warmup-count');if(_wuCount)_wuCount.value=String((es&&es.warmupCount)||2);
     var _wuRep=document.getElementById('es-warmup-rep');if(_wuRep)_wuRep.value=(es&&es.warmupRep)||'10';
-    var _wuRec=document.getElementById('es-warmup-recupero');if(_wuRec)_wuRec.value=String((es&&es.warmupRecupero)||45);
-    var _wuPre=document.getElementById('es-warmup-pre-rest');if(_wuPre)_wuPre.value=String((es&&es.warmupPreRest)||90);
+    _setRecSel((es&&es.warmupRecupero)||45,'es-warmup-recupero');
+    _setRecSel((es&&es.warmupPreRest)||90,'es-warmup-pre-rest');
   }
   // ── Dropset ──
   var _dsCb=document.getElementById('es-dropset');
@@ -134,9 +134,9 @@ function openEsercizio(gId,esId){
   if(!esId)setTimeout(function(){var el=document.getElementById('es-nome');if(el)el.focus();},80);
 }
 // Recupero dell'esercizio: 0 = "Come nelle impostazioni" (di base per i nuovi); un tempo fuori elenco si aggiunge
-// al suo posto, in ordine di durata
-function _setRecSel(v){
-  var sel=document.getElementById('es-recupero');if(!sel)return;
+// al suo posto, in ordine di durata (anche per i due recuperi del riscaldamento, v64: 1:15 scelto nella barra tornava 45 s)
+function _setRecSel(v,id){
+  var sel=document.getElementById(id||'es-recupero');if(!sel)return;
   v=String(+v||0);
   if(!Array.prototype.some.call(sel.options,function(o){return o.value===v;})){
     var o=document.createElement('option');o.value=v;o.textContent=fmtDur(+v);
@@ -358,7 +358,7 @@ function saveEsercizio(){
     var _sEs=_sess.esercizi[_sEi];
     var _sNomePrima=_sEs.nome,_sPresaPrima=_sEs.presa||'';
     _sEs.nome=_sNome;_sEs.recupero=_sRec;_sEs.presa=_sPresa;_sEs.obiettivo=_sOb;_sEs.nota=_sNota;_sEs.corpoLibero=_sCl;_sEs.passo=_sPasso;
-    _sEs.supersetGroup=_sSsGroup;
+    _sEs.supersetGroup=_sSsGroup;_sEs.mat=true;   // toccato con la matita: nel riepilogo si chiede cosa tenere (_aggModifiche)
     _sEs.contrPeak=_sCp;_sEs.contrPeakSec=_sCpSec;_sEs.contrPeakConfig=_sCpConf;
     _sEs.warmupEnabled=_sWu;_sEs.warmupCount=_sWuCount;_sEs.warmupRep=_sWuRep;
     _sEs.warmupRecupero=_sWuRec;_sEs.warmupPreRest=_sWuPre;

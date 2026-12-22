@@ -639,7 +639,7 @@ var GUIDA=[
     'Un esercizio aggiunto durante l’allenamento si toglie con Togli dall’allenamento: nel foglio della matita, oppure in fondo a cardio e stretching. Se hai già segnato qualcosa chiede conferma; poi puoi annullare.',
     'Gli esercizi della scheda non si tolgono: se non ne fai uno, lascialo senza serie segnate. Non compare nello Storico e non conta nei grafici né nei record.']},
   {id:'all-ordine',q:'Come cambio l’ordine degli esercizi durante l’allenamento?',a:[
-    'Tieni premuto il nome di un esercizio per mezzo secondo, poi trascinalo dove vuoi. Il nuovo ordine vale per questo allenamento.']},
+    'Tieni premuto il nome di un esercizio per mezzo secondo, poi trascinalo dove vuoi. A fine allenamento GymBoard chiede, in “Da tenere nella scheda”, se tenere il nuovo ordine anche per le prossime volte.']},
   {id:'all-nota',q:'Come scrivo una nota su un esercizio o sull’allenamento?',a:[
     'Su un esercizio: tocca Nota accanto ad Aggiungi serie. La nota scritta nella scheda (Opzioni avanzate › Nota) compare già.',
     'Sull’allenamento: nel riepilogo di fine allenamento, nel campo Note.',
@@ -666,7 +666,7 @@ var GUIDA=[
     'Senza nessuna serie segnata, GymBoard chiede se salvarlo comunque.',
     'Per uscire senza salvare tocca Esci, in alto a sinistra: le serie segnate vanno perse (prima chiede conferma).']},
   {id:'all-tenere',q:'Cosa significa “Da tenere nella scheda” a fine allenamento?',a:[
-    'Nel riepilogo compaiono le cose cambiate durante l’allenamento rispetto alla scheda: esercizi, cardio e stretching aggiunti, numero di serie o di serie di riscaldamento, ripetizioni, recupero.',
+    'Nel riepilogo compare ogni cosa cambiata durante l’allenamento rispetto alla scheda: esercizi, cardio e stretching aggiunti, serie, riscaldamento, ripetizioni, recupero, nota, tutto quello che si cambia con la matita, giri e pause dei circuiti, superset, ordine degli esercizi.',
     'Accendi quelle da tenere nel giorno per le prossime volte; quelle spente valgono solo per questo allenamento. Quello che hai aggiunto con “Tieni nella scheda” è già acceso. Con due o più voci, “Tieni tutte” le accende (o le spegne) tutte insieme.']},
   {id:'all-record',q:'Come si contano i record e il “+2,5 kg” nel riepilogo?',a:[
     'Il record di un esercizio è il peso più alto di una serie fatta, riscaldamento e drop esclusi.',
@@ -691,7 +691,7 @@ var GUIDA=[
     'Superset: fai la serie 1 del primo esercizio, poi la serie 1 del secondo. Il recupero parte quando le hai segnate tutte e due e dura il più lungo dei loro recuperi. Poi la serie 2, e così via.',
     'Drop: segnata la serie si possono segnare i suoi drop, con il loro peso e le loro ripetizioni; il recupero parte dopo l’ultimo. In un superset con i drop il giro è completo quando sono fatti anche quelli.']},
   {id:'rec-cambia',q:'Come cambio il tempo durante il recupero?',a:[
-    'Nella barra in alto: −15 e +15 tolgono o aggiungono 15 secondi, Pausa lo ferma e Riprendi lo fa ripartire, Salta lo chiude. I tempi veloci, da 30 secondi a 3 minuti, lo cambiano; con “Minuti e secondi” (livello Avanzato) c’è un pulsante che apre le rotelle.',
+    'Nella barra in alto: −15 e +15 tolgono o aggiungono 15 secondi (con 15 secondi o meno, −15 chiude il recupero), Pausa lo ferma e Riprendi lo fa ripartire, Salta lo chiude. I tempi veloci, da 30 secondi a 3 minuti, lo cambiano; con “Minuti e secondi” (livello Avanzato) c’è un pulsante che apre le rotelle.',
     'Sui telefoni piccoli tocca il tempo per vedere i tempi veloci, Salta e Schermo intero.',
     'A recupero fermo la barra mostra il tempo che partirà dopo la prossima serie: toccalo per cambiarlo.',
     'Schermo intero ingrandisce il tempo; trascinalo giù, o tocca la freccia, per tornare alle serie.'],

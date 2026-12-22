@@ -237,12 +237,17 @@ function stopExTimer(ei){
   }
   _updateRestFullscreen();
 }
-// −15 e +15: togliendo si arriva al minimo a 5 s, e con meno di 5 s il tempo resta quello (mai di piu', v64: prima 7 s − 15 = 10 s)
-function _recPiu(sec,delta){return delta<0?Math.min(sec,Math.max(5,sec+delta)):sec+delta;}
+// −15 e +15 (v64). −15 con 15 secondi o meno porta il recupero a zero: finito subito, "Recupero finito" nella barra ma senza
+// bip ne' vibrazione (l'hai chiuso tu); la notifica gia' programmata si annulla come con Salta
+function _recAZero(){restSkip();_restFinito=true;updateRestBar();_restLampo();}
 function adjustExTimer(ei,delta){
   if(!_exTimers[ei])_exTimers[ei]={sec:_recEs(ei),total:_recEs(ei),running:false,interval:null,endTime:0,tipo:'lav'};
   var t=_exTimers[ei];
-  t.sec=_recPiu(t.sec,delta);
+  if(t.sec+delta<=0){
+    if(_activeExTimerKey===null)_activeExTimerKey=ei;
+    if(_activeExTimerKey===ei)return _recAZero();
+  }
+  t.sec=Math.max(0,t.sec+delta);
   if(t.running)t.endTime=Date.now()+(t.sec*1000);
   // La barra in alto segue il recupero in corso: si aggiorna solo se e' questo (o se non ce n'e' un altro)
   if(_activeExTimerKey===null||_activeExTimerKey===ei){
@@ -556,7 +561,8 @@ function restAdjust(delta){
     adjustExTimer(_activeExTimerKey,delta);return;
   }
   if(_restState()==='idle')return;   // barra ferma: −15 e +15 non ci sono
-  _restSec=_recPiu(_restSec,delta);
+  if(_restSec+delta<=0)return _recAZero();
+  _restSec+=delta;
   _restTotal=Math.max(_restTotal,_restSec);
   _restEndTime=Date.now()+(_restSec*1000);
   if(_restRunning)_restStartInterval(); // riparte dalla nuova ora di fine
