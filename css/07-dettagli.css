@@ -412,7 +412,8 @@ body.bv-on .mo{z-index:1250;}
 .inf-b:active{opacity:.5;}
 .inf-b:focus-visible{outline:2px solid var(--or);outline-offset:2px;border-radius:50%;}
 .set-h .inf-b{vertical-align:-2px;}
-.hint .inf-lk{display:inline;padding:10px 0;border:none;background:none;font:inherit;color:var(--or);cursor:pointer;}
+.hint .inf-lk{position:relative;display:inline;padding:0;border:none;background:none;font:inherit;color:var(--or);cursor:pointer;}
+.hint .inf-lk::after{content:'';position:absolute;inset:-12px -6px;}
 /* foglio dell'esempio: come le rotelle, dal basso; scorre se il telefono e' basso */
 .inf .tp-sh{outline:none;display:flex;flex-direction:column;max-height:calc(100% - var(--safe-t) - 8px);padding-left:0;padding-right:0;}
 .inf .sh-h{margin-left:0;margin-right:0;}
