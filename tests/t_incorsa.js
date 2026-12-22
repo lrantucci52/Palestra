@@ -88,7 +88,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>closeMo());await W(250);
 
  // ── 6. Togli dall'allenamento: senza serie subito, con Annulla; con serie fatte chiede ──
- await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Sbagliato';document.getElementById('es-superset').value='1';saveEsercizio();});await W(300);
+ await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Sbagliato';document.getElementById('es-serie').value='4';document.getElementById('es-rep').value='10';document.getElementById('es-superset').value='1';saveEsercizio();});await W(300);
  ok(await E(()=>_sess.esercizi[5].supersetGroup&&_sess.esercizi[1].supersetGroup===_sess.esercizi[5].supersetGroup),T+'aggiunto in superset con Croci');
  await E(()=>{openSessEditEs(5);});await W(250);await E(()=>document.getElementById('es-del-btn').click());await W(350);
  ok(await E(()=>_sess.esercizi.length===5&&!_sess.esercizi.some(x=>x.nome==='Sbagliato')&&!_sess.esercizi[1].supersetGroup&&!document.querySelector('.mo.open')),T+'Togli: tolto subito, Croci non piu’ in superset');
@@ -162,7 +162,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>!/Da tenere nella scheda/.test(document.getElementById('session-end-summary').textContent)),T+'uguale alla scheda: nessuna voce');
  await E(()=>closeMo());await W(200);
  // una sola voce: niente “Tieni tutte”
- await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Pullover';saveEsercizio();endSession();});await W(400);
+ await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Pullover';document.getElementById('es-serie').value='4';document.getElementById('es-rep').value='10';saveEsercizio();endSession();});await W(400);
  ok(await E(()=>_aggCorrenti.length===1&&!document.getElementById('tieni-tutte')),T+'una voce sola: niente “Tieni tutte”');
  await E(()=>closeMo());await W(250);
  // ── 9. Matita su un aggiunto con una serie fatta: Togli › Annulla › Salva resta in allenamento ──
@@ -177,8 +177,8 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>{var g=giornoById('g1');g.esercizi.find(x=>x.nome==='Panca').supersetGroup='ssP';g.esercizi.find(x=>x.nome==='Croci').supersetGroup='ssP';save();});
  await E(()=>{_chiudiSessione();startSession('g1');});await W(400);
  const iP=await E(()=>_sess.esercizi.findIndex(x=>x.nome==='Panca')),iD=await E(()=>_sess.esercizi.findIndex(x=>x.nome==='Dip'));
- await E(i=>{openFlyExercise();document.getElementById('es-nome').value='Alzate';document.getElementById('es-superset').value=String(i);document.getElementById('es-save-to-plan').checked=true;saveEsercizio();},iP);await W(300);
- await E(i=>{openFlyExercise();document.getElementById('es-nome').value='Curl';document.getElementById('es-superset').value=String(i);document.getElementById('es-save-to-plan').checked=true;saveEsercizio();},iD);await W(300);
+ await E(i=>{openFlyExercise();document.getElementById('es-nome').value='Alzate';document.getElementById('es-serie').value='4';document.getElementById('es-rep').value='10';document.getElementById('es-superset').value=String(i);document.getElementById('es-save-to-plan').checked=true;saveEsercizio();},iP);await W(300);
+ await E(i=>{openFlyExercise();document.getElementById('es-nome').value='Curl';document.getElementById('es-serie').value='4';document.getElementById('es-rep').value='10';document.getElementById('es-superset').value=String(i);document.getElementById('es-save-to-plan').checked=true;saveEsercizio();},iD);await W(300);
  await E(()=>endSession());await W(400);
  const v4=await voci();
  ok(v4.includes('Alzate|Esercizio aggiunto, 4 serie|true')&&v4.includes('Curl|Esercizio aggiunto, 4 serie, in superset con Dip|true'),T+'riepilogo: “in superset con Dip” solo dove resta '+JSON.stringify(v4));

@@ -185,18 +185,17 @@ function openEsercizio(gId,esId){
 }
 // Recupero dell'esercizio (v66): nel foglio e nella Scheda si legge sempre il tempo vero, mai "Come nelle impostazioni".
 // Nei dati 0 = quello predefinito delle Impostazioni: lasciato com'e' (o rimesso uguale) lo segue anche se poi cambia.
-// In allenamento il predefinito e' quello di adesso (_lastPreset, che si cambia dalla barra). v = null: esercizio nuovo.
+// v = null: esercizio nuovo.
 function _recPred(){return +(S.settings&&S.settings.restTimer)||90;}
 function _recScrivi(v){
-  var sel=document.getElementById('es-recupero'),n=+v||0,qui=n||(_recInSess()?_lastPreset:_recPred());
+  var sel=document.getElementById('es-recupero'),n=+v||0,qui=n||_recPred();
   _setRecSel(qui);
   sel.dataset.prima=v==null?'':String(n);sel.dataset.v0=String(qui);
 }
-function _recInSess(){return !!_sess&&(document.getElementById('es-sess-ei')||{}).value!=='';}
 function _recLeggi(){
   var sel=document.getElementById('es-recupero'),v=+sel.value;
   if(sel.dataset.prima!==''&&sel.value===sel.dataset.v0)return +sel.dataset.prima;   // non toccato
-  return v===_recPred()&&(!_recInSess()||_lastPreset===v)?0:v;
+  return v===_recPred()?0:v;
 }
 // Un tempo fuori elenco si aggiunge al suo posto, in ordine di durata (anche per i due recuperi del riscaldamento, v64:
 // 1:15 scelto nella barra tornava 45 s)

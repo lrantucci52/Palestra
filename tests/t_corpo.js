@@ -18,7 +18,7 @@ const scelta=()=>E(()=>document.getElementById('mo-choice').classList.contains('
 await E(()=>{go('scheda');openEsercizio('g1','e1');});await W(400);
 ok(await E(()=>{const c=document.getElementById('es-corpo');return !!c&&!c.checked&&/A corpo libero/.test(c.closest('.cell').textContent);}),T+'foglio esercizio: "A corpo libero", spento di base');
 await E(()=>document.getElementById('es-corpo').closest('.cell').scrollIntoView({block:'center'}));
-await pg.click('#mo-esercizio .es-corpo-c .sw');await W(150);
+await pg.click('#mo-esercizio .cell:has(#es-corpo) .sw');await W(150);
 ok(await E(()=>document.getElementById('es-corpo').checked),T+'tocco sull\'interruttore: acceso');
 await E(()=>saveEsercizio());await W(300);
 ok(await E(()=>getScheda()[0].esercizi[0].corpoLibero===true&&!getScheda()[0].esercizi[1].corpoLibero),T+'salvato solo su Trazioni');

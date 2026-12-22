@@ -120,12 +120,16 @@ for(const [w,h,theme] of [[390,844,'dark'],[320,568,'light']]){
  await E(()=>openSessEditEs(0));await W(300);await pg.selectOption('#es-recupero','180');await scrivi('#es-rep','6');await salva();
  const voci=()=>E(()=>_aggiunte().map(a=>a.txt+'|'+a.sub));
  ok((await voci()).includes('Panca|Recupero: 1:30 → 3 min')&&(await voci()).includes('Panca|Ripetizioni: 8-10 → 6-10'),T+'da tenere: con i tempi veri: '+(await voci()).join(' / '));
- // recupero generale cambiato dalla barra: nel foglio si legge quello che partira'
- await E(()=>{_lastPreset=45;openSessEditEs(2);});await W(300);
- ok(await E(()=>document.getElementById('es-recupero').selectedOptions[0].textContent==='45 s'),T+'recupero generale a 45 s dalla barra: la matita dice 45 s');
- await pg.selectOption('#es-recupero','90');await salva();ok(await E(()=>_sess.esercizi[2].recupero===90),T+'scelto 1:30: vale 1:30, non quello della barra');
+ // recupero cambiato dalla barra: solo per l'esercizio in corso, gli altri tengono il loro; a fine allenamento si chiede
+ await E(()=>{_esUltimo=_sess.esercizi[2];_sess.esercizi[2].chiuso=false;updateRestBar();restPreset(45);});await W(250);
+ ok(await E(()=>_sess.esercizi.map((e,i)=>_recEs(i)).join()==='180,120,45,90'),T+'barra a 45 s: solo Dip: '+await E(()=>_sess.esercizi.map((e,i)=>_recEs(i)).join()));
+ ok((await voci()).includes('Dip|Recupero: 1:30 → 45 s')&&!(await voci()).some(v=>/^Croci\|Recupero/.test(v)),T+'da tenere: Dip da 1:30 a 45 s, Croci no');
+ await E(()=>openSessEditEs(2));await W(300);
+ ok(await E(()=>document.getElementById('es-recupero').selectedOptions[0].textContent==='45 s'),T+'la matita dice 45 s');
+ await pg.selectOption('#es-recupero','90');await salva();ok(await E(()=>_recEs(2)===90),T+'rimesso 1:30 con la matita');
  ok(!(await voci()).some(v=>/^Dip\|Recupero/.test(v)),T+'come nella scheda (1:30): non si chiede');
- await E(()=>{_lastPreset=90;openFlyExercise();});await W(350);await fin();
+ await E(()=>{restPreset(60);restPreset(90);});ok(await E(()=>_sess.esercizi[2].recupero===0),T+'rimesso 1:30 dalla barra: come nella scheda');
+ await E(()=>openFlyExercise());await W(350);await fin();
  ok(await V('es-serie')===''&&await V('es-rep')===''&&await E(()=>document.getElementById('es-recupero').selectedOptions[0].textContent==='1:30'),T+'aggiunto in corsa: vuoti, recupero 1:30');
  await scrivi('#es-nome','Pushup');await salva();ok(await aperto()&&await msg()==='Scrivi quante serie',T+'in corsa: senza serie lo dice');
  await scrivi('#es-serie','2');await intervallo();await scrivi('#es-rep','15');await scrivi('#es-rep-max','20');await salva();

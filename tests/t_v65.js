@@ -156,7 +156,7 @@ const uno=async(theme,w)=>{const T=theme+' '+w+': ';
   // ── 8. Impostazioni › Allenamento corta ──
   await E(()=>openSettings('allenamento'));await W(300);
   v=await E(()=>({n:[...document.querySelectorAll('#set-p-allenamento .cell')].filter(x=>x.offsetParent).length,h:document.getElementById('set-p-allenamento').scrollHeight}));
-  ok(v.n===7,T+'8. Allenamento: 4 opzioni e 3 pagine (prima 17 righe)');
+  ok(v.n===8,T+'8. Allenamento: 5 opzioni (dalla v66 anche i commenti) e 3 pagine (prima 17 righe)');
   for(const [id,tit,campo] of [['al-recupero','Recupero','set-timer-last'],['al-serie','Inserimento rapido','set-serie-pm'],['al-esercizi','Apertura esercizi','set-es-chiudibili']]){
     await E(()=>document.querySelector('#mo-settings .mb2').scrollTop=0);await pg.click('[data-a=set-pnl][data-id='+id+']');await W(300);
     v=await E(c=>{const t=document.getElementById('set-sh-t');return {t:t.textContent,l:document.getElementById('set-sh-l').textContent+'/'+document.getElementById('set-sh-l').getAttribute('aria-label'),c:!!document.getElementById(c).closest('.cell').offsetParent,in:t.scrollWidth<=t.clientWidth};},campo);
@@ -176,7 +176,7 @@ const uno=async(theme,w)=>{const T=theme+' '+w+': ';
   // Principiante: niente pagine interne, e dalla Guida si arriva ad Allenamento
   await E(()=>{closeMo();S.settings.livello='principiante';save();openSettings('allenamento');});await W(300);
   v=await E(()=>({n:[...document.querySelectorAll('#set-p-allenamento .cell')].filter(x=>x.offsetParent).length,go:[...document.querySelectorAll('#set-p-allenamento .set-go')].filter(x=>x.offsetParent).length,g:_gdDove(['Impostazioni › Allenamento › Apertura esercizi','set:al-esercizi']).join('|')}));
-  ok(v.n===3&&v.go===0&&v.g==='Impostazioni › Allenamento|set:allenamento',T+'8. Principiante: tre opzioni, nessuna pagina interna, nemmeno dalla Guida');
+  ok(v.n===4&&v.go===0&&v.g==='Impostazioni › Allenamento|set:allenamento',T+'8. Principiante: quattro opzioni, nessuna pagina interna, nemmeno dalla Guida');
   await E(()=>{closeMo();S.settings.livello='avanzato';save();});
 
   // ── 9. obiettivo settimanale fino a 7 ──

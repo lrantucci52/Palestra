@@ -115,20 +115,17 @@ function _prossimoRec(){
     return wu===1?{sec:e.warmupPreRest||90,ei:ei,tipo:'wupre'}:{sec:e.warmupRecupero||45,ei:ei,tipo:'wu'};
   return {sec:Math.max.apply(null,(e.supersetGroup?_gruppoEs(ei):[ei]).map(function(i){return _recEs(i);})),ei:ei,tipo:'lav'};
 }
-// Tempo scelto nella barra: vale anche per i prossimi recuperi dello stesso tipo, per tutto l'allenamento.
-// Serie di lavoro: l'esercizio (o il superset) con un recupero suo lo cambia in questo allenamento (a fine allenamento si
-// puo' tenere nella scheda, "Da tenere nella scheda"); chi usa il recupero generale cambia quello, come prima.
+// Tempo scelto nella barra: vale anche per i prossimi recuperi dello stesso tipo, per tutto l'allenamento, ma solo per
+// quell'esercizio (o superset, o circuito): gli altri tengono il loro (v66: prima, senza un recupero suo, cambiava quello di
+// tutti). A fine allenamento si chiede se tenerlo ("Da tenere nella scheda"). Senza un esercizio in corso cambia solo il
+// tempo della barra (_lastPreset).
 function _applicaRec(ei,tipo,sec){
   var L=_sess&&_sess.esercizi,e=L&&ei!=null&&ei>=0?L[ei]:null;
   if(!e||!tipo){_lastPreset=sec;return;}
   if(tipo==='wu')e.warmupRecupero=sec;
   else if(tipo==='wupre')e.warmupPreRest=sec;
   else if(tipo.indexOf('circ:')===0)_circPausaCambia(ei,tipo,sec);
-  else{
-    var gen=false;
-    (e.supersetGroup?_gruppoEs(ei):[ei]).forEach(function(i){var x=L[i];if(x.recupero>0)x.recupero=sec;else gen=true;});
-    if(gen)_lastPreset=sec;
-  }
+  else (e.supersetGroup?_gruppoEs(ei):[ei]).forEach(function(i){L[i].recupero=sec===_recPred()?0:sec;});   // 0 = il predefinito
   quickSaveSession();
 }
 // ══════════════════════════════════════════
@@ -136,8 +133,8 @@ function _applicaRec(ei,tipo,sec){
 // ══════════════════════════════════════════
 // Posizione attuale di un timer (gli esercizi si possono riordinare mentre il recupero scorre)
 function _exKeyOf(t){for(var k in _exTimers){if(_exTimers[k]===t)return +k;}return -1;}
-// recupero di un esercizio dell'allenamento: il suo (Scheda), altrimenti quello generale
-function _recEs(ei){var e=_sess&&_sess.esercizi[ei];return e&&e.recupero>0?e.recupero:_lastPreset;}
+// recupero di un esercizio dell'allenamento: il suo (Scheda o scelto nella barra), altrimenti il predefinito
+function _recEs(ei){var e=_sess&&_sess.esercizi[ei];return e&&e.recupero>0?e.recupero:_recPred();}
 // tipo: di che recupero si tratta ('lav', 'wu', 'wupre', 'circ:…', vedi _prossimoRec): un tempo scelto nella barra mentre
 // scorre vale anche per i prossimi dello stesso tipo (_applicaRec)
 function startExTimer(ei,secOverride,tipo){

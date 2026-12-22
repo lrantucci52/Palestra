@@ -47,10 +47,10 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  const fly=await E(()=>{var e=_sess.esercizi[_sess.esercizi.length-1],c=document.getElementById('sess-es-'+(_sess.esercizi.length-1));
    return {id:e.esercizioId,n:(e.lastSerie||[]).length,ph:c.querySelector('input[data-kg]').placeholder,ult:!!c.querySelector('.ultima-v'),txt:c.querySelector('.ultima-v')?c.querySelector('.ultima-v').textContent:'',rec:e.recordKg};});
  ok(fly.id==='e2'&&fly.n===3&&fly.ult&&/41,25/.test(fly.txt)&&fly.ph==='41,25'&&fly.rec===41.25,T+'esercizio aggiunto gia’ fatto: "Ultima volta" 41,25, numeri in grigio, record, stesso codice ('+JSON.stringify(fly)+')');
- await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Mai fatto';saveEsercizio();});await W(300);
+ await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Mai fatto';document.getElementById('es-serie').value='3';document.getElementById('es-rep').value='10';saveEsercizio();});await W(300);
  ok(await E(()=>{var e=_sess.esercizi[_sess.esercizi.length-1];return e.esercizioId!=='e2'&&!(e.lastSerie||[]).length&&/Prima volta/.test(document.getElementById('sess-es-'+(_sess.esercizi.length-1)).textContent);}),T+'esercizio mai fatto: "Prima volta", codice nuovo');
  // aggiunto e salvato anche nella scheda, in un giorno che ha gia' lo stesso esercizio: mai due con lo stesso codice
- await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Panca';document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(300);
+ await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Panca';document.getElementById('es-serie').value='3';document.getElementById('es-rep').value='10';document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(300);
  // v63: la scheda cambia solo salvando l'allenamento con la voce accesa ("Tieni nella scheda" = accesa di base)
  ok(await E(()=>giornoById('g1').esercizi.length===1),T+'Panca aggiunta con “Tieni nella scheda”: la scheda non cambia subito');
  ok(await E(()=>{var pr=JSON.stringify(S.programmi);endSession();var a=_aggCorrenti.find(x=>x.txt==='Panca'),i=_aggCorrenti.indexOf(a),on=document.getElementById('agg-'+i).checked;

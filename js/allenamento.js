@@ -107,8 +107,7 @@ function startSession(gId,_nuovo){
     _sessSec=0;
     clearInterval(_restInterval);_restInterval=null;
     Object.values(_exTimers).forEach(function(t){clearInterval(t.interval);});
-    // un tempo scelto nella barra vale per quell'allenamento: il prossimo riparte dal recupero delle Impostazioni, quello
-    // scritto nella Scheda (v66: restava finche' non si riapriva l'app)
+    // un tempo scelto nella barra senza un esercizio in corso vale per quell'allenamento (v66: restava anche nei prossimi)
     _lastPreset=_recPred();
     _restSec=_lastPreset;_restTotal=_lastPreset;_restRunning=false;_exTimers={};_activeExTimerKey=null;
     _restFinito=false;_restAperta=false;_restBase=0;_esUltimo=null;
@@ -369,13 +368,12 @@ function _gruppoEs(ei){
 function _recuperoDopo(ei,si){
   var e=_sess.esercizi[ei],s=e&&e.serie[si];if(!s)return null;
   var fatta=function(x){return !!x&&x.completata&&(x.drops||[]).every(function(d){return d.completata;});};
-  var rec=function(x){return x.recupero>0?x.recupero:_lastPreset;};
   if(!fatta(s))return null;
-  if(s.warmup)return rec(e);   // serie di riscaldamento: il recupero del suo esercizio
+  if(s.warmup)return _recEs(ei);   // serie di riscaldamento: il recupero del suo esercizio
   var lav=function(x){return x.serie.filter(function(z){return !z.warmup;});};
   var k=lav(e).indexOf(s),gr=e.supersetGroup?_gruppoEs(ei):[ei];
   for(var j=0;j<gr.length;j++){var l=lav(_sess.esercizi[gr[j]]);if(k<l.length&&!fatta(l[k]))return null;}
-  return Math.max.apply(null,gr.map(function(i){return rec(_sess.esercizi[i]);}));
+  return Math.max.apply(null,gr.map(_recEs));
 }
 // Avvia il recupero dopo una serie o un drop (se il giro e' completo). "Recupero anche dopo l'ultima serie"
 // (Impostazioni › Allenamento) spento: quando tutto il gruppo e' finito nessun recupero, e si ferma quello in corso.

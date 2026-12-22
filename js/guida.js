@@ -119,7 +119,7 @@ var INF={
     n:'Riguarda il widget “Allenamenti della settimana” della Home: se non lo vedi, aggiungilo da Impostazioni › Home › Widget.'},
   restTimer:{t:'Recupero predefinito',g:'rec-quando',
     p:function(){return _gpBarFerma('1:30')+_gpEs('Croci ai cavi',{sub:'3 × 12',ultima:[['20','12'],['20','12'],['20','11']],righe:[_gpRiga(1,'20','12','f'),_gpRiga(2,'','','v',['20','12'])],fatte:1});},
-    c:['È il recupero da cui parte ogni esercizio nuovo. Se in un esercizio ne scegli un altro (Scheda › esercizio › Recupero), vale quello. Se lo cambi qui, cambia in tutti gli esercizi in cui l’hai lasciato com’era. Durante l’allenamento lo cambi dalla barra in alto.']},
+    c:['È il recupero da cui parte ogni esercizio nuovo. Se in un esercizio ne scegli un altro (Scheda › esercizio › Recupero), vale quello. Se lo cambi qui, cambia in tutti gli esercizi in cui l’hai lasciato com’era. Durante l’allenamento lo cambi dalla barra in alto, un esercizio alla volta.']},
   autoTimerLastEx:{t:'Recupero anche dopo l’ultima serie',campo:'set-timer-last',g:'rec-quando',
     p:function(v){return (v?_gpBarCorre('01:50'):_gpBarFerma('2 min'))+_gpEs('Panca piana',{fatte:3,righe:[_gpRiga(3,'77,5','8','f')]});},
     c:['Finita l’ultima serie di un esercizio il recupero non parte: passi subito al prossimo esercizio.',
@@ -708,8 +708,8 @@ var GUIDA=[
     'Schermo intero ingrandisce il tempo; trascinalo giù, o tocca la freccia, per tornare alle serie.'],
     dove:['Impostazioni › Allenamento › Recupero','set:al-recupero']},
   {id:'rec-dopo',q:'Il tempo scelto nella barra vale anche per i recuperi dopo?',a:[
-    'Sì, per il resto dell’allenamento: per lo stesso esercizio (o superset) se il suo recupero è diverso da quello predefinito, altrimenti per tutti gli esercizi con il recupero predefinito. Il riscaldamento e le pause dei circuiti si cambiano ognuno per conto suo.',
-    'Il recupero di un esercizio cambiato così lo ritrovi a fine allenamento in “Da tenere nella scheda”. Il recupero predefinito delle Impostazioni non cambia.']},
+    'Sì, per il resto dell’allenamento, ma solo per quell’esercizio (o superset): gli altri tengono il loro. Anche il riscaldamento e le pause dei circuiti si cambiano ognuno per conto suo.',
+    'A fine allenamento, in “Da tenere nella scheda”, scegli se tenerlo anche per le prossime volte. Il recupero predefinito delle Impostazioni non cambia.']},
   {id:'rec-bloccato',q:'Come ricevo l’avviso di fine recupero a telefono bloccato?',a:[
     'A telefono bloccato, o in un’altra app, il suono non si sente: serve una notifica. In Impostazioni › Suono e notifiche scegli:',
     '• GymBoard (di base): tocca Attiva notifiche e consenti. Arriva all’ora esatta, con il nome di GymBoard. Funziona solo aprendo GymBoard dall’icona della schermata Home (iOS 16.4 o successivo).',

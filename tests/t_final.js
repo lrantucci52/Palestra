@@ -65,7 +65,7 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   ok(await E(()=>_sess.esercizi[0].serie.length===5),'aggiungi serie');
   // modifica esercizio in sessione: dropset + riscaldamento + contrazione
   await pg.click('#sess-es-1 [data-a="sess-edit-es"]');await W(300);
-  await E(()=>{const c=document.getElementById('es-dropset');c.checked=true;toggleDropsetUI(c);const w=document.getElementById('es-warmup');w.checked=true;toggleWarmupUI(w);const p=document.getElementById('es-contr-peak');p.checked=true;togglePeakUI(p);});
+  await E(()=>{const c=document.getElementById('es-dropset');c.checked=true;toggleDropsetUI(c);const w=document.getElementById('es-warmup');w.checked=true;toggleWarmupUI(w);document.getElementById('es-warmup-rep').value='12';const p=document.getElementById('es-contr-peak');p.checked=true;togglePeakUI(p);});
   await pg.click('#mo-esercizio .sh-r');await W(400);
   ok(await E(()=>{const e=_sess.esercizi[1];return e.dropset&&e.serie[0].drops.length===2&&e.warmupSerie.length===2&&e.contrPeakConfig[0].enabled===true;}),'modifica in allenamento: dropset, riscaldamento e contrazione applicati');
   ok(await E(()=>document.querySelectorAll('#sess-es-1 .drop-row').length>=2&&document.querySelectorAll('#sess-es-1 .wu-row').length===2),'righe di drop e riscaldamento visibili');
