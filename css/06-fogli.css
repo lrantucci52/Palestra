@@ -56,6 +56,7 @@
 .hint{font-size:calc(13px*var(--ts));color:var(--mu);margin:6px 4px 0;line-height:1.4;}
 .inline{display:flex;gap:10px;align-items:center;}
 .inline .fi{flex:1;}
+@media (max-width:359.98px){.inline .fi{padding-left:10px;padding-right:4px;}}
 .inline .btn{flex-shrink:0;}
 .vol-row{display:flex;align-items:center;gap:12px;background:var(--cell);border-radius:10px;padding:0 14px;min-height:44px;}
 .vol-row input[type=range]{flex:1;accent-color:var(--or);}
@@ -199,6 +200,7 @@
 /* righe con nome a sinistra e valore modificabile a destra, come nelle Impostazioni dell'iPhone */
 .cell-in{cursor:text;}
 .cell-in .cell-t{flex-shrink:0;}
+.cell-in:has(.inf-w){gap:8px;}.cell-in .cell-t:has(.inf-w){flex-shrink:1;min-width:0;}   /* testo grande su schermi stretti: il nome va a capo, il valore resta dentro (v66) */
 .cell-fw{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:5px;}
 .cell-fi{flex:1;min-width:0;width:100%;border:none;background:none;outline:none;padding:0;margin:0;min-height:30px;
   font:inherit;font-size:calc(17px*var(--ts));color:var(--mu);text-align:right;-webkit-appearance:none;appearance:none;}
@@ -211,6 +213,7 @@
 .cell-selw{position:relative;flex:1;min-width:0;display:flex;justify-content:flex-end;}
 .cell-sel{border:none;background:none;outline:none;font:inherit;font-size:calc(17px*var(--ts));color:var(--mu);cursor:pointer;
   -webkit-appearance:none;appearance:none;text-align:right;text-align-last:right;padding:0 20px 0 0;min-height:30px;width:100%;}
+@media (max-width:359.98px){.cell-sel{padding-right:16px;letter-spacing:-.025em;}}   /* "3 allenamenti" intero anche con il testo grande */
 /* freccine su/giu' del menu, come i menu a comparsa dell'iPhone */
 .cell-selw::after{content:'';position:absolute;right:2px;top:50%;width:9px;height:14px;transform:translateY(-50%);pointer-events:none;background:var(--mu);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M1 5 4.5 1.5 8 5M1 9l3.5 3.5L8 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;

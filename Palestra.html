@@ -195,7 +195,7 @@
       </div>
     </div>
     <div class="cells es-corpo-c">
-      <div class="cell"><div class="cell-l"><div class="cell-t">Intervallo di ripetizioni</div><div class="cell-s">Un minimo e un massimo, come 8-10</div></div>
+      <div class="cell"><div class="cell-l"><div class="cell-t">Intervallo di ripetizioni</div><div class="cell-s">Minimo e massimo, come 8-10</div></div>
         <label class="sw"><input type="checkbox" id="es-rep-int" aria-label="Intervallo di ripetizioni" onchange="_repVis()"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       <div class="cell"><div class="cell-l"><div class="cell-t">A corpo libero</div><div class="cell-s">Il peso diventa facoltativo: scrivi solo quello che aggiungi (zavorra, manubrio)</div></div>
         <label class="sw"><input type="checkbox" id="es-corpo" aria-label="Esercizio a corpo libero"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
@@ -210,7 +210,7 @@
     </button>
     <div id="es-adv-section" style="display:none">
       <div class="fl" style="position:relative"><label class="flb" for="es-presa">Presa</label>
-        <input type="text" class="fi" id="es-presa" placeholder="Facoltativa, es. presa larga, manubri" autocomplete="off" oninput="filterPresaDb(this)" onfocus="filterPresaDb(this)" onblur="setTimeout(hidePresaDrop,180)" onkeydown="if(event.key==='Escape'){event.preventDefault();hidePresaDrop();}">
+        <input type="text" class="fi" id="es-presa" placeholder="Facoltativa, es. presa larga" autocomplete="off" oninput="filterPresaDb(this)" onfocus="filterPresaDb(this)" onblur="setTimeout(hidePresaDrop,180)" onkeydown="if(event.key==='Escape'){event.preventDefault();hidePresaDrop();}">
         <div id="es-presa-drop" class="ac-drop" style="display:none"></div>
         <div class="hint">Con la stessa presa i progressi finiscono nello stesso grafico; con una presa diversa l’esercizio viene seguito a parte.</div>
       </div>
@@ -225,7 +225,7 @@
           <input class="fi" id="es-obiettivo" type="text" data-dec placeholder="Facoltativo" inputmode="decimal" autocomplete="off"/>
         </div>
         <div class="fl"><label class="flb" for="es-note">Nota</label>
-          <input type="text" class="fi" id="es-note" placeholder="Es. busto a 45°"/>
+          <input type="text" class="fi" id="es-note" placeholder="Es. a 45°"/>
         </div>
       </div>
       <div class="fl"><label class="flb" for="es-superset">Superset con</label>
@@ -279,7 +279,7 @@
   <div class="mb2">
     <div class="sh-h"><button class="sh-l" data-a="close-mo">Annulla</button><div class="sh-t" id="cd-mo-title">Nuovo cardio</div><button class="sh-r" data-a="save-cardio">Salva</button></div>
     <div class="fl"><label class="flb" for="cd-nome">Nome</label>
-      <input type="text" class="fi" id="cd-nome" placeholder="Es. Tapis roulant, cyclette, ellittica" autocomplete="off" maxlength="60"/></div>
+      <input type="text" class="fi" id="cd-nome" placeholder="Es. tapis roulant, cyclette" autocomplete="off" maxlength="60"/></div>
     <div class="cells">
       <label class="cell cell-in"><span class="cell-t">Durata</span>
         <span class="cell-fw"><input class="cell-fi num" id="cd-min" type="number" placeholder="Es. 20" min="1" max="600" inputmode="numeric"/><span class="cell-u">min</span></span></label>
@@ -777,7 +777,7 @@
   <div class="mb2">
     <div class="sh-h"><button class="sh-l" data-a="close-mo">Annulla</button><div class="sh-t" id="new-prog-title">Nuovo programma</div><button class="sh-r" data-a="save-programma">Salva</button></div>
     <div class="fl"><label class="flb" for="new-prog-nome">Nome</label>
-      <input type="text" class="fi" id="new-prog-nome" placeholder="Es. Forza, Ipertrofia, Definizione" autocomplete="off">
+      <input type="text" class="fi" id="new-prog-nome" placeholder="Es. Forza, Ipertrofia" autocomplete="off">
     </div>
     <input type="hidden" id="new-prog-id">
     <div id="np-fonti" class="solo-av">

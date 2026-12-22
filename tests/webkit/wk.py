@@ -283,6 +283,7 @@ class Prova:
         im = Image.open(io.BytesIO(self.d.get_screenshot_as_png())).convert('RGB'); k = im.width / r[2]
         col = tuple(int(float(x)) for x in re.findall(r'[\d.]+', r[3])[:3]); male = []
         for y in (r[0] + 2, r[0] + 12, r[0] + 40, (r[0] + r[1]) / 2, r[1] - 3):
+            if not r[0] < y < r[1]: continue   # la parte visibile arriva in fondo allo schermo: dietro non c'e' nulla
             for x in (3, r[2] * .25, r[2] / 2, r[2] - 4):
                 c = im.getpixel((min(im.width - 1, int(x * k)), min(im.height - 1, int(y * k))))
                 if max(abs(a - b) for a, b in zip(c, col)) > 3: male.append((int(x), int(y), c))
