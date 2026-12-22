@@ -273,6 +273,21 @@ class Prova:
         self.ok(r[0] > 0 and not r[1], '%s: tutti i %d comandi si possono toccare (non coperti, non sotto le barre del telefono) %s' % (dove, r[0], r[1]))
         return r
 
+    # dietro la tastiera, sotto un foglio, continua il colore del foglio e non si vede la pagina sotto (v66: iOS 26 ha la barra
+    # sopra i tasti trasparente e gli angoli tondi). Si guardano i punti dello schermo senza la tastiera disegnata
+    def dietro(self, dove):
+        import io
+        from PIL import Image
+        r = self.E("""var vv=visualViewport,s=document.querySelector('.tp.open .tp-sh')||[].slice.call(document.querySelectorAll('.mo.open .mb2')).pop()||document.querySelector('#pg-session.on');
+          return [vv.offsetTop+vv.height,innerHeight,innerWidth,getComputedStyle(s).backgroundColor,__tastiera.aperta];""")
+        im = Image.open(io.BytesIO(self.d.get_screenshot_as_png())).convert('RGB'); k = im.width / r[2]
+        col = tuple(int(float(x)) for x in re.findall(r'[\d.]+', r[3])[:3]); male = []
+        for y in (r[0] + 2, r[0] + 12, r[0] + 40, (r[0] + r[1]) / 2, r[1] - 3):
+            for x in (3, r[2] * .25, r[2] / 2, r[2] - 4):
+                c = im.getpixel((min(im.width - 1, int(x * k)), min(im.height - 1, int(y * k))))
+                if max(abs(a - b) for a, b in zip(c, col)) > 3: male.append((int(x), int(y), c))
+        self.ok(r[4] and not male, '%s: dietro la tastiera continua il colore del foglio %s' % (dove, male[:3]))
+
     def errori(self, dove='fine'):
         e = self.E('return window.__errs'); self.ok(not e, '%s: nessun errore JavaScript %s' % (dove, e))
 

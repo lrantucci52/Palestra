@@ -378,6 +378,16 @@ body.bv-on .mo{z-index:1250;}
 
 /* ── Tastiera aperta (iPhone): fogli e allenamento solo nella parte visibile, sopra la tastiera (_moTastiera) ── */
 .mo.kb-vv,#pg-session.kb-vv,.tp.kb-vv{bottom:auto;}
+/* Dietro la tastiera, sotto il foglio, continua il colore del foglio (v66). La tastiera di iOS 26 ha gli angoli tondi e la barra
+   sopra i tasti trasparente, e mentre sale o scende lascia scoperta quella parte: si vedeva la pagina dietro (es. l'allenamento).
+   Senza tastiera questa parte e' fuori dallo schermo. Sopra il foglio, sotto un avviso e sotto i fogli centrati (schermi larghi) continua il velo.
+   L'allenamento non ne ha bisogno: dietro ha gia' lo stesso sfondo */
+.mo.open::before,.tp.open::before,.mo.open::after,.tp.open::after{content:'';position:absolute;left:0;right:0;height:100vh;background:rgba(0,0,0,.45);pointer-events:none;}
+.mo.open::before,.tp.open::before{bottom:100%;}
+.mo.open::after,.tp.open::after{top:100%;}
+@media (max-width:699.98px){
+  .mo.open:not(.mo-alert)::after,.tp.open::after{background:var(--sheet);max-width:640px;margin:0 auto;}
+}
 /* pannelli dal basso con la tastiera aperta: piu' compatti, cosi' anche sull'iPhone SE la testata resta in vista */
 .tp.kb-vv .tp-sh{padding-bottom:12px;}
 .tp.kb-vv .tp-hint{display:none;}

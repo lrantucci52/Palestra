@@ -108,7 +108,7 @@ body.kb-on .bot-nav{transform:translateY(calc(100% + var(--nav-b) + 8px));opacit
 .fi::placeholder,.fta::placeholder{color:var(--tx3);}
 .fl{margin-bottom:14px;}
 .flb{font-size:calc(15px*var(--ts));font-weight:500;color:var(--mu);margin:0 4px 6px;display:block;}
-.fgr{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.fgr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
 input[type=number]{-moz-appearance:textfield;}
 

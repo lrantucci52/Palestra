@@ -30,9 +30,10 @@ def giro(telefono, scuro):
         v = E(wk.VIS, t.tel['su']); t.ok(v == '', 'tastiera aperta, %s: campo e testata in vista %s' % (dove, v))
     def msg(m):
         W(0.2); v = E(MSG, m); t.ok(v == '', 'messaggio “%s” sopra la tastiera, senza coprire il campo %s' % (m, v))
-    def scrivi(sel, testo, dove, foto=None):
+    def scrivi(sel, testo, dove, foto=None, dietro=False):
         t.tocca(sel, 0.6); t.svuota(Q(sel)); t.scrivi(Q(sel), testo); vis(dove)
         if foto: t.foto(fp(foto))
+        if dietro: t.dietro('tastiera aperta, ' + dove)
     # ogni campo del foglio, toccato quando e' in basso (il caso peggiore), uno dopo l'altro senza chiudere la tastiera
     def campi(dove):
         n = E('''window.__c=[].filter.call(document.querySelectorAll('.mo.open input'),function(x){return /^(text|number)$/.test(x.type)&&x.offsetWidth;});return __c.length''')
@@ -48,7 +49,7 @@ def giro(telefono, scuro):
         t.ok(E("return document.getElementById('es-serie').value+document.getElementById('es-rep').value") == '', 'serie e ripetizioni vuote')
         t.ok(E("return document.getElementById('es-recupero').selectedOptions[0].textContent") == '1:30', 'recupero: 1:30')
         t.chiudi_tastiera(); t.foto(fp('nuovo')); t.fuori('foglio nuovo'); t.raggiungibili('foglio nuovo')
-        scrivi('#es-nome', 'Affondi', 'nome'); salva()
+        scrivi('#es-nome', 'Affondi', 'nome', dietro=True); salva()
         t.ok(E("return document.activeElement.id==='es-serie'&&__tastiera.aperta"), 'Salva senza serie: tastiera sul campo Serie'); msg('Scrivi quante serie'); vis('serie'); t.foto(fp('manca-serie'))
         scrivi('#es-serie', '4', 'serie'); salva(); msg('Scrivi le ripetizioni'); vis('ripetizioni')
         t.tocca('.cell:has(#es-rep-int) .sw', 0.6)
@@ -77,7 +78,7 @@ def giro(telefono, scuro):
         t.ok(E("return document.getElementById('notif').textContent") == 'Scrivi quanti giri', 'circuito senza giri: lo dice'); t.foto(fp('circuito')); E('closeMo()'); W(0.6)
         # ── allenamento: aggiunta e matita ──
         E("startSession('g1')"); W(1.0); E('openFlyExercise()'); W(0.9)
-        scrivi('#es-nome', 'Dip', 'in allenamento, nome'); scrivi('#es-serie', '2', 'in allenamento, serie'); salva(); msg('Scrivi le ripetizioni'); vis('in allenamento, ripetizioni')
+        scrivi('#es-nome', 'Dip', 'in allenamento, nome', dietro=True); scrivi('#es-serie', '2', 'in allenamento, serie'); salva(); msg('Scrivi le ripetizioni'); vis('in allenamento, ripetizioni')
         t.foto(fp('corsa-manca')); scrivi('#es-rep', '15', 'in allenamento, ripetizioni'); salva()
         t.ok(E("var e=_sess.esercizi[_sess.esercizi.length-1];return e.nome==='Dip'&&e.serie.length===2&&e.target.rep==='15'"), 'in allenamento: Dip 2 × 15')
         E('openSessEditEs(0)'); W(0.9); t.chiudi_tastiera(); campi('matita in allenamento'); t.foto(fp('matita')); E('closeMo()'); W(0.6)
