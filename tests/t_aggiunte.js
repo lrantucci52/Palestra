@@ -39,7 +39,7 @@ for(const theme of ['dark','light']){
  await E(()=>endSession());await W(400);
  const voci=await E(()=>[...document.querySelectorAll('#session-end-summary .cells .cell')].filter(c=>c.querySelector('input[id^="agg-"]')).map(c=>c.querySelector('.cell-t').textContent+': '+c.querySelector('.cell-s').textContent));
  console.log('     voci:',JSON.stringify(voci));
- ok(voci.includes('Panca: Serie: 3 → 4')&&voci.includes('Panca: Riscaldamento: 0 → 1 serie')&&voci.includes('Croci: Ripetizioni: 12 → 10-12')&&voci.some(v=>/^Croci: Recupero: 1 min → /.test(v))&&voci.includes('Dip: Esercizio nuovo, 3 serie')&&voci.includes('Push down: Serie: 2 → 3'),'riepilogo: "Da tenere nella scheda" con tutte le modifiche');
+ ok(voci.includes('Panca: Serie: 3 → 4')&&voci.includes('Panca: Riscaldamento: 0 → 1 serie')&&voci.includes('Croci: Ripetizioni: 12 → 10-12')&&voci.some(v=>/^Croci: Recupero: 1 min → /.test(v))&&voci.includes('Dip: Esercizio aggiunto, 3 serie')&&voci.includes('Push down: Serie: 2 → 3'),'riepilogo: "Da tenere nella scheda" con tutte le modifiche');
  ok(await E(()=>[...document.querySelectorAll('input[id^="agg-"]')].every(i=>!i.checked)),'tutte spente di base');
  if(theme==='dark'){await E(()=>{const m=document.querySelector('#mo-session-end .mb2');m.scrollTop=m.scrollHeight;});await W(200);await pg.screenshot({path:__dirname+'/out/agg-riep.png'});}
  // attivo: Panca serie, Panca riscaldamento, Dip nuovo, Push down serie; lascio spente ripetizioni e recupero di Croci
@@ -66,7 +66,8 @@ for(const theme of ['dark','light']){
  await E(()=>startSession('g1'));await W(300);
  await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Alzate';const r=document.getElementById('es-recupero');r.value=[...r.options].find(o=>o.value).value;document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(300);
  await E(()=>{_sess.esercizi.forEach((e,ei)=>{updSet(ei,0,'peso','10');updSet(ei,0,'rep','10');toggleSet(ei,0);});restSkip();endSession();});await W(400);
- ok(await E(()=>!/Alzate/.test(document.getElementById('session-end-summary').querySelector('.hint:last-child')?.textContent||'')&&![...document.querySelectorAll('#session-end-summary .cell')].some(c=>c.querySelector('input[id^="agg-"]')&&/Alzate/.test(c.textContent))),'esercizio gia\' salvato nella scheda quando aggiunto: non riproposto');
+ // v63: "Tieni nella scheda" acceso aggiungendolo = voce gia' accesa nel riepilogo (la scheda cambia salvando)
+ ok(await E(()=>{const c=[...document.querySelectorAll('#session-end-summary .cell')].find(c=>c.querySelector('input[id^="agg-"]')&&/Alzate/.test(c.textContent));return !!c&&c.querySelector('input').checked&&!giornoById('g1').esercizi.some(x=>x.nome==='Alzate');}),'aggiunto con “Tieni nella scheda”: nel riepilogo gia\' acceso, scheda non ancora cambiata');
  await E(()=>cancelSession&&closeMo());
  ok(errs.length===0,'nessun errore JS ('+theme+') '+errs.join(' | '));
  await ctx.close();}

@@ -327,41 +327,77 @@ function _esInScheda(g,e){
   return l.find(function(x){return x.id===e.esercizioId;})||
     l.find(function(x){return (x.nome||'').trim().toLowerCase()===n&&(x.presa||'')===(e.presa||'');})||null;
 }
-// Cosa e' cambiato durante l'allenamento rispetto alla scheda: esercizi nuovi, numero di serie,
-// riscaldamento, ripetizioni, recupero. Ogni voce si puo' tenere nella scheda dal riepilogo finale.
+// Cosa e' cambiato durante l'allenamento rispetto alla scheda: esercizi aggiunti (anche cardio e stretching), numero di
+// serie, riscaldamento, ripetizioni, recupero. Ogni voce si puo' tenere nella scheda dal riepilogo finale.
+// Accesa di base: un aggiunto con "Tieni nella scheda" (agg.tieni); le altre spente. Le scelte fatte nel riepilogo
+// restano (agg.tieni, _sess.aggOn) anche tornando all'allenamento o chiudendo l'app.
 var _aggCorrenti=[];
 function _aggiunte(){
   var g=_sess&&giornoById(_sess.schedaId);if(!g)return [];
-  var out=[];
+  var out=[],on=_sess.aggOn||{};
   var rec=function(v){v=+v||0;return v?fmtDur(v):'predefinito';};
   var rip=function(r){return String(r||'').split(',').map(function(x){return x.trim();}).join(', ')||'–';};
+  var voce=function(tipo,ei,e,sub){var k=tipo+':'+(e.esercizioId||'')+':'+e.nome;out.push({tipo:tipo,ei:ei,k:k,txt:e.nome,sub:sub,on:!!on[k]});};
   _sess.esercizi.forEach(function(e,ei){
-    if(isCardio(e)||isStretch(e)||e.circuito)return;   // cardio, stretching e circuiti si cambiano nella scheda
+    if(e.agg){   // aggiunto durante l'allenamento: una voce sola, con quello che e' adesso
+      var sub=isCardio(e)?'Cardio aggiunto':isStretch(e)?'Stretching aggiunto':'Esercizio aggiunto';
+      var det=isCardio(e)?cardioRiassunto(e.minutiPrevisti,(e.parametri||[]).map(function(p){return {nome:p.nome,unita:p.unita,valore:p.previsto};})):
+        isStretch(e)?stRiassunto(e.minutiPrevisti,_stVoci(e)):_aggSerieTxt(e)+_aggSsTxt(g,e);
+      out.push({tipo:'es',ei:ei,txt:e.nome,sub:sub+(det?', '+det:''),on:!!e.agg.tieni});return;
+    }
+    if(isCardio(e)||isStretch(e)||e.circuito)return;   // cardio, stretching e circuiti della scheda si cambiano nella scheda
     var p=_esInScheda(g,e),ns=e.serie.length,nw=(e.warmupSerie||[]).length;
-    if(!p){out.push({tipo:'es',ei:ei,txt:e.nome,sub:'Esercizio nuovo, '+ns+' serie'+(nw?' e '+nw+' di riscaldamento':'')});return;}
+    if(!p){voce('es',ei,e,'Esercizio aggiunto, '+_aggSerieTxt(e));return;}   // allenamenti interrotti di prima della v63
     var ps=+p.serie||0,pw=p.warmupEnabled?(+p.warmupCount||0):0;
-    if(ns!==ps)out.push({tipo:'serie',ei:ei,txt:e.nome,sub:'Serie: '+ps+' → '+ns});
-    if(nw!==pw)out.push({tipo:'wu',ei:ei,txt:e.nome,sub:'Riscaldamento: '+pw+' → '+nw+' serie'});
+    if(ns!==ps)voce('serie',ei,e,'Serie: '+ps+' → '+ns);
+    if(nw!==pw)voce('wu',ei,e,'Riscaldamento: '+pw+' → '+nw+' serie');
     var tr=e.target&&e.target.rep!=null?String(e.target.rep).trim():'';
-    if(tr&&tr!==String(p.rep||'').trim())out.push({tipo:'rep',ei:ei,txt:e.nome,sub:'Ripetizioni: '+rip(p.rep)+' → '+rip(tr)});
-    if((+e.recupero||0)!==(+p.recupero||0))out.push({tipo:'rec',ei:ei,txt:e.nome,sub:'Recupero: '+rec(p.recupero)+' → '+rec(e.recupero)});
+    if(tr&&tr!==String(p.rep||'').trim())voce('rep',ei,e,'Ripetizioni: '+rip(p.rep)+' → '+rip(tr));
+    if((+e.recupero||0)!==(+p.recupero||0))voce('rec',ei,e,'Recupero: '+rec(p.recupero)+' → '+rec(e.recupero));
   });
   return out;
 }
+// "4 serie e 2 di riscaldamento"
+function _aggSerieTxt(e){var nw=(e.warmupSerie||[]).length;return e.serie.length+' serie'+(nw?' e '+nw+' di riscaldamento':'');}
+// ", in superset con Panca": solo se il superset restera' nella scheda con un esercizio della scheda (_aggSuperset)
+function _aggSsTxt(g,e){
+  if(!e.supersetGroup)return '';
+  var n=_sess.esercizi.filter(function(x){return x!==e&&!x.agg&&!x.tipo&&!x.circuito&&x.supersetGroup===e.supersetGroup&&_aggSocioLibero(g,x);}).map(function(x){return x.nome;});
+  return n.length?', in superset con '+n.join(' e '):'';
+}
+// Interruttore del riepilogo toccato: la scelta si ricorda (anche con "Tieni tutte")
+function _aggCambia(i){
+  var a=_aggCorrenti[i],cb=document.getElementById('agg-'+i);if(!a||!cb||!_sess)return;
+  var e=_sess.esercizi[a.ei];
+  if(e&&e.agg)e.agg.tieni=cb.checked;else if(a.k){if(!_sess.aggOn)_sess.aggOn={};if(cb.checked)_sess.aggOn[a.k]=true;else delete _sess.aggOn[a.k];}
+  a.on=cb.checked;_aggTutteUI();quickSaveSession();
+}
+// "Tieni tutte" (prima riga, con due o piu' voci): accesa le accende tutte, spenta le spegne tutte; si accende da sola
+// quando sono accese tutte
+function aggTutte(on){
+  _aggCorrenti.forEach(function(a,i){var cb=document.getElementById('agg-'+i);if(cb&&cb.checked!==!!on){cb.checked=!!on;_aggCambia(i);}});
+  _aggTutteUI();
+}
+function _aggTutteUI(){
+  var b=document.getElementById('tieni-tutte');if(!b)return;
+  b.checked=_aggCorrenti.length>0&&_aggCorrenti.every(function(a){return a.on;});
+}
 // Porta nella scheda le voci attivate nel riepilogo; restituisce quante
 function _applicaAggiunte(){
-  var g=_sess&&giornoById(_sess.schedaId),n=0;if(!g)return 0;
+  var g=_sess&&giornoById(_sess.schedaId),n=0,tenuti=[];if(!g)return 0;
   _aggCorrenti.forEach(function(a,i){
     var cb=document.getElementById('agg-'+i);if(!cb||!cb.checked)return;
     var e=_sess.esercizi[a.ei];if(!e)return;
+    if(e.agg){
+      // aggiunto: in fondo al giorno, con lo stesso codice (lo storico resta collegato) se il giorno non lo ha gia'
+      var id=e.esercizioId&&!esPiatti(g).some(function(x){return x.id===e.esercizioId;})?e.esercizioId:uid();
+      if(e.agg.piano){var o=JSON.parse(JSON.stringify(e.agg.piano));o.id=id;g.esercizi.push(o);n++;return;}   // cardio, stretching
+      var es=_aggInScheda(e,id,e.agg);g.esercizi.push(es);tenuti.push({e:e,o:es});n++;return;
+    }
     var p=_esInScheda(g,e),w=e.warmupSerie||[];
     if(a.tipo==='es'){
       if(p)return;
-      g.esercizi.push({id:e.esercizioId||uid(),nome:e.nome,presa:e.presa||'',serie:e.serie.length,corpoLibero:!!e.corpoLibero,passo:+e.passo||0,
-        rep:(e.target&&e.target.rep)||'',repMode:(e.target&&e.target.repMode)||'uniform',recupero:e.recupero||0,note:'',obiettivo:e.obiettivo||0,
-        contrPeak:!!e.contrPeak,contrPeakSec:e.contrPeakSec||2,contrPeakConfig:e.contrPeakConfig||null,
-        warmupEnabled:w.length>0,warmupCount:w.length,warmupRep:(w[0]&&+w[0].rep>0?String(w[0].rep):'10'),warmupRecupero:e.warmupRecupero||45,warmupPreRest:e.warmupPreRest||90,
-        dropset:!!e.dropset,dropsetConfig:e.dropsetConfig||null});
+      g.esercizi.push(_aggInScheda(e,e.esercizioId||uid(),null));
     } else if(!p)return;
     else if(a.tipo==='serie'){
       p.serie=e.serie.length;
@@ -376,7 +412,43 @@ function _applicaAggiunte(){
     }
     n++;
   });
+  _aggSuperset(g,tenuti);
   return n;
+}
+// Superset scelto aggiungendo l'esercizio: resta nella scheda se c'e' anche il compagno, aggiunto e tenuto oppure della
+// scheda e li' non gia' in un altro superset (un superset della scheda non si rompe mai da qui)
+function _aggSuperset(g,tenuti){
+  tenuti.forEach(function(t){
+    var gr=t.e.supersetGroup;if(!gr||t.o.supersetGroup)return;
+    var soci=[];
+    _sess.esercizi.forEach(function(x){
+      if(x===t.e||x.supersetGroup!==gr||x.tipo||x.circuito)return;
+      var tt=tenuti.find(function(y){return y.e===x;});
+      if(tt){if(!tt.o.supersetGroup)soci.push(tt.o);}
+      else if(!x.agg){var p=_aggSocioLibero(g,x);if(p&&soci.indexOf(p)<0)soci.push(p);}
+    });
+    if(!soci.length)return;
+    var ng='ss_'+uid();
+    [t.o].concat(soci).forEach(function(o){o.supersetGroup=ng;});
+  });
+}
+// L'esercizio della scheda che corrisponde a x, se non e' gia' in un superset della scheda (null altrimenti)
+function _aggSocioLibero(g,x){
+  var p=_esInScheda(g,x);if(!p||g.esercizi.indexOf(p)<0)return null;
+  var gr=p.supersetGroup;
+  if(gr&&g.esercizi.some(function(z){return z!==p&&z.supersetGroup===gr;}))return null;
+  return p;
+}
+// Esercizio con i pesi dell'allenamento -> esercizio della scheda (com'e' adesso: serie, riscaldamento, drop, ...)
+function _aggInScheda(e,id,agg){
+  var w=e.warmupSerie||[],ns=e.serie.length,rep=(e.target&&e.target.rep)||'',mode=(e.target&&e.target.repMode)||'uniform';
+  if(mode==='per_serie'&&rep.indexOf(',')>=0){var r=rep.split(',');while(r.length<ns)r.push(r[r.length-1]);rep=r.slice(0,ns).join(',');}
+  var wr=(agg&&agg.warmupRep)||e.warmupRep||(w[0]&&+w[0].rep>0?String(w[0].rep):'10');
+  return {id:id,nome:e.nome,presa:e.presa||'',serie:ns,corpoLibero:!!e.corpoLibero,passo:+e.passo||0,
+    rep:rep,repMode:mode,recupero:+e.recupero||0,note:agg?String(agg.nota||''):'',obiettivo:+e.obiettivo||0,
+    contrPeak:!!e.contrPeak,contrPeakSec:e.contrPeakSec||2,contrPeakConfig:e.contrPeakConfig||null,
+    warmupEnabled:w.length>0,warmupCount:w.length,warmupRep:String(wr),warmupRecupero:e.warmupRecupero||45,warmupPreRest:e.warmupPreRest||90,
+    dropset:!!e.dropset,dropsetConfig:e.dropsetConfig||null};
 }
 // Serie (o drop, o riscaldamento) segnata senza aver scritto peso o ripetizioni: restano 0 e 0.
 // I numeri in grigio (ultima volta, ripetizioni previste) sono solo suggerimenti e non vengono mai copiati.

@@ -601,8 +601,10 @@ var GUIDA=[
     'Toccala e il peso si scrive nel campo (solo il peso: la serie non si segna). Per qualche secondo diventa Annulla.']},
   {id:'all-ultima',q:'Cos’è “Ultima volta” sopra le serie?',a:[
     'Sono le serie dell’ultima volta che hai fatto l’esercizio, un riquadro per serie (peso × ripetizioni), con quanto tempo fa. “Prima volta con questo esercizio” vuol dire che non c’è ancora nulla.',
+    'Conta l’ultima volta con le stesse serie e ripetizioni previste (per esempio 4 × 8), anche in un altro giorno della scheda: è quella da migliorare. Schemi diversi restano separati; se con questo schema non l’hai mai fatto, vedi l’ultima volta comunque, con lo schema di allora (“con 5 × 5”).',
     'Con “Copia dall’ultima volta” acceso, toccare un riquadro scrive quel peso e quelle ripetizioni nella serie nella stessa posizione, se non è già fatta. La serie non si segna e compare Annulla.'],
     b:['Sono le serie dell’ultima volta che hai fatto l’esercizio, un riquadro per serie (peso × ripetizioni), con quanto tempo fa. “Prima volta con questo esercizio” vuol dire che non c’è ancora nulla.',
+    'Conta l’ultima volta con le stesse serie e ripetizioni previste (per esempio 4 × 8), anche in un altro giorno della scheda: è quella da migliorare. Schemi diversi restano separati; se con questo schema non l’hai mai fatto, vedi l’ultima volta comunque, con lo schema di allora (“con 5 × 5”).',
     'Con il livello Avanzato si può accendere “Copia dall’ultima volta”: un tocco su un riquadro scrive peso e ripetizioni nella serie.'],
     dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-rapido',q:'Come scrivo le serie più in fretta?',a:[
@@ -629,11 +631,13 @@ var GUIDA=[
   {id:'all-aggiungi',q:'Come aggiungo una serie, un riscaldamento, un drop o un esercizio durante l’allenamento?',a:[
     '• Serie o riscaldamento: Aggiungi serie sotto l’esercizio, poi Serie o Serie di riscaldamento.',
     '• Drop: tocca la matita dell’esercizio › Opzioni avanzate › Dropset. Vale per le serie non ancora fatte.',
-    '• Esercizio: Aggiungi esercizio in fondo all’allenamento. Se l’hai già fatto in passato (stesso nome e presa), vedi anche com’è andata l’ultima volta.',
-    'Con la matita, accendi “Salva anche nella scheda” per tenere subito le modifiche; altrimenti puoi tenerle a fine allenamento, in “Da tenere nella scheda”.']},
+    '• Esercizio, cardio o stretching: Aggiungi esercizio in fondo all’allenamento, poi scegli quale. Se un esercizio l’hai già fatto in passato (stesso nome e presa), vedi anche com’è andata l’ultima volta.',
+    'Aggiungendolo, accendi “Tieni nella scheda” se lo vuoi anche le prossime volte: a fine allenamento lo trovi già acceso in “Da tenere nella scheda”, dove puoi ancora cambiare idea.',
+    'Con la matita di un esercizio della scheda, accendi “Salva anche nella scheda” per tenere subito le modifiche; altrimenti puoi tenerle a fine allenamento, in “Da tenere nella scheda”.']},
   {id:'all-togli',q:'Come tolgo una serie o un esercizio durante l’allenamento?',a:[
     'Serie: tocca la matita dell’esercizio e abbassa Serie. Si tolgono prima quelle da fare; se serve togliere serie già fatte, GymBoard chiede conferma dicendo quali.',
-    'Un esercizio non si toglie: se non lo fai, lascialo senza serie segnate. Non compare nello Storico e non conta nei grafici né nei record.']},
+    'Un esercizio aggiunto durante l’allenamento si toglie con Togli dall’allenamento: nel foglio della matita, oppure in fondo a cardio e stretching. Se hai già segnato qualcosa chiede conferma; poi puoi annullare.',
+    'Gli esercizi della scheda non si tolgono: se non ne fai uno, lascialo senza serie segnate. Non compare nello Storico e non conta nei grafici né nei record.']},
   {id:'all-ordine',q:'Come cambio l’ordine degli esercizi durante l’allenamento?',a:[
     'Tieni premuto il nome di un esercizio per mezzo secondo, poi trascinalo dove vuoi. Il nuovo ordine vale per questo allenamento.']},
   {id:'all-nota',q:'Come scrivo una nota su un esercizio o sull’allenamento?',a:[
@@ -662,11 +666,11 @@ var GUIDA=[
     'Senza nessuna serie segnata, GymBoard chiede se salvarlo comunque.',
     'Per uscire senza salvare tocca Esci, in alto a sinistra: le serie segnate vanno perse (prima chiede conferma).']},
   {id:'all-tenere',q:'Cosa significa “Da tenere nella scheda” a fine allenamento?',a:[
-    'Nel riepilogo compaiono le cose cambiate durante l’allenamento rispetto alla scheda: esercizi aggiunti, numero di serie o di serie di riscaldamento, ripetizioni, recupero.',
-    'Accendi quelle da tenere nel giorno per le prossime volte; quelle spente valgono solo per questo allenamento.']},
+    'Nel riepilogo compaiono le cose cambiate durante l’allenamento rispetto alla scheda: esercizi, cardio e stretching aggiunti, numero di serie o di serie di riscaldamento, ripetizioni, recupero.',
+    'Accendi quelle da tenere nel giorno per le prossime volte; quelle spente valgono solo per questo allenamento. Quello che hai aggiunto con “Tieni nella scheda” è già acceso. Con due o più voci, “Tieni tutte” le accende (o le spegne) tutte insieme.']},
   {id:'all-record',q:'Come si contano i record e il “+2,5 kg” nel riepilogo?',a:[
     'Il record di un esercizio è il peso più alto di una serie fatta, riscaldamento e drop esclusi.',
-    'Nel riepilogo, per ogni esercizio, vedi il peso più alto di oggi e la differenza con l’ultima volta: “+2,5 kg”, “−5 kg” o “Come l’ultima volta”; la prima volta, “Prima volta”. La pillola Record compare quando superi il tuo peso migliore.',
+    'Nel riepilogo, per ogni esercizio, vedi il peso più alto di oggi e la differenza con l’ultima volta con le stesse serie e ripetizioni previste: “+2,5 kg”, “−5 kg” o “Come l’ultima volta”; la prima volta, “Prima volta”; se con queste serie e ripetizioni non l’avevi mai fatto, “Nuovo schema” (i pesi di uno schema diverso non si confrontano). La pillola Record compare quando superi il tuo peso migliore.',
     'La prima volta che fai un esercizio il record si salva, ma non si annuncia.']}
 ]},
 {g:'Recupero',d:[

@@ -38,11 +38,19 @@ function endSession(){
     var storedPR=S.pr&&S.pr[e.esercizioId]?S.pr[e.esercizioId].peso:null;
     var _hist=esHistory(e.esercizioId,e.nome,e.presa),_histMax=esRecordKg(_hist);
     var isPR=curMax>0&&curMax>_histMax&&(storedPR===null||curMax>storedPR);
-    var prevMax=_prevMax(_hist);
+    // rispetto all'ultima volta con lo stesso schema (serie × ripetizioni previste, come "Ultima volta"), anche in un
+    // altro giorno; se non c'e', l'ultima volta comunque (come "Ultima volta": in tutti i giorni del programma)
+    var _un=esHistory(e.esercizioId,e.nome,e.presa,true),_ug=_stessoSchema(_un,e.target);
+    var prevMax=_prevMax(_ug.length?_ug:_schemaKey(e.target)?_un:_hist);
+    if(prevMax===null)prevMax=_prevMax(_un.length?_un:_hist);
+    // mai fatto con questo schema e l'ultima volta con un altro (noto): i kg non si confrontano (schemi mai mischiati)
+    var _ul=!_ug.length&&_schemaKey(e.target)?_un.find(function(h){return (h.ex.serie||[]).length;}):null;
+    var _nuovoSchema=!!(_ul&&_schemaKey(_ul.ex.target));
     // nuovo = batte un peso gia' fatto (come la pillola "Record" qui sotto); la prima volta il record si salva ma non si annuncia
-    if(isPR)_newPRs.push({id:e.esercizioId,nome:e.nome,peso:curMax,nuovo:prevMax!==null});
+    if(isPR)_newPRs.push({id:e.esercizioId,nome:e.nome,peso:curMax,nuovo:_prevMax(_hist)!==null});
     var tr;
     if(prevMax===null)tr='<span class="trend eq">Prima volta</span>';
+    else if(_nuovoSchema)tr='<span class="trend eq">Nuovo schema</span>';
     else{var df=+(curMax-prevMax).toFixed(2);
       tr=df>0?'<span class="trend up">+'+fmtKg(df)+' kg</span>':df<0?'<span class="trend dn">−'+fmtKg(-df)+' kg</span>':'<span class="trend eq">Come l’ultima volta</span>';}
     var sub=_kgTesto(curMax,e.corpoLibero)+' kg il peso massimo';   // a corpo libero "+10 kg" (il peso aggiunto)
@@ -60,6 +68,7 @@ function endSession(){
       (totVol>0?'<div class="stat"><div class="stat-v">'+_volTxt.replace(/ (kg|t)$/,'<span class="stat-u"> $1</span>')+'</div><div class="stat-l">Volume</div></div>':'')+
     '</div>'+
     (esRiep?'<div class="set-h">Rispetto all’ultima volta</div><div class="cells">'+esRiep+'</div>':'')+_aggiunteHTML();
+  _aggTutteUI();
   // nessuna serie fatta: prima di salvare si chiede conferma
   // anche le sole serie di riscaldamento contano: l'allenamento non e' vuoto
   var nWu=_sess.esercizi.reduce(function(a,e){return a+(e.warmupSerie||[]).filter(function(w){return w.completata;}).length;},0);
@@ -89,14 +98,19 @@ function _chiudiSessione(){
   _activeExTimerKey=null;_restTotal=_lastPreset;_restFinito=false;_restAperta=false;_restBase=0;_esUltimo=null;
   _sess=null;_sessSec=0;_sessStartTime=0;_renderMini();
 }
-// Riepilogo: le modifiche dell'allenamento, ognuna con l'interruttore per tenerla nella scheda (spento di base)
+// Riepilogo: le modifiche dell'allenamento, ognuna con l'interruttore per tenerla nella scheda (spento di base; acceso
+// per un esercizio aggiunto con "Tieni nella scheda"); con due o piu' voci, in cima, "Tieni tutte" (accesa = tutte accese)
 function _aggiunteHTML(){
   _aggCorrenti=_aggiunte();if(!_aggCorrenti.length)return '';
-  var g=giornoById(_sess.schedaId);
-  return '<div class="set-h">Da tenere nella scheda</div><div class="cells">'+_aggCorrenti.map(function(a,i){
+  var g=giornoById(_sess.schedaId),n=_aggCorrenti.length;
+  return '<div class="set-h" id="agg-h">Da tenere nella scheda</div>'+
+    '<div class="cells" role="group" aria-labelledby="agg-h">'+
+    (n>1?'<div class="cell"><div class="cell-l"><div class="cell-t">Tieni tutte</div></div>'+
+      '<label class="sw"><input type="checkbox" id="tieni-tutte" onchange="aggTutte(this.checked)" aria-label="Tieni tutte nella scheda"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>':'')+
+    _aggCorrenti.map(function(a,i){
     return '<div class="cell"><div class="cell-l"><div class="cell-t">'+esc(a.txt)+'</div><div class="cell-s">'+esc(a.sub)+'</div></div>'+
-      '<label class="sw"><input type="checkbox" id="agg-'+i+'" aria-label="Tieni nella scheda: '+esc(a.txt)+', '+esc(a.sub)+'"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>';
-  }).join('')+'</div><div class="hint">Durante l\u2019allenamento hai cambiato queste cose rispetto alla scheda. Attiva quelle da tenere in '+esc((g&&g.nome)||'questo giorno')+' per le prossime volte.</div>';
+      '<label class="sw"><input type="checkbox" id="agg-'+i+'"'+(a.on?' checked':'')+' onchange="_aggCambia('+i+')" aria-label="Tieni nella scheda: '+esc(a.txt)+', '+esc(a.sub)+'"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>';
+  }).join('')+'</div><div class="hint">Durante l’allenamento hai cambiato queste cose rispetto alla scheda. Attiva quelle da tenere in '+esc((g&&g.nome)||'questo giorno')+' per le prossime volte.</div>';
 }
 function saveSession(){
   if(!_sess)return;
@@ -116,7 +130,7 @@ function saveSession(){
   if(typeof _newPRs!=='undefined'){_newPRs.forEach(function(pr){if(!S.pr)S.pr={};S.pr[pr.id]={peso:pr.peso,data:today()};});}
   var _nPR=typeof _newPRs!=='undefined'?_newPRs.filter(function(p){return p.nuovo!==false;}).length:0;
   var _prMsg=_nPR?(_nPR===1?', 1 nuovo record':', '+_nPR+' nuovi record'):'';
-  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;});   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
+  rec.esercizi.forEach(function(e){delete e.chiuso;delete e.ultima;delete e.lastProg;delete e.lastSchema;delete e.agg;});delete rec.aggOn;   // aperto/chiuso e "ultima volta" servono solo durante l'allenamento
   S.sessioni.push(rec);
   if(!save()){
     S.sessioni.length=_prima.n;S.programmi=JSON.parse(_prima.programmi);S.pr=JSON.parse(_prima.pr);S.scheda=getScheda();

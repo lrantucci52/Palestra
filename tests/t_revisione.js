@@ -41,7 +41,9 @@ try{
 
  // 2. esercizio aggiunto e salvato nel piano: stesso codice, l'allenamento di oggi resta nel suo storico
  await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';document.getElementById('es-save-to-plan').checked=true;_submitLock=false;saveEsercizio();});await W(300);
- ok(await E(()=>{const x=_sess.esercizi[_sess.esercizi.length-1],p=giornoById('g1').esercizi.find(e=>e.nome==='Dip');return !!p&&p.id===x.esercizioId;}),'"Salva nel piano": l’esercizio della scheda ha lo stesso codice di quello fatto oggi');
+ // v63: la scheda cambia salvando l'allenamento (voce gia' accesa), con lo stesso codice: lo prova t_incorsa
+ ok(await E(()=>{const x=_sess.esercizi[_sess.esercizi.length-1];_aggCorrenti=_aggiunte();const a=_aggCorrenti.find(v=>v.txt==='Dip');
+   return x.agg.tieni&&a&&a.on&&_aggInScheda(x,x.esercizioId,x.agg).id===x.esercizioId&&!giornoById('g1').esercizi.some(e=>e.nome==='Dip');}),'"Tieni nella scheda": voce gia\' accesa nel riepilogo, nella scheda con lo stesso codice di quello fatto oggi');
 
  // 3. Impostazioni salvate con un recupero in corso: il recupero continua (non torna al tempo predefinito)
  await E(()=>{startExTimer(0,120,'lav');});await W(1200);

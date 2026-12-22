@@ -223,6 +223,7 @@ function openCardio(gId,id){
   document.getElementById('cd-min').value=(e&&+e.minuti)||'';
   document.getElementById('cd-note').value=(e&&e.note)||'';
   document.getElementById('cd-id').value=id||'';document.getElementById('cd-gid').value=gId;
+  document.getElementById('cd-sess').value='';document.getElementById('cd-tieni-wrap').hidden=true;   // in allenamento: _flyAltro
   var del=document.getElementById('cd-del');del.style.display=e?'':'none';
   _cdPar=((e&&e.parametri)||[]).map(function(p){return {nome:p.nome||'',unita:p.unita||'',valore:p.valore==null?'':String(p.valore),mio:!CARDIO_PARAM.some(function(c){return c[0]===p.nome&&c[1]===(p.unita||'');})};});
   _cdDisegna();
@@ -268,7 +269,9 @@ function cdAggiungi(sel){
 function cdTogli(i){_cdLeggi();_cdPar.splice(i,1);_cdDisegna();}
 function saveCardio(){
   _cdLeggi();
-  var gId=document.getElementById('cd-gid').value,id=document.getElementById('cd-id').value,g=giornoById(gId);if(!g)return;
+  var gId=document.getElementById('cd-gid').value,id=document.getElementById('cd-id').value,g=giornoById(gId);
+  var inSess=document.getElementById('cd-sess').value==='1'&&_sess;   // aggiunto durante l'allenamento
+  if(!g&&!inSess)return;
   var nome=document.getElementById('cd-nome').value.trim();
   if(!nome){var n=document.getElementById('cd-nome');n.classList.add('err');n.focus();setTimeout(function(){n.classList.remove('err');},1600);return ping('Scrivi il nome','err');}
   var bad=_cdPar.find(function(p){return p.mio&&!p.nome;});
@@ -277,6 +280,7 @@ function saveCardio(){
   var obj={id:id||uid(),tipo:'cardio',nome:nome,minuti:min,
     parametri:_cdPar.slice(0,CARDIO_MAX).map(function(p){return {nome:p.nome,unita:p.unita,valore:p.valore};}),
     note:document.getElementById('cd-note').value.trim()};
+  if(inSess)return _flySalva('cd',obj);
   var i=g.esercizi.findIndex(function(e){return e.id===id;});
   if(i>=0)g.esercizi[i]=obj;else g.esercizi.push(obj);
   if(!salvaSicuro())return;
