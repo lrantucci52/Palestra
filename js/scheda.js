@@ -159,10 +159,10 @@ function _cdDisegna(){
       (p.mio?'<input class="cell-fi cd-n" type="text" placeholder="Nome" value="'+esc(p.nome)+'" aria-label="Nome del parametro" maxlength="24"/>':'<span class="cell-t">'+esc(p.nome)+'</span>')+
       '<span class="cell-fw"><input class="cell-fi num cd-v" type="text" inputmode="decimal" placeholder="Valore" value="'+esc(p.valore)+'" aria-label="'+esc(p.nome||'Parametro')+': valore da fare" maxlength="12"/>'+
       (p.mio?'<input class="cell-fi cd-u" type="text" placeholder="sigla" value="'+esc(p.unita)+'" aria-label="Sigla" maxlength="8"/>':(p.unita?'<span class="cell-u">'+esc(p.unita)+'</span>':''))+'</span>'+
-      '<button class="cd-x" type="button" onclick="cdTogli('+i+')" aria-label="Togli '+esc(p.nome||'parametro')+'"><span aria-hidden="true"></span></button></div>';
+      '<button class="cd-x" type="button" data-a="cd-togli" data-i="'+i+'" aria-label="Togli '+esc(p.nome||'parametro')+'"><span aria-hidden="true"></span></button></div>';
   }).join('');
   if(_cdPar.length<CARDIO_MAX){
-    h+='<label class="cell cell-btn cd-add">'+ic('plus')+'Aggiungi parametro<select onchange="cdAggiungi(this)" aria-label="Aggiungi parametro">'+
+    h+='<label class="cell cell-btn cd-add">'+ic('plus')+'Aggiungi parametro<select data-ev="change:cd-aggiungi" aria-label="Aggiungi parametro">'+
       '<option value="" selected disabled>Scegli</option>'+
       CARDIO_PARAM.filter(function(c){return !usati[c[0]];}).map(function(c){return '<option value="'+esc(c[0])+'">'+esc(c[0])+(c[1]?' ('+esc(c[1])+')':'')+'</option>';}).join('')+
       '<option value="__mio">Altro (scrivi tu)…</option></select></label>';
@@ -234,14 +234,14 @@ function _ciRigaHTML(x){
   var pz=x.pausa!=null?+x.pausa:(document.getElementById('ci-pausa-es')?minSecVal('ci-pausa-es'):15);
   // nome; sotto: serie a ogni giro × ripetizioni (o secondi: si sceglie dal menu "rip./s")
   return '<div class="cell hw-row ci-m" data-id="'+esc(id)+'">'+
-    '<button class="cd-x" type="button" onclick="ciTogli(this)" aria-label="Togli l’esercizio"><span aria-hidden="true"></span></button>'+
+    '<button class="cd-x" type="button" data-a="ci-togli" aria-label="Togli l’esercizio"><span aria-hidden="true"></span></button>'+
     '<div class="ci-c">'+
       '<input class="cell-fi ci-n" type="text" placeholder="Nome dell’esercizio" value="'+esc(x.nome||'')+'" aria-label="Nome dell’esercizio" autocomplete="off" maxlength="60"/>'+
       '<div class="ci-r2">'+
         '<input class="cell-fi num ci-s" type="text" inputmode="numeric" placeholder="1" value="'+(ns>1?ns:'')+'" aria-label="Serie a ogni giro" maxlength="2"/>'+
         '<span class="ci-x" aria-hidden="true">×</span>'+
         '<input class="cell-fi num ci-v" type="text" data-num inputmode="numeric" pattern="[0-9]*" placeholder="'+(tempo?'40':'12')+'" value="'+esc(tempo?(x.sec||''):(x.rep||''))+'" aria-label="'+(tempo?'Secondi':'Ripetizioni')+'" maxlength="7"/>'+
-        '<span class="ci-um"><select class="ci-u" onchange="ciModo(this)" aria-label="Ripetizioni o secondi">'+
+        '<span class="ci-um"><select class="ci-u" data-ev="change:ci-modo" aria-label="Ripetizioni o secondi">'+
           '<option value="rip"'+(tempo?'':' selected')+'>rip.</option><option value="tempo"'+(tempo?' selected':'')+'>s</option></select>'+
           '<span class="ci-um-c" aria-hidden="true">'+ic('chevdown')+'</span></span>'+
       '</div>'+
@@ -355,7 +355,7 @@ function _npLista(){
   var altri=S.programmi.filter(function(x){return x.id!==id;});
   var riga=function(pid,t,on,fisso){
     return '<button class="cell bv-opt np-p'+(on?' on':'')+'" type="button" role="checkbox" aria-checked="'+(on?'true':'false')+'"'+
-      (fisso?' aria-disabled="true" disabled':' onclick="_npScegli(\''+jsArg(pid)+'\')"')+'><span class="cell-t">'+esc(t)+'</span>'+
+      (fisso?' aria-disabled="true" disabled':' data-a="np-scegli" data-id="'+esc(pid)+'"')+'><span class="cell-t">'+esc(t)+'</span>'+
       '<span class="bv-ck" aria-hidden="true">'+ic('check')+'</span></button>';
   };
   document.getElementById('np-lista').innerHTML=riga('',(nome||'Questo programma')+' (questo)',true,true)+

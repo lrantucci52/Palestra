@@ -24,7 +24,8 @@ h = open(APP + '/Palestra.html', encoding='utf-8').read()
 h = h.replace('<head>\n', '<head>\n<script>window.__errs=[];addEventListener("error",function(e){__errs.push(String(e.message))});document.addEventListener("securitypolicyviolation",function(e){__errs.push("CSP: "+e.violatedDirective+" "+e.blockedURI)});'
               'Object.defineProperty(navigator,"standalone",{get:function(){return true}});</script>\n', 1)
 # il server degli account: quello locale
-h = h.replace('<script src="js/avvio.js', '<script>PUSH_SERVER="http://127.0.0.1:%d";</script>\n<script src="js/avvio.js' % PS, 1)
+open(APP + '/js/prova-server.js', 'w').write('PUSH_SERVER="http://127.0.0.1:%d";' % PS)   # in un file: nella pagina la CSP non lo farebbe partire
+h = h.replace('<script src="js/avvio.js', '<script src="js/prova-server.js"></script>\n<script src="js/avvio.js', 1)
 h = h.replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:%d" % PS, 1)   # e la lista dei posti ammessi (CSP)
 open(APP + '/Palestra.html', 'w', encoding='utf-8').write(h)
 PORT = porta()

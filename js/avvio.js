@@ -18,7 +18,7 @@ _lastPreset=S.settings&&S.settings.restTimer?S.settings.restTimer:90;
 _restTotal=_lastPreset;
 _restSec=_lastPreset;
 // ══════════════════════════════════════════
-// CLICK HANDLER — unico punto di controllo
+// TOCCHI — unico punto di controllo (l'elenco dei comandi e' in comandi.js)
 // ══════════════════════════════════════════
 document.addEventListener('click',function(e){
   try{
@@ -33,92 +33,10 @@ document.addEventListener('click',function(e){
       document.querySelectorAll('#g-cpc .co').forEach(function(c){c.classList.toggle('sel',c===co);c.setAttribute('aria-checked',c===co?'true':'false');});
       return;
     }
-    // Azioni
+    // Comandi (data-a)
     var btn=e.target.closest('[data-a]');if(!btn)return;
-    var a=btn.dataset.a;
-    var id=btn.dataset.id||'';
     if(navigator.vibrate)navigator.vibrate(6);
-    if(a==='open-giorno'){openGiorno(id);}
-    else if(a==='save-giorno'){saveGiorno();}
-    else if(a==='del-giorno'){delGiorno(id);}
-    else if(a==='gio-annulla'){gioAnnulla();}
-    else if(a==='gio-campi'){gioCampi(true);}
-    else if(a==='toggle-es'){toggleEs(+btn.dataset.ei);}
-    else if(a==='open-esercizio'){openEsercizio(btn.dataset.gid||'',id);}
-    else if(a==='add-es'){aggiungiEs(btn.dataset.tipo||'');}
-    else if(a==='add-scheda'){aggiungiScheda();}
-    else if(a==='toggle-cardio'){toggleCardio(+btn.dataset.ei);}
-    else if(a==='toggle-stretch'){toggleStretch(+btn.dataset.ei);}
-    else if(a==='st-voce'){stVoce(+btn.dataset.ei,+btn.dataset.vi);}
-    else if(a==='st-tempo'){stTempo(+btn.dataset.ei,+btn.dataset.vi);}
-    else if(a==='ult-copia'){_ultCopia(+btn.dataset.ei,+btn.dataset.li);}
-    else if(a==='ci-giro'){ciGiro(id);}
-    else if(a==='ci-tempo'){ciTempo(+btn.dataset.ei,+btn.dataset.si);}
-    else if(a==='ci-add-giro'){ciAggiungiGiro(+btn.dataset.ei);}
-    else if(a==='open-cardio'){openCardio(btn.dataset.gid||'',id);}
-    else if(a==='open-stretch'){openStretch(btn.dataset.gid||'',id);}
-    else if(a==='open-circuito'){openCircuito(btn.dataset.gid||'',id);}
-    else if(a==='save-cardio'){saveCardio();}
-    else if(a==='save-stretch'){saveStretch();}
-    else if(a==='save-circuito'){saveCircuito();}
-    else if(a==='del-cardio'){delCardio();}
-    else if(a==='del-stretch'){delStretch();}
-    else if(a==='del-circuito'){delCircuito();}
-    else if(a==='save-esercizio'){saveEsercizio();}
-    else if(a==='save-altro'){salvaAltro();}
-    else if(a==='del-esercizio'){var _sei=document.getElementById('es-sess-ei');if(_sess&&_sei&&_sei.value!==''&&+_sei.value>=0)togliEs(+_sei.value);else delEsercizio(id);}
-    else if(a==='togli-es'){togliEs(+btn.dataset.ei);}
-    else if(a==='start-session'){startSession(id);}
-    else if(a==='toggle-set'){if(!_autoAppena('s:'+btn.dataset.ei+':'+btn.dataset.si))toggleSet(+btn.dataset.ei,+btn.dataset.si);}
-    else if(a==='toggle-drop'){if(!_autoAppena('d:'+btn.dataset.ei+':'+btn.dataset.si+':'+btn.dataset.di))toggleDrop(+btn.dataset.ei,+btn.dataset.si,+btn.dataset.di);}
-    else if(a==='toggle-warmup'){if(!_autoAppena('w:'+btn.dataset.ei+':'+btn.dataset.wi))toggleWarmupSet(+btn.dataset.ei,+btn.dataset.wi);}
-    else if(a==='add-set'){addSet(+btn.dataset.ei);}
-    else if(a==='end-session'){endSession();}
-    else if(a==='cancel-session'){cancelSession();}
-    else if(a==='save-session'){var _ssBtn=btn;if(!_lockSubmit(_ssBtn))return;saveSession();}
-    else if(a==='rest-toggle'){restToggle();}
-    else if(a==='rest-skip'){restSkip();}
-    else if(a==='rest-preset'){restPreset(+btn.dataset.sec);}
-    else if(a==='rest-plus'){restAdjust(+15);}
-    else if(a==='rest-minus'){restAdjust(-15);}
-    else if(a==='rest-tempo'){restTempo();}
-    else if(a==='es-nota'){esNota(+btn.dataset.ei);}
-    else if(a==='ci-info'){ciInfo(btn);}
-    else if(a==='open-storico-detail'){openStoricoDetail(id);}
-    else if(a==='del-sessione'){delSessione(id);}
-    else if(a==='sd-modifica'){sdModifica();}
-    else if(a==='sd-annulla'){openStoricoDetail(_sdId);}
-    else if(a==='sd-salva'){sdSalva();}
-    else if(a==='sd-aggiungi'){sdAggiungi(+btn.dataset.ei);}
-    else if(a==='sd-togli'){sdTogli(btn);}
-    else if(a==='close-mo'){closeMo();}
-    else if(a==='open-settings'){openSettings();renderEsDb();renderPresaDb();}
-    else if(a==='save-settings'){saveSettings();}
-    else if(a==='export-data'){exportData();}
-    else if(a==='open-programmi'){openProgrammi();}
-    else if(a==='switch-programma'){switchProgramma(id);}
-    else if(a==='edit-programma'){closeMo();setTimeout(()=>openEditProgramma(id),50);}
-    else if(a==='add-programma'){closeMo();setTimeout(()=>openEditProgramma(''),50);}
-    else if(a==='save-programma'){saveProgramma();}
-    else if(a==='del-programma'){delProgramma();}
-    else if(a==='export-csv'){exportCSV();}
-    else if(a==='import-data'){document.getElementById('import-file-input').click();}
-    else if(a==='sess-edit-es'){openSessEditEs(+btn.dataset.ei);}
-    else if(a==='sess-min'){_sessScendi();}
-    else if(a==='sess-max'){restoreSession();}
-    else if(a==='peso-back'){go(_pesoFrom);}
-    else if(a==='set-pnl'){setPnl(id);}
-    else if(a==='set-back'){setPnl(_setSu());}
-    else if(a==='inf'){infApri(id,btn);}
-    else if(a==='open-settings-profilo'){openSettings('profilo');}
-    else if(a==='home-avatar'){if(_profTutti().length>1&&!_sess&&!_profBozza())psMostra(true);else openSettings('profilo');}
-    else if(a==='home-vai'){homeVai(id);}
-    else if(a==='home-widget'){openHomeWidget();}
-    else if(a==='home-fine'){homeEdit(false);}
-    else if(a==='home-w-togli'){homeWTogli(id);}
-    else if(a==='bk-prima'){_primaChiedi();}
-    else if(a==='bk-pw'){_bkPwApri('nuova');}
-    else if(a==='azzera'){azzeraChiedi();}
+    var f=COMANDI[btn.dataset.a];if(f)f(btn.dataset,btn.dataset.id||'',btn);
   }catch(err){console.error('click handler error:',err);}
 });
 // Tab progressi
@@ -173,6 +91,13 @@ document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribut
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-int'))_intIn(t);},true);
 // serie e ripetizioni previste, giri e secondi (data-num, v66): solo cifre, con la tastiera dei numeri
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-num'))_digits(t);},true);
+// Campi: data-ev="evento:nome …" (CAMPI in comandi.js). In fase di cattura: prima di ogni altro ascolto, come i vecchi oninput
+['input','change','focusin','focusout','keydown','mousedown'].forEach(function(t){
+  document.addEventListener(t,function(e){
+    var el=e.target,ev=el&&el.dataset&&el.dataset.ev;if(!ev)return;
+    ev.split(' ').forEach(function(x){var i=x.indexOf(':'),f=x.slice(0,i)===t&&CAMPI[x.slice(i+1)];if(f)f(el,e);});
+  },true);
+});
 // niente zoom (iPhone): pizzico con due dita (gesture* di Safari) e doppio tocco veloce fermati in tutta l'app;
 // il doppio tocco lo ferma gia' il CSS (touch-action: manipulation), questo e' per Safari che a volte lo ignora
 ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});

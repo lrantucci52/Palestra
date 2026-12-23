@@ -31,14 +31,14 @@ function cardioHTML(e,ei){
   if(conPar){
     var dis=fatto?' disabled':'';
     h+='<div class="cells cd-in">'+
-      '<label class="cell cell-in"><span class="cell-t">Minuti</span><span class="cell-fw"><input class="cell-fi num" type="number" inputmode="numeric" min="0" max="600" value="'+esc(e.minuti)+'" placeholder="'+esc(e.minutiPrevisti||'0')+'" oninput="updCardio('+ei+',-1,this.value)" aria-label="Minuti fatti"'+dis+'/><span class="cell-u">min</span></span></label>'+
+      '<label class="cell cell-in"><span class="cell-t">Minuti</span><span class="cell-fw"><input class="cell-fi num" type="number" inputmode="numeric" min="0" max="600" value="'+esc(e.minuti)+'" placeholder="'+esc(e.minutiPrevisti||'0')+'" data-ei="'+ei+'" data-k="-1" data-ev="input:cardio-valore" aria-label="Minuti fatti"'+dis+'/><span class="cell-u">min</span></span></label>'+
       (e.parametri||[]).map(function(p,k){
-        return '<label class="cell cell-in"><span class="cell-t">'+esc(p.nome)+'</span><span class="cell-fw"><input class="cell-fi num" type="text" inputmode="decimal" maxlength="12" value="'+esc(p.valore)+'" placeholder="'+esc(p.previsto||'–')+'" oninput="updCardio('+ei+','+k+',this.value)" aria-label="'+esc(p.nome)+(p.unita?' in '+esc(p.unita):'')+'"'+dis+'/>'+
+        return '<label class="cell cell-in"><span class="cell-t">'+esc(p.nome)+'</span><span class="cell-fw"><input class="cell-fi num" type="text" inputmode="decimal" maxlength="12" value="'+esc(p.valore)+'" placeholder="'+esc(p.previsto||'–')+'" data-ei="'+ei+'" data-k="'+k+'" data-ev="input:cardio-valore" aria-label="'+esc(p.nome)+(p.unita?' in '+esc(p.unita):'')+'"'+dis+'/>'+
           (p.unita?'<span class="cell-u">'+esc(p.unita)+'</span>':'')+'</span></label>';}).join('')+
       '</div>'+(fatto?'':'<div class="cd-hint">In grigio i valori della scheda: se li hai fatti così, non serve scriverli.</div>');
   }
   h+='<button class="cd-fatto'+(fatto?' on':'')+'" type="button" data-a="toggle-cardio" data-ei="'+ei+'" aria-pressed="'+fatto+'">'+ic('check')+(fatto?'Fatto':'Segna come fatto')+'</button>'+
-    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>'+_togliHTML(ei)+'</div>';
+    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" data-ei="'+ei+'" data-ev="input:nota-es">'+esc(e.nota||'')+'</textarea>'+_togliHTML(ei)+'</div>';
   return h;
 }
 function updCardio(ei,k,v){
@@ -116,8 +116,8 @@ function _tempoRigaHTML(ei,si,s,e,etich){
   var done=!!s.completata,run=!!_tempo&&_tempo.ei===ei&&_tempo.si===si,last=(e.lastSerie&&e.lastSerie[si])||null,dis=done?' disabled':'';
   return '<div class="set-row-swipe ci-tempo'+(done?' done':'')+'" data-ei="'+ei+'" data-si="'+si+'" id="set-row-'+ei+'-'+si+'">'+
     '<div class="set-n'+(done?' done':'')+'">'+etich+'</div>'+
-    '<input type="text" class="set-inp" data-kg data-dec data-ei="'+ei+'" data-si="'+si+'" value="'+esc(_kgIn(s.peso))+'" placeholder="'+esc(_lastKg(last))+'" inputmode="decimal" autocomplete="off" aria-label="Peso, '+esc(e.nome)+', giro '+(Math.floor(si/_nGiro(e))+1)+'" oninput="updSet('+ei+','+si+',\'peso\',this.value)"'+dis+'/>'+
-    '<input type="text" class="set-inp" value="'+esc(s.sec==null?'':s.sec)+'" placeholder="'+(+e.secPrevisti||0)+' s" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Secondi, '+esc(e.nome)+', giro '+(Math.floor(si/_nGiro(e))+1)+'" oninput="updSet('+ei+','+si+',\'sec\',_digits(this))"'+dis+'/>'+
+    '<input type="text" class="set-inp" data-kg data-dec data-ei="'+ei+'" data-si="'+si+'" value="'+esc(_kgIn(s.peso))+'" placeholder="'+esc(_lastKg(last))+'" inputmode="decimal" autocomplete="off" aria-label="Peso, '+esc(e.nome)+', giro '+(Math.floor(si/_nGiro(e))+1)+'" data-ev="input:serie-peso"'+dis+'/>'+
+    '<input type="text" class="set-inp" value="'+esc(s.sec==null?'':s.sec)+'" placeholder="'+(+e.secPrevisti||0)+' s" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Secondi, '+esc(e.nome)+', giro '+(Math.floor(si/_nGiro(e))+1)+'" data-ei="'+ei+'" data-si="'+si+'" data-ev="input:serie-sec"'+dis+'/>'+
     '<button class="set-w ci-play'+(run?' run':'')+'" type="button" id="ci-play-'+ei+'-'+si+'" data-a="ci-tempo" data-ei="'+ei+'" data-si="'+si+'" aria-label="'+(run?'Ferma il tempo':'Avvia '+(+e.secPrevisti||0)+' secondi')+'"'+dis+'>'+(run?fmtMinSec(Math.max(0,Math.ceil((_tempo.end-Date.now())/1000))):ic('play'))+'</button>'+
     '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-set" data-ei="'+ei+'" data-si="'+si+'" aria-pressed="'+(done?'true':'false')+'" aria-label="'+esc(e.nome)+', giro '+(Math.floor(si/_nGiro(e))+1)+(done?' fatto':' da fare')+'">'+ic('check')+'</button>'+
   '</div>';
