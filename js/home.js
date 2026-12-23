@@ -130,7 +130,7 @@ function renderPesoPage(){
     var note=[];
     if(!goal)note.push('un peso obiettivo');
     if(imc===null)note.push('l’altezza per l’IMC');
-    if(note.length)h+='<div class="list-f">Puoi aggiungere '+note.join(' e ')+' in <button class="link-tx" type="button" data-a="open-settings-profilo">Impostazioni › Profilo</button>.</div>';
+    if(note.length)h+='<div class="list-f">Puoi aggiungere '+note.join(' e ')+' in <span class="nowr"><button class="link-tx" type="button" data-a="open-settings-profilo">Impostazioni › Profilo</button>.</span></div>';
   }
   h+='<div class="list-h">Nuova pesata</div><div class="card">'+
     '<div class="peso-in"><input id="peso-inp" type="text" data-dec class="fi num" placeholder="'+(latest?fmtKg1(latest.kg):'Peso')+'" inputmode="decimal" autocomplete="off" aria-label="Peso in kg" onkeydown="if(event.key===\'Enter\')addPeso()"/>'+

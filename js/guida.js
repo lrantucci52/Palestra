@@ -17,11 +17,11 @@ function _gpRiga(n,kg,rep,st,ph){
     '<span class="set-chk'+(f?' on':'')+'">'+ic('check')+'</span></div>';
 }
 var _GP_HDR='<div class="set-hdr"><span>Serie</span><span>kg</span><span>Rip.</span><span></span></div>';
-function _gpUltima(arr,copia){
+function _gpUltima(arr,copia,min){
   return '<div class="ultima"><div class="ultima-h">Ultima volta<span> · 4 giorni fa</span></div><div class="ultima-v">'+
-    arr.map(function(x){var t=copia?'button':'span';return '<'+t+(copia?' type="button" tabindex="-1"':'')+' class="ultima-c">'+x[0]+'<i> × </i>'+x[1]+'</'+t+'>';}).join('')+'</div></div>';
+    arr.map(function(x){var t=copia?'button':'span';return '<'+t+(copia?' type="button" tabindex="-1"':'')+' class="ultima-c">'+x[0]+'<i> × </i>'+x[1]+'</'+t+'>';}).join('')+'</div>'+(min?'<div class="ci-min"><span class="ci-pill"><span class="ci-ic">'+ic('check')+'</span>Minimo raggiunto<span class="ci-i">'+ic('info')+'</span></span></div>':'')+'</div>';
 }
-// esercizio in allenamento: o = {chiuso, fatte, tot, ultima, copia, righe, rec, sub}
+// esercizio in allenamento: o = {chiuso, fatte, tot, ultima, copia, righe, rec, sub, rip: 'min' | 'max' (Minimo o Obiettivo raggiunto)}
 function _gpEs(nome,o){
   var tot=o.tot||3,fatte=o.fatte||0,tutte=fatte===tot,ch=!!o.chiuso;
   var stato=tutte?'<span class="ex-st ok">'+ic('check')+'Completato</span>':fatte?'<span class="ex-st part">'+fatte+' di '+tot+' serie fatte</span>':'<span class="ex-st todo">Da fare</span>';
@@ -29,7 +29,7 @@ function _gpEs(nome,o){
   return '<div class="ex-card'+(ch?' chiuso':'')+'"><div class="ex-head"><div class="ex-hw ex-tg"><div class="ex-title"><span class="ex-chev">'+ic('chevdown')+'</span>'+
     (tutte&&!ch?'<span class="ok">'+ic('check')+'</span> ':'')+esc(nome)+'</div><div class="ex-sub">'+sub+'</div></div><span class="icon-btn">'+ic('pencil')+'</span></div>'+
     '<div class="ex-prog"><div style="width:'+Math.round(fatte/tot*100)+'%"></div></div>'+
-    (ch?'':(o.ultima?_gpUltima(o.ultima,o.copia):'')+(o.righe?_GP_HDR+o.righe.join(''):''))+'</div>';
+    (ch?'':(o.ultima?_gpUltima(o.ultima,o.copia,o.rip==='min'):'')+(o.rip==='max'?'<div class="can-inc"><span class="ci-ic">'+ic('check')+'</span><span><b>Obiettivo raggiunto</b><span class="ci-s">L’ultima volta tutte le ripetizioni previste: valuta un aumento</span></span></div>':'')+(o.righe?_GP_HDR+o.righe.join(''):''))+'</div>';
 }
 var _GP_REC='<span class="rest-lbl">'+ic('timer')+'Recupero</span>';
 function _gpBarFerma(t,tempi){
@@ -119,7 +119,7 @@ var INF={
     n:'Riguarda il widget “Allenamenti della settimana” della Home: se non lo vedi, aggiungilo da Impostazioni › Home › Widget.'},
   restTimer:{t:'Recupero predefinito',g:'rec-quando',
     p:function(){return _gpBarFerma('1:30')+_gpEs('Croci ai cavi',{sub:'3 × 12',ultima:[['20','12'],['20','12'],['20','11']],righe:[_gpRiga(1,'20','12','f'),_gpRiga(2,'','','v',['20','12'])],fatte:1});},
-    c:['È il recupero degli esercizi che non ne hanno uno loro. Un esercizio con il suo recupero (Scheda › esercizio › Recupero) usa quello. Durante l’allenamento lo cambi dalla barra in alto.']},
+    c:['È il recupero da cui parte ogni esercizio nuovo. Se in un esercizio ne scegli un altro (Scheda › esercizio › Recupero), vale quello. Se lo cambi qui, cambia in tutti gli esercizi in cui l’hai lasciato com’era. Durante l’allenamento lo cambi dalla barra in alto, un esercizio alla volta.']},
   autoTimerLastEx:{t:'Recupero anche dopo l’ultima serie',campo:'set-timer-last',g:'rec-quando',
     p:function(v){return (v?_gpBarCorre('01:50'):_gpBarFerma('2 min'))+_gpEs('Panca piana',{fatte:3,righe:[_gpRiga(3,'77,5','8','f')]});},
     c:['Finita l’ultima serie di un esercizio il recupero non parte: passi subito al prossimo esercizio.',
@@ -140,6 +140,11 @@ var INF={
     c:['Scrivi peso e ripetizioni, poi tocca la spunta: solo allora la serie è fatta e parte il recupero.',
        'Scrivi peso e ripetizioni e chiudi la tastiera: la serie si segna da sola e parte il recupero, senza toccare la spunta. A corpo libero bastano le ripetizioni.'],
     n:'Vale anche per riscaldamento e drop. Se togli la spunta a mano, la serie non si segna più da sola.'},
+  commentiRip:{t:'Minimo e obiettivo raggiunto',campo:'set-commenti',g:'all-minimo',
+    p:function(v){return _gpEs('Panca piana',{ultima:[['80','9'],['80','8'],['80','8']],rip:v&&'min'})+_gpEs('Croci ai cavi',{sub:'3 × 12',ultima:[['20','12'],['20','12'],['20','12']],rip:v&&'max'});},
+    c:['Di ogni esercizio vedi solo i numeri dell’ultima volta.',
+       'Sotto i numeri dell’ultima volta c’è un commento. Con un intervallo (qui 8-10): “Minimo raggiunto” se tutte le serie erano almeno a 8, “Obiettivo raggiunto” se erano tutte a 10. Con un numero solo (qui 12) c’è soltanto “Obiettivo raggiunto”.'],
+    n:'Sono solo indicazioni: il peso non cambia mai da solo.'},
   serieCopia:{t:'Copia dall’ultima volta',campo:'set-serie-copia',g:'all-ultima',
     p:function(v){return _gpEs('Panca piana',{ultima:_UV,copia:v,righe:[_gpRiga(1,'80','8',v?'s':'v',['80','8-10']),_gpRiga(2,'','','v',['80','8-10'])]});},
     c:['I riquadri di “Ultima volta” servono solo da promemoria.',
@@ -526,8 +531,8 @@ var GUIDA=[
   {id:'sc-esercizio',q:'Come aggiungo un esercizio? Cosa vogliono dire serie, ripetizioni e recupero?',a:[
     'Nel giorno tocca Aggiungi esercizio › Esercizio e scrivi il nome: mentre scrivi compaiono quelli che hai già usato. Poi:',
     '• Serie: quante volte ripeti l’esercizio, con una pausa in mezzo.',
-    '• Ripetizioni: quante volte sollevi il peso in una serie; anche un intervallo, per esempio 8-10.',
-    '• Recupero: la pausa dopo ogni serie. Con “Come nelle impostazioni” vale il recupero predefinito.',
+    '• Ripetizioni: quante volte sollevi il peso in una serie. Un numero solo oppure, con “Intervallo di ripetizioni”, un minimo e un massimo: per esempio da 8 a 10.',
+    '• Recupero: la pausa dopo ogni serie. Parte dal recupero predefinito delle Impostazioni; toccalo per sceglierne un altro.',
     'Per modificarlo o eliminarlo, tocca l’esercizio nella Scheda; per spostarlo, trascina ≡.'],
     dove:['Scheda','pg:scheda']},
   {id:'sc-obiettivo',q:'Cos’è l’obiettivo di un esercizio?',a:[
@@ -622,10 +627,12 @@ var GUIDA=[
     'Con il livello Avanzato (Impostazioni › Profilo) ci sono altri aiuti: copiare una serie dall’ultima volta con un tocco e un pannello con i pulsanti + e −.'],
     dove:['Impostazioni › Allenamento › Inserimento rapido','set:al-serie']},
   {id:'all-minimo',q:'Cosa vogliono dire “Minimo raggiunto” e “Obiettivo raggiunto”?',a:[
-    'Guardano le ripetizioni dell’ultima volta rispetto a quelle della scheda, per esempio 8-10:',
+    'Guardano le ripetizioni dell’ultima volta rispetto a quelle della scheda, per esempio con un intervallo da 8 a 10:',
     '• Minimo raggiunto: tutte le serie almeno al minimo (8).',
     '• Obiettivo raggiunto: tutte le serie al massimo (10). Forse è il momento di aumentare il peso.',
-    'Sono solo indicazioni: il peso non cambia mai da solo.']},
+    'Con un numero solo, per esempio 10, c’è soltanto “Obiettivo raggiunto”: tutte le serie almeno a 10.',
+    'Sono solo indicazioni: il peso non cambia mai da solo. Se non li vuoi vedere, spegni “Minimo e obiettivo raggiunto”.'],
+    dove:['Impostazioni › Allenamento','set:allenamento']},
   {id:'all-apri',q:'Come si aprono e chiudono gli esercizi durante l’allenamento?',a:[
     'Con “Esercizi da aprire e chiudere” acceso, tocca il nome di un esercizio per chiuderlo o aprirlo: chiuso resta una riga con lo stato (Da fare, 1 di 3 serie fatte, Completato). All’inizio è aperto solo il primo.',
     'Di base sono accesi anche “Un esercizio aperto alla volta” (aprendone uno, gli altri si chiudono) e “Chiudi gli esercizi completati” (finito un esercizio si apre il prossimo: il successivo o il primo da finire, come scegli in “Poi apri”). Superset e circuiti contano come un esercizio solo.'],
@@ -679,13 +686,13 @@ var GUIDA=[
 ]},
 {g:'Recupero',d:[
   {id:'rec-quando',q:'Quando parte il recupero e quanto dura?',a:[
-    'Parte da solo quando segni una serie. Dura il recupero dell’esercizio (Scheda › esercizio › Recupero) o, se non ne ha uno, il recupero predefinito delle Impostazioni.',
+    'Parte da solo quando segni una serie. Dura il recupero dell’esercizio, quello scritto nella Scheda. In un esercizio nuovo è il recupero predefinito delle Impostazioni, finché non ne scegli un altro.',
     '• Con i drop parte dopo l’ultimo drop.',
     '• Nei superset parte quando hai fatto quella serie in tutti gli esercizi del gruppo, e dura il più lungo.',
     '• Nel riscaldamento: tra una serie e l’altra il suo recupero, dopo l’ultima il “Recupero dopo”.',
     '• Dopo l’ultima serie di un esercizio parte solo con “Recupero anche dopo l’ultima serie” acceso (lo è di base; è in Altre opzioni del recupero).',
     'A recupero fermo, Avvia nella barra lo fa partire subito.'],
-    b:['Parte da solo quando segni una serie, anche l’ultima di un esercizio. Dura il recupero dell’esercizio (Scheda › esercizio › Recupero) o, se non ne ha uno, il recupero predefinito delle Impostazioni.',
+    b:['Parte da solo quando segni una serie, anche l’ultima di un esercizio. Dura il recupero dell’esercizio, quello scritto nella Scheda. In un esercizio nuovo è il recupero predefinito delle Impostazioni, finché non ne scegli un altro.',
     '• Con i drop parte dopo l’ultimo drop.',
     '• Nei superset parte quando hai fatto quella serie in tutti gli esercizi del gruppo, e dura il più lungo.',
     '• Nel riscaldamento: tra una serie e l’altra il suo recupero, dopo l’ultima il “Recupero dopo”.',
@@ -701,8 +708,8 @@ var GUIDA=[
     'Schermo intero ingrandisce il tempo; trascinalo giù, o tocca la freccia, per tornare alle serie.'],
     dove:['Impostazioni › Allenamento › Recupero','set:al-recupero']},
   {id:'rec-dopo',q:'Il tempo scelto nella barra vale anche per i recuperi dopo?',a:[
-    'Sì, per il resto dell’allenamento: per lo stesso esercizio (o superset) se ha un recupero suo, altrimenti per tutti quelli che usano il recupero predefinito. Il riscaldamento e le pause dei circuiti si cambiano ognuno per conto suo.',
-    'Il recupero di un esercizio cambiato così lo ritrovi a fine allenamento in “Da tenere nella scheda”. Il recupero predefinito delle Impostazioni non cambia.']},
+    'Sì, per il resto dell’allenamento, ma solo per quell’esercizio (o superset): gli altri tengono il loro. Anche il riscaldamento e le pause dei circuiti si cambiano ognuno per conto suo.',
+    'A fine allenamento, in “Da tenere nella scheda”, scegli se tenerlo anche per le prossime volte. Il recupero predefinito delle Impostazioni non cambia.']},
   {id:'rec-bloccato',q:'Come ricevo l’avviso di fine recupero a telefono bloccato?',a:[
     'A telefono bloccato, o in un’altra app, il suono non si sente: serve una notifica. In Impostazioni › Suono e notifiche scegli:',
     '• GymBoard (di base): tocca Attiva notifiche e consenti. Arriva all’ora esatta, con il nome di GymBoard. Funziona solo aprendo GymBoard dall’icona della schermata Home (iOS 16.4 o successivo).',

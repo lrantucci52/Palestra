@@ -30,7 +30,7 @@ for(const theme of ['dark','light']){
  await E(()=>{document.getElementById('es-rep').value='10-12';const r=document.getElementById('es-recupero');r.value=[...r.options].find(o=>+o.value===90)?'90':r.options[r.options.length-1].value;saveEsercizio();});await W(300);
  const recNuovo=await E(()=>_sess.esercizi[1].recupero);
  // 3. esercizio nuovo (non salvato nella scheda)
- await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';document.getElementById('es-serie').value='3';const r=document.getElementById('es-recupero');r.value=[...r.options].find(o=>o.value).value;saveEsercizio();});await W(300);
+ await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';document.getElementById('es-serie').value='3';document.getElementById('es-rep').value='10';const r=document.getElementById('es-recupero');r.value=[...r.options].find(o=>o.value).value;saveEsercizio();});await W(300);
  // 4. Push down: una serie in piu' (ripetizioni diverse per serie)
  await E(()=>{_aggiungiSerie(2,false);});
  // 5. fine: riepilogo con le modifiche
@@ -63,7 +63,7 @@ for(const theme of ['dark','light']){
  ok(await E(()=>!/scheda aggiornata/.test(document.getElementById('notif').textContent)),'e il messaggio non parla di scheda');
  // 8. esercizio aggiunto e gia' salvato nella scheda: non viene riproposto
  await E(()=>startSession('g1'));await W(300);
- await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Alzate';const r=document.getElementById('es-recupero');r.value=[...r.options].find(o=>o.value).value;document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(300);
+ await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Alzate';document.getElementById('es-serie').value='4';document.getElementById('es-rep').value='10';const r=document.getElementById('es-recupero');r.value=[...r.options].find(o=>o.value).value;document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(300);
  await E(()=>{_sess.esercizi.forEach((e,ei)=>{updSet(ei,0,'peso','10');updSet(ei,0,'rep','10');toggleSet(ei,0);});restSkip();endSession();});await W(400);
  // v63: "Tieni nella scheda" acceso aggiungendolo = voce gia' accesa nel riepilogo (la scheda cambia salvando)
  ok(await E(()=>{const c=[...document.querySelectorAll('#session-end-summary .cell')].find(c=>c.querySelector('input[id^="agg-"]')&&/Alzate/.test(c.textContent));return !!c&&c.querySelector('input').checked&&!giornoById('g1').esercizi.some(x=>x.nome==='Alzate');}),'aggiunto con “Tieni nella scheda”: nel riepilogo gia\' acceso, scheda non ancora cambiata');

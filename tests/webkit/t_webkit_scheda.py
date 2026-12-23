@@ -1,0 +1,99 @@
+# v66: il foglio dell'esercizio nel vero motore di Safari (WebKitGTK), con il dito e la tastiera aperta, come su un iPhone:
+# serie e ripetizioni vuote scritte coi tasti, intervallo con minimo e massimo, serie per serie, recupero con il suo tempo,
+# riscaldamento, messaggi ("Scrivi le ripetizioni") sopra la tastiera e non sul campo; in ogni campo del foglio, con la
+# tastiera aperta, campo e testata in vista. Uguale in allenamento (Aggiungi esercizio, matita) e nel circuito.
+# Uso: python3 tests/webkit/t_webkit_scheda.py [SE|15] [scuro] (senza argomenti: SE chiaro e 15 scuro).
+# Prima: tests/webkit/prepara.sh. Non insieme a tests/esegui.sh.
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import wk
+
+DATI = {'settings': {'restTimer': 90, 'nome': 'Prova'},
+        'programmaAttivoId': 'p1',
+        'programmi': [{'id': 'p1', 'nome': 'Uno', 'scheda': [
+            {'id': 'g1', 'nome': 'Petto', 'colore': '#f97316', 'esercizi': [{'id': 'e1', 'nome': 'Panca', 'serie': 3, 'rep': '8-10'}]}]}],
+        'sessioni': [], 'peso': [], 'pr': {}}
+FOTO = '/tmp/gb-wk-foto'
+# messaggio in vista: tutto sopra la tastiera, dentro lo schermo, senza coprire il campo attivo
+MSG = '''var n=document.getElementById('notif'),r=n.getBoundingClientRect(),vv=visualViewport,a=document.activeElement.getBoundingClientRect(),o=[];
+  if(!n.classList.contains('show'))return 'nessun messaggio';if(n.textContent!==arguments[0])o.push('dice: '+n.textContent);
+  if(r.bottom>vv.offsetTop+vv.height||r.top<vv.offsetTop||r.left<0||r.right>innerWidth)o.push('messaggio fuori ('+Math.round(r.top)+'-'+Math.round(r.bottom)+', visibile fino a '+Math.round(vv.offsetTop+vv.height)+')');
+  if(a.bottom>r.top&&a.top<r.bottom&&a.right>r.left&&a.left<r.right)o.push('copre il campo');return o.join('; ');'''
+
+def giro(telefono, scuro):
+    nome = 'scheda-%s-%s' % (telefono, 'scuro' if scuro else 'chiaro')
+    t = wk.Prova(nome, telefono=telefono, scuro=scuro, dati=DATI)
+    W, E, Q = t.W, t.E, t.Q
+    os.makedirs(FOTO, exist_ok=True); fp = lambda n: '%s/%s-%s.png' % (FOTO, nome, n)
+    salva = lambda: t.tocca('#mo-esercizio [data-a=save-esercizio]', 0.9)
+    def vis(dove):
+        v = E(wk.VIS, t.tel['su']); t.ok(v == '', 'tastiera aperta, %s: campo e testata in vista %s' % (dove, v))
+    def msg(m):
+        W(0.2); v = E(MSG, m); t.ok(v == '', 'messaggio “%s” sopra la tastiera, senza coprire il campo %s' % (m, v))
+    def scrivi(sel, testo, dove, foto=None, dietro=False):
+        t.tocca(sel, 0.6); t.svuota(Q(sel)); t.scrivi(Q(sel), testo); vis(dove)
+        if foto: t.foto(fp(foto))
+        if dietro: t.dietro('tastiera aperta, ' + dove)
+    # ogni campo del foglio, toccato quando e' in basso (il caso peggiore), uno dopo l'altro senza chiudere la tastiera
+    def campi(dove):
+        n = E('''window.__c=[].filter.call(document.querySelectorAll('.mo.open input'),function(x){return /^(text|number)$/.test(x.type)&&x.offsetWidth;});return __c.length''')
+        for i in range(n):
+            el = E('return __c[%d]' % i); nm = E('return arguments[0].id||arguments[0].getAttribute("aria-label")', el)
+            t.tocca(el, 0.55, 'end'); v = E(wk.VIS, t.tel['su'])
+            if v: t.ok(False, 'tastiera aperta, %s, campo %s: %s' % (dove, nm, v)); t.foto(fp('errore-' + str(i)))
+        t.ok(n > 0, '%s: %d campi provati con la tastiera aperta' % (dove, n)); t.chiudi_tastiera()
+    try:
+        t.apri()
+        # ── esercizio nuovo nella Scheda, con i tasti ──
+        E("go('scheda');openEsercizio('g1','')"); W(1.0)
+        t.ok(E("return document.getElementById('es-serie').value+document.getElementById('es-rep').value") == '', 'serie e ripetizioni vuote')
+        t.ok(E("return document.getElementById('es-recupero').selectedOptions[0].textContent") == '1:30', 'recupero: 1:30')
+        t.chiudi_tastiera(); t.foto(fp('nuovo')); t.fuori('foglio nuovo'); t.raggiungibili('foglio nuovo')
+        scrivi('#es-nome', 'Affondi', 'nome', dietro=True); salva()
+        t.ok(E("return document.activeElement.id==='es-serie'&&__tastiera.aperta"), 'Salva senza serie: tastiera sul campo Serie'); msg('Scrivi quante serie'); vis('serie'); t.foto(fp('manca-serie'))
+        scrivi('#es-serie', '4', 'serie'); salva(); msg('Scrivi le ripetizioni'); vis('ripetizioni')
+        t.tocca('.cell:has(#es-rep-int) .sw', 0.6)
+        t.ok(E("return document.getElementById('es-rep-int').checked&&document.getElementById('es-rep-max').offsetWidth>40"), 'Intervallo acceso con un tocco: minimo e massimo')
+        scrivi('#es-rep', '8', 'minimo', 'intervallo-tastiera'); salva()
+        t.ok(E("return document.activeElement.id") == 'es-rep-max', 'manca il massimo: il cursore va lì'); msg('Scrivi il minimo e il massimo delle ripetizioni'); t.foto(fp('manca-massimo'))
+        scrivi('#es-rep-max', '10', 'massimo'); t.chiudi_tastiera(); t.foto(fp('intervallo')); t.fuori('foglio con l’intervallo'); salva()
+        t.ok(E("var e=giornoById('g1').esercizi[1];return e&&e.serie===4&&e.rep==='8-10'&&e.recupero===0"), 'salvato 4 × 8-10')
+        t.ok(E("return document.querySelectorAll('#pg-scheda .ex-row .row-s')[1].textContent") == '4 × 8-10, recupero 1:30', 'nella Scheda: 4 × 8-10, recupero 1:30')
+        W(0.4); t.foto(fp('scheda')); t.fuori('Scheda')
+        # ── tutto aperto: serie per serie con l'intervallo, contrazione, riscaldamento, dropset ──
+        E("""openEsercizio('g1',giornoById('g1').esercizi[1].id);toggleEsAdv();var a=function(i){var c=document.getElementById(i);c.click();};
+             a('es-rep-uniform-toggle');a('es-contr-peak');a('es-warmup');a('es-dropset')"""); W(0.9)
+        t.ok(E("return [].map.call(document.querySelectorAll('#es-rep-per-serie-wrap input'),function(x){return x.value}).join()") == '8,10,8,10,8,10,8,10', 'serie per serie: ogni riga parte da 8 e 10')
+        E("document.getElementById('es-rep-per-serie-wrap').scrollIntoView({block:'center'})"); W(0.3); t.foto(fp('per-serie'))
+        campi('foglio con tutto aperto')
+        t.fuori('foglio con tutto aperto'); t.raggiungibili('foglio con tutto aperto')
+        scrivi('#es-rep-per-serie-wrap input[data-sx="3"]', '', 'massimo della serie 4'); t.foto(fp('per-serie-tastiera')); salva()
+        t.ok(E("return document.activeElement.dataset.sx") == '3', 'manca il massimo della serie 4: il cursore va lì'); msg('Scrivi minimo e massimo di ogni serie'); vis('serie 4')
+        scrivi('#es-rep-per-serie-wrap input[data-sx="3"]', '8', 'massimo della serie 4'); salva(); msg('Scrivi le ripetizioni del riscaldamento'); vis('riscaldamento'); t.foto(fp('manca-riscaldamento'))
+        scrivi('#es-warmup-rep', '12', 'riscaldamento'); salva()
+        t.ok(E("var e=giornoById('g1').esercizi[1];return e.rep==='8-10,8-10,8-10,8'&&e.repMode==='per_serie'&&e.warmupRep==='12'"), 'salvato: 8-10, 8-10, 8-10, 8 e riscaldamento da 12')
+        t.errori('Scheda')
+        # ── circuito ──
+        E("openCircuito('g1','')"); W(0.9); campi('circuito'); t.tocca('#mo-circuito [data-a=save-circuito]', 0.7)
+        t.ok(E("return document.getElementById('notif').textContent") == 'Scrivi quanti giri', 'circuito senza giri: lo dice'); t.foto(fp('circuito')); E('closeMo()'); W(0.6)
+        # ── allenamento: aggiunta e matita ──
+        E("startSession('g1')"); W(1.0); E('openFlyExercise()'); W(0.9)
+        scrivi('#es-nome', 'Dip', 'in allenamento, nome', dietro=True); scrivi('#es-serie', '2', 'in allenamento, serie'); salva(); msg('Scrivi le ripetizioni'); vis('in allenamento, ripetizioni')
+        t.foto(fp('corsa-manca')); scrivi('#es-rep', '15', 'in allenamento, ripetizioni'); salva()
+        t.ok(E("var e=_sess.esercizi[_sess.esercizi.length-1];return e.nome==='Dip'&&e.serie.length===2&&e.target.rep==='15'"), 'in allenamento: Dip 2 × 15')
+        E('openSessEditEs(0)'); W(0.9); t.chiudi_tastiera(); campi('matita in allenamento'); t.foto(fp('matita')); E('closeMo()'); W(0.6)
+        t.errori('fine')
+    except Exception as e:
+        t.ok(False, 'INTERROTTO %r' % e)
+        try: t.foto(fp('interrotto'))
+        except Exception: pass
+    return t.fine()
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    giri = [(a[0], 'scuro' in a)] if a else [('SE', False), ('15', True)]
+    esito = 0
+    for tel, sc in giri:
+        print('── iPhone %s, %s' % (tel, 'scuro' if sc else 'chiaro'), flush=True)
+        esito |= giro(tel, sc)
+    sys.exit(esito)

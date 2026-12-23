@@ -4,41 +4,91 @@
 // ══════════════════════════════════════════
 // CRUD SCHEDA — ESERCIZI
 // ══════════════════════════════════════════
-// Ripetizioni di un esercizio nuovo (Scheda e aggiunto in allenamento): un numero solo, si cambia scrivendone uno;
-// chi vuole un intervallo scrive "8-10" (Minimo e Obiettivo raggiunto)
-var ES_REP='10';
+// ── Serie e ripetizioni nel foglio (v66) ──
+// Un esercizio nuovo parte con serie e ripetizioni vuote e da scrivere (niente numeri di partenza), con la tastiera dei soli
+// numeri (data-num). Le ripetizioni sono un numero oppure, con l'interruttore "Intervallo di ripetizioni" (es-rep-int), un
+// minimo e un massimo, anche serie per serie. Nei dati restano com'erano: "10", "8-10", per serie "10,8,6" o "8-10,6-8".
+function _repPezzi(t){
+  var s=String(t==null?'':t).trim(),m=/^(\d+)\s*[-\u2013\u2014]\s*(\d+)$/.exec(s);
+  return m?[m[1],m[2]]:[s,''];
+}
+function _repInt(){var c=document.getElementById('es-rep-int');return !!(c&&c.checked);}
+// Riempie i campi dalle ripetizioni salvate (mode: uniform | per_serie); le righe serie per serie vogliono gia' scritte le serie
+function _repScrivi(mode,rep){
+  var perSerie=mode==='per_serie',parti=(perSerie?String(rep||'').split(','):[rep]).map(_repPezzi),D=function(id){return document.getElementById(id);};
+  var int=parti.some(function(p){return p[1]!=='';});
+  D('es-rep-mode').value=perSerie?'per_serie':'uniform';
+  D('es-rep-uniform-toggle').checked=!perSerie;
+  D('es-rep-int').checked=int;
+  D('es-rep').value=perSerie?'':parti[0][0];D('es-rep-max').value=perSerie?'':parti[0][1];
+  D('es-rep-per-serie-wrap').innerHTML='';
+  _repVis();
+  if(perSerie){
+    renderRepInputs();
+    // serie in piu' (aggiunte in allenamento): come l'ultima, la regola di _schemaRip. Con almeno un intervallo, un numero
+    // solo e' un intervallo con minimo e massimo uguali
+    document.querySelectorAll('#es-rep-per-serie-wrap input[data-si]').forEach(function(a){
+      var p=parti[Math.min(+a.dataset.si,parti.length-1)];
+      a.value=p[0];_repSx(a).value=p[1]||(int&&/^\d+$/.test(p[0])?p[0]:'');
+    });
+  }
+}
+// Numero o intervallo, uguali per tutte le serie o serie per serie: quali campi si vedono
+function _repVis(){
+  var int=_repInt(),perSerie=document.getElementById('es-rep-mode').value==='per_serie',mx=document.getElementById('es-rep-max'),r=document.getElementById('es-rep');
+  document.getElementById('es-rep-uniform-wrap').style.display=perSerie?'none':'';
+  document.getElementById('es-rep-per-serie-wrap').style.display=perSerie?'flex':'none';
+  document.querySelectorAll('#es-rep-campi,#es-rep-per-serie-wrap').forEach(function(w){w.classList.toggle('int',int);});
+  r.placeholder=int?'Min':'Es. 10';r.setAttribute('aria-label',int?'Ripetizioni, minimo':'Ripetizioni');mx.placeholder='Max';
+  document.querySelectorAll('#es-rep-per-serie-wrap input[data-si]').forEach(function(x){x.placeholder=int?'Min':'Es. 10';x.setAttribute('aria-label','Serie '+(+x.dataset.si+1)+(int?', minimo':', ripetizioni'));});
+}
+// Un campo -> testo da salvare: '' = vuoto o zero; un testo di prima (es. "max", "12-15") lasciato com'era resta
+function _repUno(el){var v=el.value.trim();return /^\d+$/.test(v)?(+v>0?String(+v):''):v;}
+// Un campo o, con l'intervallo, la coppia minimo e massimo; '' = manca un numero. Uguali = un numero solo; scritti al
+// contrario si scambiano
+function _repTesto(a,b){
+  var x=_repUno(a),y=_repUno(b);
+  if(!_repInt()||(x&&!/^\d+$/.test(x)))return x;
+  return !x||!y?'':x===y?x:Math.min(+x,+y)+'-'+Math.max(+x,+y);
+}
+// Ripetizioni scritte nel foglio, come si salvano
+function _repLeggi(){
+  if(document.getElementById('es-rep-mode').value!=='per_serie')return _repTesto(document.getElementById('es-rep'),document.getElementById('es-rep-max'));
+  return Array.prototype.map.call(document.querySelectorAll('#es-rep-per-serie-wrap input[data-si]'),function(a){return _repTesto(a,_repSx(a));}).join(',');
+}
+function _repSx(a){return document.querySelector('#es-rep-per-serie-wrap input[data-sx="'+a.dataset.si+'"]');}
+// Prima di salvare: serie e ripetizioni ci sono tutte? Altrimenti lo dice, sul primo campo da scrivere
+function _esNumeriOk(){
+  var D=function(id){return document.getElementById(id);},int=_repInt(),vuoto=function(a,b){return int&&+a.value>0?b:a;};
+  if(!_esSerieOk())return _esManca(D('es-serie'),D('es-serie').value.trim()===''&&!D('es-serie').validity.badInput?'Scrivi quante serie':'Le serie vanno da 1 a '+ES_SERIE_MAX);
+  if(D('es-rep-mode').value==='per_serie'){
+    var riga=Array.prototype.find.call(document.querySelectorAll('#es-rep-per-serie-wrap input[data-si]'),function(a){return !_repTesto(a,_repSx(a));});
+    if(riga){
+      if(getComputedStyle(D('es-adv-section')).display==='none')toggleEsAdv();
+      return _esManca(vuoto(riga,_repSx(riga)),int?'Scrivi minimo e massimo di ogni serie':'Scrivi le ripetizioni di ogni serie');
+    }
+  } else if(!_repTesto(D('es-rep'),D('es-rep-max')))return _esManca(vuoto(D('es-rep'),D('es-rep-max')),int?'Scrivi il minimo e il massimo delle ripetizioni':'Scrivi le ripetizioni');
+  if(D('es-warmup').checked&&!_repUno(D('es-warmup-rep'))){
+    if(getComputedStyle(D('es-adv-section')).display==='none')toggleEsAdv();
+    return _esManca(D('es-warmup-rep'),'Scrivi le ripetizioni del riscaldamento');
+  }
+  return true;
+}
+function _esManca(el,msg){
+  el.classList.add('err');el.focus();setTimeout(function(){el.classList.remove('err');},1600);
+  ping(msg,'err');return false;
+}
 function openEsercizio(gId,esId){
   const g=giornoById(gId);
   const es=esId&&g?g.esercizi.find(function(e){return e.id===esId;}):null;
   var titEl=document.getElementById('es-mo-title');
   if(titEl)titEl.textContent=esId?'Modifica esercizio':'Nuovo esercizio';
   var nEl=document.getElementById('es-nome');if(nEl)nEl.value=(es&&es.nome)||'';
-  var sEl=document.getElementById('es-serie');if(sEl)sEl.value=(es&&es.serie)||4;
-  var rEl=document.getElementById('es-rep');if(rEl)rEl.value=(es&&es.repMode==='per_serie'?'':(es&&es.rep)||ES_REP);
-  _setRecSel(es?((es.recupero)||0):0);
+  var sEl=document.getElementById('es-serie');if(sEl)sEl.value=(es&&es.serie)||'';
+  _recScrivi(es?es.recupero:null);
   var _presaEl=document.getElementById('es-presa');
   if(_presaEl)_presaEl.value=(es&&es.presa)||'';
-  var _repMode=es?((es.repMode||'uniform')):'uniform';
-  var _rmHidEl=document.getElementById('es-rep-mode');
-  if(_rmHidEl)_rmHidEl.value=_repMode;
-  var _isPerSerie=(_repMode==='per_serie');
-  var _rutTog=document.getElementById('es-rep-uniform-toggle');
-  var _unifWrap=document.getElementById('es-rep-uniform-wrap');
-  var _perWrap=document.getElementById('es-rep-per-serie-wrap');
-  if(_rutTog)_rutTog.checked=!_isPerSerie;
-  if(_unifWrap)_unifWrap.style.display=_isPerSerie?'none':'';
-  if(_perWrap){_perWrap.style.display=_isPerSerie?'flex':'none';_perWrap.innerHTML='';}
-  if(_isPerSerie){
-    if(_rmHidEl)_rmHidEl.value='per_serie';
-    renderRepInputs();
-    if(es&&es.rep){
-      var _repParts=es.rep.split(',').map(function(s){return s.trim();});
-      if(_perWrap)_perWrap.querySelectorAll('input[data-si]').forEach(function(inp){
-        var _idx=parseInt(inp.dataset.si);
-        if(_repParts[_idx]!==undefined)inp.value=_repParts[_idx];
-      });
-    }
-  }
+  _repScrivi(es?es.repMode:'uniform',es?es.rep:'');
   var obEl=document.getElementById('es-obiettivo');if(obEl)obEl.value=_kgIn((es&&es.obiettivo)||'');
   var _clEl=document.getElementById('es-corpo');if(_clEl)_clEl.checked=!!(es&&es.corpoLibero);
   _esPassoMostra(es&&es.passo);
@@ -89,7 +139,7 @@ function openEsercizio(gId,esId){
     var _wuCfg=document.getElementById('es-warmup-config');
     if(_wuCfg)_wuCfg.style.display=_wuOn?'flex':'none';
     var _wuCount=document.getElementById('es-warmup-count');if(_wuCount)_wuCount.value=String((es&&es.warmupCount)||2);
-    var _wuRep=document.getElementById('es-warmup-rep');if(_wuRep)_wuRep.value=(es&&es.warmupRep)||'10';
+    var _wuRep=document.getElementById('es-warmup-rep');if(_wuRep)_wuRep.value=_wuOn?es.warmupRep||'':'';
     _setRecSel((es&&es.warmupRecupero)||45,'es-warmup-recupero');
     _setRecSel((es&&es.warmupPreRest)||90,'es-warmup-pre-rest');
   }
@@ -133,8 +183,22 @@ function openEsercizio(gId,esId){
   openMo('mo-esercizio');_moSegna('mo-esercizio');
   if(!esId)setTimeout(function(){var el=document.getElementById('es-nome');if(el)el.focus();},80);
 }
-// Recupero dell'esercizio: 0 = "Come nelle impostazioni" (di base per i nuovi); un tempo fuori elenco si aggiunge
-// al suo posto, in ordine di durata (anche per i due recuperi del riscaldamento, v64: 1:15 scelto nella barra tornava 45 s)
+// Recupero dell'esercizio (v66): nel foglio e nella Scheda si legge sempre il tempo vero, mai "Come nelle impostazioni".
+// Nei dati 0 = quello predefinito delle Impostazioni: lasciato com'e' (o rimesso uguale) lo segue anche se poi cambia.
+// v = null: esercizio nuovo.
+function _recPred(){return +(S.settings&&S.settings.restTimer)||90;}
+function _recScrivi(v){
+  var sel=document.getElementById('es-recupero'),n=+v||0,qui=n||_recPred();
+  _setRecSel(qui);
+  sel.dataset.prima=v==null?'':String(n);sel.dataset.v0=String(qui);
+}
+function _recLeggi(){
+  var sel=document.getElementById('es-recupero'),v=+sel.value;
+  if(sel.dataset.prima!==''&&sel.value===sel.dataset.v0)return +sel.dataset.prima;   // non toccato
+  return v===_recPred()?0:v;
+}
+// Un tempo fuori elenco si aggiunge al suo posto, in ordine di durata (anche per i due recuperi del riscaldamento, v64:
+// 1:15 scelto nella barra tornava 45 s)
 function _setRecSel(v,id){
   var sel=document.getElementById(id||'es-recupero');if(!sel)return;
   v=String(+v||0);
@@ -156,16 +220,16 @@ function _esPassoMostra(v){
 }
 function _esPasso(){var i=document.getElementById('es-passo'),n=_numVal((i&&i.value)||'');return n>0&&n<=100?Math.round(n*1000)/1000:0;}
 function _esPassoFissa(el){var v=String(el.value).trim();if(v!==''&&!_esPasso())el.value='';}
-// Numero di serie: intero da 1 a ES_SERIE_MAX (vuoto = 4, come sempre); 0 = non valido (es. 44 scritto al posto di 4)
+// Numero di serie: intero da 1 a ES_SERIE_MAX; 0 = vuoto o non valido (es. 44 scritto al posto di 4)
 var ES_SERIE_MAX=30;
-function _esSerieOk(){var v=String((document.getElementById('es-serie')||{}).value||'').trim();if(v==='')return 4;var n=+v;return n>=1&&n<=ES_SERIE_MAX&&n===Math.round(n)?n:0;}
-// per i campi serie per serie: quante righe disegnare mentre si scrive
-function _esSerieRighe(){return Math.min(ES_SERIE_MAX,Math.max(1,parseInt((document.getElementById('es-serie')||{}).value)||3));}
+function _esSerieOk(){var v=String((document.getElementById('es-serie')||{}).value||'').trim();if(v==='')return 0;var n=+v;return n>=1&&n<=ES_SERIE_MAX&&n===Math.round(n)?n:0;}
+// per i campi serie per serie: quante righe disegnare mentre si scrive (0 = serie non ancora scritte)
+function _esSerieRighe(){return Math.min(ES_SERIE_MAX,Math.max(0,parseInt((document.getElementById('es-serie')||{}).value)||0));}
+// Senza serie scritte: le righe che ci sono restano (si sta riscrivendo il numero), altrimenti si dice cosa manca
+function _esSenzaSerie(w){if(_esSerieRighe())return false;if(!w.querySelector('input,select'))w.innerHTML='<div class="hint per-vuoto">Scrivi prima quante serie</div>';return true;}
 function saveEsercizio(){
-  if(!_esSerieOk()){
-    var _sNo=document.getElementById('es-serie');_sNo.classList.add('err');_sNo.focus();setTimeout(function(){_sNo.classList.remove('err');},1600);
-    return ping('Le serie vanno da 1 a '+ES_SERIE_MAX,'err');
-  }
+  // senza nome lo dicono i casi qui sotto, prima dei numeri
+  if(document.getElementById('es-nome').value.trim()&&!_esNumeriOk())return;
   var _sbtn=document.querySelector('[data-a="save-esercizio"]');
   if(!_lockSubmit(_sbtn))return;
   // ── MODALITÀ SESSIONE ──
@@ -175,18 +239,14 @@ function saveEsercizio(){
     // ── Aggiungi NUOVO esercizio alla sessione attiva ──
     var _fNEl=document.getElementById('es-nome');var _fNome=(_fNEl&&_fNEl.value.trim())||'';
     if(!_fNome){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Inserisci il nome','err');}
-    var _fSerEl=document.getElementById('es-serie');var _fSerie=parseInt((_fSerEl&&_fSerEl.value)||4)||4;
-    var _fRecEl=document.getElementById('es-recupero');var _fRec=+((_fRecEl&&_fRecEl.value)||0);
+    var _fSerie=_esSerieOk();
+    var _fRec=_recLeggi();
     var _fPresaEl=document.getElementById('es-presa');var _fPresa=(_fPresaEl&&_fPresaEl.value.trim())||'';
     var _fObEl=document.getElementById('es-obiettivo');var _fOb=_numVal((_fObEl&&_fObEl.value)||'')||0;
     var _fCl=_esCorpo(),_fPasso=_esPasso();
     var _fNoEl=document.getElementById('es-note');var _fNota=(_fNoEl&&_fNoEl.value.trim())||'';
     var _fRepModeEl=document.getElementById('es-rep-mode');var _fRepMode=(_fRepModeEl&&_fRepModeEl.value)||'uniform';
-    var _fRepEl=document.getElementById('es-rep');var _fRep=(_fRepEl&&_fRepEl.value.trim())||ES_REP;
-    if(_fRepMode==='per_serie'){
-      var _fPW=document.getElementById('es-rep-per-serie-wrap');
-      if(_fPW){var _fArr=[];_fPW.querySelectorAll('input[data-si]').forEach(function(i){_fArr.push(i.value.trim()||ES_REP);});if(_fArr.length)_fRep=_fArr.join(',');}
-    }
+    var _fRep=_repLeggi();
     // Superset (per indice)
     var _fSsSel=document.getElementById('es-superset');
     var _fSsIdx=(_fSsSel&&_fSsSel.value!=='')?parseInt(_fSsSel.value):-1;
@@ -277,7 +337,7 @@ function saveEsercizio(){
     var _sEi=_sessEiVal;
     var _sNEl=document.getElementById('es-nome');var _sNome=(_sNEl&&_sNEl.value.trim())||'';
     if(!_sNome){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Inserisci il nome','err');}
-    var _sSerEl=document.getElementById('es-serie');var _sSerie=parseInt((_sSerEl&&_sSerEl.value)||4)||4;
+    var _sSerie=_esSerieOk();
     // Meno serie: si tolgono prima quelle ancora da fare (dalla fine); se servirebbe togliere serie gia' fatte,
     // prima si chiede, dicendo esattamente quali
     var _sCur=_sess.esercizi[_sEi],_lav=[],_togli=[];
@@ -301,17 +361,13 @@ function saveEsercizio(){
       return;
     }
     _togliFatteOk=false;
-    var _sRecEl=document.getElementById('es-recupero');var _sRec=+((_sRecEl&&_sRecEl.value)||0);
+    var _sRec=_recLeggi();
     var _sPresaEl=document.getElementById('es-presa');var _sPresa=(_sPresaEl&&_sPresaEl.value.trim())||'';
     var _sObEl=document.getElementById('es-obiettivo');var _sOb=_numVal((_sObEl&&_sObEl.value)||'')||0;
     var _sCl=_esCorpo(),_sPasso=_esPasso();
     var _sNoEl=document.getElementById('es-note');var _sNota=(_sNoEl&&_sNoEl.value.trim())||'';
     var _sRepModeEl=document.getElementById('es-rep-mode');var _sRepMode=(_sRepModeEl&&_sRepModeEl.value)||'uniform';
-    var _sRepEl=document.getElementById('es-rep');var _sRep=(_sRepEl&&_sRepEl.value.trim())||ES_REP;
-    if(_sRepMode==='per_serie'){
-      var _sPW=document.getElementById('es-rep-per-serie-wrap');
-      if(_sPW){var _sArr=[];_sPW.querySelectorAll('input[data-si]').forEach(function(i){_sArr.push(i.value.trim()||ES_REP);});if(_sArr.length)_sRep=_sArr.join(',');}
-    }
+    var _sRep=_repLeggi();
     // Superset in sessione (per indice)
     var _sSsSel=document.getElementById('es-superset');
     var _sSsPartnerIdx=(_sSsSel&&_sSsSel.value!=='')?parseInt(_sSsSel.value):-1;
@@ -438,23 +494,17 @@ function saveEsercizio(){
   const idEl=document.getElementById('es-id');
   const id=(idEl&&idEl.value)||uid();
   const sEl=document.getElementById('es-serie');
-  const rEl=document.getElementById('es-rep');
   const noEl=document.getElementById('es-note');
-  const recEl2=document.getElementById('es-recupero');
   var _ssSaveEl=document.getElementById('es-superset');
   var _ssPartnerId=(_ssSaveEl&&_ssSaveEl.value)||'';
   var _ssGroup=_ssPartnerId?[id,_ssPartnerId].sort().join('_ss_'):'';
-  const recVal=+(recEl2&&recEl2.value)||0;
+  const recVal=_recLeggi();
   var _obEl=document.getElementById('es-obiettivo');
   var _obVal=_numVal(_obEl&&_obEl.value)||0;
   var _cpSave=document.getElementById('es-contr-peak');
   var _repModeEl2=document.getElementById('es-rep-mode');
   var _repModeVal=(_repModeEl2&&_repModeEl2.value)||'uniform';
-  var _repFinal=(rEl&&rEl.value.trim())||ES_REP;
-  if(_repModeVal==='per_serie'){
-    var _perW=document.getElementById('es-rep-per-serie-wrap');
-    if(_perW){var _arr=[];_perW.querySelectorAll('input[data-si]').forEach(function(i){_arr.push(i.value.trim()||ES_REP);});if(_arr.length)_repFinal=_arr.join(',');}
-  }
+  var _repFinal=_repLeggi();
   var _contrPeakConfig=[];
   var _contrPerDiv=document.getElementById('es-contr-per-serie');
   if(_cpSave&&_cpSave.checked&&_contrPerDiv){
@@ -491,7 +541,7 @@ function saveEsercizio(){
       for(var _dj=0;_dj<_nSds;_dj++)_dropsetConfig.push({enabled:true,count:2});
     }
   }
-  const obj={id:id,nome:nome,presa:_presaVal,serie:+(sEl&&sEl.value)||4,rep:_repFinal,repMode:_repModeVal,corpoLibero:_esCorpo(),passo:_esPasso(),
+  const obj={id:id,nome:nome,presa:_presaVal,serie:_esSerieOk(),rep:_repFinal,repMode:_repModeVal,corpoLibero:_esCorpo(),passo:_esPasso(),
     note:(noEl&&noEl.value.trim())||'',recupero:recVal,supersetGroup:_ssGroup,obiettivo:_obVal,
     contrPeak:!!(_cpSave&&_cpSave.checked),contrPeakConfig:_contrPeakConfig,
     contrPeakSec:(function(){var _f=_contrPeakConfig.find(function(c){return c.enabled;})||_contrPeakConfig[0];return (_f&&_f.secs)||2;})(),
@@ -657,37 +707,23 @@ function pickEsDb(nome,addToDb){
 // ══════════════════════════════════════════
 
 function toggleRepMode(toggle){
-  var isUniform=toggle.checked;
-  var modeEl=document.getElementById('es-rep-mode');
-  var unifWrap=document.getElementById('es-rep-uniform-wrap');
-  var perWrap=document.getElementById('es-rep-per-serie-wrap');
-  if(modeEl)modeEl.value=isUniform?'uniform':'per_serie';
-  if(unifWrap)unifWrap.style.display=isUniform?'':'none';
-  if(perWrap){perWrap.style.display=isUniform?'none':'flex';}
-  if(!isUniform)renderRepInputs();
+  document.getElementById('es-rep-mode').value=toggle.checked?'uniform':'per_serie';
+  _repVis();
+  if(!toggle.checked)renderRepInputs();
 }
+// Una riga per serie (minimo e massimo con l'intervallo); una riga nuova parte dalle ripetizioni scritte sopra, se ci sono
 function renderRepInputs(){
   var wrap=document.getElementById('es-rep-per-serie-wrap');
-  var modeEl=document.getElementById('es-rep-mode');
-  if(!wrap||!modeEl||modeEl.value!=='per_serie')return;
-  var serie=_esSerieRighe();
-  var existing={};
-  wrap.querySelectorAll('input[data-si]').forEach(function(inp){existing[inp.dataset.si]=inp.value;});
-  var unifVal=(document.getElementById('es-rep')&&document.getElementById('es-rep').value)||'';
-  wrap.innerHTML='';
-  for(var i=0;i<serie;i++){
-    var row=document.createElement('div');
-    row.style.cssText='display:flex;align-items:center;gap:8px';
-    var lbl=document.createElement('span');
-    lbl.textContent='Serie '+(i+1);
-    lbl.style.cssText='font-size:calc(.78rem*var(--ts));color:var(--mu2);width:56px;flex-shrink:0';
-    var inp=document.createElement('input');
-    inp.className='fi';inp.placeholder=ES_REP;inp.setAttribute('data-int','');
-    inp.dataset.si=i;inp.style.flex='1';
-    inp.value=existing[i]!==undefined?existing[i]:unifVal;
-    row.appendChild(lbl);row.appendChild(inp);
-    wrap.appendChild(row);
+  if(document.getElementById('es-rep-mode').value!=='per_serie'||_esSenzaSerie(wrap))return;
+  var prima={},v=function(id){return document.getElementById(id).value;};
+  wrap.querySelectorAll('input[data-si]').forEach(function(a){prima[a.dataset.si]=[a.value,_repSx(a).value];});
+  var h='',campo='type="text" class="fi" data-num inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="3"';
+  for(var i=0;i<_esSerieRighe();i++){
+    var p=prima[i]||[v('es-rep'),v('es-rep-max')];
+    h+='<div class="rep-riga"><span class="rep-l">Serie '+(i+1)+'</span><div class="rep-campi"><input '+campo+' data-si="'+i+'" value="'+esc(p[0])+'"/>'+
+      '<span class="rep-a" aria-hidden="true">\u2013</span><input '+campo+' data-sx="'+i+'" value="'+esc(p[1])+'" placeholder="Max" aria-label="Serie '+(i+1)+', massimo"/></div></div>';
   }
+  wrap.innerHTML=h;_repVis();
 }
 function toggleWarmupUI(cb){
   var on=cb&&cb.checked;
@@ -702,7 +738,7 @@ function toggleDropsetUI(cb){
 }
 function renderDropsetPerSerie(){
   var container=document.getElementById('es-dropset-config');
-  if(!container)return;
+  if(!container||_esSenzaSerie(container))return;
   var nSerie=_esSerieRighe();
   var existing=[];
   container.querySelectorAll('.per-serie-row').forEach(function(row,i){
@@ -734,7 +770,7 @@ function togglePeakUI(cb){
 }
 function renderContrPerSerie(){
   var container=document.getElementById('es-contr-per-serie');
-  if(!container)return;
+  if(!container||_esSenzaSerie(container))return;
   var nSerie=_esSerieRighe();
   var existing=[];
   container.querySelectorAll('.per-serie-row').forEach(function(row,i){

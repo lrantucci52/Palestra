@@ -30,9 +30,11 @@
 .esdb-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
 .esdb-tag,.presadb-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;background:var(--fill2);
   border-radius:16px;font-size:calc(15px*var(--ts));color:var(--tx);border:none;}
-.esdb-tag button,.presadb-tag button{width:22px;height:22px;border-radius:50%;border:none;background:var(--fill);color:var(--mu);
-  cursor:pointer;font-size:11px;line-height:1;display:inline-flex;align-items:center;justify-content:center;}
+.esdb-tag button,.presadb-tag button{width:22px;height:22px;border-radius:50%;border:none;background:var(--fill);color:#C7C7CC;
+  cursor:pointer;font-size:11px;line-height:1;display:inline-flex;align-items:center;justify-content:center;position:relative;}
+.esdb-tag button::before,.presadb-tag button::before{content:'';position:absolute;inset:-9px -7px;}   /* si tocca meglio, senza allargare l'etichetta */
 .esdb-count{font-size:calc(12px*var(--ts));color:var(--mu);font-variant-numeric:tabular-nums;}
+[data-theme="light"] .esdb-tag button,[data-theme="light"] .presadb-tag button{color:#48484A;}
 [data-theme="light"] .esdb-count{color:#5F5F64;}   /* sul fondo grigio dell'etichetta: almeno 4,5:1 */
 .esdb-empty{font-size:calc(15px*var(--ts));color:var(--mu);margin-top:6px;}
 .esdb-opt,.esdb-opt-add{padding:12px 14px;font-size:calc(17px*var(--ts));cursor:pointer;color:var(--tx);border-bottom:.5px solid var(--sep);}
@@ -164,6 +166,7 @@
 .wg-t{flex:0 0 auto;max-width:100%;font-size:calc(15px*var(--ts));font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 /* poco spazio: si accorcia il dato a destra, il titolo resta intero */
 .wg-m{flex:0 1 auto;min-width:0;margin-left:auto;padding-left:8px;font-size:calc(15px*var(--ts));color:var(--mu);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+@media (max-width:359.98px){.wg-m{font-size:calc(13px*var(--ts));}}   /* "2 settimane fa" intero anche sull'iPhone SE */
 .wg-chev{display:flex;flex-shrink:0;color:var(--tx3);margin-left:auto;}
 .wg-m+.wg-chev{margin-left:2px;}
 .wg-chev svg.i{width:13px;height:13px;stroke-width:2.8;}
@@ -221,7 +224,7 @@
 .hp-dv.rd{color:var(--rd);}
 .hp-add{position:relative;display:flex;gap:10px;padding:12px 16px 14px;}
 .hp-add::before{content:'';position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep);}
-.hp-add .fi{flex:1;min-width:0;margin:0;}
+.hp-add .fi{flex:1;min-width:0;margin:0;padding-right:6px;}
 .hp-add .btn{flex-shrink:0;}
 
 /* Ultimo allenamento: nome del giorno e tre numeri */

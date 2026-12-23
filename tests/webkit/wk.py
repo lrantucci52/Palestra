@@ -115,6 +115,23 @@ if(CFG.tastiera){
 </script>
 '''
 
+# Con la tastiera aperta: campo attivo e testata in vista tra barra di stato e tastiera, nessun transform sopra il campo, foglio
+# attaccato alla tastiera. '' = tutto a posto. Uso: E(wk.VIS, altezza della barra di stato)
+VIS = r'''var a=document.activeElement,vv=visualViewport,SU=arguments[0];if(!a||!__tastiera.aperta)return 'tastiera chiusa';
+  var r=a.getBoundingClientRect(),top=vv.offsetTop,bot=top+vv.height,o=[];
+  if(r.top<top+SU-1||r.bottom>bot+1)o.push('campo fuori ('+Math.round(r.top)+'-'+Math.round(r.bottom)+', visibile '+Math.round(top+SU)+'-'+Math.round(bot)+')');
+  var c=a.closest('.mo.open .mb2')||a.closest('#pg-session')||a.closest('.tp.open .tp-sh'),hd=c&&c.querySelector('.sh-h,.s-top');
+  if(hd){var hb=hd.querySelector('button')||hd,q=hb.getBoundingClientRect();if(q.top<top+SU-1||q.bottom>bot)o.push('testata fuori ('+Math.round(q.top)+')');}
+  // v52: il pannello + e − saliva sopra la tastiera con un transform e l'iPhone disegnava il cursore dove il campo
+  // era prima (sotto il riquadro). Un campo attivo non deve avere sopra di se' nessun transform (l'iPhone non ci
+  // sposta il cursore); il foglio o pannello fisso che lo contiene sta sopra la tastiera (kb-vv) e ci arriva fino in fondo
+  for(var x=a;x&&x!==document.body;x=x.parentElement){var tr=getComputedStyle(x).transform;
+    if(tr&&tr!=='none'&&tr!=='matrix(1, 0, 0, 1, 0, 0)'){o.push('campo spostato con transform ('+(x.id||x.className)+': '+tr+')');break;}}
+  var f=a.closest('.mo.open,.tp.open');
+  if(f){if(!f.classList.contains('kb-vv'))o.push('foglio non messo sopra la tastiera');
+    var sh=f.querySelector('.tp-sh,.mb2'),sb=sh&&sh.getBoundingClientRect().bottom;if(sh&&Math.abs(sb-bot)>2)o.push('foglio staccato dalla tastiera ('+Math.round(sb)+' invece di '+Math.round(bot)+')');}
+  return o.join('; ');'''
+
 class Prova:
     def __init__(self, nome, telefono='SE', scuro=False, installata=True, tastiera=True, dati=None, profilo=None, html_extra=None):
         self.nome = nome; self.tel = TELEFONI[telefono]; self.telefono = telefono; self.scuro = scuro
@@ -255,6 +272,22 @@ class Prova:
         r = self.E(self.RAGGIUNGI, self.tel['su'], self.tel['giu'])
         self.ok(r[0] > 0 and not r[1], '%s: tutti i %d comandi si possono toccare (non coperti, non sotto le barre del telefono) %s' % (dove, r[0], r[1]))
         return r
+
+    # dietro la tastiera, sotto un foglio, continua il colore del foglio e non si vede la pagina sotto (v66: iOS 26 ha la barra
+    # sopra i tasti trasparente e gli angoli tondi). Si guardano i punti dello schermo senza la tastiera disegnata
+    def dietro(self, dove):
+        import io
+        from PIL import Image
+        r = self.E("""var vv=visualViewport,s=document.querySelector('.tp.open .tp-sh')||[].slice.call(document.querySelectorAll('.mo.open .mb2')).pop()||document.querySelector('#pg-session.on');
+          return [vv.offsetTop+vv.height,innerHeight,innerWidth,getComputedStyle(s).backgroundColor,__tastiera.aperta];""")
+        im = Image.open(io.BytesIO(self.d.get_screenshot_as_png())).convert('RGB'); k = im.width / r[2]
+        col = tuple(int(float(x)) for x in re.findall(r'[\d.]+', r[3])[:3]); male = []
+        for y in (r[0] + 2, r[0] + 12, r[0] + 40, (r[0] + r[1]) / 2, r[1] - 3):
+            if not r[0] < y < r[1]: continue   # la parte visibile arriva in fondo allo schermo: dietro non c'e' nulla
+            for x in (3, r[2] * .25, r[2] / 2, r[2] - 4):
+                c = im.getpixel((min(im.width - 1, int(x * k)), min(im.height - 1, int(y * k))))
+                if max(abs(a - b) for a, b in zip(c, col)) > 3: male.append((int(x), int(y), c))
+        self.ok(r[4] and not male, '%s: dietro la tastiera continua il colore del foglio %s' % (dove, male[:3]))
 
     def errori(self, dove='fine'):
         e = self.E('return window.__errs'); self.ok(not e, '%s: nessun errore JavaScript %s' % (dove, e))

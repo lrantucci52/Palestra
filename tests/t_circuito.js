@@ -43,7 +43,8 @@ await E(()=>saveCardio());await W(200);
 
 // ── 2. Circuito ──
 await E(()=>openCircuito('g1',''));await W(300);
-ok(await E(()=>document.querySelectorAll('#ci-list .ci-m').length===2&&document.getElementById('ci-giri').value==='3'&&minSecVal('ci-pausa-es')===15&&minSecVal('ci-pausa-giro')===90),T+'nuovo circuito: 3 giri, 15 s e 1:30 di pausa, due righe pronte');
+ok(await E(()=>document.querySelectorAll('#ci-list .ci-m').length===2&&document.getElementById('ci-giri').value===''&&minSecVal('ci-pausa-es')===15&&minSecVal('ci-pausa-giro')===90),T+'nuovo circuito: giri da scrivere (v66), 15 s e 1:30 di pausa, due righe pronte');
+await E(()=>{document.getElementById('ci-giri').value='3';});
 await E(()=>saveCircuito());await W(150);
 ok(await E(()=>/almeno un esercizio/.test(document.getElementById('notif').textContent)),T+'senza esercizi: non salva');
 await E(()=>{const r=document.querySelectorAll('#ci-list .ci-m');r[0].querySelector('.ci-n').value='Squat';r[0].querySelector('.ci-v').value='15';

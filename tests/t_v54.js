@@ -43,14 +43,14 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>closeMo());await W(300);
  // ── allenamento: esercizio aggiunto durante, gia' fatto in un altro giorno ──
  await E(()=>startSession('g1'));await W(400);
- await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Lento avanti';document.getElementById('es-serie').value='3';saveEsercizio();});await W(400);
+ await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Lento avanti';document.getElementById('es-serie').value='3';document.getElementById('es-rep').value='10';saveEsercizio();});await W(400);
  const fly=await E(()=>{var e=_sess.esercizi[_sess.esercizi.length-1],c=document.getElementById('sess-es-'+(_sess.esercizi.length-1));
    return {id:e.esercizioId,n:(e.lastSerie||[]).length,ph:c.querySelector('input[data-kg]').placeholder,ult:!!c.querySelector('.ultima-v'),txt:c.querySelector('.ultima-v')?c.querySelector('.ultima-v').textContent:'',rec:e.recordKg};});
  ok(fly.id==='e2'&&fly.n===3&&fly.ult&&/41,25/.test(fly.txt)&&fly.ph==='41,25'&&fly.rec===41.25,T+'esercizio aggiunto gia’ fatto: "Ultima volta" 41,25, numeri in grigio, record, stesso codice ('+JSON.stringify(fly)+')');
- await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Mai fatto';saveEsercizio();});await W(300);
+ await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Mai fatto';document.getElementById('es-serie').value='3';document.getElementById('es-rep').value='10';saveEsercizio();});await W(300);
  ok(await E(()=>{var e=_sess.esercizi[_sess.esercizi.length-1];return e.esercizioId!=='e2'&&!(e.lastSerie||[]).length&&/Prima volta/.test(document.getElementById('sess-es-'+(_sess.esercizi.length-1)).textContent);}),T+'esercizio mai fatto: "Prima volta", codice nuovo');
  // aggiunto e salvato anche nella scheda, in un giorno che ha gia' lo stesso esercizio: mai due con lo stesso codice
- await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Panca';document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(300);
+ await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Panca';document.getElementById('es-serie').value='3';document.getElementById('es-rep').value='10';document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(300);
  // v63: la scheda cambia solo salvando l'allenamento con la voce accesa ("Tieni nella scheda" = accesa di base)
  ok(await E(()=>giornoById('g1').esercizi.length===1),T+'Panca aggiunta con “Tieni nella scheda”: la scheda non cambia subito');
  ok(await E(()=>{var pr=JSON.stringify(S.programmi);endSession();var a=_aggCorrenti.find(x=>x.txt==='Panca'),i=_aggCorrenti.indexOf(a),on=document.getElementById('agg-'+i).checked;
@@ -98,10 +98,10 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  const metti=(sel,v)=>E(([sel,v])=>{var i=document.querySelector(sel);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));return i.value;},[sel,v]);
  const batti=(sel,t)=>E(([sel,t])=>{var i=document.querySelector(sel);i.value='';for(const ch of t){i.value+=ch;i.dispatchEvent(new Event('input',{bubbles:true}));}return i.value;},[sel,t]);
  ok(await metti('#es-rep','8,5')==='8',T+'ripetizioni previste: "8,5" incollato diventa 8');
- ok(await batti('#es-rep','8-1,0')==='8-10',T+'ripetizioni previste: la virgola scritta non entra ("8-10")');
+ ok(await batti('#es-rep','1,0')==='10',T+'ripetizioni previste: la virgola scritta non entra ("10")');
  ok(await metti('#es-warmup-rep','12.5')==='12',T+'riscaldamento: "12.5" diventa 12');
- ok(await E(()=>{var t=document.getElementById('es-rep-uniform-toggle');t.checked=false;toggleRepMode(t);return !!document.querySelector('input[data-si][data-int]');}),T+'ripetizioni per serie: campi solo interi');
- ok(await metti('input[data-si][data-int]','9,5')==='9',T+'ripetizioni per serie: "9,5" diventa 9');
+ ok(await E(()=>{var t=document.getElementById('es-rep-uniform-toggle');t.checked=false;toggleRepMode(t);return !!document.querySelector('input[data-si][data-num]');}),T+'ripetizioni per serie: campi solo interi');
+ ok(await metti('input[data-si][data-num]','9,5')==='9',T+'ripetizioni per serie: "9,5" diventa 9');
  await E(()=>closeMo());
  ok(errs.length===0,T+'nessun errore JS '+errs.join(' | '));
  await ctx.close();}

@@ -47,7 +47,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v57, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
   ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
-  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_segna` (v59: Tasto Segna la serie nel pannello), `t_passo` (v60: passo del peso per esercizio), `t_stretch` (v61: stretching nella scheda, in allenamento, riepilogo, Storico, CSV), `t_schema` (v63: "Ultima volta" con lo stesso schema serie × ripetizioni, anche da altri giorni), `t_v64` (v64: una prova per ogni correzione della revisione della v63: avvisi chiusi fuori o con Esc, serie 1-30, massimale unico, −15 a zero, trascinamento, backup manomesso, ripristino con allenamento interrotto, dati salvati), `t_v65` (v65: un blocco per ognuno dei 12 punti "app piu' semplice", con un server delle notifiche finto), `t_tenere` (v64: "Da tenere nella scheda" chiede ogni modifica: ordine col dito vero, ogni campo della matita, nota, superset, circuiti), `t_incorsa` (v63: esercizi, cardio e stretching aggiunti durante l'allenamento, "Tieni nella scheda", "Tieni tutte", Togli dall'allenamento), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_segna` (v59: Tasto Segna la serie nel pannello), `t_passo` (v60: passo del peso per esercizio), `t_stretch` (v61: stretching nella scheda, in allenamento, riepilogo, Storico, CSV), `t_schema` (v63: "Ultima volta" con lo stesso schema serie × ripetizioni, anche da altri giorni), `t_v64` (v64: una prova per ogni correzione della revisione della v63: avvisi chiusi fuori o con Esc, serie 1-30, massimale unico, −15 a zero, trascinamento, backup manomesso, ripristino con allenamento interrotto, dati salvati), `t_v65` (v65: un blocco per ognuno dei 12 punti "app piu' semplice", con un server delle notifiche finto), `t_v66` (v66: numero o intervallo nelle ripetizioni, recupero scritto, campi vuoti, commenti disattivabili, dati di prima), `t_testi` (v66: in ogni schermata di `schermate.js`, a 390 e 320 px, chiaro e scuro, anche con il testo grande: parole, esempi e menu interi, contrasto, comandi piccoli; una schermata nuova va aggiunta in `schermate.js`), `t_tenere` (v64: "Da tenere nella scheda" chiede ogni modifica: ordine col dito vero, ogni campo della matita, nota, superset, circuiti), `t_incorsa` (v63: esercizi, cardio e stretching aggiunti durante l'allenamento, "Tieni nella scheda", "Tieni tutte", Togli dall'allenamento), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -96,6 +96,10 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     tastiera (visualViewport piu' corto, spostato come Safari), barra di stato e barra della Home (safe-area), iPhone SE
     320x568 x2 e iPhone 15 393x852 x3, chiaro/scuro; `raggiungibili()` = ogni comando si porta in vista e si tocca;
     `foto()` con barre e tastiera disegnate. Prova: `t_webkit_iphone.py` (zoom, pannello + e −).
+    **Con la tastiera aperta** (Rantu, 2026-12-22: controllare sempre i difetti visivi con la tastiera): `wk.VIS` = campo e testata in
+    vista, foglio attaccato alla tastiera; `t_webkit_scheda.py` (v66) prova ogni campo del foglio dell'esercizio e del circuito.
+    `t_webkit_tastiera.py` (v66) tocca **ogni campo di ogni foglio e pagina** con la tastiera aperta (campo e testata in vista, foglio fino alla
+    tastiera, dietro la tastiera il suo colore: `dietro()` di wk.py). Un foglio nuovo con campi va aggiunto li' (`FOGLI`).
 
 ## Mappa del codice (v58, stretching v61, aggiornata v65; righe circa)
 In ordine di caricamento. Prima di cambiare qualcosa: leggere il file intero dell'area e cercare (grep) la funzione in tutti i
@@ -148,6 +152,11 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   WebKitGTK non disegna lo sbaglio del cursore: per questo i test della v52 non l'avevano visto. Nelle foto
   dello schermo l'iPhone sembra togliere la tastiera mentre si scrive una password (sotto si vede la pagina). Test: `t_indietro`
   (tastiera imitata con un `visualViewport` finto).
+- **Dietro la tastiera (v66)**: sotto un foglio aperto continua il suo colore (`.mo.open::after`, `.tp.open::after`, css/07), sopra continua il
+  velo: la tastiera di iOS 26 ha gli angoli tondi e la barra trasparente, e mentre sale o scende si vedeva la pagina dietro il foglio.
+- **Messaggi sopra la tastiera (v66)**: `.notif` e `.undo` stanno in basso; con la tastiera aperta finivano dietro ("Manca il peso" non si
+  leggeva). `_moTastiera` scrive in `--kb` quanto schermo copre la tastiera e il foglio scorre perche' il messaggio non copra il campo
+  attivo. Un elemento fisso in basso che puo' comparire mentre si scrive usa `max(…, calc(var(--kb,0px) + …))`.
 - **Trasformazioni 3D** (rotelle) allargano gli elementi di qualche pixel: contenitori con `overflow-x:hidden`
   e contenuto piu' stretto, altrimenti si scorrono di lato.
 - **CSS**: i file `css/01…07` si caricano in ordine e **i successivi vincono**; una regola nuova puo' essere
@@ -292,7 +301,8 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   impostazioni, del file **consegnato**) e' uguale a quella di adesso.
 - Dati illeggibili e copia `-guasto` non riuscita (memoria piena): `_guastoDaCopiare`, `save()` non scrive sopra.
 - Ripetizioni solo intere (v56): in allenamento, pannello e Storico campi numerici (`_digits`); nella scheda (ripetizioni
-  previste, riscaldamento, per serie, circuito) `data-int` (`_intIn`, avvio.js: virgola e punto non entrano, "8,5" incollato = 8).
+  previste, riscaldamento, per serie, circuito) `data-num` (v66: solo cifre, `_digits` da avvio.js, tastiera dei numeri); stretching
+  `data-int` (`_intIn`: virgola e punto non entrano, "8,5" incollato = 8).
 - Pesi mostrati con `fmtKg`: fino a due decimali (81,25 resta 81,25, v54). Obiettivo di un esercizio (Scheda, widget,
   Progressi): raggiunto = il peso piu' alto mai fatto (record), non l'ultimo allenamento.
 - Ordine degli allenamenti: `_perDataDesc` (stesso giorno: l'ultimo salvato prima, con `ora` = ora del salvataggio, dalla v48;
@@ -390,7 +400,7 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   con `_sessRimappa`; compagno di superset rimasto solo sciolto (e rimesso con Annulla); se era aperto si apre il prossimo.
   Quelli della scheda finiscono in `_sess.tolti` e in "Da tenere nella scheda" c'e' la voce "tolto" (spenta: la scheda resta
   com'e'). `tolti` non va nello Storico.
-- Ripetizioni di partenza di un esercizio nuovo (Scheda e in corsa): `ES_REP` = '10' (prima "8-10"); l'intervallo resta possibile.
+- Serie e ripetizioni di un esercizio nuovo (Scheda e in corsa): vuote, da scrivere (v66; vedi "Foglio dell'esercizio").
 
 ## Da tenere nella scheda: ogni modifica si chiede (v64, `js/serie-rapide.js`)
 - Rantu (2026-12-22): "ogni modifica si chiede, perche' potrebbe essere fatta per un determinato motivo". Una modifica nuova fatta in
@@ -406,6 +416,21 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   della scheda tolti dall'allenamento (`_sess.tolti`, voce "tolto", v65: si applica per prima; il superset degli altri non conta
   come cambiato).
 - Trascinando un esercizio vicino ai bordi la pagina scorre da sola (`_dragTick`, v65), solo dopo che il dito si e' mosso.
+
+## Foglio dell'esercizio: ripetizioni e recupero (v66, `js/scheda-esercizio.js`)
+- Rantu (2026-12-22): "un tasto tipo intervallo con minimo e massimo"; "semmai non mettere come nelle impostazioni, ma metti
+  direttamente la cifra scelta nelle impostazioni"; "parti sempre con i numeri vuoti", tastiera con solo i numeri.
+- Ripetizioni: un numero, o minimo e massimo con l'interruttore "Intervallo di ripetizioni" (`es-rep-int`, vale anche serie per
+  serie). Nei dati come sempre ("10", "8-10", "10,8,6"): `_repScrivi` riempie i campi, `_repLeggi` li legge (uguali = un numero, al
+  contrario = scambiati; un testo di prima come "max" resta se non si tocca). Sempre queste due, in Scheda, matita e in corsa.
+- Serie e ripetizioni vuote all'inizio e obbligatorie: `_esNumeriOk` prima di salvare dice cosa manca e porta sul campo (`_esManca`).
+  Lo stesso per le ripetizioni del riscaldamento, i giri e le ripetizioni del circuito.
+- Recupero: nei dati 0 = quello predefinito (lo segue se cambia nelle Impostazioni), ma si scrive **sempre** il tempo, nel foglio
+  (`_recScrivi`/`_recLeggi`), nella Scheda e in "Da tenere nella scheda" (`_recPred`).
+  Scelto nella barra in allenamento vale solo per l'esercizio (o superset) in corso (`_applicaRec`, Rantu 2026-12-22) e si chiede alla fine;
+  `_lastPreset` = solo il tempo della barra senza un esercizio in corso.
+- "Minimo e obiettivo raggiunto" (`commentiRip`, attivo di base, anche per Principiante, `_commentiOn`): spento, niente pillola ne'
+  "Obiettivo raggiunto" in allenamento. Test: `t_v66`, `t_webkit_scheda.py`.
 
 ## Circuiti e cardio (scheda annidata, allenamento piatto)
 - Nella scheda un giorno contiene esercizi normali, **cardio** (`tipo:'cardio'`, `minuti`, `parametri:[{nome,unita,valore}]`,
@@ -423,8 +448,8 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 - Serie di un esercizio: intere da 1 a `ES_SERIE_MAX` (30, v64), altrimenti avviso e il foglio resta aperto.
 - Test: `t_circuito`. Fogli che si chiudono trascinando verso il basso: `_initSheetPull` (test `t_fogli`).
 - Scheda: superset con la pillola "Superset con …" e, se i due esercizi sono uno sotto l'altro, una linea che li unisce
-  (`.ex-row.ss`); la nota su una riga sua, in grigio (`.row-nota`). Nel foglio esercizio il recupero parte da
-  "Come nelle impostazioni" (0) e non e' obbligatorio; "Aggiungi esercizio" in allenamento apre con le opzioni avanzate chiuse.
+  (`.ex-row.ss`); la nota su una riga sua, in grigio (`.row-nota`). Nel foglio esercizio il recupero parte dal
+  tempo delle Impostazioni (v66, sotto); "Aggiungi esercizio" in allenamento apre con le opzioni avanzate chiuse.
 - Esercizi **a corpo libero** (`corpoLibero:true`, interruttore nel foglio esercizio, copiato nella sessione): il peso e'
   solo quello aggiunto e facoltativo ("+kg", "+10 kg" in serie, ultima volta, Storico, record); niente avviso "Manca il peso".
 - Impostazioni: Salva dentro una categoria torna all'elenco; Salva dall'elenco chiude. Dentro una categoria (v46)

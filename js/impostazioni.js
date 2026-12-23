@@ -217,6 +217,7 @@ function _setRiempi(){
   var _hdEl=document.getElementById('set-home-dettagli');
   if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
   var _asEl=document.getElementById('set-auto-spunta');if(_asEl)_asEl.checked=S.settings.autoSpunta===true;
+  var _crEl=document.getElementById('set-commenti');if(_crEl)_crEl.checked=_commentiOn();
   var _scEl=document.getElementById('set-serie-copia');if(_scEl)_scEl.checked=S.settings.serieCopia===true;
   var _spEl=document.getElementById('set-serie-pm');if(_spEl)_spEl.checked=S.settings.seriePiuMeno===true;
   var _peEl=document.getElementById('set-passo-es');if(_peEl)_peEl.checked=S.settings.seriePassoEs===true;
@@ -310,6 +311,7 @@ function saveSettings(){
   var _hdS=document.getElementById('set-home-dettagli');
   S.settings.homeDettagli=!!(_hdS&&_hdS.checked);
   var _asS=document.getElementById('set-auto-spunta');if(_asS)S.settings.autoSpunta=_asS.checked;
+  var _crS=document.getElementById('set-commenti');if(_crS)S.settings.commentiRip=_crS.checked;
   var _scS=document.getElementById('set-serie-copia');if(_scS)S.settings.serieCopia=_scS.checked;
   var _spS=document.getElementById('set-serie-pm');if(_spS)S.settings.seriePiuMeno=_spS.checked;
   var _peS=document.getElementById('set-passo-es');if(_peS)S.settings.seriePassoEs=_peS.checked;

@@ -41,11 +41,22 @@
 .per-wrap.in-cell{padding-bottom:12px;}
 #es-rep-per-serie-wrap{margin-bottom:14px;}
 #es-rep-per-serie-wrap .fi{background:var(--cell);}
+/* Ripetizioni: un numero, o minimo e massimo (.int, interruttore "Intervallo di ripetizioni") */
+.rep-campi{display:flex;align-items:center;gap:6px;flex:1;min-width:0;}
+.rep-campi .fi{flex:1 1 0;min-width:0;width:auto;}
+.rep-campi .rep-a,.rep-campi .rep-a+.fi{display:none;}
+.rep-campi.int .rep-a,.int .rep-campi .rep-a{display:block;color:var(--mu);}
+.rep-campi.int .rep-a+.fi,.int .rep-campi .rep-a+.fi{display:block;}
+.rep-campi.int .fi,.int .rep-campi .fi{text-align:center;padding-left:6px;padding-right:6px;}
+.rep-riga{display:flex;align-items:center;gap:8px;}
+.rep-l{font-size:calc(.78rem*var(--ts));color:var(--mu2);min-width:56px;flex-shrink:0;}
+.per-vuoto{margin:0 4px;}
 .set-h{font-size:calc(20px*var(--ts));font-weight:700;letter-spacing:-.02em;margin:26px 2px 12px;}
 .mb2 .sh-h + .set-h{margin-top:6px;}
 .hint{font-size:calc(13px*var(--ts));color:var(--mu);margin:6px 4px 0;line-height:1.4;}
 .inline{display:flex;gap:10px;align-items:center;}
 .inline .fi{flex:1;}
+@media (max-width:359.98px){.inline .fi{padding-left:10px;padding-right:4px;}}
 .inline .btn{flex-shrink:0;}
 .vol-row{display:flex;align-items:center;gap:12px;background:var(--cell);border-radius:10px;padding:0 14px;min-height:44px;}
 .vol-row input[type=range]{flex:1;accent-color:var(--or);}
@@ -70,7 +81,7 @@
 .per-serie-row input[type=number],.per-serie-row select{background:var(--cell)!important;border:none!important;color:var(--tx)!important;
   min-height:36px;border-radius:8px!important;font-size:calc(15px*var(--ts))!important;}
 /* Barra Annulla */
-.undo{position:fixed;left:50%;bottom:calc(var(--bot-h) + var(--nav-b) + 12px);transform:translateX(-50%);z-index:9990;
+.undo{position:fixed;left:50%;bottom:max(calc(var(--bot-h) + var(--nav-b) + 12px),calc(var(--kb,0px) + 12px));transform:translateX(-50%);z-index:9990;
   width:min(92vw,420px);background:var(--c2);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35);}
 [data-theme="light"] .undo{background:#fff;box-shadow:0 8px 26px rgba(0,0,0,.14);}
 .undo-in{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 16px;}
@@ -147,7 +158,7 @@
 #mo-storico-detail.sd-mod #storico-del-btn{display:none;}
 .det-note{margin-top:22px;padding:12px 14px;background:var(--cell);border-radius:12px;font-size:calc(15px*var(--ts));color:var(--mu);line-height:1.4;}
 .trend{font-size:calc(15px*var(--ts));font-weight:600;font-variant-numeric:tabular-nums;}
-.trend.up{color:var(--gn);}.trend.dn{color:var(--rd);}.trend.eq{color:var(--mu);}
+.trend.up{color:var(--gn);}.trend.dn{color:#FF6961;}[data-theme="light"] .trend.dn{color:var(--rd);}.trend.eq{color:var(--mu);}
 .mb2 .list{background:var(--cell);}
 .row-check{width:22px;color:var(--or);display:flex;flex-shrink:0;}
 .row-check svg.i{width:20px;height:20px;stroke-width:2.6;}
@@ -189,6 +200,7 @@
 /* righe con nome a sinistra e valore modificabile a destra, come nelle Impostazioni dell'iPhone */
 .cell-in{cursor:text;}
 .cell-in .cell-t{flex-shrink:0;}
+.cell-in:has(.inf-w){gap:8px;}.cell-in .cell-t:has(.inf-w){flex-shrink:1;min-width:0;}   /* testo grande su schermi stretti: il nome va a capo, il valore resta dentro (v66) */
 .cell-fw{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:5px;}
 .cell-fi{flex:1;min-width:0;width:100%;border:none;background:none;outline:none;padding:0;margin:0;min-height:30px;
   font:inherit;font-size:calc(17px*var(--ts));color:var(--mu);text-align:right;-webkit-appearance:none;appearance:none;}
@@ -201,6 +213,7 @@
 .cell-selw{position:relative;flex:1;min-width:0;display:flex;justify-content:flex-end;}
 .cell-sel{border:none;background:none;outline:none;font:inherit;font-size:calc(17px*var(--ts));color:var(--mu);cursor:pointer;
   -webkit-appearance:none;appearance:none;text-align:right;text-align-last:right;padding:0 20px 0 0;min-height:30px;width:100%;}
+@media (max-width:359.98px){.cell-sel{padding-right:16px;letter-spacing:-.025em;}}   /* "3 allenamenti" intero anche con il testo grande */
 /* freccine su/giu' del menu, come i menu a comparsa dell'iPhone */
 .cell-selw::after{content:'';position:absolute;right:2px;top:50%;width:9px;height:14px;transform:translateY(-50%);pointer-events:none;background:var(--mu);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 14'%3E%3Cpath d='M1 5 4.5 1.5 8 5M1 9l3.5 3.5L8 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;

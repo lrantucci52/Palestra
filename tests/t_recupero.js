@@ -85,9 +85,9 @@ for(const theme of ['dark','light']){
  await E(()=>restoreSession());await W(300);
  ok(await E(()=>!!document.getElementById('rest-ms')&&!document.querySelector('.rest-presets')&&document.querySelector('#rest-ms .ms-v').textContent==='7:35'),'allenamento in corso: il tempo della barra (7:35) apre le rotelle, niente pulsanti veloci');
  await ruota('rest-ms',2,30);
- ok(await E(()=>_lastPreset===150&&document.querySelector('#rest-ms .ms-v').textContent==='2:30'),'scelto 2:30 nella barra: il prossimo recupero diventa 2:30');
+ ok(await E(()=>_prossimoRec().sec===150&&_sess.esercizi[0].recupero===150&&document.querySelector('#rest-ms .ms-v').textContent==='2:30'),'scelto 2:30 nella barra: il prossimo recupero diventa 2:30');
  await ruota('rest-ms',0,0);
- ok(await E(()=>_lastPreset===5&&document.querySelector('#rest-ms .ms-v').textContent==='5 s'),'0:00 non e\' possibile: diventa 5 s');
+ ok(await E(()=>_prossimoRec().sec===5&&document.querySelector('#rest-ms .ms-v').textContent==='5 s'),'0:00 non e\' possibile: diventa 5 s');
  await ruota('rest-ms',1,0);
  await E(()=>restToggle());await W(1200);
  ok(await E(()=>_restRunning&&_restSec<=60&&_restSec>=58),'Avvia: il recupero scorre dal tempo scelto ('+await E(()=>_restSec)+' s)');

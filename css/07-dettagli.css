@@ -169,7 +169,7 @@
 .ex-circ-t{display:flex;align-items:center;font-weight:600;}
 .circ-l{display:flex;flex-direction:column;gap:6px;margin:10px 0 2px;}
 .circ-m{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:-.01em;min-width:0;}
-.circ-k{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--fill);color:var(--mu);font-size:12px;font-weight:600;
+.circ-k{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--fill2);color:var(--mu);font-size:12px;font-weight:600;
   display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;}
 .circ-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .circ-v{flex-shrink:0;color:var(--mu);font-variant-numeric:tabular-nums;}
@@ -378,6 +378,16 @@ body.bv-on .mo{z-index:1250;}
 
 /* ── Tastiera aperta (iPhone): fogli e allenamento solo nella parte visibile, sopra la tastiera (_moTastiera) ── */
 .mo.kb-vv,#pg-session.kb-vv,.tp.kb-vv{bottom:auto;}
+/* Dietro la tastiera, sotto il foglio, continua il colore del foglio (v66). La tastiera di iOS 26 ha gli angoli tondi e la barra
+   sopra i tasti trasparente, e mentre sale o scende lascia scoperta quella parte: si vedeva la pagina dietro (es. l'allenamento).
+   Senza tastiera questa parte e' fuori dallo schermo. Sopra il foglio, sotto un avviso e sotto i fogli centrati (schermi larghi) continua il velo.
+   L'allenamento non ne ha bisogno: dietro ha gia' lo stesso sfondo */
+.mo.open::before,.tp.open::before,.mo.open::after,.tp.open::after{content:'';position:absolute;left:0;right:0;height:100vh;background:rgba(0,0,0,.45);pointer-events:none;}
+.mo.open::before,.tp.open::before{bottom:100%;}
+.mo.open::after,.tp.open::after{top:100%;}
+@media (max-width:699.98px){
+  .mo.open:not(.mo-alert)::after,.tp.open::after{background:var(--sheet);max-width:640px;margin:0 auto;}
+}
 /* pannelli dal basso con la tastiera aperta: piu' compatti, cosi' anche sull'iPhone SE la testata resta in vista */
 .tp.kb-vv .tp-sh{padding-bottom:12px;}
 .tp.kb-vv .tp-hint{display:none;}
@@ -394,7 +404,7 @@ body.bv-on .mo{z-index:1250;}
   box-shadow:-12px 0 24px rgba(0,0,0,.18);}
 /* ── Impostazioni: pulsante ⓘ con l'esempio dell'opzione spenta e accesa (v52, js/guida.js) ── */
 /* subito dopo il nome, attaccato all'ultima parola (.inf-w); area del tocco di 44 punti senza allargare la riga */
-.inf-w{white-space:nowrap;}
+.inf-w,.nowr{white-space:nowrap;}
 .inf-b{position:relative;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin:0 0 0 3px;padding:0;
   vertical-align:-3px;border:none;background:none;color:var(--or);cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .inf-b::after{content:'';position:absolute;inset:-12px;}
@@ -402,7 +412,8 @@ body.bv-on .mo{z-index:1250;}
 .inf-b:active{opacity:.5;}
 .inf-b:focus-visible{outline:2px solid var(--or);outline-offset:2px;border-radius:50%;}
 .set-h .inf-b{vertical-align:-2px;}
-.hint .inf-lk{display:inline;padding:0;border:none;background:none;font:inherit;color:var(--or);cursor:pointer;}
+.hint .inf-lk{position:relative;display:inline;padding:0;border:none;background:none;font:inherit;color:var(--or);cursor:pointer;}
+.hint .inf-lk::after{content:'';position:absolute;inset:-12px -6px;}
 /* foglio dell'esempio: come le rotelle, dal basso; scorre se il telefono e' basso */
 .inf .tp-sh{outline:none;display:flex;flex-direction:column;max-height:calc(100% - var(--safe-t) - 8px);padding-left:0;padding-right:0;}
 .inf .sh-h{margin-left:0;margin-right:0;}

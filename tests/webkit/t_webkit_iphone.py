@@ -53,20 +53,7 @@ def giro(telefono, scuro):
             if(zoomabile(document.documentElement))o.push('html');return o;''')
         t.ok(not senza, 'zoom: nessun punto della pagina dove il doppio tocco ingrandisce (anche dentro le parti che scorrono) %s' % senza)
 
-        VIS = r'''var a=document.activeElement,vv=visualViewport,SU=arguments[0];if(!a||!__tastiera.aperta)return 'tastiera chiusa';
-          var r=a.getBoundingClientRect(),top=vv.offsetTop,bot=top+vv.height,o=[];
-          if(r.top<top+SU-1||r.bottom>bot+1)o.push('campo fuori ('+Math.round(r.top)+'-'+Math.round(r.bottom)+', visibile '+Math.round(top+SU)+'-'+Math.round(bot)+')');
-          var c=a.closest('.mo.open .mb2')||a.closest('#pg-session')||a.closest('.tp.open .tp-sh'),hd=c&&c.querySelector('.sh-h,.s-top');
-          if(hd){var hb=hd.querySelector('button')||hd,q=hb.getBoundingClientRect();if(q.top<top+SU-1||q.bottom>bot)o.push('testata fuori ('+Math.round(q.top)+')');}
-          // v52: il pannello + e − saliva sopra la tastiera con un transform e l'iPhone disegnava il cursore dove il campo
-          // era prima (sotto il riquadro). Un campo attivo non deve avere sopra di se' nessun transform (l'iPhone non ci
-          // sposta il cursore); il foglio o pannello fisso che lo contiene sta sopra la tastiera (kb-vv) e ci arriva fino in fondo
-          for(var x=a;x&&x!==document.body;x=x.parentElement){var tr=getComputedStyle(x).transform;
-            if(tr&&tr!=='none'&&tr!=='matrix(1, 0, 0, 1, 0, 0)'){o.push('campo spostato con transform ('+(x.id||x.className)+': '+tr+')');break;}}
-          var f=a.closest('.mo.open,.tp.open');
-          if(f){if(!f.classList.contains('kb-vv'))o.push('foglio non messo sopra la tastiera');
-            var sh=f.querySelector('.tp-sh,.mb2'),sb=sh&&sh.getBoundingClientRect().bottom;if(sh&&Math.abs(sb-bot)>2)o.push('foglio staccato dalla tastiera ('+Math.round(sb)+' invece di '+Math.round(bot)+')');}
-          return o.join('; ');'''
+        VIS = wk.VIS
         # ── 2. pannello + e −: tocchi veloci sullo stesso pulsante, come nella segnalazione ──
         if E("return !!_sess.esercizi[0].chiuso"): t.tocca('[data-a=toggle-es][data-ei="0"]')
         t.tocca('#set-row-0-0 input[data-kg]', 0.8)

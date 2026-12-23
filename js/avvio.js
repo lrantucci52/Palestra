@@ -167,9 +167,10 @@ try{_initAutoSpunta();}catch(e){console.error('spunta automatica:',e);}
 try{_initPiuMeno();}catch(e){console.error('pulsanti + e -:',e);}
 // campi dei pesi (data-dec): solo cifre e una virgola, prima dei loro oninput (fase di cattura)
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-dec'))_numIn(t);},true);
-// ripetizioni previste nella scheda (data-int: "8-10", "12"): solo numeri interi, la virgola e il punto non si scrivono
-// (incollato "8,5" diventa 8)
+// minuti e ripetizioni dello stretching (data-int): la virgola e il punto non si scrivono (incollato "8,5" diventa 8)
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-int'))_intIn(t);},true);
+// serie e ripetizioni previste, giri e secondi (data-num, v66): solo cifre, con la tastiera dei numeri
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute('data-num'))_digits(t);},true);
 // niente zoom (iPhone): pizzico con due dita (gesture* di Safari) e doppio tocco veloce fermati in tutta l'app;
 // il doppio tocco lo ferma gia' il CSS (touch-action: manipulation), questo e' per Safari che a volte lo ignora
 ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});

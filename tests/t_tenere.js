@@ -72,7 +72,7 @@ for(const [theme,w] of [['light',390],['dark',320]]){const T=theme+' '+w+': ';
  await accendi('Ordine');await salva();ok(await ordine()==='e1,e2,e4,e3,k1,c1,c2,st1',T+'scheda: Curl prima di Squat, circuiti interi ('+await ordine()+')');
  // esercizio aggiunto e portato in alto: tenuto, va al posto dove l'hai messo
  for(const conOrdine of [true,false]){
-  await inizia();await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(150);
+  await inizia();await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';document.getElementById('es-serie').value='4';document.getElementById('es-rep').value='10';document.getElementById('es-save-to-plan').checked=true;saveEsercizio();});await W(150);
   await trascina(await E(()=>_sess.esercizi.length-1),0);v=await voci();
   ok(v.some(x=>/^Dip \| Esercizio aggiunto/.test(x))&&v.some(x=>x.startsWith('Ordine degli esercizi | Dip, Panca Piana')),T+'aggiunto e portato in cima: due voci');
   if(conOrdine)await accendi('Ordine');await salva();
@@ -80,7 +80,7 @@ for(const [theme,w] of [['light',390],['dark',320]]){const T=theme+' '+w+': ';
   ok(conOrdine?n.startsWith('Dip,Panca Piana,Croci'):n.startsWith('Panca Piana,Croci')&&n.endsWith('Curl,Dip'),T+(conOrdine?'ordine acceso: Dip in cima':'ordine spento: Dip in fondo')+' ('+n+')');
  }
  // aggiunto NON tenuto ma ordine si': la scheda non prende l'aggiunto
- await inizia();await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';saveEsercizio();});await W(150);
+ await inizia();await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';document.getElementById('es-serie').value='4';document.getElementById('es-rep').value='10';saveEsercizio();});await W(150);
  await trascina(await E(()=>_sess.esercizi.length-1),0);await voci();await accendi('Ordine');await salva();
  ok(await ordine()==='e1,e2,e3,k1,c1,c2,st1,e4'&&await E(()=>!/scheda aggiornata/.test(document.getElementById('notif').textContent)),T+'aggiunto non tenuto: la scheda resta com\'era, e il messaggio non dice il contrario');
  // la scheda riordinata mentre l'allenamento e' ridotto: non si chiede (non l'ha cambiata l'allenamento)
@@ -149,7 +149,7 @@ for(const [theme,w] of [['light',390],['dark',320]]){const T=theme+' '+w+': ';
  await inizia();await E(()=>{window.__x=0;updEsNote(0,'<img src=x onerror="window.__x=1">');});await matita(1,campo('es-nome','<b onclick=1>Croci</b>'));await voci();await W(150);
  ok(await E(()=>window.__x===0&&!document.querySelector('#session-end-summary img,#session-end-summary b')),T+'testi mostrati come testo, mai eseguiti');
  // esercizio aggiunto: la nota scritta sotto si chiede a parte
- await inizia();await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';saveEsercizio();updEsNote(_sess.esercizi.length-1,'Busto avanti');});await W(100);
+ await inizia();await E(()=>{openFlyExercise();document.getElementById('es-nome').value='Dip';document.getElementById('es-serie').value='4';document.getElementById('es-rep').value='10';saveEsercizio();updEsNote(_sess.esercizi.length-1,'Busto avanti');});await W(100);
  v=await voci();ok(v.join('; ')==='Dip | Esercizio aggiunto, 4 serie; Dip | Nota: “Busto avanti”',T+'aggiunto con una nota: due voci ('+v.join('; ')+')');
  await accendi('Nota');ok(await E(()=>!document.getElementById('agg-0').checked),T+'accendere la nota non accende l\'esercizio');
  await accendi('Esercizio aggiunto');await salva();ok(await E(()=>giornoById('g1').esercizi.find(x=>x.nome==='Dip').note==='Busto avanti'),T+'tenuti tutti e due: Dip nella scheda con la nota');

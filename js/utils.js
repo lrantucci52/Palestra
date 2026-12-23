@@ -563,6 +563,9 @@ function _moTastiera(){
   var vv=window.visualViewport;if(!vv)return;
   var kb=vv.scale<1.05&&window.innerHeight-vv.height>120;   // sotto i 120 px: barre del browser, non la tastiera
   var ae=document.activeElement,ss=document.getElementById('pg-session');
+  // messaggi (.notif) e "Annulla" (.undo): sopra la tastiera, non dietro (v66). --kb = quanto schermo copre in basso
+  document.documentElement.style.setProperty('--kb',(kb?Math.max(0,Math.round(window.innerHeight-vv.offsetTop-vv.height)):0)+'px');
+  var nt=document.getElementById('notif'),msg=kb&&nt&&nt.classList.contains('show')?nt.offsetHeight+14:0;   // il messaggio non copre il campo
   // anche i pannelli dal basso (.tp: rotelle, + e −). Mai alzarli con transform: l'iPhone non sposta il cursore con il
   // campo e lo disegnava dove il campo era prima (sotto il riquadro, v52); qui cambiano posizione e altezza, come i fogli
   var els=[].slice.call(document.querySelectorAll('.mo,.tp'));if(ss)els.push(ss);
@@ -576,7 +579,7 @@ function _moTastiera(){
     var a=ae.getBoundingClientRect();sc.scrollTop+=a.top-y0;           // il campo non salta
     a=ae.getBoundingClientRect();
     var b=sc.getBoundingClientRect(),hd=sc.querySelector('.sh-h,.s-top'),alto=hd?hd.getBoundingClientRect().bottom+8:b.top+8;
-    if(a.bottom>b.bottom-12)sc.scrollTop+=a.bottom-b.bottom+12;
+    if(a.bottom>b.bottom-12-msg)sc.scrollTop+=a.bottom-b.bottom+12+msg;
     else if(a.top<alto)sc.scrollTop-=alto-a.top;
     // pillola "Ultima volta" del campo dei kg: sopra il campo, sotto se in alto c'e' la barra del recupero (come _kgSugMostra)
     var sug=m===ss&&m.querySelector('.kg-sug');
@@ -658,7 +661,7 @@ function ping(msg,type){
   // salvataggio appena fallito (memoria piena...): un messaggio di riuscita subito dopo sarebbe falso e coprirebbe l'errore
   if(type!=='err'&&typeof _saveErrAt!=='undefined'&&Date.now()-_saveErrAt<2800)return;
   n.textContent=msg;n.className='notif'+(type?' '+type:'');
-  n.classList.add('show');clearTimeout(n._t);
+  n.classList.add('show');clearTimeout(n._t);_moTastiera();
   n._t=setTimeout(()=>n.classList.remove('show'),2800);
 }
 // Righe di numeri (.stats, .sum-stats): ogni numero resta su una riga (unita' compresa); se uno non ci sta, tutta
