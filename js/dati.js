@@ -71,11 +71,25 @@ function _profSostituisci(n){
   else{var altri=R.profili;R=n;if(!Array.isArray(R.profili))R.profili=altri||[];}
   S=n;_profLocali(S);S.scheda=getScheda();
 }
-// record di tutti gli esercizi di o (un profilo), dagli allenamenti: il peso piu' alto fatto nelle serie di lavoro
+// Record di un esercizio in o (un profilo), dagli allenamenti: il peso piu' alto delle serie di lavoro fatte, con il giorno
+// della prima volta; null = mai fatto con un peso
+function _prMax(o,id){
+  var m=null;
+  (Array.isArray(o.sessioni)?o.sessioni:[]).forEach(function(s){(s&&s.esercizi||[]).forEach(function(e){if(!e||e.esercizioId!==id)return;
+    (Array.isArray(e.serie)?e.serie:[]).forEach(function(z){
+      if(!z||!z.completata||z.warmup||!(+z.peso>0))return;
+      if(!m||+z.peso>m.peso||(+z.peso===m.peso&&(s.data||'')<m.data))m={peso:+z.peso,data:s.data||''};
+    });});});
+  return m;
+}
+// codici degli esercizi di questi allenamenti, come {codice:1}
+function _prIds(sessioni){
+  var ids={};(sessioni||[]).forEach(function(s){(s&&s.esercizi||[]).forEach(function(e){if(e&&e.esercizioId)ids[e.esercizioId]=1;});});return ids;
+}
+// i record di tutti gli esercizi di o
 function _prTutti(o){
   var pr={};
-  (o&&Array.isArray(o.sessioni)?o.sessioni:[]).forEach(function(s){(s&&s.esercizi||[]).forEach(function(e){if(!e||!e.esercizioId)return;
-    (Array.isArray(e.serie)?e.serie:[]).forEach(function(z){if(z&&z.completata&&!z.warmup&&+z.peso>0&&(!pr[e.esercizioId]||+z.peso>pr[e.esercizioId].peso))pr[e.esercizioId]={peso:+z.peso,data:s.data||''};});});});
+  Object.keys(_prIds(o&&Array.isArray(o.sessioni)?o.sessioni:[])).forEach(function(id){var m=_prMax(o,id);if(m)pr[id]=m;});
   return pr;
 }
 // Livello del profilo (v57): 'principiante' = meno opzioni a vista; assente o altro = 'avanzato' (tutto, come prima)
@@ -169,12 +183,10 @@ function salvaSicuro(){
 // senza piu' serie con peso il record si toglie. Non ne crea di nuovi. tolti = allenamenti (o pezzi) tolti.
 function _prDopoTolti(tolti){
   if(!S.pr)return;
-  var ids={};(tolti||[]).forEach(function(s){(s&&s.esercizi||[]).forEach(function(e){if(e&&e.esercizioId&&S.pr[e.esercizioId])ids[e.esercizioId]=1;});});
-  Object.keys(ids).forEach(function(id){
-    var mx=0,dt='';
-    S.sessioni.forEach(function(s){(s.esercizi||[]).forEach(function(e){if(!e||e.esercizioId!==id)return;
-      (e.serie||[]).forEach(function(z){if(z&&z.completata&&!z.warmup&&+z.peso>mx){mx=+z.peso;dt=s.data||'';}});});});
-    if(!(mx>0))delete S.pr[id];else if(+S.pr[id].peso>mx)S.pr[id]={peso:mx,data:dt};
+  Object.keys(_prIds(tolti)).forEach(function(id){
+    if(!S.pr[id])return;
+    var m=_prMax(S,id);
+    if(!m)delete S.pr[id];else if(+S.pr[id].peso>m.peso)S.pr[id]=m;
   });
 }
 // Sistema Undo

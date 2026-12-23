@@ -1,4 +1,4 @@
-// GymBoard — Allenamento: sessione, serie, apertura degli esercizi, riscaldamento e drop, esercizi aggiunti, riordino
+// GymBoard — Allenamento: sessione, schede degli esercizi, apertura uno alla volta, serie, riscaldamento e drop
 // Ordine di caricamento: quello dei <script> in Palestra.html (uguale a JS_FILES in sw.js; lo controlla tests/t_struttura.js).
 
 // ══════════════════════════════════════════
@@ -222,9 +222,9 @@ function setRowHTML(ei,si,s,lastS,targetRep,etich){
   h+='<div class="set-row-swipe'+(done?' done':'')+(s.warmup?' wu':'')+'" data-ei="'+ei+'" data-si="'+si+'" id="set-row-'+ei+'-'+si+'">'+
     '<div class="set-n'+(done?' done':'')+'">'+(etich||(si+1))+diff+'</div>'+
     '<input type="text" class="set-inp'+(_cpActive&&!done?' cp':'')+'" data-kg data-dec data-ei="'+ei+'" data-si="'+si+'" value="'+esc(_kgIn(s.peso))+'" placeholder="'+esc(_lastKg(lastS,_cl))+'" inputmode="decimal" autocomplete="off"'+_pmAttr(ei,'s')+' aria-label="'+(_cl?'Peso aggiunto':'Peso')+' serie '+(si+1)+(lastS&&+lastS.peso>0?', l\u2019ultima volta '+esc(fmtKg(lastS.peso))+' kg':'')+'" '+
-      'oninput="updSet('+ei+','+si+',\'peso\',this.value)"'+(done?' disabled':'')+'/>'+
-    '<input type="text" class="set-inp" value="'+esc(s.rep)+'" placeholder="'+esc(targetRep||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off"'+_pmAttr(ei,'s')+' aria-label="Ripetizioni serie '+(si+1)+'" '+
-      'oninput="updSet('+ei+','+si+',\'rep\',_digits(this))"'+(done?' disabled':'')+'/>'+
+      'data-ev="input:serie-peso"'+(done?' disabled':'')+'/>'+
+    '<input type="text" class="set-inp" value="'+esc(s.rep)+'" placeholder="'+esc(targetRep||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-ei="'+ei+'" data-si="'+si+'"'+_pmAttr(ei,'s')+' aria-label="Ripetizioni serie '+(si+1)+'" '+
+      'data-ev="input:serie-rip"'+(done?' disabled':'')+'/>'+
     // nei circuiti la colonna resta (gli esercizi a tempo ci hanno il pulsante del conto alla rovescia)
     (_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].circuito?'<span aria-hidden="true"></span>':'')+
     '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-set" data-ei="'+ei+'" data-si="'+si+'" aria-pressed="'+(done?'true':'false')+'" aria-label="Serie '+(si+1)+(done?' fatta':' da fare')+'">'+ic('check')+'</button>'+
@@ -234,8 +234,8 @@ function setRowHTML(ei,si,s,lastS,targetRep,etich){
       var dDone=!!d.completata,dDis=(dDone||!done);
       h+='<div class="drop-row" id="drop-row-'+ei+'-'+si+'-'+di+'">'+
         '<div class="drop-n" aria-label="Drop '+(di+1)+'">↓'+(di+1)+'</div>'+
-        '<input type="text" class="set-inp" data-dec value="'+esc(_kgIn(d.peso))+'" placeholder="'+esc(_lastKg(lastS&&lastS.drops&&lastS.drops[di],_cl))+'" inputmode="decimal" autocomplete="off"'+(dDis?'':_pmAttr(ei,'d'))+' aria-label="Peso drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'peso\',this.value)"/>'+
-        '<input type="text" class="set-inp" value="'+esc(d.rep)+'" placeholder="rip." inputmode="numeric" pattern="[0-9]*" autocomplete="off"'+(dDis?'':_pmAttr(ei,'d'))+' aria-label="Ripetizioni drop '+(di+1)+'"'+(dDis?' disabled':'')+' oninput="updDrop('+ei+','+si+','+di+',\'rep\',_digits(this))"/>'+
+        '<input type="text" class="set-inp" data-dec value="'+esc(_kgIn(d.peso))+'" placeholder="'+esc(_lastKg(lastS&&lastS.drops&&lastS.drops[di],_cl))+'" inputmode="decimal" autocomplete="off"'+(dDis?'':_pmAttr(ei,'d'))+' aria-label="Peso drop '+(di+1)+'"'+(dDis?' disabled':'')+' data-ei="'+ei+'" data-si="'+si+'" data-di="'+di+'" data-ev="input:drop-peso"/>'+
+        '<input type="text" class="set-inp" value="'+esc(d.rep)+'" placeholder="rip." inputmode="numeric" pattern="[0-9]*" autocomplete="off"'+(dDis?'':_pmAttr(ei,'d'))+' aria-label="Ripetizioni drop '+(di+1)+'"'+(dDis?' disabled':'')+' data-ei="'+ei+'" data-si="'+si+'" data-di="'+di+'" data-ev="input:drop-rip"/>'+
         '<button class="set-chk'+(dDone?' on':'')+(!done?' off':'')+'" data-a="toggle-drop" data-ei="'+ei+'" data-si="'+si+'" data-di="'+di+'" aria-label="Drop '+(di+1)+(dDone?' fatto':' da fare')+'">'+ic('check')+'</button>'+
       '</div>';
     });
@@ -246,8 +246,8 @@ function warmupRowHTML(ei,wi,w,lastW){
   var done=!!w.completata,_cl=_esCl(ei);
   return '<div class="wu-row" id="wu-row-'+ei+'-'+wi+'">'+
     '<div class="set-n'+(done?' done':'')+'" style="font-size:calc(13px*var(--ts))">W'+(wi+1)+'</div>'+
-    '<input type="text" class="set-inp" data-dec value="'+esc(_kgIn(w.peso))+'" placeholder="'+esc(_lastKg(lastW,_cl))+'" inputmode="decimal" autocomplete="off"'+(done?'':_pmAttr(ei,'w'))+' aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'peso\',this.value)"/>'+
-    '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="'+esc((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].warmupRep)||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off"'+(done?'':_pmAttr(ei,'w'))+' aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' oninput="updWarmup('+ei+','+wi+',\'rep\',_digits(this))"/>'+
+    '<input type="text" class="set-inp" data-dec value="'+esc(_kgIn(w.peso))+'" placeholder="'+esc(_lastKg(lastW,_cl))+'" inputmode="decimal" autocomplete="off"'+(done?'':_pmAttr(ei,'w'))+' aria-label="Peso riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' data-ei="'+ei+'" data-wi="'+wi+'" data-ev="input:risc-peso"/>'+
+    '<input type="text" class="set-inp" value="'+esc(w.rep)+'" placeholder="'+esc((_sess&&_sess.esercizi[ei]&&_sess.esercizi[ei].warmupRep)||'rip.')+'" inputmode="numeric" pattern="[0-9]*" autocomplete="off"'+(done?'':_pmAttr(ei,'w'))+' aria-label="Ripetizioni riscaldamento '+(wi+1)+'"'+(done?' disabled':'')+' data-ei="'+ei+'" data-wi="'+wi+'" data-ev="input:risc-rip"/>'+
     '<button class="set-chk'+(done?' on':'')+'" data-a="toggle-warmup" data-ei="'+ei+'" data-wi="'+wi+'" aria-label="Riscaldamento '+(wi+1)+(done?' fatto':' da fare')+'">'+ic('check')+'</button>'+
   '</div>';
 }
@@ -331,7 +331,7 @@ function exerciseHTML(e,ei){
   return html;
 }
 function _notaHTML(e,ei){
-  return '<textarea class="ex-notes" id="ex-nota-'+ei+'" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>';
+  return '<textarea class="ex-notes" id="ex-nota-'+ei+'" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" data-ei="'+ei+'" data-ev="input:nota-es">'+esc(e.nota||'')+'</textarea>';
 }
 // "Nota": si apre il campo della nota, pronto per scrivere
 function esNota(ei){
@@ -462,7 +462,7 @@ function renderSessionPage(){
       esHTML+=isCardio(e)?cardioHTML(e,ei):isStretch(e)?stretchHTML(e,ei):exerciseHTML(e,ei);ei++;
     }
     esHTML+='<div class="s-actions">'+
-      '<button class="btn bg2 btn-lg" onclick="aggiungiInSess()">'+ic('plus')+'Aggiungi esercizio</button>'+
+      '<button class="btn bg2 btn-lg" data-a="add-in-sess">'+ic('plus')+'Aggiungi esercizio</button>'+
       '<button class="btn bp btn-lg" data-a="end-session">Termina allenamento</button></div>';
     esHTML+='</div>';
     var content=document.getElementById('session-content');
@@ -587,6 +587,69 @@ function _kgSugTocco(){
     _kgSugMostra(inp);
   }
 }
+// "Aggiungi serie": si sceglie se e' una serie normale o di riscaldamento (che va sopra la prima serie)
+function addSet(ei){
+  if(!_sess)return;
+  const e=_sess.esercizi[ei];if(!e)return;
+  askChoice('Aggiungi una serie',e.nome||'',[
+    {label:'Serie',kind:'',fn:function(){_aggiungiSerie(ei,false);}},
+    {label:'Serie di riscaldamento',kind:'',fn:function(){_aggiungiSerie(ei,true);}},
+    {label:'Annulla',kind:'cancel',fn:null}]);
+}
+function _aggiungiSerie(ei,riscaldamento){
+  if(!_sess)return;
+  const e=_sess.esercizi[ei];if(!e)return;
+  if(riscaldamento){
+    if(!e.warmupSerie)e.warmupSerie=[];
+    e.warmupSerie.push({peso:'',rep:'',completata:false});   // valori da scrivere: i suggerimenti sono in grigio
+    e.warmupEnabled=true;
+  } else {
+    e.serie.push({rep:'',peso:'',completata:false,warmup:false,drops:[]});
+  }
+  if(e.chiuso){if(_unoAllaVolta())_apriSolo(ei);else e.chiuso=false;}   // serie nuova da fare: l'esercizio si riapre
+  var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;
+  quickSaveSession();
+  renderSessionPage();
+  if(sc)sc.scrollTop=sy;
+}
+// Serie (o drop, o riscaldamento) segnata senza aver scritto peso o ripetizioni: restano 0 e 0.
+// I numeri in grigio (ultima volta, ripetizioni previste) sono solo suggerimenti e non vengono mai copiati.
+function _zeroSeVuota(x){
+  if(x.peso===''||x.peso===null||x.peso===undefined)x.peso=0;
+  if(x.rep===''||x.rep===null||x.rep===undefined)x.rep='0';
+}
+function toggleSet(ei,si,force){
+  ei=parseInt(ei,10);si=parseInt(si,10);
+  if(!_sess)return;
+  const s=_sess.esercizi[ei]&&_sess.esercizi[ei].serie[si];
+  if(!s)return;
+  _autoTogli('set-row-'+ei+'-'+si);   // toccata a mano: la spunta automatica non torna su questa serie da sola
+  // avviso se manca il peso su una serie normale (si puo' segnare lo stesso); non nei circuiti (si va veloci)
+  // ne' negli esercizi a corpo libero (il peso e' solo quello aggiunto, facoltativo)
+  if(!force&&!s.completata&&!s.warmup&&!_sess.esercizi[ei].circuito&&!_sess.esercizi[ei].corpoLibero&&(s.peso===''||s.peso===null||s.peso===undefined||+s.peso<=0)){
+    askChoice('Manca il peso','La serie '+(si+1)+' di '+(_sess.esercizi[ei].nome||'questo esercizio')+' non ha il peso. Vuoi segnarla come fatta lo stesso?',
+      [{label:'Segna come fatta',kind:'',fn:function(){toggleSet(ei,si,true);}},
+       {label:'Annulla',kind:'cancel',fn:null}]);
+    return;
+  }
+  s.completata=!s.completata;_esUltimo=_sess.esercizi[ei];
+  if(s.completata){_zeroSeVuota(s);if(_sess.esercizi[ei].modo==='tempo'&&(s.sec===''||s.sec==null))s.sec='0';}
+  if(s.completata&&_tempo&&_tempo.ei===ei&&_tempo.si===si)_tempoVia();
+  // Se la serie viene DE-completata, resetta anche i drops
+  if(!s.completata&&s.drops&&s.drops.length>0){
+    s.drops.forEach(function(d){d.completata=false;});
+  }
+  if(navigator.vibrate)navigator.vibrate(30);
+  quickSaveSession();
+  const _sc=document.getElementById('pg-session');
+  const _sy=_sc?_sc.scrollTop:0;
+  renderSessionPage();
+  if(_sc)_sc.scrollTop=_sy;
+  if(s.completata)_autoChiudi(_sess.esercizi[ei]);
+  if(s.completata&&_sess.esercizi[ei].circuito)_circDopo(ei,si);
+  // recupero dell'esercizio (parte da solo quando il giro e' completo; se la serie ha drop, dopo l'ultimo drop)
+  else if(s.completata)_avviaRecuperoDopo(ei,si);
+}
 // ══ RISCALDAMENTO, DROP E NOTA DELL'ESERCIZIO ══
 function updWarmup(ei,wi,field,val){
   if(!_sess||!_sess.esercizi[ei])return;
@@ -647,433 +710,3 @@ function toggleDrop(ei,si,di){
   if(!_wasCompleted&&_allDropsDone)_avviaRecuperoDopo(ei,si);
 }
 function updEsNote(ei,val){if(_sess&&_sess.esercizi[ei])_sess.esercizi[ei].nota=val;}
-// ══ AGGIUNGI ESERCIZIO AL VOLO ══
-// "Aggiungi esercizio" in fondo all'allenamento: come nella Scheda, un esercizio con i pesi, un cardio o uno stretching
-// (il circuito no: si prepara nella Scheda). Quello che si aggiunge vale per questo allenamento; "Tieni nella scheda"
-// (agg.tieni) e' la scelta di partenza della sua voce in "Da tenere nella scheda", nel riepilogo finale.
-function aggiungiInSess(){
-  if(!_sess)return;
-  askChoice('Aggiungi all\u2019allenamento','',[
-    {label:'Esercizio',kind:'',fn:function(){openFlyExercise();}},
-    {label:'Cardio',kind:'',fn:function(){_flyAltro('cd');}},
-    {label:'Stretching',kind:'',fn:function(){_flyAltro('st');}},
-    {label:'Annulla',kind:'cancel',fn:null}]);
-}
-// Cardio o stretching: lo stesso foglio della Scheda, con "Tieni nella scheda" (spento) al posto di Elimina
-function _flyAltro(t){
-  if(!_sess)return;
-  var gId=_sess.schedaId||'';
-  if(t==='cd')openCardio(gId,'');else openStretch(gId,'');
-  // titolo come nella Scheda ("Nuovo cardio", "Nuovo stretching"): "Aggiungi stretching" a 320 px non ci sta
-  document.getElementById(t+'-sess').value='1';
-  document.getElementById(t+'-tieni').checked=false;
-  document.getElementById(t+'-tieni-wrap').hidden=false;
-  _moSegna(t==='cd'?'mo-cardio':'mo-stretch');
-}
-// Salva del foglio cardio o stretching aperto da _flyAltro: obj e' quello che andrebbe nella scheda (si tiene per il
-// riepilogo finale); in allenamento diventa come quelli della scheda
-function _flySalva(t,obj){
-  if(!_sess)return;
-  var e=t==='cd'?_cardioSess(obj):_stretchSess(obj),cb=document.getElementById(t+'-tieni');
-  e.agg={tieni:!!(cb&&cb.checked),piano:obj};
-  _sess.esercizi.push(e);
-  if(_imp('esChiudibili')!==false){e.chiuso=false;if(_unoAllaVolta())_apriSolo(_sess.esercizi.length-1);}
-  quickSaveSession();
-  closeMo();renderSessionPage();
-  var sc=document.getElementById('pg-session');if(sc)setTimeout(function(){sc.scrollTop=sc.scrollHeight;},80);
-  ping(e.nome+' aggiunto');
-}
-// Indici degli esercizi cambiati (tolto o rimesso): timer di recupero, schermo intero e conto alla rovescia li seguono.
-// ord[nuovo] = vecchio indice (-1 = esercizio rimesso)
-function _sessRimappa(ord){
-  var nt={};ord.forEach(function(o,n){if(o>=0&&_exTimers[o])nt[n]=_exTimers[o];});_exTimers=nt;
-  if(_activeExTimerKey!==null){var na=ord.indexOf(_activeExTimerKey);_activeExTimerKey=na<0?null:na;}
-  if(_fsMode==='ex'&&_fsEi>=0){var nf=ord.indexOf(_fsEi);_fsEi=nf<0?-1:nf;}
-  if(_tempo){var ntp=ord.indexOf(_tempo.ei);if(ntp<0)_tempoVia();else _tempo.ei=ntp;}
-}
-// "Togli dall'allenamento" (v65: di ogni esercizio, anche della scheda). Gli esercizi con i pesi lo hanno nel foglio della
-// matita; cardio, stretching e circuiti (interi) in fondo alla loro scheda
-function _togliHTML(ei){return '<button class="btn-tx-del" type="button" data-a="togli-es" data-ei="'+ei+'">Togli dall\u2019allenamento</button>';}
-// Vale per questo allenamento: la scheda non cambia, ma nel riepilogo finale si chiede se toglierlo anche li' (_sess.tolti,
-// voce "tolto" di _aggiunte). Con qualcosa gia' segnato si chiede prima; poi "Annulla" lo rimette dov'era.
-function togliEs(ei){
-  var sess=_sess,e=sess&&sess.esercizi[ei];if(!e)return;
-  var r=e.circuito?_circRange(ei):null,via=r?sess.esercizi.slice(r.a,r.b):[e],nv=via.length,nome=r?r.c.nome||'Circuito':e.nome;
-  var segnate=function(l){return (l||[]).some(function(x){return x.completata;});};
-  var fatto=via.some(function(x){return isCardio(x)?!!x.completata:isStretch(x)?_stFatto(x):segnate(x.serie)||segnate(x.warmupSerie);});
-  var ridisegna=function(){var sc=document.getElementById('pg-session'),sy=sc?sc.scrollTop:0;quickSaveSession();renderSessionPage();if(sc)sc.scrollTop=sy;};
-  var togli=function(){
-    var L=sess.esercizi,i=_sess===sess?L.indexOf(via[0]):-1;if(i<0)return;
-    if(_activeExTimerKey!==null&&via.indexOf(L[_activeExTimerKey])>=0)_fermaTimer();
-    var gr=e.supersetGroup||'',soci=gr?L.filter(function(x){return x!==e&&x.supersetGroup===gr;}):[];
-    L.splice(i,nv);
-    _sessRimappa(L.map(function(_,n){return n<i?n:n+nv;}));
-    if(soci.length===1)soci[0].supersetGroup='';   // il compagno rimasto da solo non e' piu' in superset
-    if(via.indexOf(_esUltimo)>=0)_esUltimo=null;
-    var tolto=e.agg?null:{id:r?r.c.id:e.esercizioId,nome:nome,tipo:r?'circuito':e.tipo||''};
-    if(tolto){if(!sess.tolti)sess.tolti=[];sess.tolti.push(tolto);}
-    if(!via[0].chiuso)_apriProssimo(i-1);   // era quello aperto: si apre il prossimo, come dopo uno finito
-    closeMo();ridisegna();
-    showUndo('\u201C'+nome+'\u201D tolto dall\u2019allenamento',function(){
-      if(_sess!==sess||L.indexOf(e)>=0)return false;
-      var j=Math.min(i,L.length);
-      L.splice.apply(L,[j,0].concat(via));
-      _sessRimappa(L.map(function(_,n){return n<j?n:n<j+nv?-1:n-nv;}));
-      if(tolto)sess.tolti.splice(sess.tolti.indexOf(tolto),1);
-      if(soci.length===1&&L.indexOf(soci[0])>=0&&!soci[0].supersetGroup)soci[0].supersetGroup=gr;
-      else if(soci.length!==1&&!soci.some(function(x){return L.indexOf(x)>=0&&x.supersetGroup===gr;}))e.supersetGroup='';
-      if(_unoAllaVolta()&&!via[0].chiuso)_apriSolo(j);
-      ridisegna();
-    });
-  };
-  if(fatto)confirmDel('Togliere \u201C'+nome+'\u201D?','Quello che hai gi\u00e0 segnato in questo '+(r?'circuito':'esercizio')+' andr\u00e0 perso.',togli,'Togli');
-  else togli();
-}
-// Riga "Tieni nella scheda" del foglio esercizio: per un esercizio aggiunto (si decide nel riepilogo finale) oppure
-// "Salva anche nella scheda" per uno della scheda (la modifica si scrive subito)
-function _esPianoRiga(aggiunto,on){
-  var t=document.getElementById('es-plan-t'),s=document.getElementById('es-plan-s'),cb=document.getElementById('es-save-to-plan');
-  if(t)t.textContent=aggiunto?'Tieni nella scheda':'Salva anche nella scheda';
-  if(s)s.textContent=aggiunto?'A fine allenamento puoi ancora cambiare idea':'Se lo lasci spento, te lo chiede a fine allenamento';
-  if(cb){cb.checked=!!on;cb.setAttribute('aria-label',aggiunto?'Tieni nella scheda':'Salva anche nella scheda');}
-  var w=document.getElementById('es-save-plan-wrap');if(w)w.style.display='';
-}
-function openFlyExercise(){
-  if(!_sess)return;
-  // Apre il modale esercizio in modalità "nuovo esercizio per sessione attiva"
-  var gId=_sess.schedaId||'';
-  openEsercizio(gId,'');
-  // Titolo dedicato
-  var titEl=document.getElementById('es-mo-title');
-  if(titEl)titEl.textContent='Aggiungi esercizio';
-  // Segna come "nuovo esercizio sessione" con valore speciale -2
-  var sessEiEl=document.getElementById('es-sess-ei');
-  if(sessEiEl)sessEiEl.value='-2';
-  // Nascondi pulsante Elimina
-  var delBtn=document.getElementById('es-del-btn');
-  if(delBtn)delBtn.style.display='none';
-  _esPianoRiga(true,false);
-  // Popola superset con esercizi della sessione corrente (per indice): cardio, stretching e circuiti no
-  var ssSel=document.getElementById('es-superset');
-  if(ssSel&&_sess.esercizi){
-    ssSel.innerHTML='<option value="">Nessuno</option>';
-    _sess.esercizi.forEach(function(x,xi){
-      if(x.tipo||x.circuito)return;
-      var o=document.createElement('option');
-      o.value=String(xi);
-      o.textContent=x.nome;
-      ssSel.appendChild(o);
-    });
-  }
-  // Opzioni avanzate chiuse, come per un esercizio nuovo nella Scheda (si aprono con "Opzioni avanzate")
-  // Serie e ripetizioni vuote (gia' da openEsercizio); recupero: quello predefinito di adesso
-  _recScrivi(null);
-  _moSegna('mo-esercizio');   // impronta dei campi con i valori di partenza dell'aggiunta
-}
-function openSessEditEs(ei){
-  if(!_sess||!_sess.esercizi[ei])return;
-  var e=_sess.esercizi[ei];
-  // Riutilizza openEsercizio come base, poi sovrascrive i campi speciali
-  // Prima imposta giorno-id e id vuoto per entrare in modalità "nuovo esercizio" della scheda
-  var gId=_sess.schedaId||'';
-  openEsercizio(gId,'');  // apre il modale base vuoto
-  document.getElementById('es-sess-ei').value=String(ei);
-  // Ora popola manualmente tutti i campi dal esercizio di sessione
-  var nEl=document.getElementById('es-nome'); if(nEl)nEl.value=e.nome||'';
-  // serie vere di questo allenamento (anche quelle aggiunte), non quelle previste dalla scheda
-  var _nLav=(e.serie||[]).filter(function(s){return !s.warmup;}).length;
-  var sEl=document.getElementById('es-serie'); if(sEl)sEl.value=_nLav||(e.target&&e.target.serie)||'';
-  _recScrivi(e.recupero);
-  var presaEl=document.getElementById('es-presa'); if(presaEl)presaEl.value=e.presa||'';
-  var obEl=document.getElementById('es-obiettivo'); if(obEl)obEl.value=_kgIn(e.obiettivo||'');
-  var noEl=document.getElementById('es-note'); if(noEl)noEl.value=e.nota||'';
-  var clEl=document.getElementById('es-corpo'); if(clEl)clEl.checked=!!e.corpoLibero;
-  _esPassoMostra(e.passo);
-  _repScrivi(e.target&&e.target.repMode,e.target&&e.target.rep);
-  // Contrazione di picco (stesso formato {enabled,secs} usato da scheda e sessione)
-  var cpCb=document.getElementById('es-contr-peak');
-  if(cpCb){
-    cpCb.checked=!!e.contrPeak;
-    var cperDiv=document.getElementById('es-contr-per-serie');
-    if(cperDiv)cperDiv.innerHTML='';
-    togglePeakUI(cpCb);
-    if(e.contrPeak&&cperDiv){
-      cperDiv.querySelectorAll('.per-serie-row').forEach(function(row,si){
-        var cfg=e.contrPeakConfig&&e.contrPeakConfig[si];
-        var en=cfg?(cfg.enabled!=null?cfg.enabled:!!cfg.attiva):true;
-        var sec=cfg?(cfg.secs||cfg.sec||2):(e.contrPeakSec||2);
-        var cb=row.querySelector('input[type=checkbox]');if(cb)cb.checked=en;
-        var inp=row.querySelector('input[type=number]');if(inp)inp.value=sec;
-      });
-    }
-  }
-  // Riscaldamento
-  var wuCb=document.getElementById('es-warmup');
-  if(wuCb){
-    var _wuOnS=!!(e.warmupEnabled||(e.warmupSerie&&e.warmupSerie.length));
-    wuCb.checked=_wuOnS;
-    toggleWarmupUI(wuCb);
-    var _wuArr=e.warmupSerie||[];
-    var wuCount=document.getElementById('es-warmup-count'); if(wuCount)wuCount.value=String(_wuArr.length||e.warmupCount||2);
-    var wuRep=document.getElementById('es-warmup-rep'); if(wuRep)wuRep.value=_wuOnS?e.warmupRep||(_wuArr[0]&&_wuArr[0].rep)||'':'';
-    _setRecSel(e.warmupRecupero||45,'es-warmup-recupero');
-    _setRecSel(e.warmupPreRest||90,'es-warmup-pre-rest');
-  }
-  // Dropset
-  var dsCb=document.getElementById('es-dropset');
-  if(dsCb){
-    dsCb.checked=!!e.dropset;
-    var dsConf=document.getElementById('es-dropset-config');
-    if(dsConf)dsConf.innerHTML='';
-    toggleDropsetUI(dsCb);
-    if(e.dropset&&dsConf){
-      dsConf.querySelectorAll('.per-serie-row').forEach(function(row,si){
-        var cfg=e.dropsetConfig&&e.dropsetConfig[si];
-        var ser=e.serie&&e.serie[si];
-        var en=cfg?cfg.enabled:!!(ser&&ser.drops&&ser.drops.length);
-        var cnt=cfg?(cfg.count||2):((ser&&ser.drops&&ser.drops.length)||e.dropsetCount||2);
-        var cb=row.querySelector('input[type=checkbox]');if(cb)cb.checked=en;
-        var sel=row.querySelector('select');if(sel)sel.value=String(cnt);
-      });
-    }
-  }
-  // Superset — popola la select con gli altri esercizi della sessione
-  var ssSel=document.getElementById('es-superset');
-  if(ssSel&&_sess){
-    ssSel.innerHTML='<option value="">Nessuno</option>';
-    _sess.esercizi.forEach(function(x,xi){
-      if(xi!==ei&&!x.tipo&&!x.circuito){   // cardio ed esercizi dei circuiti non vanno in superset
-        var o=document.createElement('option');
-        o.value=xi;
-        o.textContent=x.nome;
-        if(e.supersetGroup&&x.supersetGroup===e.supersetGroup)o.selected=true;
-        ssSel.appendChild(o);
-      }
-    });
-  }
-  // Imposta titolo modale
-  var titEl=document.getElementById('es-mo-title'); if(titEl)titEl.textContent='Modifica esercizio';
-  // Imposta campo sessione
-  var sessEiEl=document.getElementById('es-sess-ei'); if(sessEiEl)sessEiEl.value=String(ei);
-  // Elimina diventa "Togli dall'allenamento": la scheda non cambia, se toglierlo anche li' si chiede alla fine
-  var delBtn=document.getElementById('es-del-btn');
-  if(delBtn){delBtn.style.display='';delBtn.textContent='Togli dall\u2019allenamento';}
-  // aggiunto: "Tieni nella scheda" con la scelta fatta aggiungendolo; della scheda: "Salva anche nella scheda" (spento)
-  _esPianoRiga(!!e.agg,!!(e.agg&&e.agg.tieni));
-  // Mostra advanced section
-  var advSec=document.getElementById('es-adv-section'); if(advSec)advSec.style.display='';
-  var advArrow=document.getElementById('es-adv-arrow'); if(advArrow)advArrow.textContent='▲';
-  _moSegna('mo-esercizio');   // impronta dei campi con i valori di questo allenamento
-}
-// ══════════════════════════════════════════
-// DRAG & DROP ESERCIZI IN SESSIONE
-// ══════════════════════════════════════════
-var _dragState=null;
-function _initSessionDrag(){
-  var pg=document.getElementById('pg-session');
-  if(!pg||pg._dragInit)return;
-  pg._dragInit=true;
-
-  pg.addEventListener('touchstart',function(e){
-    var card=e.target.closest('[id^="sess-es-"]');
-    if(!card||e.target.closest('button,input,textarea,select'))return;
-    var t=e.touches[0];
-    _dragState={
-      card:card,dragging:false,
-      startX:t.clientX,startY:t.clientY,
-      currentEi:-1,ghost:null,
-      holdTimer:setTimeout(function(){_startDrag(card,t.clientX,t.clientY);},400)
-    };
-  },{passive:true});
-
-  pg.addEventListener('touchmove',function(e){
-    if(!_dragState)return;
-    var t=e.touches[0];
-    if(!_dragState.dragging){
-      if(Math.abs(t.clientX-_dragState.startX)>8||Math.abs(t.clientY-_dragState.startY)>8){
-        clearTimeout(_dragState.holdTimer);_dragState=null;
-      }
-      return;
-    }
-    e.preventDefault();
-    _moveDrag(t.clientX,t.clientY);
-  },{passive:false});
-
-  pg.addEventListener('touchend',function(){
-    if(!_dragState)return;
-    clearTimeout(_dragState.holdTimer);
-    if(_dragState.dragging)_endDrag();
-    _dragState=null;
-  },{passive:true});
-
-  pg.addEventListener('touchcancel',function(){
-    if(!_dragState)return;
-    clearTimeout(_dragState.holdTimer);
-    _cleanDrag();_dragState=null;
-  },{passive:true});
-  _initSessionPull(pg);
-}
-// Trascinando verso il basso dall'inizio della pagina l'allenamento si riduce, come il timer a schermo intero
-// (stesse soglie); sotto si vede la Home. Se la pagina non e' all'inizio, il dito la fa scorrere come sempre.
-function _initSessionPull(pg){
-  var p=null;
-  pg.addEventListener('touchstart',function(e){
-    p=null;
-    if(e.touches.length!==1||pg.scrollTop>0||e.target.closest('input,textarea,select'))return;
-    p={x:e.touches[0].clientX,y:e.touches[0].clientY,dy:0,on:false,pts:[]};
-  },{passive:true});
-  pg.addEventListener('touchmove',function(e){
-    if(!p)return;
-    if((_dragState&&_dragState.dragging)||e.touches.length!==1){_pullAnnulla();return;}
-    var t=e.touches[0];
-    if(!p.on){
-      var dx=t.clientX-p.x,dy0=t.clientY-p.y;
-      if(!dx&&!dy0)return;
-      // si decide al primo movimento: se aspettasse qualche pixel, l'iPhone avrebbe gia' iniziato il suo
-      // scorrimento (l'elastico in cima) e non lascerebbe piu' il gesto all'app
-      if(!(dy0>0&&dy0>=Math.abs(dx)&&pg.scrollTop<=0)){p=null;return;}
-      p.on=true;
-      clearTimeout(_sessAnimT);_sessAnimT=0;   // se stava ancora salendo, il movimento si ferma e la pagina segue il dito
-      document.body.classList.add('sess-pull');pg.style.transition='none';
-    }
-    e.preventDefault();
-    // se poi il dito va chiaramente di lato (scorrimento su una serie), la pagina torna al suo posto
-    var sx=Math.abs(t.clientX-p.x);
-    if(sx>24&&sx>(t.clientY-p.y)*1.5){_pullAnnulla();return;}
-    p.dy=Math.max(0,t.clientY-p.y);
-    var now=Date.now();p.pts.push({dy:p.dy,t:now});
-    while(p.pts.length>2&&now-p.pts[0].t>100)p.pts.shift();
-    pg.style.transform=p.dy?'translateY('+p.dy+'px)':'';
-  },{passive:false});
-  var fine=function(){
-    if(!p)return;
-    if(!p.on){p=null;return;}
-    var dy=p.dy,q=p.pts,v=q.length>1?(q[q.length-1].dy-q[0].dy)/Math.max(1,q[q.length-1].t-q[0].t):0;p=null;
-    if(dy>8)_sdBlockClick=Date.now()+400;   // il dito che si alza non preme pulsanti
-    if(dy>Math.min(140,window.innerHeight*.18)||(dy>40&&v>.5)){
-      pg.style.transition='transform .28s cubic-bezier(.32,.72,0,1)';pg.style.transform='translateY(100%)';
-      setTimeout(function(){minimizeSession();pg.style.transition='';pg.style.transform='';document.body.classList.remove('sess-pull');},280);
-    } else {
-      pg.style.transition='transform .3s cubic-bezier(.32,.72,0,1)';pg.style.transform='';
-      setTimeout(function(){if(!p){pg.style.transition='';document.body.classList.remove('sess-pull');}},300);
-    }
-  };
-  var _pullAnnulla=function(){
-    if(p&&p.on){pg.style.transition='transform .3s cubic-bezier(.32,.72,0,1)';pg.style.transform='';setTimeout(function(){if(!p)document.body.classList.remove('sess-pull');},300);}
-    p=null;
-  };
-  pg.addEventListener('touchend',fine,{passive:true});
-  pg.addEventListener('touchcancel',_pullAnnulla,{passive:true});
-}
-function _startDrag(card,x,y){
-  if(!_dragState)return;
-  _dragState.dragging=true;
-  _dragState.originalEi=parseInt(card.id.replace('sess-es-',''));
-  _dragState.currentEi=_dragState.originalEi;
-  if(navigator.vibrate)navigator.vibrate(40);
-  // Opacità card originale
-  card.style.opacity='0.35';
-  card.style.transform='scale(0.97)';
-  card.style.transition='none';
-  // Ghost
-  var rect=card.getBoundingClientRect();
-  var ghost=card.cloneNode(true);
-  ghost.id='drag-ghost';
-  ghost.style.cssText='position:fixed;z-index:9999;width:'+rect.width+'px;top:'+(y-rect.height/2)+'px;left:'+rect.left+'px;opacity:.92;transform:scale(1.04) rotate(1deg);border-radius:16px;pointer-events:none;box-shadow:0 24px 64px rgba(0,0,0,.85);transition:none;';
-  document.body.appendChild(ghost);
-  _dragState.ghost=ghost;
-  _dragState.offsetY=y-rect.top;
-  _dragState.lastY=y;
-  _dragTick();
-}
-// Vicino ai bordi la pagina scorre da sola (v65), come nella Scheda e nella Home: un esercizio si porta anche dove adesso
-// non si vede. Solo dopo che il dito si e' mosso: tenendo premuta una scheda vicino al bordo la pagina resta ferma.
-function _dragTick(){
-  var d=_dragState,pg=document.getElementById('pg-session');if(!d||!d.dragging||!pg)return;
-  if(d.mosso){
-    var y=d.lastY,testa=pg.querySelector('.s-top'),su=(testa?testa.getBoundingClientRect().bottom:0)+50,giu=window.innerHeight-90,dy=0;
-    if(y<su)dy=-Math.ceil((su-y)/8);else if(y>giu)dy=Math.ceil((y-giu)/8);
-    if(dy){var prima=pg.scrollTop;pg.scrollTop+=dy;if(pg.scrollTop!==prima)_dragSotto(y);}
-  }
-  requestAnimationFrame(_dragTick);
-}
-function _moveDrag(x,y){
-  if(!_dragState||!_dragState.ghost)return;
-  _dragState.ghost.style.top=(y-_dragState.offsetY)+'px';
-  _dragState.lastY=y;
-  if(Math.abs(y-_dragState.startY)>8)_dragState.mosso=true;
-  _dragSotto(y);
-}
-function _dragSotto(y){
-  // Trova card sotto il dito
-  // (tornando sulla scheda di partenza la destinazione e' quella: lasciandola li' l'ordine non cambia; tra due schede
-  // resta l'ultima, ancora evidenziata: si va sempre dove si vede il contorno)
-  var cards=document.querySelectorAll('[id^="sess-es-"]');
-  cards.forEach(function(c){
-    var r=c.getBoundingClientRect();
-    if(y>=r.top&&y<=r.bottom)_dragState.currentEi=parseInt(c.id.replace('sess-es-',''));
-  });
-  cards.forEach(function(c){
-    var ei=parseInt(c.id.replace('sess-es-',''));
-    c.style.borderColor='';c.style.outline=ei===_dragState.currentEi&&ei!==_dragState.originalEi?'2px solid var(--or)':'';
-  });
-}
-function _cleanDrag(){
-  if(_dragState&&_dragState.ghost&&_dragState.ghost.parentNode)
-    _dragState.ghost.parentNode.removeChild(_dragState.ghost);
-  if(_dragState&&_dragState.card){
-    _dragState.card.style.opacity='';
-    _dragState.card.style.transform='';
-  }
-  document.querySelectorAll('[id^="sess-es-"]').forEach(function(c){c.style.outline='';});
-}
-function _endDrag(){
-  _cleanDrag();
-  _sdBlockClick=Date.now()+700;   // il dito che si alza dopo il trascinamento non deve aprire o chiudere l'esercizio
-  var fromEi=_dragState.originalEi;
-  var toEi=_dragState.currentEi;
-  if(toEi>=0&&toEi!==fromEi&&_sess){
-    var arr=_sess.esercizi;
-    _sess.riord=true;   // nel riepilogo si chiede se tenere il nuovo ordine (_ordVoce)
-    var item=arr.splice(fromEi,1)[0];
-    arr.splice(toEi,0,item);
-    // sposta con l'esercizio anche il suo timer di recupero
-    var ord=arr.map(function(_,i){return i;});ord.splice(toEi,0,ord.splice(fromEi,1)[0]);
-    var nt={};ord.forEach(function(oldI,newI){if(_exTimers[oldI])nt[newI]=_exTimers[oldI];});
-    _exTimers=nt;
-    if(_activeExTimerKey!==null){var na=ord.indexOf(_activeExTimerKey);_activeExTimerKey=na<0?null:na;}
-    if(_fsMode==='ex'&&_fsEi>=0){var nf=ord.indexOf(_fsEi);_fsEi=nf<0?-1:nf;}
-    if(_tempo){var ntp=ord.indexOf(_tempo.ei);if(ntp<0)_tempoVia();else _tempo.ei=ntp;}   // esercizio a tempo del circuito in corso
-    var sc=document.getElementById('pg-session');
-    var sy=sc?sc.scrollTop:0;
-    quickSaveSession();
-    renderSessionPage();
-    if(sc)sc.scrollTop=sy;
-    ping('Ordine aggiornato');
-  }
-}
-function filterEsDb(inp){
-  var drop=document.getElementById('es-db-drop');
-  if(!inp||!drop)return;
-  var raw=(inp.value||'').trim();
-  // A18: mostra autocomplete solo dopo >=1 carattere
-  if(!raw){drop.style.display='none';return;}
-  var q=raw.toLowerCase();
-  var db=(S.esDb||[]).slice().sort(function(a,b){return a.localeCompare(b);});
-  var matches=db.filter(function(n){return n.toLowerCase().indexOf(q)>=0;});
-  var htm=matches.map(function(n){
-    return '<div class="esdb-opt" onmousedown="pickEsDb(\''+jsArg(n)+'\')">'+esc(n)+'</div>';
-  }).join('');
-  // A05: opzione "+ Aggiungi [nome]" se non c'è corrispondenza esatta
-  var exactMatch=db.some(function(n){return n.toLowerCase()===q;});
-  if(exactMatch&&matches.length===1){drop.style.display='none';return;}
-  if(!exactMatch){
-    htm+='<div class="esdb-opt-add" onmousedown="pickEsDb(\''+jsArg(raw)+'\',true)">Aggiungi \u201C'+esc(raw)+'\u201D all\u2019elenco</div>';
-  }
-  if(!htm){drop.style.display='none';return;}
-  drop.innerHTML=htm;
-  drop.style.display='block';
-}
-function hideEsDbDrop(){
-  var d=document.getElementById('es-db-drop');if(d)d.style.display='none';
-}

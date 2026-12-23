@@ -105,10 +105,10 @@ function _aggiunteHTML(){
   return '<div class="set-h" id="agg-h">Da tenere nella scheda</div>'+
     '<div class="cells" role="group" aria-labelledby="agg-h">'+
     (n>1?'<div class="cell"><div class="cell-l"><div class="cell-t">Tieni tutte</div></div>'+
-      '<label class="sw"><input type="checkbox" id="tieni-tutte" onchange="aggTutte(this.checked)" aria-label="Tieni tutte nella scheda"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>':'')+
+      '<label class="sw"><input type="checkbox" id="tieni-tutte" data-ev="change:agg-tutte" aria-label="Tieni tutte nella scheda"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>':'')+
     _aggCorrenti.map(function(a,i){
     return '<div class="cell"><div class="cell-l"><div class="cell-t">'+esc(a.txt)+'</div><div class="cell-s">'+esc(a.sub)+'</div></div>'+
-      '<label class="sw"><input type="checkbox" id="agg-'+i+'"'+(a.on?' checked':'')+' onchange="_aggCambia('+i+')" aria-label="'+(a.tipo==='tolto'?'Togli anche dalla scheda: '+esc(a.txt):'Tieni nella scheda: '+esc(a.txt)+', '+esc(a.sub))+'"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>';
+      '<label class="sw"><input type="checkbox" id="agg-'+i+'"'+(a.on?' checked':'')+' data-i="'+i+'" data-ev="change:agg-cambia" aria-label="'+(a.tipo==='tolto'?'Togli anche dalla scheda: '+esc(a.txt):'Tieni nella scheda: '+esc(a.txt)+', '+esc(a.sub))+'"/><span class="sw-track"></span><span class="sw-thumb"></span></label></div>';
   }).join('')+'</div><div class="hint">Durante l’allenamento hai cambiato queste cose rispetto alla scheda. Attiva quelle da tenere in '+esc((g&&g.nome)||'questo giorno')+' per le prossime volte.</div>';
 }
 function saveSession(){

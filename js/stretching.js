@@ -72,11 +72,11 @@ function openStretch(gId,id){
 function _stRigaHTML(v){
   var id=v.id||uid(),l=+v.lati===2,r=_stRip(v);
   return '<div class="cell hw-row st-m" data-id="'+esc(id)+'">'+
-    '<button class="cd-x" type="button" onclick="stTogli(this)" aria-label="Togli l’esercizio"><span aria-hidden="true"></span></button>'+
+    '<button class="cd-x" type="button" data-a="st-togli" aria-label="Togli l’esercizio"><span aria-hidden="true"></span></button>'+
     '<div class="ci-c">'+
       '<input class="cell-fi ci-n st-n" type="text" placeholder="Nome dell’esercizio" value="'+esc(v.nome||'')+'" aria-label="Nome dell’esercizio di stretching" autocomplete="off" maxlength="60"/>'+
       '<div class="ci-r2 st-r2'+(r?' st-rip':'')+'">'+
-        '<span class="ci-um"><select class="ci-u st-u" onchange="stModo(this)" aria-label="A tempo o a ripetizioni">'+
+        '<span class="ci-um"><select class="ci-u st-u" data-ev="change:st-modo" aria-label="A tempo o a ripetizioni">'+
           '<option value="tempo"'+(r?'':' selected')+'>Tempo</option><option value="rip"'+(r?' selected':'')+'>Rip.</option></select>'+
           '<span class="ci-um-c" aria-hidden="true">'+ic('chevdown')+'</span></span>'+_stTempoHTML('stt-'+id,v.sec==null?ST_SEC:+v.sec||0,'Tempo di '+(v.nome||'questo esercizio'))+
         '<input class="cell-fi num ci-v st-rp" type="text" data-int inputmode="numeric" placeholder="10" value="'+(r&&+v.rep>0?+v.rep:'')+'" aria-label="Ripetizioni di '+esc(v.nome||'questo esercizio')+'" maxlength="3"/>'+
@@ -97,7 +97,7 @@ function _stTempoHTML(id,sec,lbl){
 function _stAddDisegna(){
   var el=document.getElementById('st-add');if(!el)return;
   var usati={};document.querySelectorAll('#st-list .st-n').forEach(function(n){usati[n.value.trim().toLowerCase()]=1;});
-  el.innerHTML='<label class="cell cell-btn cd-add">'+ic('plus')+'Aggiungi esercizio<select onchange="stAggiungi(this)" aria-label="Aggiungi esercizio di stretching">'+
+  el.innerHTML='<label class="cell cell-btn cd-add">'+ic('plus')+'Aggiungi esercizio<select data-ev="change:st-aggiungi" aria-label="Aggiungi esercizio di stretching">'+
     '<option value="" selected disabled>Scegli</option>'+
     ST_ELENCO.map(function(z){
       var o=z[1].filter(function(x){return !usati[x[0].toLowerCase()];});
@@ -172,7 +172,7 @@ function stretchHTML(e,ei){
     }).join('')+'</div>';
   }
   h+='<button class="cd-fatto'+(fatto?' on':'')+'" type="button" data-a="toggle-stretch" data-ei="'+ei+'" aria-pressed="'+fatto+'">'+ic('check')+(fatto?'Fatto':vv.length?'Segna tutto come fatto':'Segna come fatto')+'</button>'+
-    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" oninput="updEsNote('+ei+',this.value)">'+esc(e.nota||'')+'</textarea>'+_togliHTML(ei)+'</div>';
+    '<textarea class="ex-notes" rows="1" placeholder="Aggiungi una nota" aria-label="Note su '+esc(e.nome)+'" data-ei="'+ei+'" data-ev="input:nota-es">'+esc(e.nota||'')+'</textarea>'+_togliHTML(ei)+'</div>';
   return h;
 }
 function _stRidisegna(e){

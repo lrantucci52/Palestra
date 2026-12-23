@@ -114,7 +114,7 @@ const uno=async(theme,w)=>{const T=theme+' '+w+': ';
   await E(s=>{S.programmi[0].scheda=JSON.parse(JSON.stringify(s.scheda));S.scheda=getScheda();S.sessioni=JSON.parse(JSON.stringify(s.sessioni));S.pr=JSON.parse(JSON.stringify(s.pr));save();renderAll();},DATI());
   // tutti tolti: si puo' ancora uscire o aggiungere
   await E(()=>{startSession('g1');while(_sess.esercizi.length)togliEs(0);});await W(300);
-  ok(await E(()=>!!document.querySelector('#pg-session [data-a=add-es-sess],#pg-session [onclick*=aggiungiInSess],#pg-session .btn')&&_sess.esercizi.length===0),T+'4. tolti tutti: l’allenamento resta aperto, senza errori');
+  ok(await E(()=>!!document.querySelector('#pg-session [data-a=add-in-sess]')&&_sess.esercizi.length===0),T+'4. tolti tutti: l’allenamento resta aperto, senza errori');
   await chiudi();
 
   // ── 5. Storico: giorno, serie dimenticata, serie tolta ──

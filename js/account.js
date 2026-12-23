@@ -116,10 +116,8 @@ function _syPrRicalcola(o,b,l,r){
   if(!Object.keys(ids).length)return;
   if(!o.pr||typeof o.pr!=='object')o.pr={};
   Object.keys(ids).forEach(function(id){
-    var mx=0,dt='';
-    (o.sessioni||[]).forEach(function(s){(s&&s.esercizi||[]).forEach(function(e){if(!e||e.esercizioId!==id)return;
-      (e.serie||[]).forEach(function(z){if(z&&z.completata&&!z.warmup&&+z.peso>mx){mx=+z.peso;dt=s.data||'';}});});});
-    if(!(mx>0))delete o.pr[id];else if(!o.pr[id]||+o.pr[id].peso!==mx)o.pr[id]={peso:mx,data:dt};
+    var m=_prMax(o,id);
+    if(!m)delete o.pr[id];else if(!o.pr[id]||+o.pr[id].peso!==m.peso)o.pr[id]=m;
   });
 }
 // elenchi con una chiave (allenamenti: id; pesate: data; programmi: id; nomi: in minuscolo). Ordine: quello del
@@ -700,7 +698,7 @@ function unApri(u,a,loc){
     var sub='Qui '+n.qui+' · Account '+n.acc+(n.uguali?' · '+n.uguali+(n.uguali===1?' uguale':' uguali'):'');
     var scelta=n.qui&&n.acc&&!(n.uguali===n.qui&&n.uguali===n.acc);
     h+='<label class="cell cell-in un-r"><span class="cell-l"><span class="cell-t">'+x.t+'</span><span class="cell-s">'+sub+'</span></span>'+
-      (scelta?'<span class="cell-selw"><select class="cell-sel" id="un-'+x.k+'" onchange="_unAggiorna()" aria-label="'+x.t+': cosa tenere">'+
+      (scelta?'<span class="cell-selw"><select class="cell-sel" id="un-'+x.k+'" data-ev="change:un-aggiorna" aria-label="'+x.t+': cosa tenere">'+
         '<option value="entrambi">Tutti e due</option><option value="qui">Solo di qui</option><option value="account">Solo dell’account</option></select></span>':
         '<span class="cell-v">Si tengono tutti</span>')+'</label>';
   });
@@ -709,7 +707,7 @@ function unApri(u,a,loc){
   if(pq||pa)h+='<div class="cell cell-in un-r"><span class="cell-l"><span class="cell-t">Altri profili</span><span class="cell-s">Qui '+pq+' · Account '+pa+
     '</span></span><span class="cell-v">Si tengono tutti</span></div>';
   if(c.imp)h+='<label class="cell cell-in un-r"><span class="cell-l"><span class="cell-t">Impostazioni</span><span class="cell-s">Non si possono unire: scegli quali tenere</span></span>'+
-    '<span class="cell-selw"><select class="cell-sel" id="un-imp" onchange="_unAggiorna()" aria-label="Impostazioni: quali tenere">'+
+    '<span class="cell-selw"><select class="cell-sel" id="un-imp" data-ev="change:un-aggiorna" aria-label="Impostazioni: quali tenere">'+
     '<option value="account">Dell’account</option><option value="qui">Di qui</option></select></span></label>';
   document.getElementById('un-righe').innerHTML=h;
   _unAggiorna();

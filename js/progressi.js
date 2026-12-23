@@ -88,7 +88,7 @@ function _progFonteUI(){
   }
   document.querySelectorAll('#pg-progressi .p-fonte').forEach(function(el){
     el.hidden=!piu;
-    el.innerHTML=piu?'<span>'+t+'</span><button class="link-tx" type="button" onclick="openEditProgramma(S.programmaAttivoId,true)">Cambia</button>':'';
+    el.innerHTML=piu?'<span>'+t+'</span><button class="link-tx" type="button" data-a="dati-di">Cambia</button>':'';
   });
 }
 var _chartPeriod=0;
@@ -191,7 +191,7 @@ function renderVolume(){
     rawData.forEach(function(d){
       var dt=new Date(d.x+'T12:00:00');
       var key=_volMode==='settimana'?
-        (function(){var s=new Date(dt);s.setDate(dt.getDate()-((dt.getDay()+6)%7));return ymd(s);})():
+        ymd(_lunedi(dt)):
         ymd(dt).slice(0,7);
       _agg[key]=(_agg[key]||0)+d.y;
     });
@@ -214,8 +214,7 @@ function renderVolume(){
     var _base=_volMode==='sessione'?rawData:data;
     var tot=_base.reduce((a,d)=>a+d.y,0),avg=Math.round(tot/_base.length),mx=Math.max(..._base.map(d=>d.y));
     var fmt=v=>v>=1000?fmtKg((v/1000).toFixed(1))+'<span class="stat-u"> t</span>':v+'<span class="stat-u"> kg</span>';
-    var weekStart=new Date();weekStart.setDate(weekStart.getDate()-weekStart.getDay()+(weekStart.getDay()===0?-6:1));weekStart.setHours(0,0,0,0);
-    var weekStartStr=ymd(weekStart);
+    var weekStart=_lunedi(),weekStartStr=ymd(weekStart);
     // calcolato sui singoli allenamenti: vale in ogni vista (allenamento/settimana/mese); il confronto con la settimana prima
     // solo da quando questa ne ha uno (a inizio settimana sarebbe sempre "−100%")
     var weekVol=rawData.filter(d=>d.x>=weekStartStr).reduce((a,d)=>a+d.y,0);
@@ -234,9 +233,9 @@ function renderVolume(){
 var freqChart=null;
 function renderFrequenza(){
   var el=document.getElementById('freq-content');if(!el)return;
-  var weeks=[];var now=new Date();
+  var weeks=[],lun=_lunedi();
   for(var w=11;w>=0;w--){
-    var ws=new Date(now);ws.setDate(now.getDate()-(now.getDay()===0?6:now.getDay()-1)-w*7);
+    var ws=new Date(lun);ws.setDate(lun.getDate()-w*7);
     var we=new Date(ws);we.setDate(ws.getDate()+6);
     var ws0=ymd(ws),we0=ymd(we);
     var nel=S.sessioni.filter(s=>s.data>=ws0&&s.data<=we0);
@@ -351,7 +350,6 @@ function calApri(data){
 }
 function renderCalendario(){
   var el=document.getElementById('prog-heatmap');if(!el)return;
-  var MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
   var GIORNI_LBL=['L','M','M','G','V','S','D'];
   var monthStr=calYear+'-'+String(calMonth+1).padStart(2,'0');
   var sessionsByDate={};
@@ -384,7 +382,7 @@ function renderCalendario(){
       var g=giornoAnyById(d.sessions[0].schedaId);
       var col=(g&&g.colore)||'#FF9F0A';
       var multi=d.sessions.length>1?'<span class="cal-multi" aria-hidden="true"></span>':'';
-      return '<div class="cal-day trained'+(isToday?' today':'')+'" role="button" tabindex="0" aria-label="'+d.day+', '+esc((g&&g.nome)||'allenamento')+'" style="--dc:'+esc(col)+'" onclick="calApri(\''+d.date+'\')">'+d.day+multi+'</div>';
+      return '<div class="cal-day trained'+(isToday?' today':'')+'" role="button" tabindex="0" aria-label="'+d.day+', '+esc((g&&g.nome)||'allenamento')+'" style="--dc:'+esc(col)+'" data-a="cal-apri" data-v="'+d.date+'">'+d.day+multi+'</div>';
     }else if(isToday){
       return '<div class="cal-day today">'+d.day+'</div>';
     }else if(isFuture){
@@ -397,9 +395,9 @@ function renderCalendario(){
   el.innerHTML=
     '<div class="card mb">'+
       '<div class="cal-h">'+
-        '<button class="icon-btn" onclick="calPrev()" aria-label="Mese precedente"'+(canGoPrev?'':' disabled')+'><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button>'+
+        '<button class="icon-btn" data-a="cal-prima" aria-label="Mese precedente"'+(canGoPrev?'':' disabled')+'><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></button>'+
         '<div class="cal-m">'+MESI[calMonth]+' '+calYear+'</div>'+
-        '<button class="icon-btn" onclick="calNext()" aria-label="Mese successivo"'+(canGoNext?'':' disabled')+'><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>'+
+        '<button class="icon-btn" data-a="cal-dopo" aria-label="Mese successivo"'+(canGoNext?'':' disabled')+'><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>'+
       '</div>'+
       '<div class="cal-g cal-wd" aria-hidden="true">'+GIORNI_LBL.map(function(g){return '<div>'+g+'</div>';}).join('')+'</div>'+
       '<div class="cal-g">'+cells+'</div>'+

@@ -17,8 +17,7 @@ una(){ timeout 500 node --no-warnings $1.js 2>&1 | grep -E "RISULTATO|INTERROTTO
 INSIEME=0; TUTTO=0; for x in "$@"; do [ "$x" = "--insieme" ] && INSIEME=1; [ "$x" = "--tutto" ] && TUTTO=1; done
 if [ $INSIEME = 1 ]; then
   rm -rf out/insieme; mkdir -p out/insieme; export -f una
-  # la piu' lunga (t_sync) per prima: partendo per ultima restava da sola alla fine
-  { echo t_sync; printf '%s\n' $PROVE $PROVE2 | grep -vx t_sync; } | xargs -P 4 -I{} bash -c 'una {} > out/insieme/{}.txt'
+  printf '%s\n' $PROVE $PROVE2 | xargs -P 4 -I{} bash -c 'una {} > out/insieme/{}.txt'
 fi
 for t in $PROVE $PROVE2; do
   printf "%-14s " $t

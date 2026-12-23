@@ -1,4 +1,4 @@
-// GymBoard — Impostazioni: preferenze, notifiche, elenchi esercizi e prese, tema, installazione
+// GymBoard — Impostazioni: categorie, Salva, elenchi di esercizi e prese, tema, installazione
 // Ordine di caricamento: quello dei <script> in Palestra.html (uguale a JS_FILES in sw.js; lo controlla tests/t_struttura.js).
 
 // ══════════════════════════════════════════
@@ -195,6 +195,15 @@ function _setAllinea(){
   _setPassoVis();_setEsAutoVis();
   _setInizio=_setStato();_setVerAperte=_dataVer;
 }
+// Interruttori delle Impostazioni: [campo, chiave in settings, acceso di base]. Un solo elenco per riempirli (_setRiempi) e per
+// salvarli (saveSettings): un interruttore nuovo e' una riga qui, e il suo campo nella pagina
+var SET_SI_NO=[
+  ['set-bk-notifica','backupNotifica',false],['set-home-dettagli','homeDettagli',false],['set-home-dividi','homeDividi',true],
+  ['set-auto-spunta','autoSpunta',false],['set-commenti','commentiRip',true],['set-serie-copia','serieCopia',false],
+  ['set-serie-pm','seriePiuMeno',false],['set-passo-es','seriePassoEs',false],['set-serie-segna','serieSegna',false],['set-serie-mezzo','serieMezzo',false],
+  ['set-es-chiudibili','esChiudibili',true],['set-es-uno','esUnoAllaVolta',true],['set-es-auto','esChiudiAuto',true],
+  ['set-cardio-par','cardioParametri',true],['set-scheda-inizia','schedaInizia',true],['set-scheda-fatti','schedaFatti',true],
+  ['set-timer-last','autoTimerLastEx',true],['set-fullscreen-rest','fullscreenOnRest',false]];
 // campi delle Impostazioni dai dati
 function _setRiempi(){
   if(!S.settings)S.settings={restTimer:90,nome:'',autoTimerLastEx:true,altezza:0,fullscreenOnRest:false};
@@ -211,43 +220,12 @@ function _setRiempi(){
   if(_goEl)_goEl.value=S.settings.pesoObiettivo>0?_kgIn(S.settings.pesoObiettivo):'';
   _tempFoto=fotoOk(S.settings.foto)?S.settings.foto:'';_setFotoUI();
   var _swl=document.getElementById('set-w-list');if(_swl)_swl.innerHTML=_hwListaHTML(false);
-  var _bnEl=document.getElementById('set-bk-notifica');if(_bnEl)_bnEl.checked=S.settings.backupNotifica===true;
-  var _bgEl=document.getElementById('set-bk-giorno');if(_bgEl)_bgEl.value=String(_bkGiorno());
-  _bkUI();_bkPwUI();
-  var _hdEl=document.getElementById('set-home-dettagli');
-  if(_hdEl)_hdEl.checked=S.settings.homeDettagli===true;
-  var _asEl=document.getElementById('set-auto-spunta');if(_asEl)_asEl.checked=S.settings.autoSpunta===true;
-  var _crEl=document.getElementById('set-commenti');if(_crEl)_crEl.checked=_commentiOn();
-  var _scEl=document.getElementById('set-serie-copia');if(_scEl)_scEl.checked=S.settings.serieCopia===true;
-  var _spEl=document.getElementById('set-serie-pm');if(_spEl)_spEl.checked=S.settings.seriePiuMeno===true;
-  var _peEl=document.getElementById('set-passo-es');if(_peEl)_peEl.checked=S.settings.seriePassoEs===true;
-  var _sgEl=document.getElementById('set-serie-segna');if(_sgEl)_sgEl.checked=S.settings.serieSegna===true;
-  var _smEl=document.getElementById('set-serie-mezzo');if(_smEl)_smEl.checked=S.settings.serieMezzo===true;
-  var _swEl=document.getElementById('set-serie-scrivi');if(_swEl)_swEl.checked=S.settings.serieScrivi==='modifica';
-  var _paEl=document.getElementById('set-passo');if(_paEl)_paEl.value=_pmKgTxt(_passoBase());
-  _setPassoVis();
-  var _ecEl=document.getElementById('set-es-chiudibili');
-  if(_ecEl)_ecEl.checked=S.settings.esChiudibili!==false;
-  var _euEl=document.getElementById('set-es-uno');if(_euEl)_euEl.checked=S.settings.esUnoAllaVolta!==false;
-  var _eaEl=document.getElementById('set-es-auto');
-  if(_eaEl)_eaEl.checked=S.settings.esChiudiAuto!==false;
-  var _edEl=document.getElementById('set-es-dopo');if(_edEl)_edEl.value=S.settings.esApriDopo==='primo'?'primo':'successivo';
-  _setEsAutoVis();
-  var _cpEl=document.getElementById('set-cardio-par');if(_cpEl)_cpEl.checked=S.settings.cardioParametri!==false;
-  var _siEl=document.getElementById('set-scheda-inizia');if(_siEl)_siEl.checked=S.settings.schedaInizia!==false;
-  var _sfEl=document.getElementById('set-scheda-fatti');if(_sfEl)_sfEl.checked=S.settings.schedaFatti!==false;
-  var _hvEl=document.getElementById('set-home-dividi');
-  if(_hvEl)_hvEl.checked=S.settings.homeDividi!==false;
-  var _tlEl=document.getElementById('set-timer-last');
-  if(_tlEl){
-    var _tlOn=S.settings.autoTimerLastEx!==false;
-    _tlEl.checked=_tlOn;
-  }
-  var _fsEl=document.getElementById('set-fullscreen-rest');
-  if(_fsEl){
-    var _fsOn=S.settings.fullscreenOnRest===true;
-    _fsEl.checked=_fsOn;
-  }
+  SET_SI_NO.forEach(function(o){document.getElementById(o[0]).checked=o[2]?S.settings[o[1]]!==false:S.settings[o[1]]===true;});
+  document.getElementById('set-serie-scrivi').checked=S.settings.serieScrivi==='modifica';
+  document.getElementById('set-bk-giorno').value=String(_bkGiorno());
+  document.getElementById('set-passo').value=_pmKgTxt(_passoBase());
+  document.getElementById('set-es-dopo').value=S.settings.esApriDopo==='primo'?'primo':'successivo';
+  _bkUI();_bkPwUI();_setPassoVis();_setEsAutoVis();
   var _sdEl=document.getElementById('set-streak-days');
   if(_sdEl)_sdEl.value=String((S.settings&&S.settings.streakMinDays)||3);
   var _volEl=document.getElementById('set-timer-volume');
@@ -304,39 +282,15 @@ function saveSettings(){
   var _goS=document.getElementById('set-peso-obiettivo');
   if(_goS){var _gv=_numVal(_goS.value);S.settings.pesoObiettivo=(_gv>=20&&_gv<=300)?Math.round(_gv*10)/10:0;}
   S.settings.foto=fotoOk(_tempFoto)?_tempFoto:'';
-  var _bnS=document.getElementById('set-bk-notifica');if(_bnS)S.settings.backupNotifica=_bnS.checked;
-  var _bgS=document.getElementById('set-bk-giorno');if(_bgS)S.settings.backupGiorno=parseInt(_bgS.value,10);
+  SET_SI_NO.forEach(function(o){S.settings[o[1]]=document.getElementById(o[0]).checked;});
+  S.settings.serieScrivi=document.getElementById('set-serie-scrivi').checked?'modifica':'sostituisci';
+  S.settings.backupGiorno=parseInt(document.getElementById('set-bk-giorno').value,10);
+  S.settings.esApriDopo=document.getElementById('set-es-dopo').value==='primo'?'primo':'successivo';
   var _swS=document.getElementById('set-w-list');
   if(_swS&&_swS.children.length)S.settings.homeWidgets=_hwLeggi(_swS);
-  var _hdS=document.getElementById('set-home-dettagli');
-  S.settings.homeDettagli=!!(_hdS&&_hdS.checked);
-  var _asS=document.getElementById('set-auto-spunta');if(_asS)S.settings.autoSpunta=_asS.checked;
-  var _crS=document.getElementById('set-commenti');if(_crS)S.settings.commentiRip=_crS.checked;
-  var _scS=document.getElementById('set-serie-copia');if(_scS)S.settings.serieCopia=_scS.checked;
-  var _spS=document.getElementById('set-serie-pm');if(_spS)S.settings.seriePiuMeno=_spS.checked;
-  var _peS=document.getElementById('set-passo-es');if(_peS)S.settings.seriePassoEs=_peS.checked;
-  var _sgS=document.getElementById('set-serie-segna');if(_sgS)S.settings.serieSegna=_sgS.checked;
-  var _smS=document.getElementById('set-serie-mezzo');if(_smS)S.settings.serieMezzo=_smS.checked;
-  var _ssS=document.getElementById('set-serie-scrivi');if(_ssS)S.settings.serieScrivi=_ssS.checked?'modifica':'sostituisci';
   // passo del peso: un numero da piu' di 0 a 100 kg (vuoto = 1 kg; un valore non valido lascia quello di prima)
-  var _paS=document.getElementById('set-passo');
-  if(_paS){var _pv=String(_paS.value).trim();if(_pv==='')S.settings.seriePasso=1;else{var _pn=_numVal(_pv);if(_pn>0&&_pn<=100)S.settings.seriePasso=Math.round(_pn*1000)/1000;}}
-  var _ecS=document.getElementById('set-es-chiudibili');
-  if(_ecS)S.settings.esChiudibili=_ecS.checked;
-  var _euS=document.getElementById('set-es-uno');if(_euS)S.settings.esUnoAllaVolta=_euS.checked;
-  var _eaS=document.getElementById('set-es-auto');
-  if(_eaS)S.settings.esChiudiAuto=_eaS.checked;
-  var _edS=document.getElementById('set-es-dopo');
-  if(_edS)S.settings.esApriDopo=_edS.value==='primo'?'primo':'successivo';
-  var _cpS=document.getElementById('set-cardio-par');if(_cpS)S.settings.cardioParametri=_cpS.checked;
-  var _siS=document.getElementById('set-scheda-inizia');if(_siS)S.settings.schedaInizia=_siS.checked;
-  var _sfS=document.getElementById('set-scheda-fatti');if(_sfS)S.settings.schedaFatti=_sfS.checked;
-  var _hvS=document.getElementById('set-home-dividi');
-  if(_hvS)S.settings.homeDividi=_hvS.checked;
-  var _tlS=document.getElementById('set-timer-last');
-  S.settings.autoTimerLastEx=_tlS?_tlS.checked:true;
-  var _fsS=document.getElementById('set-fullscreen-rest');
-  S.settings.fullscreenOnRest=_fsS?_fsS.checked:false;
+  var _pv=String(document.getElementById('set-passo').value).trim(),_pn=_numVal(_pv);
+  if(_pv==='')S.settings.seriePasso=1;else if(_pn>0&&_pn<=100)S.settings.seriePasso=Math.round(_pn*1000)/1000;
   var _sdS=document.getElementById('set-streak-days');
   S.settings.streakMinDays=_sdS?+_sdS.value:3;
   var _volS=document.getElementById('set-timer-volume');
@@ -404,102 +358,6 @@ function saveSettings(){
        {label:'Tieni lo storico',kind:'cancel',fn:function(){finish(false);}}]);
   } else finish(false);
 }
-// ── Notifiche di fine recupero: GymBoard (Web Push) oppure app ntfy ──
-// La scelta vale con Salva; l'attivazione (permesso dell'iPhone) avviene subito, al tocco.
-function setNotifOpt(mode){
-  mode=mode==='gymboard'?'gymboard':'ntfy';
-  var h=document.getElementById('set-notif-mode');if(h)h.value=mode;
-  document.querySelectorAll('[data-notif-opt]').forEach(function(b){var on=b.dataset.notifOpt===mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
-  var g=document.getElementById('notif-gymboard'),n=document.getElementById('notif-ntfy');
-  if(g)g.style.display=mode==='gymboard'?'':'none';
-  if(n)n.style.display=mode==='ntfy'?'':'none';
-  _renderPushState();
-}
-// Su iPhone le notifiche delle app web esistono solo nell'app aperta dall'icona della schermata Home (iOS 16.4+)
-function _pushSupported(){
-  return location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-}
-function _pushActive(){return !!_pushSub()&&_pushSupported()&&Notification.permission==='granted';}
-function _renderPushState(){
-  var st=document.getElementById('push-state'),en=document.getElementById('push-enable'),te=document.getElementById('push-test');
-  if(!st)return;
-  var msg,active=false;
-  if(!_pushSupported())msg='Disponibili solo aprendo GymBoard dall\u2019icona nella schermata Home (iPhone con iOS 16.4 o successivo).';
-  else if(Notification.permission==='denied')msg='Notifiche bloccate: riattivale in Impostazioni dell\u2019iPhone \u203A Notifiche \u203A GymBoard.';
-  else if(_pushActive()){msg='Attive su questo iPhone.';active=true;}
-  else msg='Non ancora attive su questo iPhone.';
-  st.textContent=msg;st.classList.toggle('ok',active);
-  if(en)en.style.display=active||!_pushSupported()?'none':'';
-  if(te)te.style.display=active?'':'none';
-}
-function _b64uBytes(s){
-  s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
-  var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;
-}
-function _pushSave(sub){
-  try{localStorage.setItem('gymboard-push',JSON.stringify(sub));}catch(e){}
-}
-function pushEnable(){
-  if(!_pushSupported())return ping('Apri GymBoard dall\u2019icona nella schermata Home per attivare le notifiche','err');
-  var key=_b64uBytes(PUSH_KEY);
-  // il permesso va chiesto subito, dentro il tocco (iPhone lo richiede)
-  Notification.requestPermission().then(function(p){
-    if(p!=='granted')throw new Error('denied');
-    return navigator.serviceWorker.ready;
-  }).then(function(reg){
-    return reg.pushManager.getSubscription().then(function(old){
-      // un'iscrizione fatta con un'altra chiave del server va rifatta
-      var k=old&&old.options&&old.options.applicationServerKey;
-      var same=!!k&&new Uint8Array(k).join()===key.join();
-      if(old&&same)return old;
-      return (old?old.unsubscribe():Promise.resolve()).then(function(){
-        return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
-      });
-    });
-  }).then(function(sub){
-    _pushSave(sub.toJSON());_renderPushState();_bkUI();_bkPush();
-    ping('Notifiche di GymBoard attive','ok');
-  }).catch(function(e){
-    _renderPushState();
-    ping(e&&e.message==='denied'?'Permesso non dato: puoi darlo in Impostazioni dell\u2019iPhone \u203A Notifiche \u203A GymBoard':'Attivazione non riuscita: '+((e&&e.message)||e),'err');
-  });
-}
-// Prova: si sceglie con la rotella dei secondi dopo quanto arriva (di base 10 s, il tempo di bloccare il telefono);
-// poi si controlla l'esito presso il server
-function pushTest(btn){
-  if(!_pushSub())return ping('Attiva prima le notifiche','err');
-  msApri(btn);
-}
-function pushTestInvia(){
-  var sub=_pushSub();if(!sub)return ping('Attiva prima le notifiche','err');
-  var sec=Math.max(0,Math.min(59,minSecVal('push-test')));
-  fetch(PUSH_SERVER+'/schedule',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
-    body:JSON.stringify({sub:sub,slot:'test',at:Date.now()+sec*1000,title:'GymBoard',body:'Notifica di prova: a fine recupero suoner\u00e0 cos\u00ec, anche a telefono bloccato.'})})
-    .then(function(r){
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      ping(sec?'Arriva tra '+fmtDur(sec)+': blocca pure il telefono':'Notifica inviata','ok');
-      setTimeout(function(){_pushCheckTest(sub);},sec*1000+6000);
-    })
-    .catch(function(){ping('Server delle notifiche non raggiungibile (sei online?)','err');});
-}
-function _pushCheckTest(sub){
-  fetch(PUSH_SERVER+'/status',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({sub:sub,slot:'test'})})
-    .then(function(r){return r.json();})
-    .then(function(d){
-      var l=d&&d.last;if(!l||(l.status>=200&&l.status<300))return;
-      if(l.status===404||l.status===410){try{localStorage.removeItem('gymboard-push');}catch(e){}_renderPushState();
-        return ping('Iscrizione alle notifiche scaduta: tocca di nuovo “Attiva notifiche”','err');}
-      ping('La prova non \u00e8 stata consegnata ('+(l.status||'nessuna risposta')+(l.reason?': '+l.reason.slice(0,80):'')+')','err');
-    }).catch(function(){});
-}
-// All'apertura: l'iscrizione puo' essere cambiata o revocata dall'iPhone, si riallinea la copia salvata
-function _pushRefresh(){
-  if(!_pushSupported()||!_pushSub())return;
-  navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(s){
-    if(s)_pushSave(s.toJSON());
-    else{try{localStorage.removeItem('gymboard-push');}catch(e){}}
-  }).catch(function(){});
-}
 function renderEsDb(){
   var list=document.getElementById('esdb-list');
   var emp=document.getElementById('esdb-empty');
@@ -516,7 +374,7 @@ function renderEsDb(){
   list.innerHTML=filtered.map(function(n){
     var useCount=_esDbUseCount(n);
     return '<span class="esdb-tag">'+esc(n)+(useCount>0?'<span class="esdb-count">in scheda</span>':'')+
-      '<button onclick="delEsDb(\''+jsArg(n)+'\');event.stopPropagation()" title="Rimuovi" aria-label="Rimuovi '+esc(n)+'">&#x2715;</button></span>';
+      '<button data-a="esdb-togli" data-v="'+esc(n)+'" title="Rimuovi" aria-label="Rimuovi '+esc(n)+'">&#x2715;</button></span>';
   }).join('');
 }
 function _esDbUseCount(nome){
@@ -566,7 +424,7 @@ function renderPresaDb(){
   }
   if(emp)emp.style.display='none';
   list.innerHTML=filtered.map(function(n){
-    return '<span class="presadb-tag">'+esc(n)+'<button onclick="delPresaDb(\''+jsArg(n)+'\')" title="Rimuovi" aria-label="Rimuovi '+esc(n)+'">&#x2715;</button></span>';
+    return '<span class="presadb-tag">'+esc(n)+'<button data-a="presadb-togli" data-v="'+esc(n)+'" title="Rimuovi" aria-label="Rimuovi '+esc(n)+'">&#x2715;</button></span>';
   }).join('');
 }
 function delPresaDb(nome){

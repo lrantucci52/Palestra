@@ -4,6 +4,7 @@
 //     (un file dimenticato in sw.js non sarebbe disponibile offline);
 //  2. versione: tutti i ?v= della pagina = V di sw.js; README con l'esempio della versione attuale; ogni indirizzo esterno
 //     usato dal codice e' nella lista dei posti ammessi (CSP) della pagina;
+//     niente codice scritto nella pagina (onclick…), ogni comando data-a / data-ev ha la sua voce in comandi.js e viceversa;
 //  3. regole del codice condiviso (i file js/ sono script normali con le stesse variabili globali):
 //     - nessun nome dichiarato due volte in cima ai file (una funzione doppia sostituirebbe l'altra senza avvisi);
 //     - fuori da avvio.js solo dichiarazioni (funzioni e variabili): l'avvio vero sta in avvio.js, che va per ultimo;
@@ -41,6 +42,19 @@ const csp=(html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)|
 if(!csp)no('Palestra.html: manca la lista dei posti ammessi (meta Content-Security-Policy)');
 else for(const f of fs.readdirSync(path.join(R,'js')).filter(f=>f.endsWith('.js')))for(const m of fs.readFileSync(path.join(R,'js',f),'utf8').matchAll(/https:\/\/([a-z0-9.-]+)/gi))
   if(csp.indexOf('https://'+m[1])<0)no('js/'+f+': https://'+m[1]+' non e\' nella lista dei posti ammessi (CSP) di Palestra.html');
+// 2d. niente codice nella pagina (v68): nessun onclick e simili, l'unico <script> scritto nella pagina e' quello con l'impronta nella CSP,
+// e ogni comando (data-a, data-ev) esiste in comandi.js e ogni voce di comandi.js e' usata
+const tuttiJs=fs.readdirSync(path.join(R,'js')).filter(f=>f.endsWith('.js')).map(f=>[f,fs.readFileSync(path.join(R,'js',f),'utf8').replace(/^\s*\/\/.*$/gm,'')]);
+for(const [f,t] of [['Palestra.html',html],...tuttiJs])for(const m of t.matchAll(/[\s"'](on[a-z]+)=\\?["']/g))no(f+': codice scritto nella pagina ('+m[1]+'): va in comandi.js');
+const scr=((csp||'').match(/script-src ([^;]*)/)||[])[1]||'';if(/unsafe-inline|unsafe-eval|unsafe-hashes/.test(scr))no('CSP: script-src ammette codice scritto nella pagina');
+for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))if(scr.indexOf("'sha256-"+require('crypto').createHash('sha256').update(m[1]).digest('base64')+"'")<0)no('CSP: manca l\'impronta dello <script> scritto nella pagina');
+{const com=(tuttiJs.find(x=>x[0]==='comandi.js')||[])[1]||'',iC=com.indexOf('var CAMPI='),nomi=t=>new Set([...t.matchAll(/^  '([a-z0-9-]+)':/gm)].map(m=>m[1]));
+  const COM=nomi(com.slice(0,iC)),CAM=nomi(com.slice(iC)),uA=new Set(),uE=new Set();
+  for(const [f,t] of [['Palestra.html',html],...tuttiJs.filter(x=>x[0]!=='comandi.js')]){
+    for(const m of t.matchAll(/data-a="([a-z0-9-]+)"/g)){uA.add(m[1]);if(!COM.has(m[1]))no(f+': data-a="'+m[1]+'" non e\' in COMANDI (comandi.js)');}
+    for(const m of t.matchAll(/dataset\.a=(?:\w+\?)?'([a-z0-9-]+)'(?::'([a-z0-9-]+)')?/g))[m[1],m[2]].filter(Boolean).forEach(x=>{uA.add(x);if(!COM.has(x))no(f+': comando '+x+' non e\' in COMANDI (comandi.js)');});
+    for(const m of t.matchAll(/data-ev="([^"]+)"/g))m[1].split(' ').forEach(x=>{const [e,n]=x.split(':');uE.add(n);if(!/^(input|change|focusin|focusout|keydown|mousedown)$/.test(e)||!CAM.has(n))no(f+': data-ev="'+x+'" non e\' in CAMPI (comandi.js)');});}
+  COM.forEach(x=>{if(!uA.has(x))no('comandi.js: il comando '+x+' non e\' usato da nessuna parte');});CAM.forEach(x=>{if(!uE.has(x))no('comandi.js: '+x+' (CAMPI) non e\' usato da nessuna parte');});}
 // 2c. nessuno script da altri siti (v64): Chart.js e' nel repository, identico all'originale, e nell'elenco di sw.js
 for(const m of html.matchAll(/<(?:script|link)[^>]*(?:src|href)="(https?:[^"]*)"/g))no('Palestra.html carica un file da un altro sito: '+m[1]);
 if(csp&&/script-src[^;]*https?:/.test(csp))no('CSP: script-src ammette un altro sito');

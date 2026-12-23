@@ -98,7 +98,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(/10, 8, 6, 5/.test(hm)||!/10,8,6,5/.test(hm),T+'Home, prossimo allenamento: ripetizioni con lo spazio');
  ok(/7 settimane fa/.test(hm)&&!/8 settimane fa/.test(hm),T+'Home, volume: la prima delle 8 colonne e\' di 7 settimane fa');
  await E(()=>{go('progressi');document.querySelector('[data-ptab="1rm"]').click();});await W(400);
- ok(await E(()=>[...document.querySelectorAll('[onclick^="set1RMPeriod"]')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join())==='3 mesi,6 mesi,Sempre*',T+'1RM: periodi nello stesso ordine dei Carichi');
+ ok(await E(()=>[...document.querySelectorAll('[data-a="periodo-1rm"]')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join())==='3 mesi,6 mesi,Sempre*',T+'1RM: periodi nello stesso ordine dei Carichi');
  await E(()=>{document.querySelector('[data-ptab="carichi"]')&&document.querySelector('[data-ptab="carichi"]').click();});await W(400);
  ok(await E(()=>/1,25/.test(document.getElementById('prog-stats').textContent)),T+'Progressi, carichi: differenza con due decimali');
  ok(await E(()=>{const p=S.sessioni;const m=[];for(let i=0;i<130;i++){const d=new Date();d.setDate(d.getDate()-i*7);m.push({id:'x'+i,data:ymd(d),esercizi:[]});}S.sessioni=m;S.settings.streakMinDays=1;const r=streakCount();S.sessioni=[];const z=streakCount();S.sessioni=p;S.settings.streakMinDays=3;return r===130&&z===0;}),T+'settimane di fila: 130 (prima si fermava a 104), senza allenamenti 0');

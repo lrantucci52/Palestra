@@ -60,12 +60,12 @@ function _profListaUI(){
   var att=_profAttivo(),tutti=_profTutti(),h='';
   tutti.forEach(function(p,i){
     var on=p.id===att;
-    h+='<button class="cell bv-opt pf-cell'+(on?' on':'')+'" type="button" role="radio" aria-checked="'+on+'" data-id="'+esc(p.id)+'" onclick="profScegli(this.dataset.id)">'+
+    h+='<button class="cell bv-opt pf-cell'+(on?' on':'')+'" type="button" role="radio" aria-checked="'+on+'" data-id="'+esc(p.id)+'" data-a="prof-scegli">'+
       '<span class="avatar md" aria-hidden="true"></span><span class="cell-l"><span class="cell-t">'+esc(_profNome(p.dati))+'</span>'+
       '<span class="cell-s">'+_profLivTxt(p.dati)+(on?' · in uso':'')+'</span></span>'+
       '<span class="bv-ck" aria-hidden="true">'+ic('check')+'</span></button>';
   });
-  h+='<button class="cell cell-btn" type="button" onclick="pnApri()">Aggiungi profilo</button>';
+  h+='<button class="cell cell-btn" type="button" data-a="pn-apri">Aggiungi profilo</button>';
   l.innerHTML=h;
   l.querySelectorAll('.pf-cell .avatar').forEach(function(a,i){_profAvatar(a,tutti[i],i);});
   var due=tutti.length>1;
@@ -308,10 +308,10 @@ function _psAperta(){var el=document.getElementById('profsel');return !!el&&!el.
 function _psDisegna(){
   var g=document.getElementById('ps-grid'),tutti=_profTutti(),h='';
   tutti.forEach(function(p){
-    h+='<button class="pf-it" type="button" data-id="'+esc(p.id)+'" onclick="psScegli(this.dataset.id)"><span class="avatar" aria-hidden="true"></span>'+
+    h+='<button class="pf-it" type="button" data-id="'+esc(p.id)+'" data-a="ps-scegli"><span class="avatar" aria-hidden="true"></span>'+
       '<span class="pf-n">'+esc(_profNome(p.dati))+'</span><span class="pf-l">'+_profLivTxt(p.dati)+'</span></button>';
   });
-  h+='<button class="pf-it pf-add" type="button" onclick="psChiudi();pnApri()"><span class="avatar" aria-hidden="true">'+ic('plus')+'</span>'+
+  h+='<button class="pf-it pf-add" type="button" data-a="ps-nuovo"><span class="avatar" aria-hidden="true">'+ic('plus')+'</span>'+
     '<span class="pf-n">Aggiungi</span><span class="pf-l"></span></button>';
   g.innerHTML=h;
   g.querySelectorAll('.pf-it:not(.pf-add) .avatar').forEach(function(a,i){_profAvatar(a,tutti[i],i);});

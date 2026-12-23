@@ -100,7 +100,7 @@ function _minSecLbl(sec){var m=Math.floor(sec/60),s=sec%60;return (m?m+(m===1?' 
 function minSecHTML(id,sec,onch,lbl){
   sec=Math.max(0,Math.round(+sec||0));
   return '<button type="button" class="ms-btn" id="'+esc(id)+'" data-sec="'+sec+'" data-lbl="'+esc(lbl||'Tempo')+'"'+(onch?' data-onch="'+esc(onch)+'"':'')+
-    ' onclick="msApri(this)" aria-label="'+esc(lbl||'Tempo')+': '+_minSecLbl(sec)+'">'+fmtDur(sec)+'</button>';
+    ' data-a="rotelle" aria-label="'+esc(lbl||'Tempo')+': '+_minSecLbl(sec)+'">'+fmtDur(sec)+'</button>';
 }
 function minSecVal(id){var b=document.getElementById(id);return b?(parseInt(b.dataset.sec,10)||0):0;}
 var TP_H=34,TP_MAXM=15;   // altezza di una riga della rotella; minuti massimi
@@ -214,9 +214,6 @@ function _tpOk(){
 }
 function ic(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(_IC[n]||'')+'</svg>';}
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
-// Testo dentro un onclick="f('...')": protetto prima come stringa JavaScript, poi come attributo HTML
-// (apostrofi, virgolette, barre, a capo e < > non possono uscire dalla stringa)
-function jsArg(v){return esc(String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/[\r\n\u2028\u2029]/g,' '));}
 // Numeri con la virgola (pesi): campi di testo con la tastiera decimale, non type="number". In Chromium (Android, computer)
 // un campo numerico perde la virgola a seconda della lingua del sistema: "80,5" diventava 805. Si accettano virgola e
 // punto; nel campo solo cifre e un separatore, al massimo due decimali (data-dec: lo fa da sola avvio.js a ogni tasto).
@@ -252,8 +249,14 @@ function esLabel(nome,presa){return (nome||'').trim()+(presa?' ('+(presa||'').tr
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 const today=()=>ymd(new Date());
 const fmtSec=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+// Nomi di giorni e mesi e inizio della settimana: un posto solo per tutta l'app
+var GG_LUNGHI=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+var MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+function _mese(d){return MESI[d.getMonth()].toLowerCase();}
+// Lunedi' (a mezzanotte) della settimana di quella data, di base questa
+function _lunedi(d){d=d?new Date(d):new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d;}
 function fmtData(d){
-  try{const dd=new Date(d+'T12:00:00');const g=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];const m=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];return g[dd.getDay()]+' '+dd.getDate()+' '+m[dd.getMonth()];}catch(e){return d;}
+  try{const dd=new Date(d+'T12:00:00');return GG_LUNGHI[dd.getDay()].slice(0,3)+' '+dd.getDate()+' '+MESI[dd.getMonth()].slice(0,3);}catch(e){return d;}
 }
 function relDate(ds){
   var a=new Date(ds+'T12:00:00');var b=new Date();b.setHours(12,0,0,0);
@@ -446,11 +449,9 @@ function streakCount(){
   // Streak di settimane consecutive con almeno N giorni di allenamento
   var minDays=(S.settings&&S.settings.streakMinDays)||3;
   var streak=0;
-  var now=new Date();now.setHours(0,0,0,0);
-  var dow=now.getDay();var daysToMon=(dow===0)?6:dow-1;
-  var monDate=new Date(now);monDate.setDate(now.getDate()-daysToMon);
+  var monDate=_lunedi();
   // fino al primo allenamento salvato (prima si fermava a 104 settimane)
-  var _primo=S.sessioni.reduce(function(m,s){return s.data&&s.data<m?s.data:m;},ymd(now));
+  var _primo=S.sessioni.reduce(function(m,s){return s.data&&s.data<m?s.data:m;},today());
   for(var w=0;;w++){
     var ws=new Date(monDate);ws.setDate(monDate.getDate()-w*7);
     var we=new Date(ws);we.setDate(ws.getDate()+6);we.setHours(23,59,59,999);

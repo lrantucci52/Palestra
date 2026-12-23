@@ -19,7 +19,7 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
 
   // ── CSP: c'e', e l'app intera funziona senza nessuna violazione
   const csp=await E(()=>{const m=document.querySelector('meta[http-equiv="Content-Security-Policy"]');return m?m.content:'';});
-  ok(/script-src 'self' 'unsafe-inline';/.test(csp)&&/object-src 'none'/.test(csp)&&/base-uri 'none'/.test(csp)&&/connect-src 'self' https:\/\/gymboard-push\.lrantucci52\.workers\.dev https:\/\/ntfy\.sh/.test(csp),'pagina: lista dei posti ammessi (CSP)');
+  ok(/script-src 'self' 'sha256-[A-Za-z0-9+/=]+';/.test(csp)&&/object-src 'none'/.test(csp)&&/base-uri 'none'/.test(csp)&&/connect-src 'self' https:\/\/gymboard-push\.lrantucci52\.workers\.dev https:\/\/ntfy\.sh/.test(csp),'pagina: lista dei posti ammessi (CSP)');
   await E(()=>{go('home');go('scheda');go('storico');go('progressi');});await W(400);
   await E(()=>{document.querySelector('[data-ptab=volume]').click();});await W(300);
   await E(()=>{document.querySelector('[data-ptab="1rm"]').click();document.querySelector('[data-ptab=heatmap]').click();go('peso');});await W(300);
@@ -39,6 +39,13 @@ let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+
     return {f,v:window.__csp.slice()};});
   ok(fuori.f==='bloccato','fetch verso un sito estraneo: bloccata');
   ok(fuori.v.some(x=>/script-src.*evil/.test(x))&&fuori.v.some(x=>/img-src.*evil/.test(x)),'script e immagini da un sito estraneo: bloccati');
+  await E(()=>{window.__csp=[];});
+  // codice scritto dentro la pagina (v68): anche se un testo rovinato o preparato da altri ci arrivasse, non parte
+  const dentro=await E(async()=>{window.__x=0;const d=document.createElement('div');document.body.appendChild(d);
+    d.innerHTML='<img src="data:," onerror="window.__x++"><button onclick="window.__x++">a</button><svg onload="window.__x++"></svg><a href="javascript:window.__x++">b</a>';
+    d.querySelector('button').click();d.querySelector('a').click();const s=document.createElement('script');s.textContent='window.__x++';document.body.appendChild(s);
+    await new Promise(r=>setTimeout(r,300));d.remove();return {x:window.__x,n:window.__csp.length,qui:/Palestra\.html/.test(location.href)};});
+  ok(dentro.x===0&&dentro.n>=4&&dentro.qui,'onclick, onerror, onload, javascript: e <script> scritti nella pagina: nessuno parte ('+dentro.x+', '+dentro.n+' fermati)');
   await E(()=>{window.__csp=[];});
 
   // ── Accesso: il telefono rifiuta parametri della password indeboliti dal server

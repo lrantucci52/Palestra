@@ -32,7 +32,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
   scrivono in chat.
 - Si lavora sul ramo di sviluppo indicato dalla sessione; l'app si pubblica unendo la richiesta (PR) nel ramo di GitHub Pages.
-- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (28 punti: 7 css + 21 js),
+- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (34 punti: 7 css + 27 js),
   e aggiornare il numero d'esempio in `README.md` (`tests/t_struttura.js`, dentro `lint.sh`, controlla tutti e tre). Sull'iPhone l'aggiornamento arriva alla seconda apertura;
   la versione in uso si legge in fondo alle Impostazioni.
 - Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero (lo incolla l'utente dal
@@ -86,7 +86,8 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     un separatore, due decimali (`_numIn`, da avvio.js a ogni tasto); si legge con `_numVal` (virgola o punto) e si
     scrive con `_kgIn` (62.5 -> "62,5"). Un nuovo campo di peso va fatto cosi', mai `type="number"`.
   - Prova con il vero motore di Safari (WebKitGTK, nel container): `tests/webkit/prepara.sh` (una volta per sessione, ~2 min)
-    e poi `python3 tests/webkit/t_webkit.py` (320 x 568, app installata, tastiera italiana: benvenuto, scheda da zero,
+    e poi `tests/webkit/insieme.sh` (tutte le otto prove, ognuna isolata, circa 12 minuti; o i nomi di quelle volute). Una a mano:
+    `python3 tests/webkit/t_webkit.py` (320 x 568, app installata, tastiera italiana: benvenuto, scheda da zero,
     "62,5" cifra per cifra, spunta automatica, kg cancellato, corpo libero, Modifica nello Storico con "60,5", niente fuori schermo). Non insieme a
     `esegui.sh`. Account in WebKit: `python3 tests/webkit/t_webkit_sync.py` (cifratura e compressione, novita', crea e accedi scrivendo, Unisci i dati,
     server locale `srv_sync.mjs`). `gbrowser.py` = finestra senza barre (PyGObject, `python3.12`). Le rotelle 3D si vedono storte nel disegno
@@ -101,32 +102,38 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
     `t_webkit_tastiera.py` (v66) tocca **ogni campo di ogni foglio e pagina** con la tastiera aperta (campo e testata in vista, foglio fino alla
     tastiera, dietro la tastiera il suo colore: `dietro()` di wk.py). Un foglio nuovo con campi va aggiunto li' (`FOGLI`).
 
-## Mappa del codice (v58, stretching v61, aggiornata v65; righe circa)
+## Mappa del codice (v58, divisa per area v68; righe circa)
 In ordine di caricamento. Prima di cambiare qualcosa: leggere il file intero dell'area e cercare (grep) la funzione in tutti i
-file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di `Palestra.html`.
+file, perche' le funzioni si chiamano da un file all'altro e dall'elenco dei comandi (`comandi.js`).
 | File | Contiene | Test principali |
 |---|---|---|
 | `utils.js` (650) | conferme, icone, date, `fmtKg`/`fmtDur`, navigazione, fogli (`openMo`, `_moSegna`), rotelle, righe di numeri | quasi tutti |
 | `dati.js` (250) | memoria, `load`/`save`/`salvaSicuro`, profili in memoria (`_profRadice`), Annulla | `t_dati`, `t_primo`, `t_azzera` |
-| `home.js` (700) | Home a widget, Peso corporeo, 1RM e IMC | `t_home`, `t_widget`, `t_peso` |
+| `peso.js` (280) | pagina Peso corporeo, 1RM e IMC (v68, prima in home.js) | `t_peso` |
+| `home.js` (430) | Home a widget | `t_home`, `t_widget` |
 | `scheda.js` (560) | Scheda: riquadri dei giorni, righe degli esercizi, cardio e circuiti nella scheda, programmi, riordino trascinando | `t_giorni`, `t_circuito`, `t_storico` |
 | `scheda-giorno.js` (180) | foglio di un giorno (`openGiorno`, `saveGiorno`, `_gioIgnora`), Elimina giorno (v67) | `t_v67`, `t_giorni` |
-| `scheda-esercizio.js` (750) | foglio dell'esercizio (`openEsercizio`, `saveEsercizio`), opzioni avanzate, presa, ripetizioni per serie | `t_giorni`, `t_corpo`, `t_dati`, `t_v54` |
+| `scheda-esercizio.js` (560) | foglio dell'esercizio, uno solo per Scheda e allenamento (`_esApri`, `_esCampi`, `saveEsercizio`), opzioni avanzate, presa, ripetizioni per serie | `t_giorni`, `t_corpo`, `t_dati`, `t_v54` |
 | `storico.js` (370) | Storico, dettaglio, Modifica (giorno, serie aggiunte e tolte), Note | `t_storico`, `t_modifica`, `t_v65` |
 | `progressi.js` (420) | grafici, calendario, frequenza | `t_final`, `t_revisione` |
-| `allenamento.js` (1100) | sessione, serie, apertura esercizi, riscaldamento/drop/nota, esercizio aggiunto, riordino in sessione | `t_final`, `t_apertura`, `t_unoalla`, `t_aggiunte`, `t_superset` |
-| `serie-rapide.js` (750) | Copia dall'ultima volta, pannello + e −, spunta automatica, "Da tenere nella scheda" (`_aggiunte`, `_applicaAggiunte`) | `t_tenere`, `t_incorsa`, `t_rapide`, `t_v54`, `t_spunta`, `t_audit`, WebKit |
+| `allenamento.js` (710) | sessione, serie, apertura esercizi, riscaldamento/drop/nota | `t_final`, `t_apertura`, `t_unoalla`, `t_aggiunte`, `t_superset` |
+| `allenamento-cambi.js` (120) | cambiare un allenamento in corso: matita, esercizio aggiunto, Togli dall'allenamento | `t_incorsa`, `t_v65`, `t_tenere` |
+| `allenamento-gesti.js` (190) | allenamento ridotto col dito, riordino in sessione | `t_mini`, `t_final`, `t_tenere` |
+| `serie-rapide.js` (340) | Copia dall'ultima volta, pannello + e −, spunta automatica | `t_rapide`, `t_v54`, `t_spunta`, `t_audit`, WebKit |
+| `da-tenere.js` (340) | "Da tenere nella scheda" (`_aggiunte`, `_applicaAggiunte`) | `t_tenere`, `t_incorsa` |
 | `fine-allenamento.js` (240) | fine allenamento e salvataggio, bozza automatica, ripresa (`_checkRecovery`) | `t_report`, `t_esterno`, `t_azzera` |
 | `circuiti.js` (250) | cardio e circuiti in allenamento, conto alla rovescia (`_tempo`) | `t_circuito`, `t_v65` |
 | `stretching.js` (220) | stretching: riga e foglio nella Scheda, scheda in allenamento, spunte e conto alla rovescia (v61) | `t_stretch` |
-| `recupero.js` (870) | timer, barra del recupero, notifiche, schermo intero, suono | `t_recupero`, `t_push`, `t_audio` |
-| `impostazioni.js` (640) | Impostazioni (categorie, Salva), notifiche, elenchi esercizi e prese, tema, installazione | `t_indietro`, `t_revisione`, `t_controllo49` |
+| `recupero.js` (630) | timer, barra del recupero, schermo intero, suono | `t_recupero`, `t_audio` |
+| `notifiche.js` (330) | notifiche: GymBoard e ntfy, avviso a telefono bloccato | `t_push`, `t_recupero`, `t_ntfy` |
+| `impostazioni.js` (520) | Impostazioni (categorie, Salva; interruttori in `SET_SI_NO`), elenchi esercizi e prese, tema, installazione | `t_indietro`, `t_revisione`, `t_controllo49` |
 | `backup.js` (600) | backup, promemoria, backup cifrato, CSV, Cancella tutti i dati, ripristino (`_bkRipristina`) e suo Annulla | `t_backup`, `t_bkcifrato`, `t_azzera` |
 | `benvenuto.js` (130) | schermata di benvenuto | `t_benvenuto`, `t_primo` |
 | `guida.js` (840) | esempi ⓘ e Guida | `t_guida` |
 | `account.js` (760) | account, cifratura, sincronizzazione, Unisci i dati, novita' | `t_sync`, `t_novita`, `t_webkit_sync.py` |
 | `profili.js` (410) | profili e livelli | `t_profili` |
-| `avvio.js` (370) | eventi globali e avvio (sempre ultimo) | tutti |
+| `comandi.js` (270) | elenco dei comandi: pulsanti (`COMANDI`, `data-a`) e campi (`CAMPI`, `data-ev`) (v68) | `t_struttura`, tutti |
+| `avvio.js` (310) | eventi globali e avvio (sempre ultimo) | tutti |
 
 ## Trappole tecniche note (iPhone e codice)
 - **Sfondo fermo (v52)**: iOS passa al documento un trascinamento su un foglio, velo o barra che non scorre, e
@@ -166,7 +173,15 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 - **JS**: niente moduli; i file in `js/` condividono le variabili globali e si caricano nell'ordine dei `<script>` di
   `Palestra.html` (vedi "Mappa del codice" sopra). Un file nuovo va aggiunto in `Palestra.html` e in `JS_FILES` di `sw.js`
   (stesso ordine); `lint.sh` legge l'elenco dalla pagina. ESLint va fatto sui file uniti (lo fa `lint.sh`).
-  Testi dai dati sempre con `esc()` / `jsArg()`.
+  Testi dai dati sempre con `esc()`.
+- **Comandi (v68, `js/comandi.js`)**: nella pagina e nell'HTML disegnato dai js **niente codice** (`onclick`, `oninput`…): un pulsante ha
+  `data-a="nome"` (e i suoi valori: `data-v`, `data-ei`…), un campo `data-ev="evento:nome"` (input change focusin focusout keydown mousedown), e la
+  riga corrispondente sta in `COMANDI` / `CAMPI`. `t_struttura` controlla che non ci sia codice, che ogni nome usato abbia la sua riga e ogni riga
+  sia usata. Un elemento creato a mano in js puo' ancora avere `el.onclick=function…` (non e' testo).
+- **Foglio dell'esercizio (v68)**: `_esApri(f)` riempie il foglio per tutti (Scheda, matita, Aggiungi in allenamento), `_esCampi()` legge tutti i campi una
+  volta; `saveEsercizio` sceglie tra `_esSalvaScheda`, `_esSalvaSess`, `_esSalvaAggiunto`. Un campo nuovo: riga in `_esApri` e in `_esCampi`, nome in
+  `ES_CAMPI`, e `_aggModifiche` se si puo' cambiare in allenamento.
+- **Interruttori delle Impostazioni (v68)**: una riga in `SET_SI_NO` (campo, chiave, acceso di base); lettura e Salva seguono quella tabella.
 - **Regole della struttura** (controllate da `tests/t_struttura.js`, che fallisce se non sono rispettate): fuori da `avvio.js`
   solo dichiarazioni (funzioni e variabili; l'avvio e i collegamenti degli eventi stanno in `avvio.js`, ultimo; eccezione
   voluta: il `blur` di `window` in `serie-rapide.js`); nessun nome dichiarato due volte in cima ai file; il valore iniziale di
@@ -177,7 +192,8 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   cancellato due funzioni una volta (ESLint `no-undef` l'ha scoperto subito).
 - **Lista dei posti ammessi (CSP, v58)**: meta `Content-Security-Policy` in testa a `Palestra.html`. Ammessi solo: file
   dell'app (dalla v64 anche Chart.js, `js/lib/chart-4.5.1.umd.min.js`, identico all'originale: `t_struttura`), il server `gymboard-push` e ntfy.sh; immagini e suoni anche `data:`/`blob:`; restano
-  ammessi gli `onclick` e gli stili scritti nella pagina (`'unsafe-inline'`). Un nuovo indirizzo esterno o script esterno va
+  ammessi gli stili scritti nella pagina (`style-src 'unsafe-inline'`). Codice scritto nella pagina: vietato (v68), tranne lo script del tema in
+  testa, ammesso con la sua impronta `sha256-…` (cambiandolo va rifatta: la dice `t_struttura`). Un nuovo indirizzo esterno o script esterno va
   aggiunto li' (`t_struttura` lo controlla per gli indirizzi scritti nei file js); nei test WebKit una violazione conta come errore.
 - Su `file://` il service worker non si registra (solo https o localhost): per provarlo serve http.
 
@@ -403,7 +419,7 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   com'e'). `tolti` non va nello Storico.
 - Serie e ripetizioni di un esercizio nuovo (Scheda e in corsa): vuote, da scrivere (v66; vedi "Foglio dell'esercizio").
 
-## Da tenere nella scheda: ogni modifica si chiede (v64, `js/serie-rapide.js`)
+## Da tenere nella scheda: ogni modifica si chiede (v64, `js/da-tenere.js`)
 - Rantu (2026-12-22): "ogni modifica si chiede, perche' potrebbe essere fatta per un determinato motivo". Una modifica nuova fatta in
   allenamento va quindi aggiunta qui (voce in `_aggiunte`, scrittura in `_applicaAggiunte`), spenta di base. Escluso solo cio'
   che e' il risultato dell'allenamento (pesi, ripetizioni e secondi fatti, valori del cardio, spunte).
