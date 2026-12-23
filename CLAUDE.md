@@ -432,7 +432,9 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   i dati com'erano all'apertura (`_gio.prima`, il testo di `gymboard-v1`: anche storico, record, elenchi); se intanto un'altra finestra ha cambiato i
   dati rimette solo il giorno (`g0`). Un giorno nuovo entra nella scheda con il primo esercizio (`_gioGiorno(true)`); lasciato vuoto non resta.
 - "Salva e aggiungi un altro" (`#es-altro`, `salvaAltro`): solo per un esercizio nuovo dal giorno; il foglio resta aperto e vuoto, il cursore torna sul
-  nome subito (senza timer, altrimenti l'iPhone chiude la tastiera). Sempre in vista sopra la tastiera, tranne mentre si scrive il nome (suggerimenti).
+  nome subito (senza timer, altrimenti l'iPhone chiude la tastiera). Sempre in vista sopra la tastiera, in fondo al foglio (i
+  suggerimenti del nome gli passano sopra). In Safari una parte `sticky` si ferma prima dello spazio (`padding`) in fondo al foglio e `:has(:focus)` non
+  si aggiorna da solo: niente dei due qui (`.con-altro`, css/07); un campo portato in vista resta sopra il pulsante (`_moTastiera`).
 - Dopo una domanda ("Anche gli allenamenti passati?", "Unisci") il foglio sopra e' gia' chiuso: chi salva usa `_gioTorna()`, non `closeMo()` (chiuderebbe
   il giorno). Colore di un giorno nuovo: il primo non ancora usato (`_gioColore`).
 - Riordino: `_initSchedaDrag(list)` serve i giorni (scorre la pagina) e gli esercizi (scorre il foglio, `_sd.scr`).

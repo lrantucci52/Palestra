@@ -122,6 +122,11 @@ VIS = r'''var a=document.activeElement,vv=visualViewport,SU=arguments[0];if(!a||
   if(r.top<top+SU-1||r.bottom>bot+1)o.push('campo fuori ('+Math.round(r.top)+'-'+Math.round(r.bottom)+', visibile '+Math.round(top+SU)+'-'+Math.round(bot)+')');
   var c=a.closest('.mo.open .mb2')||a.closest('#pg-session')||a.closest('.tp.open .tp-sh'),hd=c&&c.querySelector('.sh-h,.s-top');
   if(hd){var hb=hd.querySelector('button')||hd,q=hb.getBoundingClientRect();if(q.top<top+SU-1||q.bottom>bot)o.push('testata fuori ('+Math.round(q.top)+')');}
+  // il campo non sta sotto la testata ne' sotto il pulsante fisso in fondo al foglio, e sotto quel pulsante non si vede scorrere nulla
+  if(hd&&a!==hd&&!hd.contains(a)&&r.top<hd.getBoundingClientRect().bottom-1)o.push('campo sotto la testata');
+  var pf=c&&c.querySelector('.es-altro:not([hidden])');
+  if(pf){var pr=pf.getBoundingClientRect();if(r.bottom>pr.top+1)o.push('campo sotto il pulsante in fondo ('+Math.round(r.bottom)+' > '+Math.round(pr.top)+')');
+    if(Math.abs(pr.bottom-c.getBoundingClientRect().bottom)>1.5)o.push('pulsante staccato dal fondo del foglio');}
   // v52: il pannello + e − saliva sopra la tastiera con un transform e l'iPhone disegnava il cursore dove il campo
   // era prima (sotto il riquadro). Un campo attivo non deve avere sopra di se' nessun transform (l'iPhone non ci
   // sposta il cursore); il foglio o pannello fisso che lo contiene sta sopra la tastiera (kb-vv) e ci arriva fino in fondo
@@ -305,4 +310,5 @@ class Prova:
             if(vv.offsetTop>0)h+='<div style="position:absolute;left:0;right:0;top:0;height:'+vv.offsetTop+'px;background:repeating-linear-gradient(45deg,rgba(255,0,0,.25) 0 6px,transparent 6px 12px)"></div>';}
           g.innerHTML=h;document.body.appendChild(g);''', self.tel)
         time.sleep(0.15); self.d.save_screenshot(file)
-        self.E("var g=document.getElementById('__tel');if(g)g.remove()")
+        # tolti i disegni si aspetta che lo schermo si aggiorni: una foto subito dopo (dietro()) li vedeva ancora
+        self.EA("var g=document.getElementById('__tel');if(g)g.remove();requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(fatto,30)})})")

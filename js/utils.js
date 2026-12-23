@@ -593,8 +593,9 @@ function _moTastiera(){
     if(!dentro||!su)return;
     var a=ae.getBoundingClientRect();sc.scrollTop+=a.top-y0;           // il campo non salta
     a=ae.getBoundingClientRect();
-    var b=sc.getBoundingClientRect(),hd=sc.querySelector('.sh-h,.s-top'),alto=hd?hd.getBoundingClientRect().bottom+8:b.top+8;
-    if(a.bottom>b.bottom-12-msg)sc.scrollTop+=a.bottom-b.bottom+12+msg;
+    var b=sc.getBoundingClientRect(),hd=sc.querySelector('.sh-h,.s-top'),fn=sc.querySelector('.es-altro:not([hidden])'),alto=hd?hd.getBoundingClientRect().bottom+8:b.top+8;
+    var giu=b.bottom-12-Math.max(msg,fn?fn.offsetHeight:0);            // sopra il messaggio e il pulsante in fondo al foglio
+    if(a.bottom>giu)sc.scrollTop+=a.bottom-giu;
     else if(a.top<alto)sc.scrollTop-=alto-a.top;
     // pillola "Ultima volta" del campo dei kg: sopra il campo, sotto se in alto c'e' la barra del recupero (come _kgSugMostra)
     var sug=m===ss&&m.querySelector('.kg-sug');

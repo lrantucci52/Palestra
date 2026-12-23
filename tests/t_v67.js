@@ -77,6 +77,9 @@ await Promise.all([[390,844,'dark'],[390,844,'light'],[320,568,'dark'],[320,568,
  ok(await aperti()==='mo-giorno,mo-esercizio'&&await E(()=>document.getElementById('mo-esercizio').classList.contains('mo-dentro')&&!document.getElementById('es-altro').hidden),T+'Aggiungi esercizio: subito il foglio, dentro il giorno, con "Salva e aggiungi un altro"');
  ok(await E(()=>{const a=document.querySelector('#mo-giorno .mb2').getBoundingClientRect(),b=document.querySelector('#mo-esercizio .mb2').getBoundingClientRect();return a.top===b.top&&a.height===b.height&&a.left===b.left;}),T+'stesso posto e stessa altezza del foglio del giorno');
  await intero('#mo-esercizio','esercizio nuovo');await foto('esercizio');
+ // il pulsante in fondo: attaccato al foglio quando si scorre, e un campo portato in vista gli resta sopra
+ ok(await E(()=>{const m=document.querySelector('#mo-esercizio .mb2'),b=document.getElementById('es-altro'),h=m.style.height;m.style.height='330px';document.getElementById('es-rep').scrollIntoView({block:'end'});
+  const r=m.getBoundingClientRect(),q=b.getBoundingClientRect(),c=document.getElementById('es-rep').getBoundingClientRect(),g=q.bottom-r.bottom;m.style.height=h;m.scrollTop=0;return g>=0&&g<=1.5&&c.bottom<=q.top+1;}),T+'"Salva e aggiungi un altro" in fondo al foglio, senza coprire un campo portato in vista');
  await pg.keyboard.type('Squat');await pg.keyboard.press('Enter');
  ok(await E(()=>document.activeElement.id)==='es-serie',T+'Invio sul nome: si passa alle serie');
  await tocca('#es-altro button');ok(await aperti()==='mo-giorno,mo-esercizio'&&await msg()==='Scrivi quante serie',T+'un altro, ma mancano le serie: lo dice, il foglio resta');
@@ -183,7 +186,7 @@ await Promise.all([[390,844,'dark'],[390,844,'light'],[320,568,'dark'],[320,568,
 
  // ── 11. In allenamento e fuori dal giorno il foglio esercizio e' quello di sempre ──
  await E(()=>{startSession('g1');openSessEditEs(0);});await poi();
- ok(await E(()=>!document.getElementById('mo-esercizio').classList.contains('mo-dentro')&&document.getElementById('es-altro').hidden),T+'matita in allenamento: foglio di sempre, senza "un altro"');
+ ok(await E(()=>!document.getElementById('mo-esercizio').classList.contains('mo-dentro')&&!document.getElementById('mo-esercizio').classList.contains('con-altro')&&document.getElementById('es-altro').hidden),T+'matita in allenamento: foglio di sempre, senza "un altro"');
  await E(()=>{closeMo();const k=confirmDel;confirmDel=(t,m,f)=>f();cancelSession();confirmDel=k;});await poi();
  // profilo diverso dal primo: Annulla resta in quel profilo
  await E(d=>{const o=JSON.parse(JSON.stringify(d));o.profili=[{id:'px',dati:JSON.parse(JSON.stringify(Object.assign({},d,{programmi:[{id:'q1',nome:'Q',scheda:[{id:'h1',nome:'Mio',colore:'#ef4444',desc:'',esercizi:[]}]}],programmaAttivoId:'q1',sessioni:[],settings:{restTimer:60}})))}];

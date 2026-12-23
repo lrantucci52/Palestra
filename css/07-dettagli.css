@@ -188,10 +188,12 @@
 .gio-ic.cd{color:#FF6482;}[data-theme="light"] .gio-ic.cd{color:#C7143F;}
 .gio-ic.st{color:#40C8E0;}[data-theme="light"] .gio-ic.st{color:#108596;}
 .gio-ic.ci{color:var(--ind);}
-/* "Salva e aggiungi un altro": sempre a portata, anche con la tastiera aperta (mentre si scrive il nome lascia posto ai suggerimenti) */
-.es-altro{position:sticky;bottom:0;z-index:4;margin:18px -16px calc(-20px - var(--safe-b));padding:10px 16px calc(12px + var(--safe-b));background:var(--sheet);}
-.mo.kb-vv .es-altro{margin-bottom:-16px;padding-bottom:10px;}
-.mb2:has(#es-nome:focus) .es-altro{position:static;}
+/* "Salva e aggiungi un altro": in fondo al foglio, sempre a portata anche con la tastiera aperta; i suggerimenti del nome le passano
+   sopra (.ac-drop). Il foglio non ha spazio suo in fondo: in Safari una parte "sticky" si ferma prima di quello spazio e sotto il
+   pulsante si vedeva scorrere il contenuto. Un campo portato in vista resta sopra il pulsante (scroll-padding qui, _moTastiera) */
+.con-altro .mb2,.mo.kb-vv.con-altro .mb2{padding-bottom:0;scroll-padding-bottom:calc(74px + var(--safe-b));}
+.es-altro{position:sticky;bottom:-1px;z-index:4;margin:18px -16px 0;padding:10px 16px calc(13px + var(--safe-b));background:var(--sheet);border-top:.5px solid var(--sep);}   /* 1 px oltre il fondo: con gli arrotondamenti sotto restava un filo del contenuto */
+.mo.kb-vv .es-altro{padding-bottom:11px;}
 .es-altro[hidden]{display:none;}
 .es-altro .btn{background:var(--or-soft);color:var(--or);}
 

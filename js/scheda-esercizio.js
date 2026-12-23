@@ -180,7 +180,8 @@ function openEsercizio(gId,esId){
   if(_advSec)_advSec.style.display=_hasAdv?'block':'none';
   if(_advArrow)_advArrow.textContent=_hasAdv?'\u25b2':'\u25bc';
   if(_advBtn)_advBtn.style.background=_hasAdv?'rgba(249,115,22,.1)':'rgba(255,255,255,.04)';
-  document.getElementById('es-altro').hidden=!_gio||!!esId;
+  var _altro=!!_gio&&!esId;
+  document.getElementById('es-altro').hidden=!_altro;document.getElementById('mo-esercizio').classList.toggle('con-altro',_altro);
   openMo('mo-esercizio');_moSegna('mo-esercizio');
   if(!esId)setTimeout(function(){var el=document.getElementById('es-nome');if(el)el.focus();},80);
 }
