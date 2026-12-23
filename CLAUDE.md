@@ -32,14 +32,14 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   niente chiavi. La chiave privata VAPID del server **non va mai** nel repository; i token Cloudflare non si
   scrivono in chat.
 - Si lavora sul ramo di sviluppo indicato dalla sessione; l'app si pubblica unendo la richiesta (PR) nel ramo di GitHub Pages.
-- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (27 punti: 7 css + 20 js),
+- **Ogni pubblicazione: versione +1** in `sw.js` (`var V`) **e** in tutti i `?v=` di `Palestra.html` (28 punti: 7 css + 21 js),
   e aggiornare il numero d'esempio in `README.md` (`tests/t_struttura.js`, dentro `lint.sh`, controlla tutti e tre). Sull'iPhone l'aggiornamento arriva alla seconda apertura;
   la versione in uso si legge in fondo alle Impostazioni.
 - Il server (`server/`, Cloudflare Worker: notifiche e account) si ripubblica solo se serve davvero (lo incolla l'utente dal
   pannello Cloudflare): l'app deve sempre funzionare anche con il server di prima, e il server con l'app di prima.
 
 ## Controlli (cartella `tests/`)
-- `tests/esegui.sh` = giro completo (circa 17 minuti); `--tutto` aggiunge le prove lunghe (ntfy ~15 min). Finisce con
+- `tests/esegui.sh` = giro completo (circa 20 minuti; `--insieme` = quattro prove alla volta, circa 7: una non superata si rifa' da sola); `--tutto` aggiunge le prove lunghe (ntfy ~15 min). Finisce con
   "FINE: TUTTO VERDE" (uscita 0) o "FINE: NON SUPERATE: ..." (uscita 1; anche una prova senza la riga del risultato).
   `tests/lint.sh` = solo ESLint + html-validate + `t_struttura` (pochi secondi: lanciarlo dopo ogni modifica). Servono node con **playwright** (e Chromium) e python3.
 - Un test per area: `t_final` (giro generale), `t_struttura` (senza browser: elenchi dei file, versioni, indirizzi esterni nella CSP, regole della struttura; anche `node tests/t_struttura.js <altra copia>`), `t_home`, `t_widget` (widget della Home), `t_apertura` (esercizi aperti,
@@ -47,7 +47,7 @@ Struttura dei file, pubblicazione e notifiche: vedi `README.md`. Qui: come lavor
   `d1_finto.js` su `node:sqlite`, app su due dispositivi collegati allo stesso server simulato), `t_novita` (schermata delle novita' v57, ultima pagina del
   benvenuto, backup con l'account), `t_circuito`, `t_fogli` (fogli chiusi col dito, avviso modifiche non salvate), `t_indietro` (Impostazioni: indietro col dito; fogli e allenamento con la tastiera), `t_revisione` (correzioni v47: obiettivo nell'allenamento, memoria piena su pesate e Storico, grafici con due allenamenti nello stesso giorno, recupero e Impostazioni; v48: singolari con 1, elenco esercizi/prese tutto visibile), `t_esterno` (v48, dal controllo esterno della v47: memoria piena su
   ogni salvataggio, due finestre, "8.5" nelle ripetizioni, ora degli allenamenti, conteggi dei grafici, password annullata, ripristino,
-  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_segna` (v59: Tasto Segna la serie nel pannello), `t_passo` (v60: passo del peso per esercizio), `t_stretch` (v61: stretching nella scheda, in allenamento, riepilogo, Storico, CSV), `t_schema` (v63: "Ultima volta" con lo stesso schema serie × ripetizioni, anche da altri giorni), `t_v64` (v64: una prova per ogni correzione della revisione della v63: avvisi chiusi fuori o con Esc, serie 1-30, massimale unico, −15 a zero, trascinamento, backup manomesso, ripristino con allenamento interrotto, dati salvati), `t_v65` (v65: un blocco per ognuno dei 12 punti "app piu' semplice", con un server delle notifiche finto), `t_v66` (v66: numero o intervallo nelle ripetizioni, recupero scritto, campi vuoti, commenti disattivabili, dati di prima), `t_testi` (v66: in ogni schermata di `schermate.js`, a 390 e 320 px, chiaro e scuro, anche con il testo grande: parole, esempi e menu interi, contrasto, comandi piccoli; una schermata nuova va aggiunta in `schermate.js`), `t_tenere` (v64: "Da tenere nella scheda" chiede ogni modifica: ordine col dito vero, ogni campo della matita, nota, superset, circuiti), `t_incorsa` (v63: esercizi, cardio e stretching aggiunti durante l'allenamento, "Tieni nella scheda", "Tieni tutte", Togli dall'allenamento), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
+  colori e Tab nei fogli, sincronizzazione per giorni, uscita durante la sincronizzazione, Unisci con dati cambiati), `t_modifica` (v49: Modifica di un allenamento salvato nello Storico), `t_rapide` (v50: Copia dall'ultima volta, pulsanti + e −, tasto ,5), `t_guida` (v52: esempi ⓘ delle Impostazioni, Guida con ricerca e collegamenti, Storico › Note), `t_profili` (v57: profili e livelli: dati di prima invariati, separazione, impostazioni del telefono, Principiante, Passa i dati, Elimina, "Chi si allena?", bozza di un altro profilo, backup, sincronizzazione, spiegazione di Avanzato), `t_segna` (v59: Tasto Segna la serie nel pannello), `t_passo` (v60: passo del peso per esercizio), `t_stretch` (v61: stretching nella scheda, in allenamento, riepilogo, Storico, CSV), `t_schema` (v63: "Ultima volta" con lo stesso schema serie × ripetizioni, anche da altri giorni), `t_v64` (v64: una prova per ogni correzione della revisione della v63: avvisi chiusi fuori o con Esc, serie 1-30, massimale unico, −15 a zero, trascinamento, backup manomesso, ripristino con allenamento interrotto, dati salvati), `t_v65` (v65: un blocco per ognuno dei 12 punti "app piu' semplice", con un server delle notifiche finto), `t_v66` (v66: numero o intervallo nelle ripetizioni, recupero scritto, campi vuoti, commenti disattivabili, dati di prima), `t_v67` (v67: la Scheda un giorno alla volta: riquadri, foglio del giorno, "Salva e aggiungi un altro", Annulla che rimette tutto, memoria piena, due finestre, dito, altro profilo), `t_testi` (v66: in ogni schermata di `schermate.js`, a 390 e 320 px, chiaro e scuro, anche con il testo grande: parole, esempi e menu interi, contrasto, comandi piccoli; una schermata nuova va aggiunta in `schermate.js`), `t_tenere` (v64: "Da tenere nella scheda" chiede ogni modifica: ordine col dito vero, ogni campo della matita, nota, superset, circuiti), `t_incorsa` (v63: esercizi, cardio e stretching aggiunti durante l'allenamento, "Tieni nella scheda", "Tieni tutte", Togli dall'allenamento), `t_v54` (v54: pesi con due decimali, obiettivo della Scheda dal record, menu e riscaldamento nei fogli, esercizio aggiunto in allenamento con l'Ultima volta, scorrimento sulle serie, "Modifica il numero"), `t_controllo49` (v50, dal controllo esterno della v49: Modifica e Impostazioni con due finestre, "80,5", record e allenamenti uniti dalla sincronizzazione, salvataggio durante la sincronizzazione, ripristino, Annulla dopo una correzione), `t_corpo` (corpo libero, Salva nelle categorie, "+" della Scheda), `t_superset` (recupero nei superset: tutti
   gli ordini, con i drop), `t_dati` (protezione dei dati: memoria piena, nome/presa, Unisci, due finestre, serie tolte), `t_primo` (prima apertura
   vuota, dati illeggibili), `t_benvenuto` (schermata di benvenuto: solo ai nuovi, pagine, Salta), `t_azzera` (Cancella tutti i dati, ripristino dal
   benvenuto, record dopo aver tolto un allenamento, programma con Annulla, bozze vecchie, ripristino con memoria piena o file
@@ -109,7 +109,8 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 | `utils.js` (650) | conferme, icone, date, `fmtKg`/`fmtDur`, navigazione, fogli (`openMo`, `_moSegna`), rotelle, righe di numeri | quasi tutti |
 | `dati.js` (250) | memoria, `load`/`save`/`salvaSicuro`, profili in memoria (`_profRadice`), Annulla | `t_dati`, `t_primo`, `t_azzera` |
 | `home.js` (700) | Home a widget, Peso corporeo, 1RM e IMC | `t_home`, `t_widget`, `t_peso` |
-| `scheda.js` (650) | Scheda: giorni, cardio e circuiti nella scheda, programmi, riordino trascinando | `t_giorni`, `t_circuito`, `t_storico` |
+| `scheda.js` (560) | Scheda: riquadri dei giorni, righe degli esercizi, cardio e circuiti nella scheda, programmi, riordino trascinando | `t_giorni`, `t_circuito`, `t_storico` |
+| `scheda-giorno.js` (180) | foglio di un giorno (`openGiorno`, `saveGiorno`, `_gioIgnora`), Elimina giorno (v67) | `t_v67`, `t_giorni` |
 | `scheda-esercizio.js` (750) | foglio dell'esercizio (`openEsercizio`, `saveEsercizio`), opzioni avanzate, presa, ripetizioni per serie | `t_giorni`, `t_corpo`, `t_dati`, `t_v54` |
 | `storico.js` (370) | Storico, dettaglio, Modifica (giorno, serie aggiunte e tolte), Note | `t_storico`, `t_modifica`, `t_v65` |
 | `progressi.js` (420) | grafici, calendario, frequenza | `t_final`, `t_revisione` |
@@ -196,7 +197,7 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
 - `settings` (convenzione: `!==false` = attivo di base, `===true` = spento di base): `nome`, `foto`, `altezza`,
   `pesoObiettivo`, `pesoPeriodo`, `pesoDal`, `restTimer`, `restBar` (`pulsanti`|`minsec`), `autoTimerLastEx`,
   `fullscreenOnRest`, `esChiudibili`, `esUnoAllaVolta` (attivo di base), `esChiudiAuto`, `streakMinDays`, `timerVolume`, `notifMode`, `ntfyTopic`,
-  `homeDividi`, `homeDettagli`, `giorniChiusi`, `homeWidgets` (`[{id,on}]`: ordine e visibilita' dei widget),
+  `homeDividi`, `homeDettagli`, `giorniChiusi` (non piu' usata dalla v67, i dati restano), `homeWidgets` (`[{id,on}]`: ordine e visibilita' dei widget),
   `homeEsercizio` (esercizio del widget "Esercizio in evidenza", chiave `esKey`), `schedaInizia` (riga "Inizia allenamento" in ogni giorno
   della Scheda) e `schedaFatti` (giorni fatti/da fare questa settimana), entrambi attivi di base; `esApriDopo`
   (`successivo`|`primo`: esercizio da aprire dopo uno finito), `backupNotifica` (spento di base), `backupGiorno` (0-6, di base 1),
@@ -416,6 +417,27 @@ file, perche' le funzioni si chiamano da un file all'altro e dagli `onclick` di 
   della scheda tolti dall'allenamento (`_sess.tolti`, voce "tolto", v65: si applica per prima; il superset degli altri non conta
   come cambiato).
 - Trascinando un esercizio vicino ai bordi la pagina scorre da sola (`_dragTick`, v65), solo dopo che il dito si e' mosso.
+
+## Scheda, un giorno alla volta (v67, `js/scheda-giorno.js`)
+- Rantu (2026-12-22): inserire la scheda era "molto macchinoso", giorni ed esercizi "non sono divisi bene"; "si apre una scheda tipo quelle delle
+  impostazioni e si lavora solo su quel giorno, poi si salva". Da rivedere con Rantu: se non piace si torna indietro **solo per questo**
+  (revert della PR della v67; i dati hanno lo stesso formato).
+- Scheda = un riquadro per giorno (`_giornoHTML`: nome, numero e nomi degli esercizi, Inizia allenamento), in fondo "Aggiungi giorno"; il tocco apre il
+  giorno (`openGiorno`, `mo-giorno`), l'unico posto con le righe degli esercizi (`_righeEsercizi` in `#gio-list`). Giorno nuovo: campi aperti; giorno gia'
+  fatto: nome e descrizione in alto, la matita apre i campi (`gioCampi`). "Aggiungi esercizio" apre subito il foglio; Cardio, Stretching e Circuito
+  hanno il loro pulsante (`.gio-altri`, `aggiungiEs(tipo)`).
+- `_gio` = giorno aperto. Finche' c'e': `openMo` fa entrare gli altri fogli da destra, nello stesso posto (`.mo-dentro`), `closeMo` chiude solo quello che
+  sta sopra e torna al giorno, gli avvisi lasciano il giorno sotto (`_moChiudiSotto`). Con il solo giorno aperto `closeMo` lo chiude tenendo cio' che c'e'.
+- Ogni esercizio si scrive subito in memoria (l'app chiusa a meta' non perde nulla). "Annulla" del giorno con esercizi cambiati chiede, poi rimette **tutti**
+  i dati com'erano all'apertura (`_gio.prima`, il testo di `gymboard-v1`: anche storico, record, elenchi); se intanto un'altra finestra ha cambiato i
+  dati rimette solo il giorno (`g0`). Un giorno nuovo entra nella scheda con il primo esercizio (`_gioGiorno(true)`); lasciato vuoto non resta.
+- "Salva e aggiungi un altro" (`#es-altro`, `salvaAltro`): solo per un esercizio nuovo dal giorno; il foglio resta aperto e vuoto, il cursore torna sul
+  nome subito (senza timer, altrimenti l'iPhone chiude la tastiera). Sempre in vista sopra la tastiera, in fondo al foglio (i
+  suggerimenti del nome gli passano sopra). In Safari una parte `sticky` si ferma prima dello spazio (`padding`) in fondo al foglio e `:has(:focus)` non
+  si aggiorna da solo: niente dei due qui (`.con-altro`, css/07); un campo portato in vista resta sopra il pulsante (`_moTastiera`).
+- Dopo una domanda ("Anche gli allenamenti passati?", "Unisci") il foglio sopra e' gia' chiuso: chi salva usa `_gioTorna()`, non `closeMo()` (chiuderebbe
+  il giorno). Colore di un giorno nuovo: il primo non ancora usato (`_gioColore`).
+- Riordino: `_initSchedaDrag(list)` serve i giorni (scorre la pagina) e gli esercizi (scorre il foglio, `_sd.scr`).
 
 ## Foglio dell'esercizio: ripetizioni e recupero (v66, `js/scheda-esercizio.js`)
 - Rantu (2026-12-22): "un tasto tipo intervallo con minimo e massimo"; "semmai non mettere come nelle impostazioni, ma metti

@@ -13,149 +13,71 @@ function renderScheda(){
     if(sub)sub.textContent=sch.length?sch.length+(sch.length===1?' giorno, ':' giorni, ')+nEsTot+(nEsTot===1?' esercizio':' esercizi'):'';
     const list=document.getElementById('scheda-list');
     if(!list)return;
+    if(_gio)_gioDisegna();   // un giorno aperto: anche i suoi esercizi
     if(!sch.length){
       list.innerHTML='<div class="card"><div class="empty"><div class="et">Nessun giorno</div><div class="es">Un giorno raccoglie gli esercizi che fai in una seduta, per esempio Spinta o Gambe.</div><button class="btn bp" data-a="open-giorno">Aggiungi il primo giorno</button></div></div>';
       return;
     }
-    let html='';
-    // giorni chiusi (si vede solo il titolo): ricordati tra un'apertura e l'altra
-    var chiusi=(S.settings&&S.settings.giorniChiusi)||{};
     // Impostazioni › Scheda e settimana: pulsante per iniziare ogni giorno e giorni fatti questa settimana (attivi di base)
     var inizia=S.settings.schedaInizia!==false,segna=S.settings.schedaFatti!==false,fatto={};
     if(segna){var sow=ymd(_lunedi());S.sessioni.forEach(function(s){if(s.data>=sow&&!(fatto[s.schedaId]>=s.data))fatto[s.schedaId]=s.data;});}
-    sch.forEach(function(g){
-      const col=g.colore||'#FF9F0A';
-      var es=g.esercizi||[],nEs=esPiatti(g).length,ch=!!chiusi[g.id];
+    // un riquadro per giorno: nome, numero e nomi degli esercizi; il tocco apre il giorno (scheda-giorno.js)
+    list.innerHTML=sch.map(function(g){
+      var nEs=esPiatti(g).length;
       var stato=fatto[g.id]?'<span class="ok">Fatto '+_quando(fatto[g.id])+'</span>':'Da fare'+(inizia?' questa settimana':'');
-      html+='<section class="day'+(ch?' chiuso':'')+(inizia?' con-go':'')+'" data-id="'+esc(g.id)+'" aria-label="'+esc(g.nome)+'">'+
-        '<div class="day-h"><h2 class="day-hh"><button class="day-tg" type="button" data-a="toggle-giorno" data-id="'+esc(g.id)+'" aria-expanded="'+(!ch)+'">'+
-          '<span class="day-chev" aria-hidden="true">'+ic('chevdown')+'</span><span class="row-dot" style="background:'+esc(col)+'"></span>'+
-          '<span class="day-hm"><span class="day-t">'+esc(g.nome)+'</span>'+
-          '<span class="day-s">'+(segna&&!inizia?stato+' \u00B7 ':'')+nEs+(nEs===1?' esercizio':' esercizi')+(g.desc?', '+esc(g.desc):'')+'</span></span></button></h2>'+
-          '<button class="icon-btn" data-a="open-giorno" data-id="'+esc(g.id)+'" aria-label="Modifica '+esc(g.nome)+'">'+ic('pencil')+'</button>'+
-          '<span class="grip day-grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>'+
-        '<div class="list">'+
-        // Inizia: prima riga del giorno, visibile anche a giorno chiuso
-        (inizia?'<div class="row day-start" role="button" tabindex="0" data-a="start-session" data-id="'+esc(g.id)+'" aria-label="Inizia '+esc(g.nome)+'">'+
-          '<span class="row-play" aria-hidden="true">'+ic('play')+'</span><span class="row-main"><span class="row-t">Inizia allenamento</span>'+
-          (segna?'<span class="row-s">'+stato+'</span>':'')+'</span></div>':'');
-      es.forEach(function(e,idx){
-        // circuito, cardio e stretching: una riga ciascuno (si spostano come gli altri esercizi)
-        if(e.tipo==='circuito'||isCardio(e)||isStretch(e)){html+=_rigaSpeciale(g,e);return;}
-        var info=[esc(e.serie)+' \u00D7 '+esc(e.repMode==='per_serie'?String(e.rep).split(',').join(', '):e.rep)];
-        info.push('recupero '+esc(fmtDur(+e.recupero||_recPred())));
-        // superset: etichetta con l'altro esercizio; se sono uno sotto l'altro, una linea a sinistra li unisce
-        var ssP=e.supersetGroup?es.find(function(x){return x!==e&&x.supersetGroup===e.supersetGroup;}):null,ssI=ssP?es.indexOf(ssP):-1;
-        var pills=ssP?'<span class="pill ind">'+ic('link')+'Superset con '+esc(ssP.nome)+'</span>':'';
-        if(e.presa)pills+='<span class="pill">'+esc(e.presa)+'</span>';
-        if(e.corpoLibero)pills+='<span class="pill">Corpo libero</span>';
-        if(e.contrPeak)pills+='<span class="pill gn">Contrazione</span>';
-        if(e.dropset)pills+='<span class="pill ind">Dropset</span>';
-        if(e.warmupEnabled)pills+='<span class="pill or">Riscaldamento</span>';
-        var ob='';
-        if(e.obiettivo>0){
-          // il peso piu' alto fatto (record), come nel widget "Record e obiettivi": raggiunto una volta, resta raggiunto.
-          // Stesso esercizio (non uno con lo stesso nome ma altra presa)
-          var mx=Math.max(esRecordKg(esHistory(e.id,e.nome,e.presa)),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0);
-          var pct=Math.min(100,Math.round(mx/e.obiettivo*100));
-          ob='<span class="ob-wrap"><span class="ob-label"><span>Obiettivo '+fmtKg(e.obiettivo)+' kg</span><span'+(pct>=100?' class="ob-reached"':'')+'>'+(pct>=100?'raggiunto':pct+'%')+'</span></span>'+
-            '<span class="ob-track" style="display:block"><span class="ob-fill" style="display:block;width:'+pct+'%;background:'+(pct>=100?'var(--gn)':'var(--or)')+'"></span></span></span>';
-        }
-        html+='<div class="row ex-row'+(!ssP?'':ssI===idx-1?' ss ss-su':ssI===idx+1?' ss ss-giu':'')+'" role="button" tabindex="0" data-a="open-esercizio" data-gid="'+esc(g.id)+'" data-id="'+esc(e.id)+'">'+
-          '<span class="row-main"><span class="row-t">'+esc(e.nome)+'</span>'+
-            '<span class="row-s">'+info.join(', ')+'</span>'+(e.note?'<span class="row-s row-nota">'+esc(e.note)+'</span>':'')+
-            (pills?'<span class="pills">'+pills+'</span>':'')+ob+'</span>'+
-          '<span class="grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>';
-      });
-      html+='<div class="row add-row" role="button" tabindex="0" data-a="add-es" data-gid="'+esc(g.id)+'">'+ic('plus')+'Aggiungi esercizio</div>';
-      html+='</div></section>';
-    });
-    html+='<div class="hint" style="text-align:center;margin:-8px 0 8px">Tocca il nome di un giorno per aprirlo o chiuderlo. Trascina \u2261 per cambiare l\u2019ordine di giorni ed esercizi.</div>';
-    list.innerHTML=html;
-    _initSchedaDrag();
+      return _giornoHTML({id:g.id,nome:g.nome,colore:g.colore,sub:(segna&&!inizia?stato+' \u00B7 ':'')+(nEs?nEs+(nEs===1?' esercizio':' esercizi'):'Nessun esercizio')+(g.desc?', '+esc(g.desc):''),
+        nomi:(g.esercizi||[]).map(function(e){return e.nome||(isStretch(e)?ST_NOME:'Circuito');}),inizia:inizia,stato:segna?stato:''});
+    }).join('')+
+      '<div class="list day-new"><div class="row add-row" role="button" tabindex="0" data-a="open-giorno" data-id="">'+ic('plus')+'Aggiungi giorno</div></div>'+
+      '<div class="hint day-hint">Tocca un giorno per vedere e cambiare i suoi esercizi.'+(sch.length>1?' Trascina \u2261 per cambiare l\u2019ordine.':'')+'</div>';
+    _initSchedaDrag(list);
   }catch(err){console.error('renderScheda error:',err);}
 }
-// ══════════════════════════════════════════
-// CRUD SCHEDA — GIORNI
-// ══════════════════════════════════════════
-function openGiorno(id){
-  const g=id?giornoById(id):{};
-  const titEl=document.getElementById('giorno-mo-title');if(titEl)titEl.textContent=id?'Modifica giorno':'Nuovo giorno';
-  const nEl=document.getElementById('g-nome');if(nEl)nEl.value=(g&&g.nome)||'';
-  const idEl=document.getElementById('g-id');if(idEl)idEl.value=id||'';
-  const descEl=document.getElementById('g-desc');if(descEl)descEl.value=(g&&g.desc)||'';
-  const del=document.getElementById('g-del-btn');
-  if(del){del.style.display=id?'':'none';del.dataset.id=id||'';}
-  var _gc=((g&&g.colore)||'#f97316').replace('#','').toLowerCase();
-  document.querySelectorAll('#g-cpc .co').forEach(function(c){var on=c.dataset.c.replace('#','').toLowerCase()===_gc;c.classList.toggle('sel',on);c.setAttribute('aria-checked',on?'true':'false');});
-  openMo('mo-giorno');_moSegna('mo-giorno');
-  // il nome si scrive subito solo per un giorno nuovo (modificandone uno, niente cornice arancione ne' tastiera)
-  if(!id)setTimeout(function(){const el=document.getElementById('g-nome');if(el)el.focus();},80);
+// Il riquadro di un giorno (anche nell'esempio delle Impostazioni, guida.js). d.sub e d.stato sono gia' HTML
+function _giornoHTML(d){
+  return '<section class="day" data-id="'+esc(d.id)+'" aria-label="'+esc(d.nome)+'"><div class="list">'+
+    '<div class="day-h"><h2 class="day-hh"><button class="day-tg" type="button" data-a="open-giorno" data-id="'+esc(d.id)+'">'+
+      '<span class="row-dot" style="background:'+esc(d.colore||'#FF9F0A')+'"></span>'+
+      '<span class="day-hm"><span class="day-t">'+esc(d.nome)+'<span class="day-chev" aria-hidden="true">'+ic('chev')+'</span></span>'+
+      '<span class="day-s">'+d.sub+'</span>'+
+      (d.nomi.length?'<span class="day-es">'+esc(d.nomi.join(', '))+'</span>':'')+'</span></button></h2>'+
+      '<span class="grip day-grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>'+
+    (d.inizia?'<div class="row day-start" role="button" tabindex="0" data-a="start-session" data-id="'+esc(d.id)+'" aria-label="Inizia '+esc(d.nome)+'">'+
+      '<span class="row-play" aria-hidden="true">'+ic('play')+'</span><span class="row-main"><span class="row-t">Inizia allenamento</span>'+
+      (d.stato?'<span class="row-s">'+d.stato+'</span>':'')+'</span></div>':'')+'</div></section>';
 }
-function saveGiorno(){
-  var _sbtn=document.querySelector('[data-a="save-giorno"]');
-  if(!_lockSubmit(_sbtn))return;
-  const nEl=document.getElementById('g-nome');
-  const nome=(nEl&&nEl.value.trim())||'';
-  if(!nome){_submitLock=false;if(_sbtn){_sbtn.disabled=false;_sbtn.textContent=_sbtn._origTxt||'Salva';}return ping('Inserisci il nome del giorno','err');}
-  const idEl=document.getElementById('g-id');
-  const _modifica=!!(idEl&&idEl.value);
-  const id=(idEl&&idEl.value)||uid();
-  const sel=document.querySelector('#g-cpc .co.sel');
-  const _rawC=(sel&&sel.dataset.c)||'f97316';const colore=_rawC.startsWith('#')?_rawC:'#'+_rawC;
-  const _descEl=document.getElementById('g-desc');
-  const desc=(_descEl&&_descEl.value.trim())||'';
-  // il giorno si cerca in tutti i programmi: aperto il foglio, il programma in uso puo' essere cambiato (altra finestra)
-  const existing=giornoAnyById(id);
-  if(_modifica&&!existing){closeMo();renderAll();return ping('Questo giorno non c\u2019\u00e8 pi\u00f9: \u00e8 stato eliminato','err');}
-  const obj={id:id,nome:nome,colore:colore,desc:desc,esercizi:(existing&&existing.esercizi)||[]};
-  const _pDi=existing&&(S.programmi||[]).find(function(p){return p.id===_progMappaGiorni()[id];});
-  const _sch=_pDi?_pDi.scheda:getScheda();const idx=_sch.findIndex(function(g){return g.id===id;});
-  if(idx>=0)_sch[idx]=obj;else _sch.push(obj);
-  if(!salvaSicuro())return;   // memoria piena: il foglio resta aperto con i campi scritti
-  closeMo();renderAll();ping('Giorno salvato');
-}
-function delGiorno(id){
-  var _g0=giornoById(id);if(!_g0)return;
-  var _nSess=S.sessioni.filter(function(s){return s.schedaId===id;}).length;
-  var doDel=function(withHist){
-    var _scheda=getScheda();
-    var _gIdx=_scheda.findIndex(function(g){return g.id===id;});
-    if(_gIdx<0)return;
-    var _gBackup=JSON.parse(JSON.stringify(_scheda[_gIdx]));
-    var _sessBackup=withHist?S.sessioni.filter(function(s){return s.schedaId===id;}).map(function(s){return JSON.parse(JSON.stringify(s));}):[];
-    var _prPrima=JSON.stringify(S.pr||{}),_pId=S.programmaAttivoId,_ordine=S.sessioni.map(function(x){return x.id;});
-    setScheda(_scheda.filter(function(g){return g.id!==id;}));
-    // storico tenuto: i suoi allenamenti restano di questo programma (record e grafici "da questo programma")
-    if(!withHist)S.sessioni.forEach(function(s){if(s.schedaId===id&&!s.programmaId)s.programmaId=_pId;});
-    if(withHist){S.sessioni=S.sessioni.filter(function(s){return s.schedaId!==id;});_prDopoTolti(_sessBackup);}
-    if(!salvaSicuro())return;   // memoria piena: il giorno resta (nulla e' stato tolto)
-    renderAll();
-    showUndo('“'+(_gBackup.nome||'Giorno')+'” eliminato'+(withHist?' con il suo storico':''),function(){
-      // nel programma da cui e' stato tolto (anche se nel frattempo se ne e' scelto un altro)
-      var _p=(S.programmi||[]).find(function(p){return p.id===_pId;});
-      if(_p&&!(_p.scheda||[]).some(function(g){return g.id===_gBackup.id;})){
-        _p.scheda=_p.scheda||[];_p.scheda.splice(Math.min(_gIdx,_p.scheda.length),0,_gBackup);S.scheda=getScheda();
-      }
-      _sessBackup.forEach(function(sv){
-        if(!S.sessioni.find(function(x){return x.id===sv.id;}))S.sessioni.push(sv);
-      });
-      // ordine di prima (conta tra due allenamenti dello stesso giorno); quelli nuovi restano in fondo
-      if(_sessBackup.length){var _pos={};_ordine.forEach(function(x,i){_pos[x]=i;});var _n=_ordine.length;
-        S.sessioni=S.sessioni.map(function(x,i){return {x:x,k:_pos[x.id]!=null?_pos[x.id]:_n+i};}).sort(function(a,b){return a.k-b.k;}).map(function(o){return o.x;});}
-      if(withHist)S.pr=JSON.parse(_prPrima);
-      if(salvaSicuro())renderAll();
-    });
-  };
-  if(_nSess>0){
-    askChoice('Eliminare “'+_g0.nome+'”?',
-      'Il giorno e i suoi esercizi spariscono dalla scheda. '+(_nSess===1?'Hai un allenamento salvato':'Hai '+_nSess+' allenamenti salvati')+' di questo giorno: puoi tenerli nello storico oppure eliminarli.',
-      [{label:'Elimina solo il giorno',kind:'destructive',fn:function(){doDel(false);}},
-       {label:'Elimina giorno e storico',kind:'destructive',fn:function(){doDel(true);}},
-       {label:'Annulla',kind:'cancel',fn:function(){openGiorno(id);}}]);
-  } else {
-    confirmDel('Eliminare “'+_g0.nome+'”?','Il giorno e i suoi esercizi spariscono dalla scheda.',function(){doDel(false);});
-  }
+// Le righe degli esercizi di un giorno (foglio del giorno)
+function _righeEsercizi(g){
+  var es=g.esercizi||[],html='';
+  es.forEach(function(e,idx){
+    // circuito, cardio e stretching: una riga ciascuno (si spostano come gli altri esercizi)
+    if(e.tipo==='circuito'||isCardio(e)||isStretch(e)){html+=_rigaSpeciale(g,e);return;}
+    var info=[esc(e.serie)+' \u00D7 '+esc(e.repMode==='per_serie'?String(e.rep).split(',').join(', '):e.rep)];
+    info.push('recupero '+esc(fmtDur(+e.recupero||_recPred())));
+    // superset: etichetta con l'altro esercizio; se sono uno sotto l'altro, una linea a sinistra li unisce
+    var ssP=e.supersetGroup?es.find(function(x){return x!==e&&x.supersetGroup===e.supersetGroup;}):null,ssI=ssP?es.indexOf(ssP):-1;
+    var pills=ssP?'<span class="pill ind">'+ic('link')+'Superset con '+esc(ssP.nome)+'</span>':'';
+    if(e.presa)pills+='<span class="pill">'+esc(e.presa)+'</span>';
+    if(e.corpoLibero)pills+='<span class="pill">Corpo libero</span>';
+    if(e.contrPeak)pills+='<span class="pill gn">Contrazione</span>';
+    if(e.dropset)pills+='<span class="pill ind">Dropset</span>';
+    if(e.warmupEnabled)pills+='<span class="pill or">Riscaldamento</span>';
+    var ob='';
+    if(e.obiettivo>0){
+      // il peso piu' alto fatto (record), come nel widget "Record e obiettivi": raggiunto una volta, resta raggiunto.
+      // Stesso esercizio (non uno con lo stesso nome ma altra presa)
+      var mx=Math.max(esRecordKg(esHistory(e.id,e.nome,e.presa)),(S.pr&&S.pr[e.id]&&+S.pr[e.id].peso)||0);
+      var pct=Math.min(100,Math.round(mx/e.obiettivo*100));
+      ob='<span class="ob-wrap"><span class="ob-label"><span>Obiettivo '+fmtKg(e.obiettivo)+' kg</span><span'+(pct>=100?' class="ob-reached"':'')+'>'+(pct>=100?'raggiunto':pct+'%')+'</span></span>'+
+        '<span class="ob-track" style="display:block"><span class="ob-fill" style="display:block;width:'+pct+'%;background:'+(pct>=100?'var(--gn)':'var(--or)')+'"></span></span></span>';
+    }
+    html+='<div class="row ex-row'+(!ssP?'':ssI===idx-1?' ss ss-su':ssI===idx+1?' ss ss-giu':'')+'" role="button" tabindex="0" data-a="open-esercizio" data-gid="'+esc(g.id)+'" data-id="'+esc(e.id)+'">'+
+      '<span class="row-main"><span class="row-t">'+esc(e.nome)+'</span>'+
+        '<span class="row-s">'+info.join(', ')+'</span>'+(e.note?'<span class="row-s row-nota">'+esc(e.note)+'</span>':'')+
+        (pills?'<span class="pills">'+pills+'</span>':'')+ob+'</span>'+
+      '<span class="grip" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>';
+  });
+  return html;
 }
 // ══════════════════════════════════════════
 // CIRCUITI E CARDIO NELLA SCHEDA
@@ -192,16 +114,6 @@ function aggiungiScheda(){
   askChoice('Aggiungi','',[
     {label:'Nuovo giorno',kind:'',fn:function(){openGiorno('');}},
     {label:'Nuovo programma',kind:'',fn:function(){setTimeout(function(){openEditProgramma('');},50);}},
-    {label:'Annulla',kind:'cancel',fn:null}]);
-}
-// "Aggiungi esercizio": esercizio con i pesi, cardio, stretching o circuito
-function aggiungiEs(gId){
-  var g=giornoById(gId);if(!g)return;
-  askChoice('Aggiungi a '+g.nome,'',[
-    {label:'Esercizio',kind:'',fn:function(){openEsercizio(gId,'');}},
-    {label:'Cardio',kind:'',fn:function(){openCardio(gId,'');}},
-    {label:'Stretching',kind:'',fn:function(){openStretch(gId,'');}},
-    {label:'Circuito',kind:'',fn:function(){openCircuito(gId,'');}},
     {label:'Annulla',kind:'cancel',fn:null}]);
 }
 function _trovaEs(gId,id){var g=giornoById(gId);return g&&id?(g.esercizi||[]).find(function(e){return e.id===id;})||null:null;}
@@ -522,31 +434,19 @@ function delProgramma(){
 // Dal simbolo ≡ si trascina subito; altrove si tiene premuto e poi si trascina.
 // Giorno: si sposta tra gli altri giorni (che intanto si chiudono, per spostarlo piu' facilmente).
 // Esercizio: si sposta dentro il suo giorno.
-// Apre o chiude un giorno della scheda (resta cosi' anche alla riapertura dell'app)
-function toggleGiorno(id){
-  if(!S.settings)S.settings={};
-  var c=S.settings.giorniChiusi||(S.settings.giorniChiusi={});
-  if(c[id])delete c[id];else c[id]=1;
-  save();
-  var sec=[...document.querySelectorAll('#scheda-list .day')].find(function(d){return d.dataset.id===id;});
-  if(!sec)return;
-  sec.classList.toggle('chiuso',!!c[id]);
-  sec.classList.toggle('apre',!c[id]);
-  var b=sec.querySelector('.day-tg');if(b)b.setAttribute('aria-expanded',String(!c[id]));
-}
 // ══════════════════════════════════════════
 var _sd=null,_sdBlockClick=0;
-function _initSchedaDrag(){
-  var list=document.getElementById('scheda-list');
+// list = elenco dei giorni (scorre la pagina) o degli esercizi di un giorno (scorre il suo foglio)
+function _initSchedaDrag(list){
   if(!list||list._sdInit)return;
   list._sdInit=true;
   list.addEventListener('touchstart',function(e){
     if(e.touches.length>1)return;
     var row=e.target.closest('.ex-row'),day=false;
-    if(!row&&!e.target.closest('[data-a="open-giorno"]')&&e.target.closest('.day-h')){row=e.target.closest('.day');day=true;}
+    if(!row&&e.target.closest('.day-h')){row=e.target.closest('.day');day=true;}
     if(!row)return;
     var t=e.touches[0],subito=!!e.target.closest('.grip');
-    _sd={row:row,day:day,x:t.clientX,y:t.clientY,lastY:t.clientY,on:false,ghost:null,target:null,before:false,
+    _sd={row:row,day:day,scr:list.closest('.mb2'),x:t.clientX,y:t.clientY,lastY:t.clientY,on:false,ghost:null,target:null,before:false,
       timer:subito?0:setTimeout(function(){_sdStart();},450)};
     if(subito)_sdStart();   // dal simbolo ≡: si parte subito, senza tenere premuto
   },{passive:true});
@@ -616,10 +516,10 @@ function _sdMove(y){
 // scorrimento automatico vicino ai bordi dello schermo
 function _sdTick(){
   if(!_sd||!_sd.on)return;
-  var y=_sd.lastY,h=window.innerHeight,edge=80,dy=0;
-  if(y<edge)dy=-Math.ceil((edge-y)/8);
-  else if(y>h-edge-60)dy=Math.ceil((y-(h-edge-60))/8);
-  if(dy){window.scrollBy(0,dy);_sdMove(y);}
+  var y=_sd.lastY,edge=80,dy=0,r=_sd.scr&&_sd.scr.getBoundingClientRect(),su=r?r.top+edge:edge,giu=r?r.bottom-edge:window.innerHeight-edge-60;
+  if(y<su)dy=-Math.ceil((su-y)/8);
+  else if(y>giu)dy=Math.ceil((y-giu)/8);
+  if(dy){(_sd.scr||window).scrollBy(0,dy);_sdMove(y);}
   requestAnimationFrame(_sdTick);
 }
 function _sdEnd(cancel){

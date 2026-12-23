@@ -22,7 +22,8 @@ js/                    funzioni, caricate in quest'ordine
   utils.js             conferme, icone, date, navigazione, messaggi
   dati.js              dati: lettura, salvataggio, annulla
   home.js              Home a widget (scelti e ordinati), pagina Peso corporeo, calcolatori 1RM e IMC
-  scheda.js            giorni, cardio e circuiti della scheda, programmi, riordino di giorni ed esercizi
+  scheda.js            elenco dei giorni, cardio e circuiti della scheda, programmi, riordino di giorni ed esercizi
+  scheda-giorno.js     foglio di un giorno: nome, colore e i suoi esercizi, con Annulla e Salva
   scheda-esercizio.js  foglio di modifica dell'esercizio (opzioni avanzate, presa, ripetizioni per serie)
   storico.js           elenco e dettaglio degli allenamenti, vista delle sole note
   progressi.js         grafici e calendario
@@ -58,8 +59,8 @@ variabili, tranne `avvio.js`, che esegue l'avvio quando tutto il resto è già c
 
 1. Modifica i file in `css/` o `js/` (o `Palestra.html`).
 2. Aumenta la versione di 1 in **due** punti, con lo stesso numero:
-   - `sw.js`: `var V = '66';` (diventa '67')
-   - `Palestra.html`: tutti i `?v=66` dei file css e js (diventano `?v=67`)
+   - `sw.js`: `var V = '67';` (diventa '68')
+   - `Palestra.html`: tutti i `?v=67` dei file css e js (diventano `?v=68`)
 3. Fai girare i controlli: `tests/esegui.sh` (servono node con playwright e python3). Tutto deve passare.
 4. Pubblica. Sul telefono la versione nuova arriva alla seconda apertura dell'app
    (la prima scarica gli aggiornamenti in background). I dati non vengono toccati.

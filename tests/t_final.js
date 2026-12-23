@@ -130,21 +130,22 @@ function ok(cond,msg){if(cond){pass++;results.push('  ok   '+msg);}else{fail++;r
   await pg.click('#mo-giorno .sh-r');await W(400);
   ok(await E(()=>getScheda()[3].colore==='#10b981'),'salvando di nuovo il colore non torna arancione');
   const firstName=await E(()=>getScheda()[0].esercizi[0].nome);
-  await E(()=>window.scrollTo(0,0));
-  const pos=await E(()=>{const rows=document.querySelectorAll('#scheda-list .day')[0].querySelectorAll('.ex-row');const a=rows[0].getBoundingClientRect(),c=rows[2].getBoundingClientRect();return {x:a.left+40,y:a.top+a.height/2,ty:c.top+c.height*0.75};});
-  await E(p=>{const row=document.querySelectorAll('#scheda-list .day')[0].querySelectorAll('.ex-row')[0];
+  await E(()=>openGiorno(getScheda()[0].id));await W(450);
+  const pos=await E(()=>{const rows=document.querySelectorAll('#gio-list .ex-row');const a=rows[0].getBoundingClientRect(),c=rows[2].getBoundingClientRect();return {x:a.left+40,y:a.top+a.height/2,ty:c.top+c.height*0.75};});
+  await E(p=>{const row=document.querySelector('#gio-list .ex-row');
     const T=(y)=>new Touch({identifier:1,target:row,clientX:p.x,clientY:y});
     row.dispatchEvent(new TouchEvent('touchstart',{touches:[T(p.y)],changedTouches:[T(p.y)],bubbles:true,cancelable:true}));},pos);
   await W(600);
   ok(await E(()=>!!document.querySelector('.sd-ghost')),'tieni premuto: l\'esercizio si solleva');
   await E(p=>{const row=document.querySelector('.sd-src');const T=(y)=>new Touch({identifier:1,target:row,clientX:p.x,clientY:y});
-    for(let k=1;k<=6;k++){const y=p.y+(p.ty-p.y)*k/6;document.getElementById('scheda-list').dispatchEvent(new TouchEvent('touchmove',{touches:[T(y)],changedTouches:[T(y)],bubbles:true,cancelable:true}));}
-    document.getElementById('scheda-list').dispatchEvent(new TouchEvent('touchend',{touches:[],changedTouches:[T(p.ty)],bubbles:true,cancelable:true}));},pos);
+    for(let k=1;k<=6;k++){const y=p.y+(p.ty-p.y)*k/6;document.getElementById('gio-list').dispatchEvent(new TouchEvent('touchmove',{touches:[T(y)],changedTouches:[T(y)],bubbles:true,cancelable:true}));}
+    document.getElementById('gio-list').dispatchEvent(new TouchEvent('touchend',{touches:[],changedTouches:[T(p.ty)],bubbles:true,cancelable:true}));},pos);
   await W(150);
   ok(await E(n=>getScheda()[0].esercizi[2].nome===n&&!document.querySelector('.sd-ghost'),firstName),'trascinamento: esercizio spostato in terza posizione');
-  await E(()=>document.querySelectorAll('#scheda-list .ex-row')[0].click());await W(200);
+  await E(()=>document.querySelectorAll('#gio-list .ex-row')[0].click());await W(200);
   ok(await E(()=>!document.getElementById('mo-esercizio').classList.contains('open')),'dopo il trascinamento il dito non apre l\'esercizio');
-  await W(700);
+  await W(700);await pg.click('#mo-giorno .sh-r');await W(400);
+  ok(await E(n=>!document.querySelector('.mo.open')&&getScheda()[0].esercizi[2].nome===n,firstName),'Salva: giorno chiuso, ordine tenuto');
   await E(()=>openEsercizio(getScheda()[0].id,getScheda()[0].esercizi[0].id));await W(200);
   await pg.click('#es-del-btn');await W(300);
   ok(await E(()=>getScheda()[0].esercizi.length===4&&document.getElementById('undo-bar').style.display==='block'),'esercizio eliminato, barra "Annulla" visibile');

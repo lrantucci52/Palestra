@@ -20,7 +20,7 @@ for(const [w,h,theme] of [[390,844,'dark'],[320,568,'light']]){
  const V=id=>E(id=>document.getElementById(id).value,id),es=i=>E(i=>giornoById('g1').esercizi[i],i);
  const msg=()=>E(()=>{const n=document.getElementById('notif');return n.classList.contains('show')?n.textContent:'';});
  const attivo=()=>E(()=>{const a=document.activeElement;return a.id||a.getAttribute('aria-label')||'';});
- const riga=nome=>E(nome=>{const r=[...document.querySelectorAll('#pg-scheda .ex-row')].find(x=>x.querySelector('.row-t').textContent===nome);return r?r.querySelector('.row-s').textContent:'';},nome);
+ const riga=nome=>E(nome=>{const r=[...document.querySelectorAll('#gio-list .ex-row')].find(x=>x.querySelector('.row-t').textContent===nome);return r?r.querySelector('.row-s').textContent:'';},nome);
  const salva=async()=>{await pg.tap('#mo-esercizio [data-a="save-esercizio"]');await W(380);await fin();};
  const aperto=()=>E(()=>document.getElementById('mo-esercizio').classList.contains('open'));
  const intervallo=async()=>{await E(()=>document.getElementById('es-rep-int').closest('.cell').scrollIntoView({block:'center'}));await W(60);await pg.tap('.cell:has(#es-rep-int) .sw');await W(120);};
@@ -35,7 +35,7 @@ for(const [w,h,theme] of [[390,844,'dark'],[320,568,'light']]){
    return o;});ok(!p.length,T+nome+': '+p.join('; '));};
 
  // ── 1. Esercizio nuovo: tutto vuoto, tastiera dei numeri, recupero con il suo tempo ──
- await E(()=>{go('scheda');openEsercizio('g2','');});await W(300);await fin();
+ await E(()=>{go('scheda');openGiorno('g2');openEsercizio('g2','');});await W(300);await fin();
  ok(await V('es-serie')===''&&await V('es-rep')===''&&!await E(()=>document.getElementById('es-rep-int').checked),T+'nuovo: serie e ripetizioni vuote, un numero solo');
  ok(await E(()=>['es-serie','es-rep','es-rep-max','es-warmup-rep'].every(i=>document.getElementById(i).inputMode==='numeric')),T+'tastiera dei soli numeri in serie, ripetizioni, massimo e riscaldamento');
  ok(await E(()=>{const s=document.getElementById('es-recupero');return s.selectedOptions[0].textContent==='1:30'&&![...s.options].some(o=>/impostazioni/i.test(o.textContent));}),T+'recupero: 1:30, niente “Come nelle impostazioni”');
@@ -91,6 +91,7 @@ for(const [w,h,theme] of [[390,844,'dark'],[320,568,'light']]){
  for(const i of [0,1,2,3]){const p=await es(i);await E(i=>openEsercizio('g1',giornoById('g1').esercizi[i].id),i);await W(250);await salva();
    const d=await es(i),rep=String(p.rep).replace(/\u2013/g,'-');
    ok(!await aperto()&&d.rep===rep&&+d.recupero===(+p.recupero||0)&&(!p.warmupRep||d.warmupRep===p.warmupRep),T+p.nome+' aperto e salvato resta uguale: '+d.rep+', '+d.recupero+(d.warmupEnabled?', risc. '+d.warmupRep:''));}
+ await E(()=>{closeMo();openGiorno('g1');});await W(300);
  ok(await riga('Croci')==='3 × 12, recupero 2 min'&&await riga('Panca')==='3 × 8-10, recupero 1:30',T+'recupero suo e predefinito, tutti e due scritti');
  // riscaldamento acceso senza ripetizioni
  await E(()=>{openEsercizio('g1','e1');toggleEsAdv();const c=document.getElementById('es-warmup');c.checked=true;toggleWarmupUI(c);});await W(250);
@@ -106,7 +107,7 @@ for(const [w,h,theme] of [[390,844,'dark'],[320,568,'light']]){
  await pg.selectOption('#es-recupero','60');await salva();ok((await es(0)).recupero===60,T+'scelto 1 min: resta suo');
  await E(()=>openEsercizio('g1','e1'));await W(250);await pg.selectOption('#es-recupero','100');await salva();ok((await es(0)).recupero===0,T+'rimesso 1:40: segue di nuovo le impostazioni');
  await E(()=>{giornoById('g1').esercizi[1].recupero=100;openEsercizio('g1','e2');});await W(250);await salva();ok((await es(1)).recupero===100,T+'un tempo suo uguale al predefinito resta suo se non si tocca');
- await E(()=>{S.settings.restTimer=90;_lastPreset=90;giornoById('g1').esercizi[1].recupero=120;save();renderAll();});
+ await E(()=>{S.settings.restTimer=90;_lastPreset=90;giornoById('g1').esercizi[1].recupero=120;save();renderAll();closeMo();});
 
  // ── 6. In allenamento: commenti, matita, aggiunta ──
  await E(()=>startSession('g1'));await W(450);await fin();await E(()=>{_sess.esercizi.forEach(e=>{e.chiuso=false;});renderSessionPage();});

@@ -24,10 +24,10 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  // ── pesi: fino a due decimali, come si scrivono ──
  ok(await E(()=>fmtKg(81.25)==='81,25'&&fmtKg(62.5)==='62,5'&&fmtKg(0.1+0.2)==='0,3'&&fmtKg(100)==='100'&&fmtKg(80)==='80'),T+'fmtKg: 81,25 resta 81,25, 62,5, 0,3, 100');
  // ── obiettivo nella Scheda: dal peso piu' alto fatto (110), non dall'ultimo allenamento (90) ──
- await E(()=>go('scheda'));await W(200);
+ await E(()=>{go('scheda');openGiorno('g1');});await W(200);
  ok(await E(()=>/raggiunto/.test(document.querySelector('.ob-wrap').textContent)),T+'Scheda: obiettivo 110 kg raggiunto (fatto 110, l’ultima volta 90)');
  // Progressi › Carichi: "raggiunto" invece di 100%
- await E(()=>{go('progressi');var q=document.getElementById('prog-sel');q.value='panca';buildChart('panca');});await pg.waitForSelector('#prog-stats .ob-label',{timeout:5000}).catch(()=>{});
+ await E(()=>{closeMo();go('progressi');var q=document.getElementById('prog-sel');q.value='panca';buildChart('panca');});await pg.waitForSelector('#prog-stats .ob-label',{timeout:5000}).catch(()=>{});
  if(process.env.DBG)console.log('dbg prog',await E(()=>[document.getElementById('prog-stats')?.innerHTML.slice(0,600),document.getElementById('prog-sel')?.value,document.getElementById('prog-sel')?.innerHTML,document.getElementById('prog-empty')?.style.display]));
  ok(await E(()=>{var c=document.querySelector('#prog-stats .ob-label');return !!c&&/raggiunto/.test(c.textContent)&&!!c.querySelector('.ob-reached');}),T+'Progressi: obiettivo raggiunto (in verde)');
  // ── fogli: i menu hanno la freccia; i campi dentro una cella si vedono ──

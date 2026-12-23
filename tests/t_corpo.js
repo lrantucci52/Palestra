@@ -15,14 +15,14 @@ const E=(f,a)=>pg.evaluate(f,a),W=ms=>pg.waitForTimeout(ms),T=theme+': ';
 const scelta=()=>E(()=>document.getElementById('mo-choice').classList.contains('open')?document.getElementById('choice-title').textContent:'');
 
 // ── 1. Scheda: interruttore nel foglio dell'esercizio ──
-await E(()=>{go('scheda');openEsercizio('g1','e1');});await W(400);
+await E(()=>{go('scheda');openGiorno('g1');openEsercizio('g1','e1');});await W(400);
 ok(await E(()=>{const c=document.getElementById('es-corpo');return !!c&&!c.checked&&/A corpo libero/.test(c.closest('.cell').textContent);}),T+'foglio esercizio: "A corpo libero", spento di base');
 await E(()=>document.getElementById('es-corpo').closest('.cell').scrollIntoView({block:'center'}));
 await pg.click('#mo-esercizio .cell:has(#es-corpo) .sw');await W(150);
 ok(await E(()=>document.getElementById('es-corpo').checked),T+'tocco sull\'interruttore: acceso');
 await E(()=>saveEsercizio());await W(300);
 ok(await E(()=>getScheda()[0].esercizi[0].corpoLibero===true&&!getScheda()[0].esercizi[1].corpoLibero),T+'salvato solo su Trazioni');
-ok(await E(()=>{const r=[...document.querySelectorAll('#scheda-list .pill')].map(p=>p.textContent);return r.filter(t=>t==='Corpo libero').length===1;}),T+'Scheda: etichetta "Corpo libero" (una sola)');
+ok(await E(()=>{const r=[...document.querySelectorAll('#gio-list .pill')].map(p=>p.textContent);return r.filter(t=>t==='Corpo libero').length===1;}),T+'Scheda: etichetta "Corpo libero" (una sola)');
 await E(()=>openEsercizio('g1','e1'));await W(300);
 ok(await E(()=>document.getElementById('es-corpo').checked),T+'riaperto: acceso');
 await E(()=>openEsercizio('g1','e2'));await W(300);

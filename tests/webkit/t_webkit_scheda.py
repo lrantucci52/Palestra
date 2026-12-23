@@ -45,10 +45,22 @@ def giro(telefono, scuro):
     try:
         t.apri()
         # ── esercizio nuovo nella Scheda, con i tasti ──
-        E("go('scheda');openEsercizio('g1','')"); W(1.0)
+        E("go('scheda');openGiorno('g1')"); W(0.8); t.tocca('#gio-list [data-a=add-es]', 1.0)
         t.ok(E("return document.getElementById('es-serie').value+document.getElementById('es-rep').value") == '', 'serie e ripetizioni vuote')
         t.ok(E("return document.getElementById('es-recupero').selectedOptions[0].textContent") == '1:30', 'recupero: 1:30')
         t.chiudi_tastiera(); t.foto(fp('nuovo')); t.fuori('foglio nuovo'); t.raggiungibili('foglio nuovo')
+        # attaccato al fondo del foglio quando c'e' altro da scorrere (sotto non si vede passare nulla), altrimenti dopo l'ultima voce
+        f = E("var b=document.getElementById('es-altro').getBoundingClientRect(),m=document.querySelector('#mo-esercizio .mb2'),r=m.getBoundingClientRect();return [Math.round(10*(r.bottom-b.bottom))/10,m.scrollHeight>m.clientHeight+2]")
+        t.ok(-1.5 <= f[0] <= 0 if f[1] else f[0] >= 0, '“Salva e aggiungi un altro” in fondo al foglio: sotto non si vede scorrere nulla %s' % f)
+        # i suggerimenti del nome passano sopra il pulsante: toccandone uno che lo copre si sceglie il nome e basta
+        db = E("return JSON.stringify(S.esDb||[])"); E("S.esDb=['Pressa','Panca alta','Panca bassa','Parallele','Piegamenti','Polpacci','Pulldown','Pullover']"); t.tocca('#es-nome', 0.6); t.scrivi(Q('#es-nome'), 'P'); W(0.3); t.foto(fp('suggerimenti'))
+        r = E("""var b=document.getElementById('es-altro').getBoundingClientRect(),l=document.querySelectorAll('#es-db-drop .esdb-opt');for(var i=0;i<l.length;i++){var q=l[i].getBoundingClientRect(),y=(q.top+q.bottom)/2;
+          if(y>b.top+12&&y<b.bottom-12&&document.elementFromPoint(b.left+b.width/2,y)===l[i])return [b.left+b.width/2,y,l[i].textContent];}return null""")
+        if telefono == 'SE': t.ok(bool(r), 'un suggerimento sta sopra il pulsante %s' % r)
+        if r:
+            t.gesto([(r[0], r[1])]); W(0.6)
+            t.ok(E("return document.getElementById('es-nome').value") == r[2] and E("return document.querySelector('#mo-esercizio.open')&&!document.getElementById('notif').classList.contains('show')&&giornoById('g1').esercizi.length===1"), 'toccato: scelto “%s”, il pulsante sotto non parte' % r[2])
+        t.chiudi_tastiera(); W(0.4); E("S.esDb=JSON.parse(arguments[0])", db)
         scrivi('#es-nome', 'Affondi', 'nome', dietro=True); salva()
         t.ok(E("return document.activeElement.id==='es-serie'&&__tastiera.aperta"), 'Salva senza serie: tastiera sul campo Serie'); msg('Scrivi quante serie'); vis('serie'); t.foto(fp('manca-serie'))
         scrivi('#es-serie', '4', 'serie'); salva(); msg('Scrivi le ripetizioni'); vis('ripetizioni')
@@ -58,8 +70,28 @@ def giro(telefono, scuro):
         t.ok(E("return document.activeElement.id") == 'es-rep-max', 'manca il massimo: il cursore va lì'); msg('Scrivi il minimo e il massimo delle ripetizioni'); t.foto(fp('manca-massimo'))
         scrivi('#es-rep-max', '10', 'massimo'); t.chiudi_tastiera(); t.foto(fp('intervallo')); t.fuori('foglio con l’intervallo'); salva()
         t.ok(E("var e=giornoById('g1').esercizi[1];return e&&e.serie===4&&e.rep==='8-10'&&e.recupero===0"), 'salvato 4 × 8-10')
-        t.ok(E("return document.querySelectorAll('#pg-scheda .ex-row .row-s')[1].textContent") == '4 × 8-10, recupero 1:30', 'nella Scheda: 4 × 8-10, recupero 1:30')
-        W(0.4); t.foto(fp('scheda')); t.fuori('Scheda')
+        t.ok(E("return document.querySelectorAll('#gio-list .ex-row .row-s')[1].textContent") == '4 × 8-10, recupero 1:30', 'nel giorno: 4 × 8-10, recupero 1:30')
+        W(0.4); t.foto(fp('giorno')); t.fuori('foglio del giorno'); t.raggiungibili('foglio del giorno')
+        # ── uno dopo l'altro: "Salva e aggiungi un altro" con la tastiera aperta, il cursore torna sul nome ──
+        t.tocca('#gio-list [data-a=add-es]', 1.0)
+        for i, nm in enumerate(('Dip', 'Curl')):
+            scrivi('#es-nome', nm, 'nome di ' + nm); scrivi('#es-serie', '3', 'serie di ' + nm); scrivi('#es-rep', '12', 'ripetizioni di ' + nm)
+            if not i: t.foto(fp('altro-tastiera'))
+            t.ok(E("var b=document.querySelector('#es-altro .btn').getBoundingClientRect(),v=visualViewport;return b.height>=44&&b.bottom<=v.offsetTop+v.height+1&&b.top>0"), '“Salva e aggiungi un altro” in vista con la tastiera aperta')
+            t.tocca('#es-altro .btn', 0.9)
+            t.ok(E("return document.activeElement.id==='es-nome'&&__tastiera.aperta&&!document.getElementById('es-nome').value&&!document.getElementById('es-serie').value"), nm + ' salvato: foglio vuoto, cursore sul nome, tastiera aperta'); vis('dopo ' + nm)
+        t.foto(fp('altro-dopo')); t.tocca('#mo-esercizio [data-a=close-mo]', 0.9)
+        t.ok(E("return giornoById('g1').esercizi.length") == 4 and E("return document.querySelectorAll('#gio-list .ex-row').length") == 4, 'Annulla sul foglio vuoto: si torna al giorno, quattro esercizi')
+        t.tocca('#mo-giorno [data-a=save-giorno]', 0.9); t.ok(E("return !document.querySelector('.mo.open')"), 'Salva del giorno'); W(0.4); t.foto(fp('scheda')); t.fuori('Scheda'); t.raggiungibili('Scheda')
+        # ── giorno nuovo: nome con la tastiera, un esercizio, Salva ──
+        t.tocca('#scheda-list .day-new', 1.0)
+        t.ok(E("return document.activeElement.id==='g-nome'"), 'Aggiungi giorno: cursore sul nome'); scrivi('#g-nome', 'Gambe', 'nome del giorno', 'giorno-nuovo', dietro=True)
+        t.tocca('#g-desc', 0.6); t.scrivi(Q('#g-desc'), 'Quadricipiti e glutei, poi polpacci in piedi'); vis('descrizione'); t.chiudi_tastiera(); t.foto(fp('giorno-nuovo-campi'))
+        t.fuori('giorno nuovo'); t.raggiungibili('giorno nuovo')
+        t.tocca('#gio-list [data-a=add-es]', 1.0); scrivi('#es-nome', 'Squat', 'nome'); scrivi('#es-serie', '5', 'serie'); scrivi('#es-rep', '5', 'ripetizioni'); salva()
+        t.tocca('#mo-giorno [data-a=save-giorno]', 0.9); W(0.5)
+        t.ok(E("var g=getScheda();return g.length===2&&g[1].nome==='Gambe'&&g[1].esercizi.length===1&&!document.querySelector('.mo.open')"), 'giorno nuovo salvato con il suo esercizio')
+        t.fuori('Scheda con due giorni'); t.foto(fp('scheda-due'))
         # ── tutto aperto: serie per serie con l'intervallo, contrazione, riscaldamento, dropset ──
         E("""openEsercizio('g1',giornoById('g1').esercizi[1].id);toggleEsAdv();var a=function(i){var c=document.getElementById(i);c.click();};
              a('es-rep-uniform-toggle');a('es-contr-peak');a('es-warmup');a('es-dropset')"""); W(0.9)

@@ -30,7 +30,8 @@ FOTO = '/tmp/gb-wk-foto'
 SETT = lambda p: "openSettings('%s')" % p
 # nome, come si apre, come si chiude
 FOGLI = [
-    ('giorno', "go('scheda');openGiorno('g1')", ''), ('esercizio', "openEsercizio('g1','e1')", ''), ('esercizio nuovo', "openEsercizio('g2','')", ''),
+    ('giorno', "go('scheda');openGiorno('g1');gioCampi(true)", ''), ('giorno nuovo', "openGiorno('')", ''),
+    ('esercizio dentro il giorno', "openGiorno('g1');openEsercizio('g1','')", ''), ('cardio dentro il giorno', "openGiorno('g1');openCardio('g1','c1')", ''), ('esercizio', "openEsercizio('g1','e1')", ''), ('esercizio nuovo', "openEsercizio('g2','')", ''),
     ('cardio', "openCardio('g1','c1')", ''), ('stretching', "openStretch('g1','s1')", ''), ('circuito', "openCircuito('g1','k1')", ''),
     ('nuovo programma', "openEditProgramma('')", ''), ('storico, modifica', "go('storico');openStoricoDetail('s0');sdModifica()", ''),
     ('impostazioni, profilo', SETT('profilo'), ''), ('impostazioni, inserimento rapido', SETT('al-serie') + ";document.getElementById('set-serie-pm').click()", ''),
@@ -68,7 +69,7 @@ def giro(telefono, scuro, solo=''):
         for nm, apre, _ in FOGLI:
             if solo and solo not in nm: continue
             E(apre); W(0.9); t.chiudi_tastiera(); campi(nm, '.mo.open'); t.errori(nm)
-            E("document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open')});closeMo()"); W(0.45)
+            E("_gio=null;document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open')});closeMo()"); W(0.45)
         if not solo or solo == 'allenamento':
             E("if(_sess)_chiudiSessione();startSession('g1')"); W(1.0); E("document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open')});_sess.esercizi.forEach(function(x){x.chiuso=false});renderSessionPage()"); W(0.4)
             campi('allenamento', '#pg-session'); t.errori('allenamento'); E('_chiudiSessione()'); W(0.6)

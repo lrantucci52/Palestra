@@ -63,13 +63,8 @@ function _gpSettimana(dividi,dett){
 // Scheda, un giorno
 function _gpGiorno(inizia,fatti){
   var stato='Da fare'+(inizia?' questa settimana':'');
-  var es=[['Panca piana','3 × 8-10, recupero 2 min'],['Croci ai cavi','3 × 12']];
-  return '<section class="day'+(inizia?' con-go':'')+'"><div class="day-h"><h2 class="day-hh"><span class="day-tg"><span class="day-chev">'+ic('chevdown')+'</span>'+
-    '<span class="row-dot" style="background:#f97316"></span><span class="day-hm"><span class="day-t">Petto e tricipiti</span><span class="day-s">'+(fatti&&!inizia?stato+' · ':'')+'4 esercizi</span></span></span></h2>'+
-    '<span class="icon-btn">'+ic('pencil')+'</span></div><div class="list">'+
-    (inizia?'<div class="row day-start"><span class="row-play">'+ic('play')+'</span><span class="row-main"><span class="row-t">Inizia allenamento</span>'+(fatti?'<span class="row-s">'+stato+'</span>':'')+'</span></div>':'')+
-    es.map(function(e){return '<div class="row ex-row"><span class="row-main"><span class="row-t">'+e[0]+'</span><span class="row-s">'+e[1]+'</span></span>'+
-      '<span class="grip"><svg class="i" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>';}).join('')+'</div></section>';
+  return _giornoHTML({id:'',nome:'Petto e tricipiti',colore:'#f97316',sub:(fatti&&!inizia?stato+' · ':'')+'4 esercizi',
+    nomi:['Panca piana','Croci ai cavi','French press','Push down'],inizia:inizia,stato:fatti?stato:''});
 }
 // pannello + e − (foglio dal basso, come in allenamento)
 // scrivi = il peso pronto da scrivere (come all'apertura, con la tastiera): riquadro arancione, numero in grigio
@@ -208,7 +203,7 @@ var INF={
   schedaInizia:{t:'Inizia dalla Scheda',campo:'set-scheda-inizia',g:'all-inizia',
     p:function(v){return _gpGiorno(v,(document.getElementById('set-scheda-fatti')||{}).checked!==false);},
     c:['Nella Scheda i giorni non hanno la riga per iniziare: l’allenamento si inizia dalla Home.',
-       'In cima a ogni giorno della Scheda c’è la riga Inizia allenamento: un tocco e parte, anche a giorno chiuso.']},
+       'Sotto ogni giorno della Scheda c’è la riga Inizia allenamento: un tocco e parte.']},
   schedaFatti:{t:'Fatti questa settimana',campo:'set-scheda-fatti',g:'all-inizia',
     p:function(v){return _gpGiorno((document.getElementById('set-scheda-inizia')||{}).checked!==false,v);},
     c:['Nella Scheda non si vede quali giorni hai già fatto questa settimana.',
@@ -467,9 +462,9 @@ var GUIDA=[
     'Per spostare i dati: salva un backup dove ci sono e ripristinalo nell’altra. Con un account basta accedere.'],
     dove:['Impostazioni › Backup','set:backup']},
   {id:'pp-scheda',q:'Come creo la mia scheda?',a:[
-    'Nella Scheda tocca + e scegli Nuovo giorno (la prima volta c’è il pulsante Aggiungi il primo giorno): scrivi il nome, scegli un colore e tocca Salva.',
-    'Nel giorno tocca Aggiungi esercizio e scegli Esercizio, Cardio, Stretching o Circuito. Per un esercizio bastano nome, serie e ripetizioni; il resto è facoltativo.',
-    'Ripeti per ogni giorno. L’ordine di giorni ed esercizi si cambia trascinando ≡.'],
+    'Nella Scheda tocca Aggiungi giorno (la prima volta Aggiungi il primo giorno): si apre il giorno, vuoto. Scrivi il nome e scegli un colore.',
+    'Sotto, tocca Aggiungi esercizio: bastano nome, serie e ripetizioni; il resto è facoltativo. Con “Salva e aggiungi un altro” ne scrivi uno dopo l’altro. Per il resto ci sono i pulsanti Cardio, Stretching e Circuito.',
+    'Finito il giorno, tocca Salva in alto e passa al successivo. L’ordine di giorni ed esercizi si cambia trascinando ≡.'],
     dove:['Scheda','pg:scheda']},
   {id:'pp-programmi',q:'Cos’è un programma e quando me ne serve più di uno?',a:[
     'Un programma è una scheda intera, con tutti i suoi giorni. Di solito ne basta uno.',
@@ -522,21 +517,21 @@ var GUIDA=[
 ]},
 {g:'Scheda',d:[
   {id:'sc-giorni',q:'Come aggiungo, modifico, riordino o elimino un giorno?',a:[
-    '• Aggiungi: nella Scheda tocca + › Nuovo giorno.',
-    '• Modifica: tocca la matita accanto al nome del giorno (nome, colore, descrizione).',
-    '• Riordina: trascina ≡ a destra del nome.',
-    '• Elimina: matita › Elimina giorno. Se ha allenamenti salvati scegli Elimina solo il giorno (restano nello Storico) o Elimina giorno e storico. Subito dopo compare Annulla.',
-    'Tocca il nome di un giorno per chiuderlo o aprirlo: chiuso mostra solo il titolo.'],
+    '• Aggiungi: nella Scheda tocca Aggiungi giorno, in fondo (oppure + › Nuovo giorno).',
+    '• Modifica: tocca il giorno. Vedi solo i suoi esercizi: aggiungi, togli, sposta, poi Salva. Nome, descrizione e colore si cambiano con la matita.',
+    '• Riordina: nella Scheda trascina ≡ a destra del nome.',
+    '• Elimina: apri il giorno › Elimina giorno, in fondo. Se ha allenamenti salvati scegli Elimina solo il giorno (restano nello Storico) o Elimina giorno e storico. Subito dopo compare Annulla.',
+    'Annulla, in alto nel giorno, rimette tutto com’era prima di aprirlo.'],
     dove:['Scheda','pg:scheda']},
   {id:'sc-esercizio',q:'Come aggiungo un esercizio? Cosa vogliono dire serie, ripetizioni e recupero?',a:[
-    'Nel giorno tocca Aggiungi esercizio › Esercizio e scrivi il nome: mentre scrivi compaiono quelli che hai già usato. Poi:',
+    'Nella Scheda apri il giorno, tocca Aggiungi esercizio e scrivi il nome: mentre scrivi compaiono quelli che hai già usato. Poi:',
     '• Serie: quante volte ripeti l’esercizio, con una pausa in mezzo.',
     '• Ripetizioni: quante volte sollevi il peso in una serie. Un numero solo oppure, con “Intervallo di ripetizioni”, un minimo e un massimo: per esempio da 8 a 10.',
     '• Recupero: la pausa dopo ogni serie. Parte dal recupero predefinito delle Impostazioni; toccalo per sceglierne un altro.',
-    'Per modificarlo o eliminarlo, tocca l’esercizio nella Scheda; per spostarlo, trascina ≡.'],
+    'Se ne hai altri da inserire, tocca “Salva e aggiungi un altro”. Per modificarlo o eliminarlo toccalo nel suo giorno; per spostarlo, trascina ≡.'],
     dove:['Scheda','pg:scheda']},
   {id:'sc-obiettivo',q:'Cos’è l’obiettivo di un esercizio?',a:[
-    'È un peso da raggiungere, in kg (esercizio › Opzioni avanzate › Obiettivo). Nella Scheda una barra mostra a che punto sei, con il peso più alto che hai fatto (raggiunto una volta, resta raggiunto); nel riepilogo di fine allenamento vedi la percentuale, e in Progressi › Carichi una linea verde.',
+    'È un peso da raggiungere, in kg (esercizio › Opzioni avanzate › Obiettivo). Nel giorno, sotto l’esercizio, una barra mostra a che punto sei, con il peso più alto che hai fatto (raggiunto una volta, resta raggiunto); nel riepilogo di fine allenamento vedi la percentuale, e in Progressi › Carichi una linea verde.',
     'Il widget Record e obiettivi della Home li raccoglie tutti.',
     'Non è l’“Obiettivo raggiunto” che compare in allenamento: quello riguarda le ripetizioni.']},
   {id:'sc-avanzate',q:'Cosa sono riscaldamento, dropset, contrazione di picco e ripetizioni diverse per ogni serie?',a:[
@@ -547,17 +542,17 @@ var GUIDA=[
     '• Stesse ripetizioni in ogni serie: spento, scrivi le ripetizioni serie per serie, per esempio 12, 10, 8.']},
   {id:'sc-superset',q:'Come faccio un superset?',a:[
     'Un superset sono esercizi fatti uno dopo l’altro, senza pausa in mezzo. Apri uno dei due › Opzioni avanzate › Superset con, scegli l’altro e tocca Salva.',
-    'Nella Scheda hanno la pillola “Superset con …”; tienili uno sotto l’altro. In allenamento il recupero parte quando hai fatto quella serie in tutti e due e dura il più lungo dei loro recuperi.']},
+    'Nel giorno hanno la pillola “Superset con …”; tienili uno sotto l’altro. In allenamento il recupero parte quando hai fatto quella serie in tutti e due e dura il più lungo dei loro recuperi.']},
   {id:'sc-corpo',q:'Cos’è un esercizio a corpo libero e come scrivo il peso aggiunto?',a:[
     'Serve per esercizi come trazioni, dip o piegamenti. Con “A corpo libero” acceso nell’esercizio, il peso diventa facoltativo: nella colonna +kg scrivi solo quello che aggiungi (zavorra, manubrio) oppure lascialo vuoto.',
     'Nello Storico e nei record lo vedi come “+10 kg”.']},
   {id:'sc-cardio',q:'Come aggiungo un cardio o un circuito?',a:[
-    'Nel giorno tocca Aggiungi esercizio e scegli Cardio o Circuito.',
+    'Nella Scheda apri il giorno: sotto gli esercizi ci sono i pulsanti Cardio e Circuito.',
     '• Cardio: nome, durata in minuti e fino a 3 parametri con i valori da fare (per esempio velocità e pendenza).',
     '• Circuito: esercizi da fare uno dopo l’altro per un certo numero di giri. Per ognuno scegli ripetizioni o secondi e le serie a ogni giro; poi la pausa tra gli esercizi (uguale per tutti, diversa per ognuno o nessuna) e quella a fine giro. L’ordine si cambia trascinando ≡.'],
     dove:['Scheda','pg:scheda']},
   {id:'sc-stretch',q:'Come aggiungo lo stretching?',a:[
-    'Nel giorno tocca Aggiungi esercizio e scegli Stretching. È tutto facoltativo: se ti basta segnarlo come fatto, tocca subito Salva.',
+    'Nella Scheda apri il giorno e tocca il pulsante Stretching, sotto gli esercizi. È tutto facoltativo: se ti basta segnarlo come fatto, tocca subito Salva.',
     'Se vuoi più dettagli puoi dargli un nome, una durata in minuti e gli esercizi di stretching: scegli il muscolo dall’elenco (quadricipiti, femorali, spalle…) o scrivi tu il nome; poi il tempo con le rotelle oppure, scegliendo “Rip.” nel menu, le ripetizioni; infine se va fatto una volta o per lato.',
     'Come gli esercizi, si sposta trascinando ≡: per esempio in cima al giorno per farlo prima, o in fondo per farlo dopo.'],
     dove:['Scheda','pg:scheda']},
@@ -587,7 +582,7 @@ var GUIDA=[
 {g:'Allenamento',d:[
   {id:'all-inizia',q:'Come inizio un allenamento?',a:[
     '• Dalla Home: Inizia nel widget Prossimo allenamento, oppure ▶ accanto a un giorno nel widget Allenamenti della settimana.',
-    '• Dalla Scheda: la riga Inizia allenamento in cima al giorno (con “Inizia dalla Scheda” acceso, di base).',
+    '• Dalla Scheda: la riga Inizia allenamento sotto il giorno (con “Inizia dalla Scheda” acceso, di base).',
     'Si fa un allenamento alla volta: se ce n’è già uno in corso, si riapre quello.'],
     dove:['Impostazioni › Scheda e settimana','set:scheda']},
   {id:'all-grigio',q:'Cosa sono i numeri in grigio nelle serie?',a:[
