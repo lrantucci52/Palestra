@@ -151,10 +151,11 @@ ok(await E(()=>document.querySelectorAll('#choice-acts button').length===3),'cal
 await E(()=>closeMo());
 await E(()=>{go('storico');var f=document.getElementById('storico-filter-giorno');f.value='g1';renderStorico();});await W(300);
 ok(/3 allenamenti/.test(await E(()=>document.getElementById('storico-sub')?document.getElementById('storico-sub').textContent:document.getElementById('pg-storico').textContent)),'filtro per giorno: anche gli allenamenti con esercizi poi cambiati');
-await E(()=>{document.getElementById('storico-filter-giorno').value='';go('scheda');renderScheda&&renderScheda();});await W(300);
+await E(()=>{document.getElementById('storico-filter-giorno').value='';go('scheda');openGiorno('g1');});await W(300);
 ok(await E(()=>/100%|raggiunto/.test(document.querySelector('.ob-wrap').textContent)&&/raggiunto/.test(document.querySelector('.ob-wrap').textContent)),'obiettivo 80 kg: raggiunto con 80 kg dello stesso esercizio');
 await E(()=>{S.sessioni=S.sessioni.filter(x=>x.id!=='s2');save();renderAll();});await W(200);
 ok(await E(()=>/75%/.test(document.querySelector('.ob-wrap').textContent)),'obiettivo: i 100 kg con un\'altra presa non contano (60 di 80 = 75%)');
+await E(()=>closeMo());await W(300);
 ok(await E(()=>esVolume({serie:[{peso:0,rep:'8',completata:true,drops:[{peso:60,rep:'8',completata:true}]}]})===480),'drop da 60x8 con serie principale senza peso: 480 kg di volume');
 ok(await E(()=>rmStima(100,1)===100&&Math.round(rmStima(100,10))===133&&rmStima(100,20)===0),'massimale: 1 ripetizione = il peso, oltre 15 nessuna stima');
 await E(()=>{S.sessioni.push({id:'rm',schedaId:'g1',data:today(),esercizi:[{esercizioId:'cu',nome:'Curl',serie:[{peso:30,rep:'1',completata:true}]}]});save();go('progressi');render1RM(esKey('Curl',''));});await W(300);

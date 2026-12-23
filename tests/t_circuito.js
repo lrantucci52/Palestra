@@ -16,9 +16,9 @@ const esci=()=>E(()=>{const c=confirmDel;confirmDel=(t,m,f)=>f();cancelSession()
 await E(()=>go('scheda'));await W(200);
 
 // ── 1. "Aggiungi esercizio": esercizio, cardio o circuito ──
-await pg.tap('#scheda-list .add-row');await W(300);
-ok(await E(()=>[...document.querySelectorAll('#choice-acts button')].map(b=>b.textContent).join(',')==='Esercizio,Cardio,Stretching,Circuito,Annulla'),T+'Aggiungi: scelta tra Esercizio, Cardio, Stretching, Circuito');
-await E(()=>[...document.querySelectorAll('#choice-acts button')][1].click());await W(300);
+await pg.tap('#scheda-list .day-tg');await W(400);
+ok(await E(()=>[...document.querySelectorAll('#gio-list .add-row,.gio-altri button')].map(b=>b.textContent).join(',')==='Aggiungi esercizio,Cardio,Stretching,Circuito'),T+'giorno aperto: Aggiungi esercizio, Cardio, Stretching, Circuito');
+await pg.tap('.gio-altri [data-tipo=cardio]');await W(400);
 ok(await E(()=>document.getElementById('mo-cardio').classList.contains('open')&&document.getElementById('cd-mo-title').textContent==='Nuovo cardio'),T+'Cardio: si apre il foglio');
 // parametri: dall'elenco e uno proprio; al terzo il menu sparisce
 const aggiungi=v=>E(v=>{const s=document.querySelector('#cd-par .cd-add select');s.value=v;s.dispatchEvent(new Event('change'));},v);
@@ -33,7 +33,7 @@ ok(await E(()=>document.getElementById('mo-cardio').classList.contains('open')&&
 await E(()=>{const r=document.querySelectorAll('#cd-par .cd-p')[2];r.querySelector('.cd-n').value='<b>Watt</b>';r.querySelector('.cd-u').value='W';saveCardio();});await W(300);
 const cd=await E(()=>getScheda()[0].esercizi.find(e=>e.tipo==='cardio'));
 ok(cd&&cd.nome==='Tapis roulant'&&cd.minuti===20&&JSON.stringify(cd.parametri)===JSON.stringify([{nome:'Velocità',unita:'km/h',valore:'10'},{nome:'Pendenza',unita:'%',valore:'5'},{nome:'<b>Watt</b>',unita:'W',valore:'3'}]),T+'Cardio salvato: durata e 3 parametri con i valori');
-ok(await E(()=>{const r=document.querySelector('#scheda-list .ex-cardio');return !!r&&!r.querySelector('b')&&r.textContent.includes('20 min · Velocità 10 km/h')&&r.textContent.includes('<b>Watt</b>');}),T+'Scheda: riga del cardio con durata e parametri (testi protetti)');
+ok(await E(()=>{const r=document.querySelector('#gio-list .ex-cardio');return !!r&&!r.querySelector('b')&&r.textContent.includes('20 min · Velocità 10 km/h')&&r.textContent.includes('<b>Watt</b>');}),T+'giorno: riga del cardio con durata e parametri (testi protetti)');
 // togliere un parametro e riaprire
 await E(()=>openCardio('g1',getScheda()[0].esercizi.find(e=>e.tipo==='cardio').id));await W(200);
 ok(await E(()=>document.querySelectorAll('#cd-par .cd-p').length===3&&document.querySelectorAll('#cd-par .cd-p')[2].querySelector('.cd-n').value==='<b>Watt</b>'),T+'riaperto: parametri come salvati');
@@ -67,7 +67,7 @@ ok(c&&c.nome==='Circuito'&&c.giri===2&&c.pausaEs===10&&c.pausaGiro===60&&c.eserc
 const ids=c.esercizi.map(m=>m.id);
 await E(()=>openCircuito('g1',getScheda()[0].esercizi.find(e=>e.tipo==='circuito').id));await W(200);await E(()=>saveCircuito());await W(200);
 ok(await E(i=>getScheda()[0].esercizi.find(e=>e.tipo==='circuito').esercizi.map(m=>m.id).join()===i.join(),ids),T+'riaperto e salvato: gli esercizi tengono il loro codice (lo storico resta collegato)');
-ok(await E(()=>{const r=document.querySelector('#scheda-list .ex-circ');return !!r&&/2 giri/.test(r.textContent)&&/10 s tra gli esercizi/.test(r.textContent)&&/1 min a fine giro/.test(r.textContent)&&r.querySelectorAll('.circ-m').length===3&&/Squat2 × 15 rip\./.test(r.textContent);}),T+'Scheda: il circuito con giri, pause ed esercizi (Squat 2 × 15 rip.)');
+ok(await E(()=>{const r=document.querySelector('#gio-list .ex-circ');return !!r&&/2 giri/.test(r.textContent)&&/10 s tra gli esercizi/.test(r.textContent)&&/1 min a fine giro/.test(r.textContent)&&r.querySelectorAll('.circ-m').length===3&&/Squat2 × 15 rip\./.test(r.textContent);}),T+'Scheda: il circuito con giri, pause ed esercizi (Squat 2 × 15 rip.)');
 ok(await E(()=>/1 giorno, 5 esercizi/.test(document.getElementById('scheda-sub').textContent)),T+'conteggio: gli esercizi del circuito contano uno per uno ('+await E(()=>document.getElementById('scheda-sub').textContent)+')');
 // pause diverse: "Pausa dopo" sotto ogni esercizio, non sotto l'ultimo (li' c'e' la pausa di fine giro)
 await E(()=>openCircuito('g1',getScheda()[0].esercizi.find(e=>e.tipo==='circuito').id));await W(300);
@@ -77,7 +77,7 @@ ok(await E(()=>{const p=[...document.querySelectorAll('#ci-list .ci-p')].map(x=>
 await E(()=>{const r=document.querySelectorAll('#ci-list .ci-m');document.getElementById('cip-'+r[0].dataset.id).dataset.sec='20';saveCircuito();});await W(300);
 c=await E(()=>getScheda()[0].esercizi.find(e=>e.tipo==='circuito'));
 ok(c.pausaUguale===false&&c.esercizi[0].pausa===20&&c.esercizi[1].pausa===10,T+'salvato: pause diverse (Burpees 20 s, Squat 10 s)');
-ok(await E(()=>{const t=document.querySelector('#scheda-list .ex-circ').textContent;return /pause diverse tra gli esercizi/.test(t)&&/10 rip\. · pausa 20 s/.test(t);}),T+'Scheda: "pause diverse" e la pausa di ogni esercizio');
+ok(await E(()=>{const t=document.querySelector('#gio-list .ex-circ').textContent;return /pause diverse tra gli esercizi/.test(t)&&/10 rip\. · pausa 20 s/.test(t);}),T+'Scheda: "pause diverse" e la pausa di ogni esercizio');
 // "Nessuna": nessuna pausa tra gli esercizi (resta quella di fine giro); riaprendo torna "Diversa per ognuno" con le pause di prima
 await E(()=>openCircuito('g1',getScheda()[0].esercizi.find(e=>e.tipo==='circuito').id));await W(300);
 ok(await E(()=>document.getElementById('ci-pausa-on').checked&&document.getElementById('ci-ptipo').value==='diversa'),T+'riaperto: pausa accesa, "Diversa per ognuno"');
@@ -87,7 +87,7 @@ ok(await E(()=>!document.getElementById('ci-pausa-on').checked&&document.getElem
 await E(()=>saveCircuito());await W(300);
 c=await E(()=>getScheda()[0].esercizi.find(e=>e.tipo==='circuito'));
 ok(c.pausaUguale===true&&c.pausaEs===0&&c.pausaGiro===60,T+'salvato senza pausa tra gli esercizi (fine giro: 1 min)');
-ok(await E(()=>{const t=document.querySelector('#scheda-list .ex-circ').textContent;return /senza pause tra gli esercizi/.test(t)&&/1 min a fine giro/.test(t);}),T+'Scheda: "senza pause tra gli esercizi"');
+ok(await E(()=>{const t=document.querySelector('#gio-list .ex-circ').textContent;return /senza pause tra gli esercizi/.test(t)&&/1 min a fine giro/.test(t);}),T+'Scheda: "senza pause tra gli esercizi"');
 await E(()=>openCircuito('g1',getScheda()[0].esercizi.find(e=>e.tipo==='circuito').id));await W(300);
 ok(await E(()=>!document.getElementById('ci-pausa-on').checked&&document.getElementById('ci-ptipo-row').style.display==='none'),T+'riaperto: interruttore spento');
 await pg.click('#mo-circuito .cell .sw');await W(200);

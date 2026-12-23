@@ -161,11 +161,9 @@ ok(await E(()=>!document.querySelector('#home-widgets img')&&!window.__x),T+'nom
 await E(()=>{S.sessioni=S.sessioni.filter(s=>s.id!=='"x');getScheda()[0].nome='Petto';go('scheda');});await W(300);
 ok(await E(()=>document.querySelectorAll('#scheda-list .day-start').length===3),T+'Scheda: una riga Inizia per giorno');
 ok(await E(()=>{const t=[...document.querySelectorAll('#scheda-list .day-start .row-s')].map(x=>x.textContent);return /^Fatto /.test(t[0])&&!!document.querySelector('#scheda-list .day[data-id=g1] .day-start .ok')&&t[1]==='Da fare questa settimana'&&t[2]==='Da fare questa settimana';}),T+'Scheda: fatto (in verde) e da fare questa settimana');
-await E(()=>toggleGiorno('g2'));await W(300);
-ok(await E(()=>{const d=document.querySelector('#scheda-list .day[data-id=g2]');return d.classList.contains('chiuso')&&d.querySelector('.day-start').offsetParent!==null&&d.querySelector('.ex-row').offsetParent===null;}),T+'giorno chiuso: resta visibile solo Inizia');
 await pg.tap('#scheda-list .day[data-id=g2] .day-start');await W(500);
 ok(await E(()=>!!_sess&&_sess.schedaId==='g2'&&document.getElementById('pg-session').classList.contains('on')),T+'Inizia dalla Scheda avvia quel giorno');
-await E(()=>{{const c=confirmDel;confirmDel=(t,m,f)=>f();cancelSession();confirmDel=c;}go('scheda');toggleGiorno('g2');openSettings('scheda');});await W(300);
+await E(()=>{{const c=confirmDel;confirmDel=(t,m,f)=>f();cancelSession();confirmDel=c;}go('scheda');openSettings('scheda');});await W(300);
 ok(await E(()=>document.getElementById('set-scheda-inizia').checked&&document.getElementById('set-scheda-fatti').checked),T+'Impostazioni: Inizia e Fatti attivi di base');
 await E(()=>{document.getElementById('set-scheda-inizia').checked=false;saveSettings();go('scheda');});await W(300);
 ok(await E(()=>!document.querySelector('#scheda-list .day-start')&&/^Fatto .* · 2 esercizi$/.test(document.querySelector('#scheda-list .day[data-id=g1] .day-s').textContent)&&/^Da fare · /.test(document.querySelector('#scheda-list .day[data-id=g2] .day-s').textContent)),T+'senza Inizia: lo stato passa sotto il nome del giorno');

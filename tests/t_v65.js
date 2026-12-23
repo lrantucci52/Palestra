@@ -44,16 +44,16 @@ const uno=async(theme,w)=>{const T=theme+' '+w+': ';
   // ── 11. nomi lunghi dei giorni e del programma ──
   await E(()=>{S.programmi[0].nome='Forza e ipertrofia inverno';go('scheda');renderAll();});await W(200);
   let v=await E(()=>{const t=document.querySelector('.day-t'),b=document.querySelector('.day-h [data-a=open-giorno]'),r=b.getBoundingClientRect(),m=document.querySelector('#prog-bar-wrap .row-t');
-    return {righe:Math.round(t.getBoundingClientRect().height/parseFloat(getComputedStyle(t).lineHeight)),lb:b.getAttribute('aria-label'),dx:r.right<=innerWidth,prog:m.scrollWidth<=m.clientWidth,ico:!!b.querySelector('svg')&&!b.textContent.trim()};});
-  ok(v.righe<=(w===320?3:2)&&v.ico&&v.dx&&/^Modifica Petto/.test(v.lb),T+'11. nome lungo del giorno su '+v.righe+' righe, matita al posto di “Modifica”');
+    return {righe:Math.round(t.getBoundingClientRect().height/parseFloat(getComputedStyle(t).lineHeight)),dx:r.right<=innerWidth,prog:m.scrollWidth<=m.clientWidth};});
+  ok(v.righe<=(w===320?3:2)&&v.dx,T+'11. nome lungo del giorno su '+v.righe+' righe');
   ok(v.prog,T+'11. riga Programma: “Programma” intero anche con un nome lungo');
-  await pg.click('.day-h [data-a=open-giorno]');await W(300);ok(await E(()=>document.getElementById('mo-giorno').classList.contains('open')&&document.getElementById('g-id').value==='g1'),T+'11. la matita apre il foglio del giorno');
+  await pg.click('.day-h [data-a=open-giorno]');await W(300);ok(await E(()=>document.getElementById('mo-giorno').classList.contains('open')&&document.getElementById('g-id').value==='g1'),T+'11. il tocco apre il foglio del giorno');
   await chiudi();
 
   // ── 10. barra in basso e dimensione del testo ──
   v=await E(()=>[...document.querySelectorAll('.bn-item')].map(i=>{const s=i.querySelector('span');return {f:parseFloat(getComputedStyle(i).fontSize),ok:s.scrollWidth<=s.clientWidth,l:i.getBoundingClientRect().width};}));
   ok(v.every(x=>x.ok&&x.f>=(w===320?9:10.5)&&Math.abs(x.l-v[0].l)<1),T+'10. barra in basso: scritte da '+v[0].f+' px, intere, voci larghe uguali');
-  v=await E(()=>{const g=()=>({t:getComputedStyle(document.querySelector('.ex-row .row-t')).fontSize,n:getComputedStyle(document.querySelector('.bn-item')).fontSize,p:getComputedStyle(document.querySelector('.pg.on .pt')).fontSize}),o=[g()];
+  v=await E(()=>{const g=()=>({t:getComputedStyle(document.querySelector('.day-start .row-t')).fontSize,n:getComputedStyle(document.querySelector('.bn-item')).fontSize,p:getComputedStyle(document.querySelector('.pg.on .pt')).fontSize}),o=[g()];
     const vero=_tsIphone;window._tsIphone=()=>23;const c=_testoIphone();o.push(g(),c,_testoIphone(),_ts);window._tsIphone=()=>13;_testoIphone();o.push(_ts);window._tsIphone=vero;_testoIphone();o.push(g(),_ts);return o;});
   const max=w===320?1.2:1.35;
   ok(v[0].t==='17px'&&Math.abs(parseFloat(v[1].t)-17*max)<.02&&v[1].n===v[0].n&&v[1].p===v[0].p,T+'10. testo grande sull’iPhone: 17 -> '+v[1].t+' (barra in basso e titoli fermi)');

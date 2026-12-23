@@ -21,10 +21,10 @@ def giro(telefono, scuro):
     try:
         t.apri()
         E("go('scheda')"); W(0.5)
-        # Aggiungi esercizio › Stretching
-        t.tocca('#scheda-list .add-row', 0.6)
-        t.tocca_testo('Stretching', '#choice-acts', 0.8)
-        t.ok(E("return document.getElementById('mo-stretch').classList.contains('open')"), 'Aggiungi › Stretching: si apre il foglio')
+        # il giorno aperto › Stretching
+        t.tocca('#scheda-list [data-a=open-giorno]', 0.8)
+        t.tocca('#mo-giorno [data-tipo=stretching]', 0.8)
+        t.ok(E("return document.getElementById('mo-stretch').classList.contains('open')"), 'nel giorno, Stretching: si apre il foglio')
         t.raggiungibili('foglio nuovo')
         # due esercizi dal menu (il <select> dell'iPhone: si sceglie e parte "change")
         for v in ('Femorali', 'Spalle', 'Collo'):
@@ -42,6 +42,8 @@ def giro(telefono, scuro):
         t.foto(fp('foglio'))
         t.tocca('#mo-stretch [data-a=save-stretch]', 0.8)
         s = E("return JSON.stringify(getScheda()[0].esercizi[1])")
+        t.ok(E("return document.getElementById('mo-giorno').classList.contains('open')&&document.querySelectorAll('#gio-list .ex-row').length===2"), 'si torna al giorno, con lo stretching')
+        t.fuori('foglio del giorno'); t.tocca('#mo-giorno [data-a=save-giorno]', 0.9)
         t.ok('"tipo":"stretching"' in s and '"minuti":8' in s and '"Femorali"' in s and '"lati":2' in s and '"modo":"rip","rep":12' in s, 'Salva: stretching nella scheda %s' % s[:160])
         t.fuori('Scheda')
         # allenamento

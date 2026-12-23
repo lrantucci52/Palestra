@@ -5,7 +5,7 @@ function confirmDel(title,msg,cb,btnLabel){
   // Salva i modal aperti PRIMA di aprire la confirm (per ripristinarli se si annulla)
   const _prevOpenModals=[...document.querySelectorAll('.mo.open')].map(function(m){return m.id;});
   // Chiude tutti i modal aperti così mo-confirm è sempre visibile in cima
-  document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open');});
+  _moChiudiSotto();
   document.getElementById('confirm-title').textContent=title;
   document.getElementById('confirm-msg').textContent=msg;
   var _okBtn=document.getElementById('confirm-ok');
@@ -243,6 +243,8 @@ function _lockSubmit(btn){
   },700);
   return true;
 }
+// il pulsante torna subito com'era (campo mancante, o si salva un altro esercizio)
+function _sbloccaSalva(btn){_submitLock=false;if(btn){btn.disabled=false;btn.textContent=btn._origTxt||'Salva';}}
 // Chiave composita esercizio (nome + presa opzionale)
 function esKey(nome,presa){return (nome||'').trim().toLowerCase()+(presa?'|'+(presa||'').trim().toLowerCase():'');}
 function esLabel(nome,presa){return (nome||'').trim()+(presa?' ('+(presa||'').trim()+')':'');}
@@ -517,7 +519,7 @@ function _initSheetPull(){
     // Impostazioni, dentro una sezione: trascinare giu' torna indietro di una pagina (le Impostazioni restano aperte)
     var sub=chiudi&&mo&&mo.id==='mo-settings'&&mo.classList.contains('set-sub');
     if(sub){_sdBlockClick=Date.now()+400;setPnl(_setSu());chiudi=false;}
-    if(chiudi&&!(mo&&_moModificato(mo.id))){mb.style.transition='';mb.style.transform='';_sdBlockClick=Date.now()+400;closeMo();return;}
+    if(chiudi&&!(mo&&_moModificato(mo.id))){mb.style.transition='';mb.style.transform='';if(mo)mo.classList.remove('mo-dentro');_sdBlockClick=Date.now()+400;closeMo();return;}
     mb.style.transition='transform .32s cubic-bezier(.32,.72,0,1)';mb.style.transform='';
     setTimeout(function(){mb.style.transition='';},340);
     // modifiche non salvate: il foglio torna su e si chiede (come sull'iPhone)
@@ -535,7 +537,8 @@ function _initSheetPull(){
   },{passive:true});
   document.addEventListener('touchmove',function(e){
     if(!p)return;
-    if(e.touches.length!==1||(typeof _rd!=='undefined'&&_rd)){if(p.on)fine(false);else p=null;return;}
+    if(e.touches.length!==1||(typeof _rd!=='undefined'&&_rd)||(_sd&&_sd.on)){   // un widget o un esercizio che si sta spostando
+      if(p.on)fine(false);else p=null;return;}
     var t=e.touches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;
     if(!p.on){
       if(!dx&&!dy)return;
@@ -554,7 +557,19 @@ function _initSheetPull(){
   document.addEventListener('touchend',su,{passive:true});
   document.addEventListener('touchcancel',function(){if(p&&p.on)fine(false);p=null;},{passive:true});
 }
-function openMo(id){hideUndo();const el=document.getElementById(id);if(el)el.classList.add('open');_moTastiera();}
+function openMo(id){
+  hideUndo();
+  var el=document.getElementById(id);if(!el)return;
+  // dal foglio di un giorno, un esercizio (o cardio, stretching, circuito) entra da destra nello stesso foglio, come le
+  // pagine delle Impostazioni: prima si mette a destra senza movimento, poi si apre
+  var dentro=!!_gio&&id!=='mo-giorno'&&!el.classList.contains('mo-alert'),mb=el.querySelector('.mb2');
+  if(mb&&!el.classList.contains('open')&&el.classList.contains('mo-dentro')!==dentro){
+    mb.style.transition='none';el.classList.toggle('mo-dentro',dentro);void mb.offsetWidth;mb.style.transition='';
+  }
+  el.classList.add('open');_moTastiera();
+}
+// Prima di un avviso si chiudono i fogli aperti (quello di un giorno resta sotto)
+function _moChiudiSotto(){document.querySelectorAll('.mo.open').forEach(function(m){if(!(_gio&&m.id==='mo-giorno'))m.classList.remove('open');});}
 // Tastiera aperta (iPhone): per mostrare il campo Safari sposta la parte visibile della pagina, e i fogli e l'allenamento,
 // attaccati allo schermo intero, finivano con la testata (Annulla, titolo, Salva; barra del recupero) sotto la barra di
 // stato. Con la tastiera aperta il velo dei fogli aperti e la pagina dell'allenamento coprono solo la parte visibile, sopra
@@ -614,7 +629,7 @@ function _moImpronta(id){
     _tempPresaDb===null||JSON.stringify(_tempPresaDb)===JSON.stringify(S.presaDb||[]));
   return p.join('\n');
 }
-function _moModificato(id){return !!_moImp[id]&&_moImpronta(id)!==_moImp[id];}
+function _moModificato(id){return (!!_moImp[id]&&_moImpronta(id)!==_moImp[id])||(id==='mo-giorno'&&_gioCambiato());}
 // chiusura col dito o toccando fuori
 function _moChiudiFuori(m){
   if(m.classList.contains('mo-alert')&&!m.classList.contains('mo-su')){_alertAnnulla(m);return;}
@@ -632,9 +647,9 @@ function _alertAnnulla(m){
 function _moChiediIgnora(id,poi){
   var ch=document.getElementById('mo-choice');if(!ch)return;
   document.getElementById('choice-title').textContent='Ignorare le modifiche?';
-  document.getElementById('choice-msg').textContent='Non le hai ancora salvate.';
+  document.getElementById('choice-msg').textContent=id!=='mo-giorno'?'Non le hai ancora salvate.':_gio&&_gio.nuovo?'Il giorno e i suoi esercizi non vengono salvati.':'Il giorno torna com’era prima di aprirlo.';
   var acts=document.getElementById('choice-acts');acts.innerHTML='';
-  [{label:'Ignora modifiche',kind:'destructive',fn:function(){ch.classList.remove('mo-su');closeMo();if(poi)poi();}},
+  [{label:'Ignora modifiche',kind:'destructive',fn:function(){ch.classList.remove('mo-su');if(id==='mo-giorno'){ch.classList.remove('open');_gioIgnora();if(_gio)return;}else closeMo();if(poi)poi();}},
    {label:'Continua a modificare',kind:'cancel',fn:function(){ch.classList.remove('open','mo-su');}}].forEach(function(b){
     var el=document.createElement('button');el.type='button';el.textContent=b.label;el.className=b.kind;el.onclick=b.fn;acts.appendChild(el);
   });
@@ -645,7 +660,10 @@ function closeMo(){
   // Reset modalità sessione se era aperto in quel contesto
   var _sei=document.getElementById('es-sess-ei');if(_sei)_sei.value='';
   var _spw=document.getElementById('es-save-plan-wrap');if(_spw)_spw.style.display='none';
-  document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open');});
+  // sopra il foglio di un giorno si chiude solo quello che c'e' sopra, e si torna al giorno
+  var _ap=[].slice.call(document.querySelectorAll('.mo.open')),_sopra=!!_gio&&_ap.some(function(m){return m.id!=='mo-giorno';});
+  _ap.forEach(function(m){if(!_sopra||m.id!=='mo-giorno')m.classList.remove('open');});
+  if(_gio&&!_sopra)_gioChiuso();
   // il campo attivo nel foglio chiuso lascia la tastiera; la barra in basso torna visibile
   var _ae=document.activeElement;if(_ae&&_ae.closest&&_ae.closest('.mo')&&_ae.blur)_ae.blur();
   _kbCheck();
@@ -686,7 +704,7 @@ function renderAll(){
 }
 // Avviso stile iOS con piu' scelte: btns=[{label,kind:'destructive'|'cancel'|'',fn}]
 function askChoice(title,msg,btns){
-  document.querySelectorAll('.mo.open').forEach(function(m){m.classList.remove('open');});
+  _moChiudiSotto();
   document.getElementById('mo-choice').classList.remove('mo-su');
   document.getElementById('choice-title').textContent=title;
   document.getElementById('choice-msg').textContent=msg;

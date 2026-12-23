@@ -21,16 +21,15 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  await E(()=>go('scheda'));await W(250);
 
  // ── 1. Aggiungi: Stretching, anche con Principiante ──
- await E(()=>aggiungiEs('g1'));await W(250);
- ok(await E(()=>[...document.querySelectorAll('#choice-acts button')].map(b=>b.textContent).join(',')==='Esercizio,Cardio,Stretching,Circuito,Annulla'),T+'Aggiungi: Esercizio, Cardio, Stretching, Circuito');
- await E(()=>[...document.querySelectorAll('#choice-acts button')][2].click());await W(350);
+ await E(()=>openGiorno('g1'));await W(350);
+ await E(()=>document.querySelector('.gio-altri [data-tipo=stretching]').click());await W(350);
  ok(await E(()=>document.getElementById('mo-stretch').classList.contains('open')&&document.getElementById('st-mo-title').textContent==='Nuovo stretching'&&!document.querySelector('#st-list .st-m')&&document.getElementById('st-del').style.display==='none'),T+'foglio nuovo: vuoto, senza Elimina');
  ok(await E(()=>{var t=document.getElementById('st-mo-title').getBoundingClientRect(),h=document.getElementById('st-mo-title');return h.scrollWidth<=h.clientWidth+1;}),T+'titolo del foglio intero');
  // 2. generico: Salva subito
  await E(()=>saveStretch());await W(300);
  let s=await st();
  ok(s.length===1&&s[0].nome==='Stretching'&&s[0].minuti===0&&Array.isArray(s[0].voci)&&!s[0].voci.length&&s[0].note==='',T+'Salva subito: "Stretching" senza durata ne\' esercizi');
- ok(await E(()=>{var r=document.querySelector('#scheda-list .ex-stretch');return !!r&&r.textContent.trim()==='Stretching'&&!!r.querySelector('.st-ic svg');}),T+'Scheda: riga con l’icona e il nome');
+ ok(await E(()=>{var r=document.querySelector('#gio-list .ex-stretch');return !!r&&r.textContent.trim()==='Stretching'&&!!r.querySelector('.st-ic svg');}),T+'Scheda: riga con l’icona e il nome');
  ok(/Stretching aggiunto/.test(await notif()),T+'messaggio "Stretching aggiunto"');
 
  // ── 3. con i dettagli ──
@@ -61,7 +60,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  s=await st();
  ok(s.length===2&&s[1].nome==='Defaticamento'&&s[1].minuti===10&&s[1].note==='Piano'&&s[1].voci.length===3&&
    s[1].voci[0].nome==='Quadricipiti'&&s[1].voci[0].sec===1&&s[1].voci[0].lati===2&&s[1].voci[1].nome.startsWith('<img')&&s[1].voci[1].sec===30&&s[1].voci[2].nome==='Adduttori'&&s[1].voci[2].sec===0&&s[1].voci[2].lati===1,T+'salvato con durata, nota e tre esercizi');
- ok(await E(()=>{var r=document.querySelectorAll('#scheda-list .ex-stretch')[1];return !!r&&!r.querySelector('img')&&r.textContent.replace(/\s/g,' ').includes('10 min · 3 esercizi')&&r.textContent.includes('Quadricipiti · <img');})&&!(await E(()=>window._xss)),T+'Scheda: riassunto e nomi (testi protetti)');
+ ok(await E(()=>{var r=document.querySelectorAll('#gio-list .ex-stretch')[1];return !!r&&!r.querySelector('img')&&r.textContent.replace(/\s/g,' ').includes('10 min · 3 esercizi')&&r.textContent.includes('Quadricipiti · <img');})&&!(await E(()=>window._xss)),T+'Scheda: riassunto e nomi (testi protetti)');
  // riaperto
  await E(()=>openStretch('g1',getScheda()[0].esercizi.find(e=>e.nome==='Defaticamento').id));await W(300);
  ok(await E(()=>document.getElementById('st-mo-title').textContent==='Stretching'&&document.getElementById('st-nome').value==='Defaticamento'&&document.querySelectorAll('#st-list .st-m').length===3&&
@@ -170,8 +169,8 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  ',m);}else{fa
  ok(await E(()=>!!document.querySelector('.ex-card.stretch')),T+'voci non valide: si apre lo stesso');
  await E(()=>{const c=confirmDel;confirmDel=(t,m,f)=>f();cancelSession();confirmDel=c;});await W(300);
  // Principiante: c'e' lo stesso
- await E(()=>{S.settings.livello='principiante';_livApplica();go('scheda');aggiungiEs('g1');});await W(250);
- ok(await E(()=>[...document.querySelectorAll('#choice-acts button')].some(b=>b.textContent==='Stretching')),T+'Principiante: c’e\' lo stretching');
+ await E(()=>{S.settings.livello='principiante';_livApplica();go('scheda');openGiorno('g1');});await W(250);
+ ok(await E(()=>!!document.querySelector('.gio-altri [data-tipo=stretching]').offsetParent),T+'Principiante: c’e\' lo stretching');
  ok(errs.length===0,T+'nessun errore'+(errs.length?': '+errs.join(' | '):''));
  await ctx.close();}
  await b.close();console.log('\nRISULTATO: '+pass+' ok, '+fail+' falliti');process.exit(fail?1:0);

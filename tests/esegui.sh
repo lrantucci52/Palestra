@@ -1,6 +1,7 @@
 #!/bin/bash
-# GymBoard: giro completo dei controlli. Uso:  tests/esegui.sh  [--tutto]
-#   --tutto  aggiunge le prove lunghe (notifiche ntfy, circa 15 minuti; velocita' di avvio)
+# GymBoard: giro completo dei controlli. Uso:  tests/esegui.sh  [--insieme]  [--tutto]
+#   --insieme  quattro prove alla volta (circa 7 minuti invece di 20); una non superata si rifa' da sola, e vale quella
+#   --tutto    aggiunge le prove lunghe (notifiche ntfy, circa 15 minuti; velocita' di avvio)
 # Serve: node con playwright (e il suo Chromium), python3. Le foto e i file temporanei vanno in tests/out/.
 set -u
 T="$(cd "$(dirname "$0")" && pwd)"; R="$(cd "$T/.." && pwd)"; cd "$T"; mkdir -p out
@@ -10,11 +11,20 @@ KO=()
 esito(){ # $1 = nome, $2 = riga stampata, $3 = espressione che deve esserci per dire "superata"
   if echo "$2" | grep -qE "FAIL|INTERROTTO" || ! echo "$2" | grep -qE "$3"; then KO+=("$1"); fi; }
 echo "== codice (ESLint) e pagina (html-validate)"; ./lint.sh || { echo "   ATTENZIONE: controllo del codice non superato"; KO+=("lint"); }
-for t in t_zero t_aggiunte t_spieg t_ultima t_pull t_recupero t_eschiudi t_unoalla t_righe t_final t_giorni t_peso t_home t_widget t_apertura t_backup t_bkcifrato t_circuito t_fogli t_corpo t_superset t_dati t_primo t_benvenuto t_azzera t_report t_spunta t_audit t_foto t_storico t_xss t_sicurezza t_nav t_mini t_audio t_swipe t_sri t_indietro t_revisione t_esterno t_modifica t_rapide t_controllo49 t_guida t_v54 t_profili t_segna t_passo t_stretch t_schema t_incorsa t_tenere t_v64 t_v65 t_v66 t_testi; do
-  printf "%-14s " $t; r=$(timeout 500 node $t.js 2>&1 | grep -E "RISULTATO|INTERROTTO|FAIL" | tr '\n' ' '); echo "$r"; esito $t "$r" "RISULTATO.* 0 falliti"
-done
-for t in t_worker t_sync t_novita t_push; do
-  printf "%-14s " $t; r=$(timeout 400 node --no-warnings $t.js 2>&1 | grep -E "RISULTATO|FAIL|INTERROTTO"); echo "$r"; esito $t "$r" "RISULTATO.* 0 falliti"
+PROVE="t_zero t_aggiunte t_spieg t_ultima t_pull t_recupero t_eschiudi t_unoalla t_righe t_final t_giorni t_peso t_home t_widget t_apertura t_backup t_bkcifrato t_circuito t_fogli t_corpo t_superset t_dati t_primo t_benvenuto t_azzera t_report t_spunta t_audit t_foto t_storico t_xss t_sicurezza t_nav t_mini t_audio t_swipe t_sri t_indietro t_revisione t_esterno t_modifica t_rapide t_controllo49 t_guida t_v54 t_profili t_segna t_passo t_stretch t_schema t_incorsa t_tenere t_v64 t_v65 t_v66 t_v67 t_testi"
+PROVE2="t_worker t_sync t_novita t_push"   # senza browser o con il server simulato
+una(){ timeout 500 node --no-warnings $1.js 2>&1 | grep -E "RISULTATO|INTERROTTO|FAIL" | tr '\n' ' '; }
+INSIEME=0; TUTTO=0; for x in "$@"; do [ "$x" = "--insieme" ] && INSIEME=1; [ "$x" = "--tutto" ] && TUTTO=1; done
+if [ $INSIEME = 1 ]; then
+  rm -rf out/insieme; mkdir -p out/insieme; export -f una
+  printf '%s\n' $PROVE $PROVE2 | xargs -P 4 -I{} bash -c 'una {} > out/insieme/{}.txt'
+fi
+for t in $PROVE $PROVE2; do
+  printf "%-14s " $t
+  if [ $INSIEME = 1 ]; then r=$(cat out/insieme/$t.txt)
+    if echo "$r" | grep -qE "FAIL|INTERROTTO" || ! echo "$r" | grep -qE "RISULTATO.* 0 falliti"; then echo "insieme alle altre: $r"; printf "%-14s da sola: " $t; r=$(una $t); fi
+  else r=$(una $t); fi
+  echo "$r"; esito $t "$r" "RISULTATO.* 0 falliti"
 done
 printf "%-14s " t_fs; r=$(timeout 120 node t_fs.js 2>&1 | grep -E '"overlap"|errori' | tr -d ' \n'); echo "$r"; esito t_fs "$r" '"overlap":false.*errori:nessuno|errori:nessuno.*"overlap":false'
 printf "%-14s " "t_fs2"; r="problemi: $(timeout 200 node t_fs2.js 2>&1 | grep -ciE 'fail|sovrappost|errori: \[')"; echo "$r"; esito t_fs2 "$r" "^problemi: 0$"
@@ -28,7 +38,7 @@ prep; (cd "$C" && exec python3 -m http.server 8778 --bind 127.0.0.1 >/dev/null 2
 printf "%-14s " t_sw; r=$(timeout 200 node t_sw.js "$C" 2>&1 | grep -E "RISULTATO|FAIL|INTERROTTO"); echo "$r"; esito t_sw "$r" "RISULTATO.* 0 falliti"
 prep; printf "%-14s " t_swpush; r=$(timeout 200 node t_swpush.js "$C" 8778 2>&1 | grep -E "RISULTATO|FAIL|INTERROTTO"); echo "$r"; esito t_swpush "$r" "RISULTATO.* 0 falliti"
 kill $SRV 2>/dev/null
-if [ "${1:-}" = "--tutto" ]; then
+if [ $TUTTO = 1 ]; then
   printf "%-14s " t_ntfy; r=$(timeout 1200 node t_ntfy.js 2>&1 | grep -E "RISULTATO|FAIL|INTERROTTO"); echo "$r"; esito t_ntfy "$r" "RISULTATO.* 0 falliti"
   echo "t_perf (avvio con telefono lento simulato):"; timeout 200 node t_perf.js 2>&1 | grep -E "giro|errori"
 fi

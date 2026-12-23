@@ -78,10 +78,10 @@ try:
     tocca('Crea la tua scheda'); W(1)
     ok(E('return S.settings.autoSpunta===true'), 'benvenuto: "Si segnano da sole" accende la spunta automatica')
     # scheda da zero: giorno ed esercizi con i tocchi
-    n = Q('#g-nome'); tap(n); scrivi(n, 'Petto', 0.03)
-    [b for b in QA('#mo-giorno button') if b.is_displayed() and b.text.strip() == 'Salva'][0].click(); W(0.9)
+    # (v67) il giorno resta aperto: nome, poi gli esercizi uno dopo l'altro, alla fine Salva del giorno
+    n = Q('#g-nome'); tap(n); scrivi(n, 'Petto', 0.03); chiudi_tastiera()
     def esercizio(nome, nserie, nrip, corpo=False):
-        W(1.2); tocca('Aggiungi esercizio'); W(0.7); tocca('Esercizio', '#mo-choice'); W(0.8)
+        W(1.2); tocca('Aggiungi esercizio', '#mo-giorno'); W(0.8)
         n = Q('#es-nome'); tap(n); scrivi(n, nome, 0.03); W(0.3)
         opz = [e for e in QA('#mo-esercizio [class*=esdb-opt]') if e.is_displayed()]
         if opz: opz[-1].click(); W(0.3)
@@ -90,6 +90,10 @@ try:
         if corpo: E("document.getElementById('es-corpo').click()")
         [b for b in QA('#mo-esercizio button') if b.is_displayed() and b.text.strip() == 'Salva'][0].click(); W(0.9)
     esercizio('Panca piana', 3, '10'); esercizio('Trazioni', 2, '8', True)
+    ok(E("return document.getElementById('mo-giorno').classList.contains('open')&&document.querySelectorAll('#gio-list .ex-row').length===2"), 'salvato un esercizio si torna al giorno: due righe')
+    f = E(FUORI); ok(f[0] == 320 and not f[1], 'foglio del giorno a 320 px: niente fuori schermo %s' % f[1])
+    W(0.8); [b for b in QA('#mo-giorno button') if b.is_displayed() and b.text.strip() == 'Salva'][0].click(); W(0.9)
+    ok(E("return !document.querySelector('.mo.open')"), 'Salva del giorno: foglio chiuso')
     ok(E('return getScheda().length===1&&getScheda()[0].esercizi.length===2'), 'scheda creata con i tocchi: 1 giorno, 2 esercizi')
     W(1.2); Q('.day-start').click(); W(1.3)
     ok(E('return !!_sess'), 'allenamento iniziato')

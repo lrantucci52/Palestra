@@ -180,6 +180,7 @@ function openEsercizio(gId,esId){
   if(_advSec)_advSec.style.display=_hasAdv?'block':'none';
   if(_advArrow)_advArrow.textContent=_hasAdv?'\u25b2':'\u25bc';
   if(_advBtn)_advBtn.style.background=_hasAdv?'rgba(249,115,22,.1)':'rgba(255,255,255,.04)';
+  document.getElementById('es-altro').hidden=!_gio||!!esId;
   openMo('mo-esercizio');_moSegna('mo-esercizio');
   if(!esId)setTimeout(function(){var el=document.getElementById('es-nome');if(el)el.focus();},80);
 }
@@ -227,7 +228,9 @@ function _esSerieOk(){var v=String((document.getElementById('es-serie')||{}).val
 function _esSerieRighe(){return Math.min(ES_SERIE_MAX,Math.max(0,parseInt((document.getElementById('es-serie')||{}).value)||0));}
 // Senza serie scritte: le righe che ci sono restano (si sta riscrivendo il numero), altrimenti si dice cosa manca
 function _esSenzaSerie(w){if(_esSerieRighe())return false;if(!w.querySelector('input,select'))w.innerHTML='<div class="hint per-vuoto">Scrivi prima quante serie</div>';return true;}
-function saveEsercizio(){
+// "Salva e aggiungi un altro" (esercizio nuovo, dal foglio di un giorno)
+function salvaAltro(){saveEsercizio(true);}
+function saveEsercizio(altro){
   // senza nome lo dicono i casi qui sotto, prima dei numeri
   if(document.getElementById('es-nome').value.trim()&&!_esNumeriOk())return;
   var _sbtn=document.querySelector('[data-a="save-esercizio"]');
@@ -592,7 +595,12 @@ function saveEsercizio(){
     var _nNorm=nome.trim().toLowerCase();
     if(!S.esDb.some(function(n){return n.toLowerCase()===_nNorm;}))S.esDb.push(nome.trim());
     if(!salvaSicuro())return;
-    closeMo();renderAll();ping('Esercizio salvato');
+    if(altro){   // il foglio resta aperto, vuoto, con il cursore sul nome (subito, cosi' la tastiera non si chiude)
+      _sbloccaSalva(_sbtn);renderAll();openEsercizio(gId,'');
+      document.querySelector('#mo-esercizio .mb2').scrollTop=0;document.getElementById('es-nome').focus();
+      return ping('“'+esLabel(nome,_presaVal)+'” aggiunto');
+    }
+    _gioTorna();renderAll();ping('Esercizio salvato');
   }
   if(idx>=0&&_oldKey!==_newKey){
     var _conflictId=null;

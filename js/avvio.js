@@ -41,10 +41,11 @@ document.addEventListener('click',function(e){
     if(a==='open-giorno'){openGiorno(id);}
     else if(a==='save-giorno'){saveGiorno();}
     else if(a==='del-giorno'){delGiorno(id);}
-    else if(a==='toggle-giorno'){toggleGiorno(id);}
+    else if(a==='gio-annulla'){gioAnnulla();}
+    else if(a==='gio-campi'){gioCampi(true);}
     else if(a==='toggle-es'){toggleEs(+btn.dataset.ei);}
     else if(a==='open-esercizio'){openEsercizio(btn.dataset.gid||'',id);}
-    else if(a==='add-es'){aggiungiEs(btn.dataset.gid||'');}
+    else if(a==='add-es'){aggiungiEs(btn.dataset.tipo||'');}
     else if(a==='add-scheda'){aggiungiScheda();}
     else if(a==='toggle-cardio'){toggleCardio(+btn.dataset.ei);}
     else if(a==='toggle-stretch'){toggleStretch(+btn.dataset.ei);}
@@ -64,6 +65,7 @@ document.addEventListener('click',function(e){
     else if(a==='del-stretch'){delStretch();}
     else if(a==='del-circuito'){delCircuito();}
     else if(a==='save-esercizio'){saveEsercizio();}
+    else if(a==='save-altro'){salvaAltro();}
     else if(a==='del-esercizio'){var _sei=document.getElementById('es-sess-ei');if(_sess&&_sei&&_sei.value!==''&&+_sei.value>=0)togliEs(+_sei.value);else delEsercizio(id);}
     else if(a==='togli-es'){togliEs(+btn.dataset.ei);}
     else if(a==='start-session'){startSession(id);}
@@ -226,7 +228,7 @@ document.addEventListener('keydown',function(e){
   // (sulla domanda "Ignorare le modifiche?" Esc vale "Continua a modificare")
   if(e.key==='Escape'){
     var _su=document.querySelector('.mo.mo-su.open');if(_su){e.preventDefault();_su.classList.remove('open','mo-su');return;}
-    var _mo=document.querySelector('.mo.open');if(_mo){e.preventDefault();if(_mo.classList.contains('mo-alert'))_alertAnnulla(_mo);else closeMo();return;}
+    var _mo=[].slice.call(document.querySelectorAll('.mo.open')).pop();if(_mo){e.preventDefault();if(_mo.classList.contains('mo-alert'))_alertAnnulla(_mo);else if(_mo.id==='mo-giorno')gioAnnulla();else closeMo();return;}
   }
   // nei campi e sui pulsanti (es. Fine) Invio e Spazio fanno la loro cosa normale
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||e.target.tagName==='BUTTON')return;
@@ -291,13 +293,14 @@ window.addEventListener('storage',function(e){
   // l'altra finestra ha cambiato profilo: anche qui (con un allenamento in corso non si puo': la bozza lo impedisce)
   // (i fogli aperti si chiudono: mostrano i dati dell'altro profilo, e salvandoli finirebbero in questo)
   if(e.key===PROF_KEY){var _pc=S===R?PROF_PRINC:(R.profili.filter(function(p){return p.dati===S;})[0]||{}).id;if(_pc===_profAttivo())return;
-    if(!_sess){try{for(var i=0;i<4&&document.querySelector('.mo.open');i++)closeMo();if(typeof psChiudi==='function')psChiudi();load();_dataVer++;renderAll();}catch(x){}}return;}
+    if(!_sess){try{_gio=null;for(var i=0;i<4&&document.querySelector('.mo.open');i++)closeMo();if(typeof psChiudi==='function')psChiudi();load();_dataVer++;renderAll();}catch(x){}}return;}
   if(e.key!==KEY)return;
   // l'altra finestra ha cancellato tutti i dati (Impostazioni › Backup): si riparte da capo anche qui,
   // altrimenti il prossimo salvataggio di questa finestra rimetterebbe i dati vecchi
   if(e.newValue==null){if(!_azzerato){_sess=null;_azzerato=true;location.reload();}return;}
   // _dataVer: chi aveva letto i dati prima (sincronizzazione in corso, Impostazioni aperte) sa che sono cambiati
-  try{load();_dataVer++;renderAll();}catch(x){}
+  // giorno aperto: "Annulla" non puo' piu' rimettere tutti i dati di prima (ci sono quelli dell'altra finestra)
+  try{load();_dataVer++;if(_gio)_gio.prima=null;renderAll();}catch(x){}
 });
 document.addEventListener('focusin',function(e){if(_isTyping(e.target))document.body.classList.add('kb-on');});
 document.addEventListener('focusout',_kbCheck);

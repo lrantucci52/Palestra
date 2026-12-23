@@ -9,13 +9,13 @@
 <meta name="apple-mobile-web-app-title" content="GymBoard"/>
 <title>GymBoard</title>
 <script defer src="js/lib/chart-4.5.1.umd.min.js"></script>
-<link rel="stylesheet" href="css/01-tema.css?v=66"/>
-<link rel="stylesheet" href="css/02-layout.css?v=66"/>
-<link rel="stylesheet" href="css/03-allenamento.css?v=66"/>
-<link rel="stylesheet" href="css/04-pagine.css?v=66"/>
-<link rel="stylesheet" href="css/05-timer.css?v=66"/>
-<link rel="stylesheet" href="css/06-fogli.css?v=66"/>
-<link rel="stylesheet" href="css/07-dettagli.css?v=66"/>
+<link rel="stylesheet" href="css/01-tema.css?v=67"/>
+<link rel="stylesheet" href="css/02-layout.css?v=67"/>
+<link rel="stylesheet" href="css/03-allenamento.css?v=67"/>
+<link rel="stylesheet" href="css/04-pagine.css?v=67"/>
+<link rel="stylesheet" href="css/05-timer.css?v=67"/>
+<link rel="stylesheet" href="css/06-fogli.css?v=67"/>
+<link rel="stylesheet" href="css/07-dettagli.css?v=67"/>
 <meta name="theme-color" content="#000000" id="meta-theme-color"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <link rel="apple-touch-icon" id="apple-touch-icon" href="icons/apple-touch-icon.png"/>
@@ -151,12 +151,12 @@
 <!-- Aggiungi/modifica giorno scheda -->
 <div class="mo" id="mo-giorno" role="dialog" aria-modal="true" aria-labelledby="giorno-mo-title">
   <div class="mb2">
-    <div class="sh-h"><button class="sh-l" data-a="close-mo">Annulla</button><div class="sh-t" id="giorno-mo-title">Nuovo giorno</div><button class="sh-r" data-a="save-giorno">Salva</button></div>
-    <div class="fl"><label class="flb" for="g-nome">Nome</label>
-      <input type="text" class="fi" id="g-nome" placeholder="Es. Giorno A — Push" autocomplete="off"/>
-    </div>
-    <div class="fl"><span class="flb">Colore</span>
-      <div class="cpc" id="g-cpc" role="radiogroup" aria-label="Colore del giorno">
+    <div class="sh-h"><button class="sh-l" data-a="gio-annulla">Annulla</button><div class="sh-t" id="giorno-mo-title">Nuovo giorno</div><button class="sh-r" data-a="save-giorno">Salva</button></div>
+    <button class="gio-id" id="gio-id" type="button" data-a="gio-campi" aria-label="Modifica nome, descrizione e colore" hidden></button>
+    <div class="cells gio-campi" id="gio-campi">
+      <div class="cell"><input type="text" class="cell-fi gio-nome" id="g-nome" placeholder="Nome, es. Giorno A — Push" aria-label="Nome del giorno" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"/></div>
+      <div class="cell"><textarea class="cell-fi gio-desc" id="g-desc" placeholder="Descrizione, facoltativa" aria-label="Descrizione" rows="1"></textarea></div>
+      <div class="cell cpc" id="g-cpc" role="radiogroup" aria-label="Colore del giorno">
         <div class="co sel" data-c="#f97316" style="background:#f97316" role="radio" aria-checked="true" aria-label="Arancione" tabindex="0"></div>
         <div class="co" data-c="#ef4444" style="background:#ef4444" role="radio" aria-checked="false" aria-label="Rosso" tabindex="0"></div>
         <div class="co" data-c="#8b5cf6" style="background:#8b5cf6" role="radio" aria-checked="false" aria-label="Viola" tabindex="0"></div>
@@ -167,8 +167,13 @@
         <div class="co" data-c="#06b6d4" style="background:#06b6d4" role="radio" aria-checked="false" aria-label="Azzurro" tabindex="0"></div>
       </div>
     </div>
-    <div class="fl"><label class="flb" for="g-desc">Descrizione</label>
-      <textarea class="fta" id="g-desc" placeholder="Facoltativa, es. spalle e tricipiti" rows="2"></textarea>
+    <div class="set-h">Esercizi</div>
+    <div class="list" id="gio-list"></div>
+    <div class="hint" id="gio-hint"></div>
+    <div class="gio-altri" role="group" aria-label="Aggiungi al giorno">
+      <button type="button" data-a="add-es" data-tipo="cardio" aria-label="Aggiungi cardio"><span class="gio-ic cd"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.6s-7.6-4.6-7.6-10A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.6 2.5c0 5.4-7.6 10-7.6 10z"/></svg></span>Cardio</button>
+      <button type="button" data-a="add-es" data-tipo="stretching" aria-label="Aggiungi stretching"><span class="gio-ic st"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.4" r="1.9"/><path d="M5.8 3.4 9.4 9.6h5.2l3.6-6.2M12 9.6v5M12 14.6l-3.6 6M12 14.6l3.6 6"/></svg></span>Stretching</button>
+      <button type="button" data-a="add-es" data-tipo="circuito" aria-label="Aggiungi circuito"><span class="gio-ic ci"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 11.2A7.5 7.5 0 0 1 17.6 7l1.9 2"/><path d="M19.5 4.5V9H15"/><path d="M19.4 12.8A7.5 7.5 0 0 1 6.4 17l-1.9-2"/><path d="M4.5 19.5V15H9"/></svg></span>Circuito</button>
     </div>
     <input type="hidden" id="g-id"/>
     <button class="btn-del" id="g-del-btn" data-id="" data-a="del-giorno" style="display:none">Elimina giorno</button>
@@ -182,7 +187,7 @@
       <input type="text" class="fi" id="es-nome" placeholder="Es. Panca piana" autocomplete="off"
         oninput="filterEsDb(this)" onfocus="filterEsDb(this)"
         onblur="setTimeout(hideEsDbDrop,180)"
-        onkeydown="if(event.key==='Escape'){event.preventDefault();hideEsDbDrop();}">
+        enterkeyhint="next" onkeydown="if(event.key==='Escape'){event.preventDefault();hideEsDbDrop();}else if(event.key==='Enter'){event.preventDefault();hideEsDbDrop();document.getElementById('es-serie').focus();}">
       <div id="es-db-drop" class="ac-drop" style="display:none"></div>
     </div>
     <div class="fgr">
@@ -263,6 +268,7 @@
         <div id="es-dropset-config" class="per-wrap in-cell" style="display:none"></div>
       </div>
     </div>
+    <div class="es-altro" id="es-altro" hidden><button class="btn btn-lg" type="button" data-a="save-altro">Salva e aggiungi un altro</button></div>
     <input type="hidden" id="es-id"/>
     <input type="hidden" id="es-giorno-id"/>
     <input type="hidden" id="es-sess-ei" value=""/>
@@ -1051,25 +1057,26 @@
   </div>
 </div>
 <!-- Script dell'app: in fondo, quando tutta la pagina esiste. Ordine importante: avvio.js per ultimo. -->
-<script src="js/utils.js?v=66"></script>
-<script src="js/dati.js?v=66"></script>
-<script src="js/home.js?v=66"></script>
-<script src="js/scheda.js?v=66"></script>
-<script src="js/scheda-esercizio.js?v=66"></script>
-<script src="js/storico.js?v=66"></script>
-<script src="js/progressi.js?v=66"></script>
-<script src="js/allenamento.js?v=66"></script>
-<script src="js/serie-rapide.js?v=66"></script>
-<script src="js/fine-allenamento.js?v=66"></script>
-<script src="js/circuiti.js?v=66"></script>
-<script src="js/stretching.js?v=66"></script>
-<script src="js/recupero.js?v=66"></script>
-<script src="js/impostazioni.js?v=66"></script>
-<script src="js/backup.js?v=66"></script>
-<script src="js/benvenuto.js?v=66"></script>
-<script src="js/guida.js?v=66"></script>
-<script src="js/account.js?v=66"></script>
-<script src="js/profili.js?v=66"></script>
-<script src="js/avvio.js?v=66"></script>
+<script src="js/utils.js?v=67"></script>
+<script src="js/dati.js?v=67"></script>
+<script src="js/home.js?v=67"></script>
+<script src="js/scheda.js?v=67"></script>
+<script src="js/scheda-giorno.js?v=67"></script>
+<script src="js/scheda-esercizio.js?v=67"></script>
+<script src="js/storico.js?v=67"></script>
+<script src="js/progressi.js?v=67"></script>
+<script src="js/allenamento.js?v=67"></script>
+<script src="js/serie-rapide.js?v=67"></script>
+<script src="js/fine-allenamento.js?v=67"></script>
+<script src="js/circuiti.js?v=67"></script>
+<script src="js/stretching.js?v=67"></script>
+<script src="js/recupero.js?v=67"></script>
+<script src="js/impostazioni.js?v=67"></script>
+<script src="js/backup.js?v=67"></script>
+<script src="js/benvenuto.js?v=67"></script>
+<script src="js/guida.js?v=67"></script>
+<script src="js/account.js?v=67"></script>
+<script src="js/profili.js?v=67"></script>
+<script src="js/avvio.js?v=67"></script>
 </body>
 </html>

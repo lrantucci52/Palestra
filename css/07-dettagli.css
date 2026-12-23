@@ -14,13 +14,16 @@
 #pg-storico .st-nota b{font-weight:600;}
 .chart-card{position:relative;height:230px;padding:14px 10px 8px;}
 .chart-card .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;}
-.day{margin-bottom:26px;}
-.day-h{display:flex;align-items:center;gap:10px;margin:0 2px 10px;}
+/* Scheda: un riquadro per giorno (nome, esercizi in breve, Inizia); il tocco apre il giorno */
+.day{margin-bottom:16px;}
+.day-h{display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;}
 .day-hm{flex:1;min-width:0;}
 .day-t{font-size:calc(20px*var(--ts));font-weight:700;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere;}
-.day-s{font-size:calc(15px*var(--ts));color:var(--mu);margin-top:1px;}
+.day-s{font-size:calc(15px*var(--ts));color:var(--mu);margin-top:2px;}
+.day-es{font-size:calc(15px*var(--ts));line-height:1.35;color:var(--tx);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}
 .day-s .ok{color:var(--gn);}
-/* Inizia dalla Scheda: prima riga di ogni giorno (resta visibile anche a giorno chiuso) */
+/* Inizia dalla Scheda: riga in fondo al riquadro del giorno */
+.day-start{border-top:.5px solid var(--sep);}
 .day-start .row-t{color:var(--or);font-weight:600;}
 .ex-row{align-items:flex-start;padding-top:12px;padding-bottom:12px;}
 .ex-row .row-main{gap:3px;}
@@ -50,7 +53,8 @@
 .cal-day.trained{box-shadow:inset 0 0 0 2px var(--dc);font-weight:600;}
 .cal-day.trained.today{background:var(--or-soft);}
 .cal-multi{position:absolute;bottom:3px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--dc);}
-#prog-bar-wrap{margin-bottom:24px;}
+#prog-bar-wrap{margin-bottom:16px;}
+.day-hint{text-align:center;margin:12px 0 8px;}
 /* Scheda, riga Programma: "Programma" sempre intero, si accorcia il nome lungo (v65) */
 #prog-bar-wrap .row-main{flex:0 0 auto;}
 #prog-bar-wrap .row-val{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -126,41 +130,79 @@
 .day-h{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 .day.sd-above,.day.sd-below{box-shadow:none;}
 .day.sd-above::before,.day.sd-below::after{content:'';position:absolute;left:4px;right:4px;height:3px;border-radius:2px;background:var(--or);}
-.day.sd-above::before{top:-15px;}
-.day.sd-below::after{bottom:-15px;}
-.sd-day{margin:0;padding:10px 14px;border-radius:14px;}
-.sd-day .btn-tx{visibility:hidden;}
+.day.sd-above::before{top:-10px;}
+.day.sd-below::after{bottom:-10px;}
+.sd-day{margin:0;padding:0 12px 0 16px;border-radius:14px;}
 
-/* Giorni apribili e chiudibili: tocco sul nome; la freccina indica se e' aperto */
+/* tocco sul nome = apre il giorno */
 .day-hh{flex:1;min-width:0;margin:0;font:inherit;}
-.day-tg{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:0;border:none;background:none;
+.day-tg{display:flex;align-items:flex-start;gap:10px;width:100%;min-height:52px;margin:0;padding:12px 0;border:none;background:none;
   color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;}
 .day-tg:active{opacity:.55;}
-.day-tg:focus-visible{outline:2px solid var(--or);outline-offset:3px;border-radius:8px;}
+.day-tg:focus-visible{outline:2px solid var(--or);outline-offset:-2px;border-radius:8px;}
+.day-tg .row-dot{margin-top:calc(12px*var(--ts) - 6px);}
 .day-t,.day-s{display:block;}
-.day-chev{display:flex;flex-shrink:0;color:var(--mu);margin:0 -3px 0 -2px;transition:transform .22s ease;}
-.day-chev svg.i{width:15px;height:15px;stroke-width:2.6;}
-.day.chiuso .day-chev,.sd-compact .day-chev{transform:rotate(-90deg);}
-.day.chiuso:not(.con-go)>.list,.sd-compact .day>.list{display:none;}
-.day.chiuso.con-go>.list>:not(.day-start){display:none;}
-.day.chiuso,.sd-compact .day{margin-bottom:16px;}
-.day.chiuso:not(.con-go)>.day-h,.sd-compact .day>.day-h{margin-bottom:0;}
-.day.apre>.list{animation:dayIn .22s ease;}
-@keyframes dayIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
-@media (prefers-reduced-motion:reduce){.day.apre>.list{animation:none;}.day-chev{transition:none;}}
+.day-chev{display:inline-flex;color:var(--mu);margin-left:5px;vertical-align:-1px;}
+.day-chev svg.i{width:14px;height:14px;stroke-width:2.8;}
+/* mentre si sposta un giorno: tutti in breve, piu' facili da spostare */
+.sd-compact .day-es,.sd-compact .day-start,.sd-day .day-es{display:none;}
 /* simbolo ≡: si trascina subito (area di tocco piu' grande del disegno) */
 .grip{touch-action:none;cursor:grab;}
 .day-grip{padding:12px 6px 12px 10px;margin:-12px 4px -12px -4px;}
 .ex-row .grip{padding:12px 8px;margin:-12px -12px -12px -8px;}
-.sd-day .day-chev{visibility:hidden;}
-.sd-compact .day.sd-above::before{top:-10px;}
-.sd-compact .day.sd-below::after{bottom:-10px;}
+
+/* ══ Scheda: foglio di un giorno (v67) ══ */
+/* alto sempre uguale, come le Impostazioni: esercizio, cardio, stretching e circuito entrano da destra nello stesso posto */
+#mo-giorno .mb2,.mo.mo-dentro .mb2{height:min(88vh,760px);height:min(88dvh,760px);}
+.mo.mo-dentro,.mo.mo-dentro.open{background:none;}
+.mo.mo-dentro::before,.mo.mo-dentro::after{display:none;}
+@media (max-width:699.98px){
+  .mo.mo-dentro .mb2{transform:translateX(100%);}
+  .mo.mo-dentro.open .mb2{transform:none;}
+}
+.gio-id{display:flex;align-items:flex-start;gap:10px;width:100%;margin:6px 0 0;padding:12px 14px;border:none;border-radius:12px;background:var(--cell);
+  color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.gio-id[hidden]{display:none;}
+.gio-id:active{opacity:.6;}
+.gio-id .row-dot{margin-top:calc(13px*var(--ts) - 6px);}
+.gio-id-m{flex:1;min-width:0;}
+.gio-id-t{display:block;font-size:calc(22px*var(--ts));font-weight:700;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere;}
+.gio-id-s{display:block;font-size:calc(15px*var(--ts));color:var(--mu);margin-top:3px;line-height:1.35;overflow-wrap:anywhere;}
+.gio-id .icon-btn{margin:-3px -4px -3px 0;}
+.gio-campi{margin:6px 0 0;}
+.gio-campi[hidden]{display:none;}
+.gio-campi .cell-fi{text-align:left;color:var(--tx);}
+.gio-campi .gio-nome{font-size:calc(20px*var(--ts));font-weight:600;letter-spacing:-.02em;}
+.gio-campi .gio-nome::placeholder{font-weight:400;}
+.gio-campi .gio-desc{resize:none;line-height:1.35;field-sizing:content;max-height:6em;}
+.gio-campi .cpc{flex-wrap:nowrap;justify-content:space-between;gap:0;padding-left:16px;padding-right:16px;}
+.gio-campi .co{width:28px;height:28px;}
+.gio-campi .co::before{content:'';position:absolute;inset:-9px -4px;}
+#mo-giorno .set-h{margin:22px 2px 10px;}
+.gio-altri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;}
+.gio-altri button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:64px;padding:8px 4px;border:none;border-radius:12px;
+  background:var(--cell);color:var(--tx);font:inherit;font-size:calc(15px*var(--ts));cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.gio-altri button:active{opacity:.6;}
+.gio-ic{display:flex;}
+.gio-ic svg.i{width:21px;height:21px;stroke-width:2.2;}
+.gio-ic.cd{color:#FF6482;}[data-theme="light"] .gio-ic.cd{color:#C7143F;}
+.gio-ic.st{color:#40C8E0;}[data-theme="light"] .gio-ic.st{color:#108596;}
+.gio-ic.ci{color:var(--ind);}
+/* "Salva e aggiungi un altro": sempre a portata, anche con la tastiera aperta (mentre si scrive il nome lascia posto ai suggerimenti) */
+.es-altro{position:sticky;bottom:0;z-index:4;margin:18px -16px calc(-20px - var(--safe-b));padding:10px 16px calc(12px + var(--safe-b));background:var(--sheet);}
+.mo.kb-vv .es-altro{margin-bottom:-16px;padding-bottom:10px;}
+.mb2:has(#es-nome:focus) .es-altro{position:static;}
+.es-altro[hidden]{display:none;}
+.es-altro .btn{background:var(--or-soft);color:var(--or);}
 
 /* ══ Cardio e circuiti ══ */
 /* etichetta "Cardio" (rosa, come le attivita' cardio sull'iPhone) e icona del circuito (indaco) */
 .pill.cd{background:rgba(255,55,95,.16);color:#FF6482;}
 [data-theme="light"] .pill.cd{background:rgba(255,45,85,.11);color:#C7143F;}
 .pill.cd svg.i{width:11px;height:11px;stroke-width:2.6;}
+/* nel foglio di un giorno, nello scuro, le celle sono piu' chiare che nella pagina: scritte un po' piu' chiare (4,5:1) */
+:root:not([data-theme="light"]) #mo-giorno{--ind:#A09EFF;}
+:root:not([data-theme="light"]) #mo-giorno .pill.cd{color:#FF7A94;}
 .ex-title .pill.cd,.row-t .pill.cd,.det-ex-t .pill.cd,.cell-t .pill.cd{margin-left:8px;vertical-align:2px;}
 .circ-ic,.ex-circ-ic{display:inline-flex;color:var(--ind);margin-right:7px;vertical-align:-2px;}
 .circ-ic svg.i,.ex-circ-ic svg.i{width:18px;height:18px;stroke-width:2.3;}
@@ -169,7 +211,7 @@
 .ex-circ-t{display:flex;align-items:center;font-weight:600;}
 .circ-l{display:flex;flex-direction:column;gap:6px;margin:10px 0 2px;}
 .circ-m{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:-.01em;min-width:0;}
-.circ-k{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--fill2);color:var(--mu);font-size:12px;font-weight:600;
+.circ-k{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--fill2);color:var(--mu3);font-size:12px;font-weight:600;
   display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;}
 .circ-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .circ-v{flex-shrink:0;color:var(--mu);font-variant-numeric:tabular-nums;}

@@ -1,4 +1,4 @@
-// Scheda: giorni apribili/chiudibili, riordino di giorni ed esercizi (≡ subito, oppure tenendo premuto)
+// Scheda: riquadri dei giorni, giorno aperto con un tocco, riordino di giorni ed esercizi (≡ subito, oppure tenendo premuto)
 const APP='file://'+require('path').resolve(__dirname,'..')+'/Palestra.html';require('fs').mkdirSync(__dirname+'/out',{recursive:true});
 const {chromium,devices}=require('./pw');
 let pass=0,fail=0;const out=[];function ok(c,m){if(c){pass++;out.push('  ok   '+m);}else{fail++;out.push('  FAIL '+m);}}
@@ -35,54 +35,45 @@ const sopra=sel=>async()=>{const r=await box(sel);return r.top+r.h*0.25;};
 const sotto=sel=>async()=>{const r=await box(sel);return r.top+r.h*0.75;};
 // 1. tenendo premuto il nome: C al secondo posto
 let d=await trascina('.day[data-id="g3"] .day-tg',{verso:sopra('.day[data-id="g2"] .day-h'),shot:true});
-ok(d.ghost&&d.ind===1&&d.compact,'tenendo premuto il nome: intestazione che segue il dito, giorni chiusi, riga di destinazione');
+ok(d.ghost&&d.ind===1&&d.compact,'tenendo premuto il nome: intestazione che segue il dito, giorni in breve, riga di destinazione');
 ok(await ordine()==='Giorno A,Giorno C,Giorno B','terzo giorno spostato al secondo posto ('+await ordine()+')');
 ok(await pg.evaluate(()=>{const D=JSON.parse(localStorage.getItem('gymboard-v1'));return D.programmi.find(p=>p.id===D.programmaAttivoId).scheda.map(g=>g.nome).join(',');})==='Giorno A,Giorno C,Giorno B','ordine salvato');
-ok(await pg.evaluate(()=>!document.querySelector('.sd-ghost')&&!document.querySelector('.sd-src')&&!document.getElementById('scheda-list').classList.contains('sd-compact')),'finito: niente fantasma, giorni di nuovo aperti');
+ok(await pg.evaluate(()=>!document.querySelector('.sd-ghost')&&!document.querySelector('.sd-src')&&!document.getElementById('scheda-list').classList.contains('sd-compact')),'finito: niente fantasma, giorni di nuovo interi');
 // 2. dal ≡: A in fondo, subito senza tenere premuto
 d=await trascina('.day[data-id="g1"] .day-grip',{subito:true,verso:sotto('.day[data-id="g2"] .day-h')});
 ok(d.ghost&&d.compact,'≡ del giorno: si trascina subito');
 ok(await ordine()==='Giorno C,Giorno B,Giorno A','primo giorno spostato in fondo ('+await ordine()+')');
-// 3. ≡ toccato senza spostare: nulla cambia, i giorni tornano come prima (anche quelli chiusi dall'utente)
-await pg.tap('.day[data-id="g2"] .day-tg');await W(350);
-const prima=await ordine();
+// 3. ≡ toccato senza spostare: nulla cambia e il giorno non si apre
+const prima=await ordine(),aperto=()=>pg.evaluate(()=>document.getElementById('mo-giorno').classList.contains('open')?document.getElementById('g-id').value:'');
 await trascina('.day[data-id="g1"] .day-grip',{subito:true});
-ok(await ordine()===prima&&await pg.evaluate(()=>!document.querySelector('.day[data-id="g1"]').classList.contains('chiuso')&&document.querySelector('.day[data-id="g2"]').classList.contains('chiuso')),'≡ toccato senza spostare: stesso ordine, ogni giorno aperto o chiuso come prima');
-await pg.tap('.day[data-id="g2"] .day-tg');await W(350);
-// 4. tocco sul nome: chiude/apre, ricordato alla riapertura
-const st=()=>pg.evaluate(()=>{const d=document.querySelector('.day[data-id="g1"]');return {c:d.classList.contains('chiuso'),list:[...d.querySelectorAll('.list>*')].filter(x=>x.offsetParent).map(x=>x.classList.contains('day-start')?'inizia':'riga').join(','),aria:d.querySelector('.day-tg').getAttribute('aria-expanded'),sal:!!(S.settings.giorniChiusi||{}).g1,mo:!!document.querySelector('.mo.open')};});
-await pg.tap('.day[data-id="g1"] .day-tg');await W(350);
-let c=await st();ok(c.c&&c.list==='inizia'&&c.aria==='false'&&c.sal&&!c.mo&&await ordine()===prima,'tocco sul nome: giorno chiuso, restano il titolo e Inizia allenamento');
-await pg.screenshot({path:__dirname+'/out/giorni-chiuso-'+theme+'.png'});
-// riapertura: l'app rilegge tutto dalla memoria come all'avvio (la ricarica della pagina con file:// in Chromium
-// a volte perde la memoria locale: problema del browser di prova, non dell'app)
-await pg.evaluate(()=>{S=null;load();go('scheda');});await W(300);
-c=await st();ok(c.c&&c.list==='inizia','riaperta l\'app: il giorno resta chiuso');
-await pg.tap('.day[data-id="g1"] .day-tg');await W(350);
-c=await st();ok(!c.c&&c.list==='inizia,riga,riga,riga'&&c.aria==='true'&&!c.sal,'secondo tocco: giorno di nuovo aperto');
-// 5. tasto Invio sul nome (tastiera): apre/chiude
-await pg.focus('.day[data-id="g1"] .day-tg');await pg.keyboard.press('Enter');await W(200);
-c=await st();ok(c.c,'Invio sul nome: chiude (accessibile da tastiera)');
-await pg.keyboard.press('Enter');await W(200);
-// 6. Modifica: apre il foglio, tenerlo premuto non sposta
-const mod=await box('.day[data-id="g3"] .day-h .icon-btn');
-await touch('touchStart',mod.cx,mod.y);await W(600);for(let i=1;i<=6;i++){await touch('touchMove',mod.cx,mod.y+i*30);await W(25);}await touch('touchEnd');await W(900);
-ok(await ordine()===prima,'tenendo premuto Modifica il giorno non si sposta');
-await pg.evaluate(()=>closeMo());await W(400);
-await pg.tap('.day[data-id="g3"] .day-h .icon-btn');await W(400);
-ok(await pg.evaluate(()=>document.getElementById('mo-giorno').classList.contains('open')&&document.getElementById('g-id').value==='g3'),'Modifica: apre il foglio del giorno');
-await pg.evaluate(()=>closeMo());await W(400);
-// 7. esercizi: dal ≡ subito, e tenendo premuto
-await pg.evaluate(()=>document.querySelector('.ex-row[data-id="e1"]').scrollIntoView({block:'center'}));await W(200);   // lontano dai bordi, dove la pagina scorre da sola
+ok(await ordine()===prima&&!await aperto(),'≡ toccato senza spostare: stesso ordine, nessun giorno aperto');
+// 4. il riquadro: nome, quanti esercizi, quali, Inizia; il tocco apre quel giorno
+ok(await pg.evaluate(()=>{const d=document.querySelector('.day[data-id="g1"]');return d.querySelector('.day-t').textContent==='Giorno A'&&d.querySelector('.day-s').textContent==='2 esercizi'&&d.querySelector('.day-es').textContent==='Panca, Croci'&&!!d.querySelector('.day-start')&&!document.querySelector('#scheda-list .ex-row');}),'riquadro: nome, 2 esercizi, i loro nomi, Inizia allenamento; niente righe degli esercizi');
+await pg.screenshot({path:__dirname+'/out/giorni-elenco-'+theme+'.png'});
+await pg.tap('.day[data-id="g1"] .day-tg');await W(450);
+ok(await aperto()==='g1'&&await pg.evaluate(()=>[...document.querySelectorAll('#gio-list .ex-row')].map(r=>r.dataset.id).join()==='e1,e2'),'tocco sul giorno: si apre con i suoi esercizi soltanto');
+await pg.screenshot({path:__dirname+'/out/giorni-aperto-'+theme+'.png'});
+await pg.evaluate(()=>closeMo());await W(450);
+// 5. tasto Invio sul nome (tastiera)
+await pg.focus('.day[data-id="g3"] .day-tg');await pg.keyboard.press('Enter');await W(450);
+ok(await aperto()==='g3','Invio sul nome: apre il giorno (accessibile da tastiera)');
+await pg.evaluate(()=>closeMo());await W(450);
+// 6. un giorno solo tra quelli in fondo: la riga "Aggiungi giorno"
+await pg.evaluate(()=>document.querySelector('.day-new .row').scrollIntoView({block:'center'}));await W(150);
+await pg.tap('.day-new .row');await W(500);
+ok(await pg.evaluate(()=>document.getElementById('mo-giorno').classList.contains('open')&&document.getElementById('giorno-mo-title').textContent==='Nuovo giorno'&&document.activeElement.id==='g-nome'),'"Aggiungi giorno": giorno nuovo, pronto per scrivere il nome');
+await pg.evaluate(()=>closeMo());await W(450);
+// 7. esercizi, nel giorno aperto: dal ≡ subito, e tenendo premuto; il foglio resta fermo
+await pg.evaluate(()=>openGiorno('g1'));await W(500);
+const y0=await pg.evaluate(()=>document.querySelector('#mo-giorno .mb2').getBoundingClientRect().top);
 await trascina('.ex-row[data-id="e1"] .grip',{subito:true,verso:sotto('.ex-row[data-id="e2"]')});
 ok(await pg.evaluate(()=>giornoById('g1').esercizi.map(e=>e.nome).join(','))==='Croci,Panca','esercizio trascinato subito dal suo ≡');
 await trascina('.ex-row[data-id="e1"]',{verso:sopra('.ex-row[data-id="e2"]')});
 ok(await pg.evaluate(()=>giornoById('g1').esercizi.map(e=>e.nome).join(','))==='Panca,Croci','esercizio spostato tenendo premuto');
-ok(await pg.evaluate(()=>!document.getElementById('scheda-list').classList.contains('sd-compact')),'spostando esercizi i giorni non si chiudono');
-// 8. giorno chiuso: il suo ≡ funziona lo stesso
-await pg.tap('.day[data-id="g3"] .day-tg');await W(350);
-await trascina('.day[data-id="g3"] .day-grip',{subito:true,verso:sotto('.day[data-id="g1"] .day-h')});
-ok(await ordine()==='Giorno B,Giorno A,Giorno C'&&await pg.evaluate(()=>document.querySelector('.day[data-id="g3"]').classList.contains('chiuso')),'giorno chiuso spostato in fondo: resta chiuso ('+await ordine()+')');
+await trascina('.ex-row[data-id="e1"]',{verso:sotto('.ex-row[data-id="e2"]')});
+ok(await pg.evaluate(()=>giornoById('g1').esercizi.map(e=>e.nome).join(','))==='Croci,Panca'&&await aperto()==='g1'&&await pg.evaluate(y=>document.querySelector('#mo-giorno .mb2').getBoundingClientRect().top===y,y0),'trascinato in giu’ tenendo premuto: si sposta l’esercizio, non il foglio');
+await pg.evaluate(()=>{document.querySelector('[data-a=save-giorno]').click();});await W(500);
+ok(!await aperto()&&await pg.evaluate(()=>document.querySelector('.day[data-id="g1"] .day-es').textContent)==='Croci, Panca','Salva: l’ordine nuovo si vede anche nel riquadro');
 ok(errs.length===0,'nessun errore JS ('+theme+') '+errs.join(' | '));
 await ctx.close();}
 console.log(out.join('\n'));console.log('\nRISULTATO: '+pass+' superati, '+fail+' falliti');await b.close();})();
